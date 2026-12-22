@@ -278,7 +278,7 @@ actor Store {
     func proved(_ id: String) throws { try commit { r in r.proved = id } }
 
     /// Decides what a newer cloud save means for this one.
-    // @spec CLI-SYNC-009, CLI-SYNC-010, CLI-REC-006, CLI-REV-014
+    // @spec CLI-SYNC-009, CLI-SYNC-010, CLI-SYNC-021, CLI-ACCT-017, CLI-REC-006, CLI-REV-014
     func consider(_ s: SyncAnswer, raw: Data, heard: Heard) throws -> Step {
         let head = s.head.position
         if let newest, head.isOlder(than: newest.position) { return .ignored }
@@ -295,6 +295,8 @@ actor Store {
         if decisions() > 0 || time {
             // The cloud was restored to exactly the save this history continues from.
             if let from = s.recoveredFrom, from.checkpointId == base?.position.checkpointId, base?.position != head, held == 0 { _ = try adopt(raw, heard: heard, through: 0) }
+            // A choice on another device replaced the save this time was spent on. There is nothing to choose here.
+            else if decisions() == 0, !uploading, let base, head.generation > base.position.generation { _ = try adopt(raw, heard: heard, through: nil); return .adopted }
             else if !uploading { try commit { r in r.next = s.head.nextSequence } }
             return .waiting
         }

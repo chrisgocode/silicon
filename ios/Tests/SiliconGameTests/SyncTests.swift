@@ -129,6 +129,18 @@ import Testing
         await p.connect(g)
         #expect(g.screen.state.cores == 5)
     }
+    // Pins: a choice starts a new generation (machine, divergence and archives).
+    // @spec CLI-SYNC-021
+    @Test func idleTimeNeverStartsAReviewAfterAChoiceElsewhere() async throws {
+        let (p, g) = try await Phone.synced()
+        p.connection = .none; await p.play(g, 60)
+        p.cloud.saves[p.save.id]!.generation += 1; p.cloud.saves[p.save.id]!.revision = 0; p.cloud.saves[p.save.id]!.state.memory = 3
+        await p.connect(g)
+        #expect(p.cloud.uploadsSent.isEmpty)
+        #expect(g.screen.status == .synced)
+        #expect(g.screen.state.memory == 3)
+        #expect(abs(g.screen.state.tick - p.lived) <= 2)
+    }
     // @spec CLI-SYNC-010
     @Test func progressFromAnotherDeviceArrivesWithoutAQuestion() async throws {
         let (p, g) = try await Phone.synced()

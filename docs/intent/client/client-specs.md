@@ -68,6 +68,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-SYNC-018**: If an upload is rejected as illegal, then the app shall keep the local save playable and send no history containing the rejected event until CLI-SYNC-019 applies.
 - [ ] **CLI-SYNC-019**: When a new app version runs after an upload was rejected as illegal, the app shall submit the retained history under a new upload ID.
 - [ ] **CLI-SYNC-020**: When a save is marked for review under CLI-SYNC-008, the app shall upload the tail from the base that its decisions were made on.
+- [ ] **CLI-SYNC-021**: When the cloud save has moved to a new generation and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
 
 ## Save status and review
 
@@ -115,6 +116,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-ACCT-014**: If a repeated deletion request returns 403, then the app shall ask the player to confirm the deletion again.
 - [ ] **CLI-ACCT-015**: When the credential of a profile linked to Apple has expired, been revoked or is missing, the app shall offer Sign in with Apple.
 - [ ] **CLI-ACCT-016**: If an import returns 403 or 422, then the app shall keep the local save playable, stop retrying that import and state that this save cannot sync.
+- [ ] **CLI-ACCT-017**: While the app is loading the cloud save of a new sign-in, the app shall not count the time that passes as play.
 
 ## Main screen
 

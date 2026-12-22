@@ -101,8 +101,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         p.line.connected = false; q.line.connected = false
         await p.play(20); await q.game.refresh()
         #expect(await p.buy(.core) == .saved)
-        // Together these cost more than the machine ever had, so they cannot be merged.
-        #expect(await q.buy(.memory) == .saved); #expect(await q.buy(.memory) == .saved)
+        // The same upgrade was bought twice at the same price, so both cannot be kept.
+        #expect(await q.buy(.memory) == .saved); #expect(await q.buy(.core) == .saved)
         q.line.connected = true; try await q.settle()
         p.line.connected = true; try await p.settle()
         #expect(q.game.screen.status == .synced)
@@ -112,12 +112,12 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(try await p.game.choose(.proposed) == .accepted)
         try await p.settle(); try await q.settle()
         #expect(p.game.screen.status == .synced)
-        #expect(p.state.cores == 3 && q.state.cores == 3)
+        #expect((p.state.cores, p.state.memory) == (3, 1) && (q.state.cores, q.state.memory) == (3, 1))
         let kept = try await p.game.recoverableSaves()
         #expect(kept.contains { $0.deviceName == "iPad" })
         #expect(try await p.game.restore(kept.first { !$0.onThisDevice }!.id, confirmed: true) == .done)
         try await p.settle()
-        #expect(p.state.memory == 3 && p.state.cores == 2)
+        #expect(p.state.memory == 2 && p.state.cores == 3)
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
     @Test func aLongAbsenceAndAnExpiredSignInStillSync() async throws {
@@ -153,7 +153,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         for _ in 0..<6 {
             for x in phones { try await x.settle(6) }
             if phones.allSatisfy({ $0.game.screen.status == .synced }) { break }
-            for x in phones where x.game.screen.status == .review { _ = try await x.game.openReview(); _ = try? await x.game.choose(.cloud) }
+            for x in phones where x.game.screen.status == .review { if (try? await x.game.openReview()) != nil { _ = try? await x.game.choose(.cloud) } }
         }
         for x in phones { try await x.settle(3) }
         for x in phones { await x.game.refresh() }

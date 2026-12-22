@@ -91,6 +91,15 @@ import Testing
         #expect(p.cloud.uploadsSent.last?.position == 1)
         #expect(g.screen.status == .synced)
     }
+    // @spec CLI-ACCT-017
+    @Test func aSlowSignInStillLoadsTheCloudSave() async throws {
+        let p = Phone(); p.cloud.create("apple-ada", linked: "ada"); p.cloud.playElsewhere("apple-ada", [event(5, "buy", item: "core", quoted: "40")])
+        let g = try await p.launch()
+        p.cloud.hold("GET /v1/bootstrap"); try await g.signInWithApple()
+        p.clock.advance(8); await g.refresh(); p.cloud.release("GET /v1/bootstrap"); await p.sync(g)
+        #expect(g.screen.status == .synced)
+        #expect(g.screen.state.cores == 2)
+    }
     // Pins: a checkpoint of an Apple-linked profile is refused with 409 accountExists (machine, continuing from a signed save).
     // @spec CLI-ACCT-009
     @Test func aLinkedCheckpointLeadsToAppleSignIn() async throws {
