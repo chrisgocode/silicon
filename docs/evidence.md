@@ -1,20 +1,20 @@
 # Requirements shown by measurement
 
-These active requirements cannot be proved by an automated test on a computer. Each needs a real iPhone, a staging deployment or a change that has not happened yet. Phase 6 has built everything they measure, but only on this computer and a Mac, so none of these is settled. `npm run trace` checks that every other active requirement has a test.
+These active requirements cannot be proved by an automated test on a computer. Each needs a real iPhone, a staging deployment or a change that has not happened yet. Rows marked **Shown** are settled. The others say what is still to measure. `npm run trace` checks that every other active requirement has a test.
 
 | Requirement | How it will be shown | When |
 |---|---|---|
 | CLI-UI-008 | 1,000 taps on the oldest supported iPhone, timed from touch to feedback | First build on that iPhone |
 | ECO-PERF-001 | 1,000 warmed purchases and quotes on the same iPhone | First build on that iPhone |
-| ECO-PERF-002 | CPU time of 128 decisions in the staging Worker | First staging deployment |
-| ECO-PERF-004 | Bundle size and startup time that Cloudflare reports for the staging Worker | First staging deployment |
-| ECO-PERF-005 | Memory during eight overlapping requests in staging | First staging deployment |
+| ECO-PERF-002 | **Shown.** At most 23 ms of CPU for a call that replays 128 decisions, storage included ([report](staging-load-test.md)) | 22 December 2026 |
+| ECO-PERF-004 | **Shown.** 566 KiB and 8 ms on staging ([report](staging-load-test.md)) | 22 December 2026 |
+| ECO-PERF-005 | At most 15 MB reported with eight uploads in flight. Still to confirm that this includes the engine's own memory ([report](staging-load-test.md)) | Before release |
 | ECO-PERF-006 | The recorded comparison results, checked before an engine is used in production | First staging deployment |
 | OPS-ENV-003 | A migration rehearsal in staging in which the old and new versions read the same data | First storage change |
 | OPS-DR-016 | A timed recovery of one test player in staging | Before release, then as scheduled |
-| OPS-PERF-001 | Staging load test from the operations design, one purchase | Before release |
-| OPS-PERF-002 | Staging load test, 500 decisions in four requests | Before release |
-| OPS-PERF-003 | The staging load test report | Before release |
+| OPS-PERF-001 | 171 ms for 95% of purchases, close to Cloudflare. Still to measure with two phones racing one player and an 80 ms round trip ([report](staging-load-test.md)) | Before release |
+| OPS-PERF-002 | 1.24 s for 95% of uploads, close to Cloudflare. Still to measure at an 80 ms round trip ([report](staging-load-test.md)) | Before release |
+| OPS-PERF-003 | [Report](staging-load-test.md) written. Still to add storage growth | When Cloudflare reports it |
 
 The three tests in `ios/UITests` cover CLI-UI-005 and CLI-UI-006 on a simulator and pass.
 

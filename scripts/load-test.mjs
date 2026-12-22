@@ -1,6 +1,6 @@
 // Measures the server on Cloudflare with the scenario in docs/intent/operations/operations-design.md.
 // It uses its own Worker, database, bucket and queues named "silicon-load", which trust the test certificates in this repository. Staging and production never do.
-// Usage: node scripts/load-test.mjs create | run [players] [minutes] | delete
+// Usage: node scripts/load-test.mjs create | run [players] [minutes] | delete   (0 minutes only sends 128 decisions from eight players at once)
 import { execFileSync } from 'node:child_process'
 import { randomBytes, randomUUID, webcrypto } from 'node:crypto'
 import { readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
@@ -77,7 +77,11 @@ if (command === 'create') {
   console.log(`${count} players are ready`, new Date().toISOString())
   const all = players.slice(0, count)
   const cold = async () => { await sleep(180_000); for (const p of all.slice(0, 30)) await play(p, 'one purchase after 3 idle minutes', buys(p, 1, 60)) }
-  await cold()
+  if (minutes) await cold()
+  else { // The players of an earlier run are far along, so their purchases need more time between them.
+    let i = 0; const last = players.slice(-count)
+    await Promise.all(Array.from({ length: 8 }, async () => { while (i < last.length) { const p = last[i++]; await play(p, '128 decisions, eight at once', buys(p, 128, 5000)) } })); save(); report(); process.exit()
+  }
   const end = Date.now() + minutes * 60_000
   await Promise.all(all.map(async (p, i) => {
     await sleep(i * 50)

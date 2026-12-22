@@ -102,9 +102,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 ## Engine selection
 
 - [ ] **ECO-PERF-001**: When 1,000 warmed single purchases and quotes run on the oldest supported iPhone, the candidate engine shall finish each native call within 8 milliseconds at the 95th percentile.
-- [ ] **ECO-PERF-002**: When a staging Worker evaluates 128 ordinary decisions, the candidate engine shall use at most 30 milliseconds of CPU at the 95th percentile.
+- [x] **ECO-PERF-002**: When a staging Worker evaluates 128 ordinary decisions, the candidate engine shall use at most 30 milliseconds of CPU at the 95th percentile.
 - [x] **ECO-PERF-003**: When evaluating 365 days with no decisions, timers or automation, the candidate engine shall use one income interval, one more for each milestone crossed and at most one capped interval.
-- [ ] **ECO-PERF-004**: When packaged for the Worker, the candidate engine shall keep the full Worker bundle at or below 12 MiB uncompressed and startup at or below 500 milliseconds.
+- [x] **ECO-PERF-004**: When packaged for the Worker, the candidate engine shall keep the full Worker bundle at or below 12 MiB uncompressed and startup at or below 500 milliseconds.
 - [ ] **ECO-PERF-005**: When eight 128-event requests overlap in staging, the candidate engine shall keep total isolate memory at or below 96 MiB.
 - [ ] **ECO-PERF-006**: If a candidate engine fails ECO-CON-017 or any ECO-PERF requirement, then the project shall not use it in production.
 
