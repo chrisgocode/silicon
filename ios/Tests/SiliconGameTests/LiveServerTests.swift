@@ -5,6 +5,8 @@ import Testing
 /// The real app code, engine and web requests against the real Worker. `scripts/live-server.mjs` starts it, and `SILICON_SERVER` names it.
 private let server = ProcessInfo.processInfo.environment["SILICON_SERVER"].flatMap(URL.init)
 private let games = Int(ProcessInfo.processInfo.environment["GAMES"] ?? "") ?? 6, firstSeed = Int(ProcessInfo.processInfo.environment["SEED"] ?? "") ?? 1
+/// `RULES=machines` publishes the Machines rules on that server first and plays on them. Without it the server stays on the first rules.
+private let era = ProcessInfo.processInfo.environment["RULES"] == "machines"
 
 private let trace = ProcessInfo.processInfo.environment["TRACE"] != nil
 
@@ -61,27 +63,41 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     let clock: TestClock, line: Line, secrets = Secrets(), name: String, person: String, engine = try! shippedEngine()
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("silicon-live-\(UUID().uuidString)")
     var game: Game!
+    /// What the installed app ships. An update replaces both.
+    var ships: [Data] = [try! canonical(foundation)], build = 1
+    func update() { ships = try! Catalog.bundled(); build = 20_261_223 }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let line = line
-        game = try await Game.launch(Environment(engine: engine, transport: line, clock: clock, secrets: secrets, appStore: LiveAppStore(line: line), apple: LiveApple(line: line, person: person), connection: { line.connected ? .wifi : .none }, directory: directory, build: 1, deviceName: name, catalogs: { [try canonical(foundation)] }))
+        game = try await Game.launch(Environment(engine: engine, transport: line, clock: clock, secrets: secrets, appStore: LiveAppStore(line: line), apple: LiveApple(line: line, person: person), connection: { line.connected ? .wifi : .none }, directory: directory, build: build, deviceName: name, catalogs: { [ships] in ships }))
         return game
     }
     func play(_ seconds: Int) async { var left = seconds; while left > 0 { let n = min(left, 20); clock.advance(Double(n)); await game.refresh(); left -= n } }
     /// Buys at the price on the button.
-    @discardableResult func buy(_ item: Item) async -> TapOutcome { await game.tap(.buy(item, quoted: game.screen.panel.upgrades.first { $0.item == item }!.price?.exact ?? "0")) }
-    /// Lets a few seconds pass until sync has nothing left to do.
-    func settle(_ rounds: Int = 12) async throws {
-        await game.connectionChanged()
-        for _ in 0..<rounds { clock.advance(1); await game.idle(); try await line.test("work"); try await Task.sleep(for: .milliseconds(15)) }
-        await game.refresh()
+    @discardableResult func buy(_ item: Item) async -> TapOutcome { await game.tap(.buy(item, quoted: game.rows.first { $0.item == item }!.price?.exact ?? "0")) }
+    /// Changes the server's rules the way staff do: a proposal, then its confirmation.
+    func staff(_ path: String, _ body: JSON) async throws {
+        func post(_ path: String, _ body: JSON) async throws -> JSON {
+            let a = try await line.send(Request(method: "POST", path: "/ops/v1/\(path)", headers: ["Content-Type": "application/json", "Idempotency-Key": UUID().uuidString], body: JSONSerialization.data(withJSONObject: body)))
+            try #require(a.status < 300, "\(path) \(String(decoding: a.body, as: UTF8.self))")
+            return try JSONSerialization.jsonObject(with: a.body) as! JSON
+        }
+        let r = try await post(path, body)
+        _ = try await post("proposals/\(r["proposalId"]!)/decision", ["digest": r["digest"]!, "confirmTargetId": r["targetId"]!, "decision": "approve", "reason": "Approved in a test"])
     }
-    var state: MachineState { game.screen.state }
+    private static var staged: Set<String> = ["foundation.1"]
+    /// Makes these rules the active ones. Going back to the first rules only affects new games.
+    func publish(_ id: String, _ bytes: Data) async throws {
+        let now = try JSONSerialization.jsonObject(with: await line.send(Request(method: "GET", path: "/v1/bootstrap?build=99999999")).body) as! JSON
+        if (now["active"] as? JSON)?["catalogId"] as? String == id { return }
+        if Self.staged.insert(id).inserted { try await staff("catalogs", ["catalog": JSONSerialization.jsonObject(with: bytes), "digest": digest(bytes), "reason": "Staged in a test"]) }
+        try await staff("policies", ["catalogId": id, "expectedRevision": now["policyRevision"]!, "operation": id == "foundation.1" ? "rollback" : "activate", "reason": "Changed in a test"])
+    }
 }
 
-@Suite(.enabled(if: server != nil), .serialized) @MainActor struct LiveServerTests {
+@Suite(.enabled(if: server != nil && !era), .serialized) @MainActor struct LiveServerTests {
     @Test func aGuestPlaysOfflineThenSyncs() async throws {
         let p = Handset("Phone"); p.line.connected = false
         try await p.open(); await p.play(30)
@@ -207,19 +223,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     @Test func newRulesReachASaveWithoutAQuestion() async throws {
         let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle()
         var rules = foundation; rules.catalogId = "live.\(UUID().uuidString.lowercased())"; rules.coreBase = "50"
-        func staff(_ path: String, _ body: JSON) async throws -> JSON {
-            let a = try await p.line.send(Request(method: "POST", path: "/ops/v1/\(path)", headers: ["Content-Type": "application/json", "Idempotency-Key": UUID().uuidString], body: JSONSerialization.data(withJSONObject: body)))
-            try #require(a.status < 300, "\(path) \(String(decoding: a.body, as: UTF8.self))")
-            return try JSONSerialization.jsonObject(with: a.body) as! JSON
-        }
-        func confirmed(_ path: String, _ body: JSON) async throws {
-            let r = try await staff(path, body)
-            _ = try await staff("proposals/\(r["proposalId"]!)/decision", ["digest": r["digest"]!, "confirmTargetId": r["targetId"]!, "decision": "approve", "reason": "Approved in a test"])
-        }
-        let bytes = try canonical(rules)
-        try await confirmed("catalogs", ["catalog": JSONSerialization.jsonObject(with: bytes), "digest": digest(bytes), "reason": "Staged in a test"])
-        let now = try JSONSerialization.jsonObject(with: await p.line.send(Request(method: "GET", path: "/v1/bootstrap?build=1")).body) as! JSON
-        try await confirmed("policies", ["catalogId": rules.catalogId, "expectedRevision": now["policyRevision"]!, "operation": "activate", "reason": "Changed in a test"])
+        try await p.publish(rules.catalogId, canonical(rules))
         try await p.settle()
         #expect(p.game.screen.status == .synced)
         #expect(p.game.screen.panel.upgrades.first { $0.item == .core }?.price?.exact == "200")
@@ -246,28 +250,105 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             default: try await x.settle(2)
             }
         }
-        for x in phones { x.line.connected = true; x.line.loss = 0 }
-        for _ in 0..<6 {
-            for x in phones { try await x.settle(6) }
-            if phones.allSatisfy({ $0.game.screen.status == .synced }) { break }
-            for x in phones where x.game.screen.status == .review { if (try? await x.game.openReview()) != nil { _ = try? await x.game.choose(.cloud) } }
+        try await agree(p, q, seed)
+    }
+}
+/// Lets both phones finish syncing over a good network. They must end with the same save.
+@MainActor private func agree(_ p: Handset, _ q: Handset, _ seed: Int) async throws {
+    let phones = [p, q]
+    for x in phones { x.line.connected = true; x.line.loss = 0 }
+    for _ in 0..<6 {
+        for x in phones { try await x.settle(6) }
+        if phones.allSatisfy({ $0.game.screen.status == .synced }) { break }
+        for x in phones where x.game.screen.status == .review { if (try? await x.game.openReview()) != nil { _ = try? await x.game.choose(.cloud) } }
+    }
+    for x in phones { try await x.settle(3) }
+    for x in phones { await x.game.refresh() }
+    #expect(phones.map(\.game.screen.status) == [.synced, .synced], "seed \(seed)")
+    #expect(same(p, q), "seed \(seed): \(p.state) \(q.state)")
+    #expect(p.state.tick <= Int(p.clock.truth.timeIntervalSince(TestClock.start)), "time is never invented, seed \(seed)")
+    #expect(p.line.wrong == [] && q.line.wrong == [], "seed \(seed)")
+}
+/// Phones round to whole seconds on their own, so one can be a second ahead. With equal time everything is equal.
+@MainActor private func same(_ p: Handset, _ q: Handset) -> Bool {
+    let a = p.state, b = q.state
+    return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && Item.allCases.allSatisfy { a.level($0) == b.level($0) } && a.researchLevel == b.researchLevel && a.research == b.research
+}
+/// Two signed-in phones with one save on the first rules.
+@MainActor private func pair() async throws -> (Handset, Handset) {
+    let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+    let q = Handset("iPad", person: p.person, clock: p.clock); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+    try #require([p, q].map(\.game.screen.status) == [.synced, .synced])
+    return (p, q)
+}
+
+/// The same app and server with the Machines rules published. Needs its own server, because rules never go back.
+@Suite(.enabled(if: server != nil && era), .serialized) @MainActor struct LiveMachinesTests {
+    // @spec CLI-UI-031, CAT-MIG-015
+    @Test func anUpdatedAppMovesTheSaveAndTheOtherPhoneFollows() async throws {
+        let (p, q) = try await pair()
+        await p.play(1500); try await p.settle()
+        #expect(p.state.has("logicGate"))
+        try await p.publish("machines.1", Catalog.bundled()[1]); try await p.settle()
+        // The old app keeps playing and says why it does not sync.
+        #expect(p.state.stateVersion == 1)
+        #expect(p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
+        await p.play(30); #expect(await p.buy(.memory) == .saved)
+        let before = p.state
+        for x in [p, q] { x.update(); try await x.open(); try await x.settle() }
+        for x in [p, q] {
+            #expect(x.game.screen.status == .synced)
+            #expect(x.state.stateVersion == 2)
+            #expect(x.game.screen.card?.kind == .newRules, "\(x.name)")
         }
-        for x in phones { try await x.settle(3) }
-        for x in phones { await x.game.refresh() }
-        #expect(phones.map(\.game.screen.status) == [.synced, .synced], "seed \(seed)")
-        #expect(same(p, q), "seed \(seed): \(p.state) \(q.state)")
-        #expect(p.state.tick <= Int(p.clock.truth.timeIntervalSince(TestClock.start)), "time is never invented, seed \(seed)")
-        #expect(p.line.wrong == [] && q.line.wrong == [], "seed \(seed)")
+        #expect((p.state.cores, p.state.memory) == (before.cores, before.memory))
+        #expect(same(p, q))
+        #expect(p.line.wrong == [] && q.line.wrong == [])
     }
-    /// Phones round to whole seconds on their own, so one can be a second ahead. With equal time everything is equal.
-    private func same(_ p: Handset, _ q: Handset) -> Bool {
-        let a = p.state, b = q.state
-        return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && (a.cores, a.memory, a.researchLevel) == (b.cores, b.memory, b.researchLevel)
+    @Test func aNewSaveStartsOnTheNewRulesAndReachesItsStages() async throws {
+        let p = Handset("Phone"); p.update(); try await p.open(); try await p.publish("machines.1", Catalog.bundled()[1])
+        try await p.settle()
+        #expect(p.state.stateVersion == 2)
+        for _ in 0..<60 where !p.state.has("adder") { await p.play(120); for u in p.game.rows where u.available { await p.buy(u.item) } }
+        #expect(p.state.has("adder"))
+        try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        p.game.buy(.max)
+        await p.play(60)
+        let row = try p.game.row(.memory); #expect(row.levels > 1)
+        #expect(await p.game.tap(.buy(.memory, levels: row.levels, quoted: row.price!.exact)) == .saved)
+        #expect(await p.game.tap(.plan(order: ["parallelism"], ceiling: "99999999")) == .saved)
+        try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        #expect(p.line.wrong == [])
     }
-    private func pair() async throws -> (Handset, Handset) {
-        let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
-        let q = Handset("iPad", person: p.person, clock: p.clock); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
-        try #require([p, q].map(\.game.screen.status) == [.synced, .synced])
-        return (p, q)
+    /// Like the random play on the first rules, with everything the new ones offer. The rules change in the middle and each phone updates when it likes.
+    @Test(arguments: firstSeed..<(firstSeed + games)) func randomPlayOverABadNetwork(seed: Int) async throws {
+        var dice = Dice(seed)
+        let owner = Handset("Owner"); try await owner.publish("foundation.1", canonical(foundation))
+        let (p, q) = try await pair(), phones = [p, q]
+        for x in phones { x.line.loss = 15 }
+        for step in 0..<30 {
+            if step == 6 { try await owner.publish("machines.1", Catalog.bundled()[1]) }
+            let x = dice.pick(phones), panel = x.game.screen.panel
+            switch dice.below(14) {
+            case 0...4:
+                await x.play(dice.pick([3, 40, 600])); x.game.buy(dice.pick(Batch.allCases))
+                let row = dice.pick(x.game.rows); if let price = row.price { _ = await x.game.tap(.buy(row.item, levels: row.levels, quoted: price.exact)) }
+            case 5: _ = await x.game.tap(.overclock)
+            case 6:
+                let project = panel.research ?? (panel.projects.isEmpty ? nil : dice.pick(panel.projects))
+                if let project, let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) }
+            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"], ceiling: "999999999999") : .stopPlan) }
+            case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
+            case 9: x.line.connected.toggle()
+            case 10: if step > 6 { x.update() }; try await x.open() // The app was killed, perhaps by its update.
+            case 11: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            default: try await x.settle(2)
+            }
+        }
+        for x in phones where x.build == 1 { x.update(); try await x.open() }
+        try await agree(p, q, seed)
+        #expect(p.state.stateVersion == 2)
     }
 }
