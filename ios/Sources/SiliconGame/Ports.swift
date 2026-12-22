@@ -24,6 +24,11 @@ public struct Environment: Sendable {
     }
 }
 
+extension Environment {
+    /// TestFlight builds are named by date and time, such as 20261222.1655. The server compares the date.
+    // @spec CLI-SYNC-019, CAT-DIST-006
+    public static func build(_ version: String?) -> Int { version.flatMap { Int($0.prefix { $0 != "." }) } ?? 1 }
+}
 /// Simulation 1, exactly as in engine/src/contract.ts. Canonical JSON bytes in and out.
 public protocol SimulationEngine: Sendable {
     func describe() throws -> Data

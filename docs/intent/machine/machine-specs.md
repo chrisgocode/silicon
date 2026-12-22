@@ -65,7 +65,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-011**: When confirming one solo history from several devices, the player object shall count each overlapping interval once.
 - [x] **MCH-TIME-012**: If a first upload states a start time later than its acceptance time, then the player object shall use the acceptance time as the start time.
 - [x] **MCH-TIME-013**: If the first chunk of a first upload states no start time, then the player object shall return 400 and store none of the history.
-- [ ] **MCH-TIME-014**: When a first upload without valid download evidence asks to be limited to the registration time, the player object shall use that time as the first-upload limit.
+- [x] **MCH-TIME-014**: When a first upload without valid download evidence asks to be limited to the registration time, the player object shall use that time as the first-upload limit.
 
 ## Two versions of a save
 

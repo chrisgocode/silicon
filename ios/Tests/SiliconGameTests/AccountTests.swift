@@ -94,7 +94,7 @@ import Testing
     // @spec CLI-ACCT-017
     @Test func aSlowSignInStillLoadsTheCloudSave() async throws {
         let p = Phone(); p.cloud.create("apple-ada", linked: "ada"); p.cloud.playElsewhere("apple-ada", [event(5, "buy", item: "core", quoted: "40")])
-        let g = try await p.launch()
+        let g = try await p.launch(); await g.idle()
         p.cloud.hold("GET /v1/bootstrap"); try await g.signInWithApple()
         p.clock.advance(8); await g.refresh(); p.cloud.release("GET /v1/bootstrap"); await p.sync(g)
         #expect(g.screen.status == .synced)
@@ -113,7 +113,7 @@ import Testing
     // @spec CLI-ACCT-010
     @Test func aGuestThatNeverSyncedStartsOver() async throws {
         let p = Phone(); p.cloud.answer("POST /v1/replays", .offline)
-        let g = try await p.launch(); await p.play(g, 5); #expect(await g.tap(core) == .saved); await p.sync(g)
+        let g = try await p.launch(); await g.idle(); await p.play(g, 5); #expect(await g.tap(core) == .saved); await p.sync(g)
         p.cloud.revoke(); p.clock.advance(61); await g.idle(); await p.sync(g)
         let last = try #require(p.cloud.uploadsSent.last)
         #expect(last.position == 0)
@@ -201,6 +201,28 @@ import Testing
         #expect(try await g.signOut(confirmed: true) == .done); await p.sync(g)
         #expect(p.cloud.requests("POST /v1/sessions/").map { $0.path.hasSuffix("refresh") } == [false, true, false])
         #expect(!p.secrets.items.values.contains { String(decoding: $0, as: UTF8.self).contains("access-") })
+    }
+    // @spec CLI-ACCT-020
+    @Test(arguments: ["GET /v1/sync", "POST /v1/apple/challenges"]) func aSilentServerEndsAnAppleSignInWithinTenSeconds(_ silent: String) async throws {
+        let (p, g) = try await Phone.synced()
+        p.cloud.hold(silent); await g.connectionChanged()
+        if silent.hasSuffix("sync") { try await until { !p.cloud.requests(silent).isEmpty }; p.cloud.hold("POST /v1/apple/challenges") } else { await g.idle() }
+        await #expect(throws: NotNow.offline) { try await p.passing(10.5) { try await g.signInWithApple() } }
+        #expect(p.apple.nonces.isEmpty)
+        for route in ["GET /v1/sync", "POST /v1/apple/challenges"] { p.cloud.release(route) }
+        p.clock.advance(61); await g.idle()
+        try await g.signInWithApple(); await p.sync(g)
+        #expect(p.save.linked == "ada")
+        #expect(g.screen.status == .synced)
+    }
+    // @spec CLI-ACCT-020
+    @Test func aStuckSyncMakesWayForAppleSignIn() async throws {
+        let (p, g) = try await Phone.synced()
+        p.cloud.hold("GET /v1/sync"); await g.connectionChanged()
+        try await until { !p.cloud.requests("GET /v1/sync").isEmpty }
+        try await p.passing(6) { try await g.signInWithApple() }
+        #expect(p.save.linked == "ada")
+        p.cloud.release("GET /v1/sync")
     }
     // @spec CLI-ACCT-018
     @Test func erasingASaveEndsItsSessionToo() async throws {

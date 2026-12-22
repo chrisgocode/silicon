@@ -13,6 +13,10 @@ enum Words {
         for (i, c) in whole.enumerated() { if i > 0, (whole.count - i) % 3 == 0 { out += "," }; out.append(c) }
         return parts.count > 1 ? out + "." + parts[1] : out
     }
+    static func span(_ seconds: Int) -> String {
+        let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.days, .hours, .minutes]
+        return Duration.seconds(seconds).formatted(.units(allowed: units, width: .wide, maximumUnitCount: 2))
+    }
     /// Prices and limits that differ, in one short line each.
     // @spec CAT-MIG-011
     static func changes(from a: Catalog, to b: Catalog) -> [String] {

@@ -39,9 +39,10 @@ struct AppleButton: UIViewRepresentable {
 }
 
 /// Everything the player can decide now. Nothing happens until they choose.
-// @spec CLI-REC-003, CLI-REC-004, CLI-REC-005, CLI-SAVE-005, CLI-SAVE-011, CLI-SYNC-014, CLI-REV-013
+// @spec CLI-REC-003, CLI-REC-004, CLI-REC-005, CLI-SAVE-005, CLI-SAVE-011, CLI-SYNC-014, CLI-SYNC-028, CLI-REV-013
 struct OfferRows: View {
     let game: Game
+    @State private var losing: String?
     private func has(_ o: Offer) -> Bool { game.screen.offers.contains(o) }
     var body: some View {
         if has(.retrySaving) { row("Your last action was not saved", "Free some space on this device. Everything before it is safe.", [("Try again", .retrySaving)]) }
@@ -60,7 +61,17 @@ struct OfferRows: View {
                 if has(.playSeparately) && !has(.loadCloudSave) { ActionButton("Start a new machine") { try await game.accept(.playSeparately) }.buttonStyle(ChoiceStyle(main: false)) }
             }
         }
-        if has(.retryAppCheck) { row("Your progress is only on this device", "The App Store has to confirm this app once before the first sync. It may ask you to sign in.", [("Confirm now", .retryAppCheck)]) }
+        if has(.syncWithoutAppCheck) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your progress is only on this device").font(.headline)
+                Text("You played before this device first connected, and the App Store has not confirmed when you got SILICON. Ask it again, or see what syncing without it would change.").font(.subheadline).foregroundStyle(Color.faint)
+                ActionButton("Ask the App Store again") { try await game.accept(.retryAppCheck) }.buttonStyle(ChoiceStyle(main: true)).padding(.top, 4)
+                ActionButton("Sync without it") { if case .needsConfirmation(let text) = try await game.syncWithoutAppCheck(confirmed: false) { losing = text } }.buttonStyle(ChoiceStyle(main: false)).padding(.top, 4)
+            }
+            .alert("Sync without the App Store?", isPresented: Binding { losing != nil } set: { if !$0 { losing = nil } }, presenting: losing) { _ in
+                Button("Sync now") { Task { _ = try? await game.syncWithoutAppCheck(confirmed: true) } }; Button("Cancel", role: .cancel) {}
+            } message: { Text($0) }
+        } else if has(.retryAppCheck) { row("Your progress is only on this device", "The App Store has to confirm this app once before the first sync. It may ask you to sign in.", [("Confirm now", .retryAppCheck)]) }
     }
     private func row(_ title: String, _ detail: String, _ choices: [(String, Offer)], later: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -125,7 +136,7 @@ struct ReviewSheet: View {
     }
 }
 
-// @spec CLI-REV-010, CLI-ACCT-001, CLI-ACCT-002, CLI-ACCT-003, CLI-ACCT-004, CLI-SYNC-003
+// @spec CLI-REV-010, CLI-ACCT-001, CLI-ACCT-002, CLI-ACCT-003, CLI-ACCT-004, CLI-SYNC-003, CLI-SYNC-029
 struct SettingsSheet: View {
     let game: Game
     @State private var saves: [RecoverableSave] = []
@@ -141,6 +152,7 @@ struct SettingsSheet: View {
             List {
                 Section("Save") {
                     LabeledContent("Status", value: game.screen.status.rawValue)
+                    if game.screen.offers.isDisjoint(with: [.signInWithApple, .eraseLocalSave]) { ActionButton("Sync now") { try await game.syncNow() } }
                     Toggle("Sync over Wi-Fi only", isOn: $wifiOnly).onChange(of: wifiOnly) { game.wifiOnly = wifiOnly; Task { await game.connectionChanged() } }
                 }
                 Section("Account") {

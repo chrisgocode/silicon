@@ -77,6 +77,7 @@ final class ScriptedEngine: SimulationEngine, @unchecked Sendable {
         return try JSONSerialization.data(withJSONObject: q, options: [.sortedKeys])
     }
 }
+final class Flag: @unchecked Sendable { private let lock = NSLock(); private var on = false; func set() { lock.withLock { on = true } }; var isSet: Bool { lock.withLock { on } } }
 struct DiskFull: Error {}
 struct Crash: Error {}
 
@@ -113,6 +114,14 @@ struct Crash: Error {}
     }
     /// Passes the 250 ms sync window, then waits until sync has nothing left to do.
     func sync(_ g: Game) async { clock.advance(0.5); await g.idle() }
+    /// Runs something while the clock moves on in small steps. It must end within that time.
+    func passing<T: Sendable>(_ seconds: Double, _ work: @escaping @MainActor () async throws -> T) async throws -> T {
+        let done = Flag(), task = Task { defer { done.set() }; return try await work() }
+        var left = seconds
+        while left > 0, !done.isSet { try await Task.sleep(for: .milliseconds(20)); if !done.isSet { clock.advance(0.5); left -= 0.5 } }
+        try await until { done.isSet }
+        return try await task.value
+    }
     func connect(_ g: Game, _ c: Connection = .wifi) async { connection = c; await g.connectionChanged(); await sync(g) }
     func reinstall() { directory = directory.deletingLastPathComponent().appendingPathComponent("silicon-tests-\(UUID().uuidString)"); try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
     var files: [URL] { (FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey])?.allObjects as? [URL] ?? []).filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true } }
@@ -123,7 +132,7 @@ struct Crash: Error {}
 extension Phone {
     /// A phone that has bought one core and synced it. Position 1, 100 Cycles, 2 cores.
     static func synced(apple: Bool = false, forget: Bool = true) async throws -> (Phone, Game) {
-        let p = Phone(), g = try await p.launch()
+        let p = Phone(), g = try await p.launch(); await g.idle()
         await p.play(g, 5)
         #expect(await g.tap(core) == .saved)
         await p.sync(g)
@@ -131,6 +140,23 @@ extension Phone {
         #expect(p.save.revision == 1)
         #expect(g.screen.status == .synced)
         if forget { p.cloud.forget() }
+        return (p, g)
+    }
+    /// A synced phone with one purchase that waits to be sent, half way through a wait of 30 seconds.
+    static func waiting(apple: Bool = false) async throws -> (Phone, Game) {
+        let (p, g) = try await synced(apple: apple)
+        p.cloud.syncSeconds = 30; await p.connect(g); p.cloud.forget()
+        #expect(await g.tap(memory) == .saved); p.clock.advance(15); await g.idle()
+        #expect(p.cloud.sent.isEmpty)
+        return (p, g)
+    }
+    /// A phone that played offline for five minutes before it could register, and gets no proof from the App Store.
+    static func unproven(_ taps: [Tap] = [core], namesRegistration: Bool = true) async throws -> (Phone, Game) {
+        let p = Phone(online: false); p.store.available = false; p.cloud.namesRegistration = namesRegistration
+        let g = try await p.launch()
+        await p.play(g, 300); for t in taps { #expect(await g.tap(t) == .saved) }
+        await p.connect(g)
+        #expect(g.screen.offers.contains(.retryAppCheck))
         return (p, g)
     }
     /// A phone whose save disagrees with a purchase made on another device.

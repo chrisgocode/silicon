@@ -30,7 +30,7 @@ struct Offline: Error {}
 final class FakeCloud: Transport, @unchecked Sendable {
     struct Save {
         var id: String, state: MachineState, linked: String?
-        var generation = 1, revision = 0, anchor: Date? = nil, catalog = foundation
+        var registered = Date.distantPast, generation = 1, revision = 0, anchor: Date? = nil, catalog = foundation
         var next: [String: Int] = [:], conflicts: [String] = [], recoveredFrom: JSON? = nil
         var history: [Int: MachineState] = [:], log: [(revision: Int, device: String, event: TestEngine.Event)] = [], archives: [JSON] = []
         var checkpointId: String { "cp-\(id)-\(generation)-\(revision)" }
@@ -43,16 +43,22 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private(set) var sent: [Sent] = [], wrong: [String] = []
     var saves: [String: Save] = [:], people: [String: String] = [:], conflicts: [String: JSON] = [:], catalogs: [String: Catalog] = ["foundation.1": foundation]
     var bootstrap: JSON = [:], recovery: JSON = ["status": "none"], evidence: [JSON] = [], outcomes: [String: Data] = [:], known: Set<String> = []
+    /// How long the app collects decisions. Most tests send each one alone. Nil means an older server that does not say.
+    var syncSeconds: Int? = 0
     /// How far the server's clock differs from true time.
     var offset = 0.0
     /// The save is damaged: sync and uploads are refused until proof arrives, then uploads are held.
     var onHold = false
     /// Seconds the next confirmation says it removed.
     var removed = 0
+    /// Whether Apple's proof is accepted, and whether a refusal names the registration time as newer servers do.
+    var acceptsProof = true, namesRegistration = true
+    /// Set when a first upload reached back further than registration.
+    private(set) var limited = false
     /// Changes the state that uploads are confirmed with, for one upload.
     var adjust: ((inout MachineState) -> Void)?
     private var sessions: [String: (save: String, device: String)] = [:], refreshes: [String: (save: String, device: String)] = [:], uploads: [String: [[JSON]]] = [:]
-    private var answers: [String: [Answer]] = [:], gates: [String: [CheckedContinuation<Void, Never>]] = [:], held: Set<String> = [], counter = 0
+    private var answers: [String: [Answer]] = [:], gates: [String: [Int: CheckedContinuation<Void, Never>]] = [:], held: Set<String> = [], counter = 0
 
     init(clock: TestClock) { self.clock = clock }
     func locked<T>(_ work: () throws -> T) rethrows -> T { lock.lock(); defer { lock.unlock() }; return try work() }
@@ -63,7 +69,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
     static func problem(_ status: Int, _ code: String, _ more: JSON = [:], retry: Int? = nil) -> Answer { .status(status, code, more, retry.map { ["Retry-After": String($0)] } ?? [:]) }
     /// Requests to this route arrive but get no reply until `release`.
     func hold(_ route: String) { locked { _ = held.insert(route) } }
-    func release(_ route: String) { locked { held.remove(route); for g in gates.removeValue(forKey: route) ?? [] { g.resume() } } }
+    func release(_ route: String) { locked { held.remove(route); for g in gates.removeValue(forKey: route) ?? [:] { g.value.resume() } } }
     /// Ends every session of a save, or of all saves.
     func revoke(_ save: String? = nil) { locked { sessions = sessions.filter { save != nil && $0.value.save != save }; refreshes = refreshes.filter { save != nil && $0.value.save != save } } }
     func forget() { locked { sent = [] } }
@@ -91,7 +97,12 @@ final class FakeCloud: Transport, @unchecked Sendable {
             }
         }
         if let gate = locked({ held.first { route.hasPrefix($0) } }) {
-            await withCheckedContinuation { c in locked { if held.contains(gate) { gates[gate, default: []].append(c) } else { c.resume() } } }
+            // A request that the app gives up on ends at once, as in URLSession.
+            let ticket = locked { counter += 1; return counter }
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { c in locked { if held.contains(gate) && !Task.isCancelled { gates[gate, default: [:]][ticket] = c } else { c.resume() } } }
+            } onCancel: { locked { gates[gate]?.removeValue(forKey: ticket)?.resume() } }
+            try Task.checkCancellation()
         }
         if response.headers["X-Server-Time"] != nil { response.headers["X-Server-Time"] = locked { iso(now) } }
         if case .loseReply = answer { throw Offline() }
@@ -112,7 +123,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private func fail(_ status: Int, _ code: String, _ more: JSON = [:]) -> Response { reply(status, body(status, code, more)) }
     private func fresh(_ prefix: String) -> String { counter += 1; return "\(prefix)-\(counter)" + String(repeating: "x", count: 40) }
 
-    func create(_ id: String, linked: String? = nil) { locked { saves[id] = Save(id: id, state: { var s = MachineState(); s.cycles = foundation.startCycles; return s }(), linked: linked); if let linked { people[linked] = id } } }
+    func create(_ id: String, linked: String? = nil) { locked { saves[id] = Save(id: id, state: { var s = MachineState(); s.cycles = foundation.startCycles; return s }(), linked: linked, registered: now); if let linked { people[linked] = id } } }
     func reference(_ c: Catalog) -> JSON { ["catalogId": c.catalogId, "digest": digest(try! canonical(c))] }
     func checkpoint(_ id: String, device: String = "elsewhere", state: MachineState? = nil) -> JSON {
         let s = saves[id]!
@@ -148,7 +159,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
         let path = s.path.split(separator: "?")[0], parts = path.split(separator: "/").map(String.init)
         switch "\(s.method) \(path)" {
         case "GET /v1/bootstrap":
-            return reply(200, (["serverTime": iso(now), "active": reference(foundation), "migratesFrom": [String](), "minimumBuild": 1, "policyRevision": 1, "ranked": false, "commerce": false] as JSON).merging(bootstrap) { $1 })
+            return reply(200, (["serverTime": iso(now), "active": reference(foundation), "migratesFrom": [String](), "minimumBuild": 1, "policyRevision": 1, "ranked": false, "commerce": false] as JSON).merging(syncSeconds.map { ["syncSeconds": $0] } ?? [:]) { $1 }.merging(bootstrap) { $1 })
         case "POST /v1/guests": let id = "guest-\(saves.count + 1)"; create(id); return session(id, fresh("device").prefix(12) + id, 201)
         case "POST /v1/apple/challenges": return reply(201, ["challengeId": fresh("challenge"), "nonce": fresh("nonce"), "expiresAt": iso(now + 300)])
         case "POST /v1/apple/sign-in":
@@ -213,7 +224,11 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private func replay(_ s: Sent, _ save: inout Save, _ device: String) -> Response {
         let b = s.body, id = b["uploadId"] as! String, index = b["chunkIndex"] as! Int
         if let done = outcomes[id] { return Response(status: 200, headers: headers(), body: done) }
-        if save.revision == 0, (b["base"] as! JSON)["revision"] as! Int == 0, index == 0, b["appTransaction"] == nil || b["startedAt"] == nil || b["deviceVerificationId"] == nil { return fail(409, "downloadProofRequired") }
+        if save.revision == 0, (b["base"] as! JSON)["revision"] as! Int == 0, index == 0 {
+            let proven = b["appTransaction"] != nil && b["deviceVerificationId"] != nil && acceptsProof
+            guard b["startedAt"] != nil, proven || b["limitToRegistration"] as? Bool == true else { return fail(409, "downloadProofRequired", namesRegistration ? ["registeredAt": iso(save.registered)] : [:]) }
+            if !proven, let start = date(b["startedAt"]), start < save.registered { removed = Int(save.registered.timeIntervalSince(start).rounded(.up)); limited = true }
+        }
         if onHold { return evidence.isEmpty ? fail(409, "recoveryHold") : reply(202, ["uploadId": id, "nextChunk": index + 1, "status": "held"]) }
         var chunks = uploads[id] ?? []
         if index == chunks.count { chunks.append(b["events"] as! [JSON]) }

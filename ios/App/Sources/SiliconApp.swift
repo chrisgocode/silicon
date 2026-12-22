@@ -21,8 +21,8 @@ import SwiftUI
     private func open() async {
         do {
             let info = Bundle.main.infoDictionary ?? [:], address = (info["SiliconServer"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
-            let build = Int(info["CFBundleVersion"] as? String ?? "") ?? 1
-            var environment = try SiliconGame.Environment.live(server: address, network: network, build: build, deviceName: UIDevice.current.name)
+            let build = info["CFBundleVersion"] as? String
+            var environment = try SiliconGame.Environment.live(server: address, network: network, build: SiliconGame.Environment.build(build), deviceName: UIDevice.current.name)
             if arguments.contains("-uiTest") { // A new offline machine for every test.
                 environment.connection = { .none }
                 environment.directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

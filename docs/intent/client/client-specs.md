@@ -71,12 +71,12 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-021**: When the cloud save has moved to a new generation and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
 - [x] **CLI-SYNC-022**: If the signed app transaction is unavailable, then the app shall not ask StoreKit for it again within one hour unless the player taps the retry, and shall say when a tapped retry fails.
 - [ ] **CLI-SYNC-023**: If StoreKit has not answered within two seconds, or within one minute after a tapped retry, then the app shall treat the signed app transaction as unavailable and shall use it if it arrives before the first upload.
-- [ ] **CLI-SYNC-024**: The app shall use the decision wait that the last bootstrap response stated, and 30 seconds until a response has stated one.
-- [ ] **CLI-SYNC-025**: When the player leaves the app, signs out, erases the open save or opens another one while decisions are unsent, the app shall send them at once.
-- [ ] **CLI-SYNC-026**: While sending decisions before a sign-out, an erasure or a change of save, the app shall wait no longer than three seconds.
-- [ ] **CLI-SYNC-027**: If the signed app transaction is unavailable and the machine started no more than 120 seconds before the profile was registered, then the app shall send the first upload limited to the registration time without asking.
-- [ ] **CLI-SYNC-028**: When the player chooses to sync without the App Store check, the app shall state the play time, Operations and Cycles that would be removed, or that purchases need the missing time, and shall send nothing until the player confirms.
-- [ ] **CLI-SYNC-029**: When the player taps to sync, the app shall sync at once and shall say when the server cannot be reached.
+- [x] **CLI-SYNC-024**: The app shall use the decision wait that the last bootstrap response stated, and 30 seconds until a response has stated one.
+- [x] **CLI-SYNC-025**: When the player leaves the app, signs out, erases the open save or opens another one while decisions are unsent, the app shall send them at once.
+- [x] **CLI-SYNC-026**: While sending decisions before a sign-out, an erasure or a change of save, the app shall wait no longer than three seconds.
+- [x] **CLI-SYNC-027**: If the signed app transaction is unavailable and the machine started no more than 120 seconds before the profile was registered, then the app shall send the first upload limited to the registration time without asking.
+- [x] **CLI-SYNC-028**: When the player chooses to sync without the App Store check, the app shall state the play time, Operations and Cycles that would be removed, or that purchases need the missing time, and shall send nothing until the player confirms.
+- [x] **CLI-SYNC-029**: When the player taps to sync, the app shall sync at once and shall say when the server cannot be reached.
 
 ## Save status and review
 
@@ -126,8 +126,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-ACCT-016**: If an import returns 403 or 422, then the app shall keep the local save playable, stop retrying that import and state that this save cannot sync.
 - [x] **CLI-ACCT-017**: While the app is loading the cloud save of a new sign-in, the app shall not count the time that passes as play.
 - [x] **CLI-ACCT-018**: When a player signs out or erases a signed-in save, the app shall revoke that session on the server, and shall repeat the request on later syncs until the server confirms it or no longer accepts the sign-in.
-- [ ] **CLI-ACCT-019**: When a new machine first reaches the server, the app shall register a guest profile even if the player has not made a decision.
-- [ ] **CLI-ACCT-020**: If Apple's sheet cannot be shown within 10 seconds of a tap on Sign in with Apple because the server has not answered, then the app shall end the attempt and state that the server cannot be reached.
+- [x] **CLI-ACCT-019**: When a new machine first reaches the server, the app shall register a guest profile even if the player has not made a decision.
+- [x] **CLI-ACCT-020**: If Apple's sheet cannot be shown within 10 seconds of a tap on Sign in with Apple because the server has not answered, then the app shall end the attempt and state that the server cannot be reached.
 
 ## Main screen
 

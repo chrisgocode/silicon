@@ -19,7 +19,7 @@ private struct Dice { var s: UInt64
 /// The internet between a phone and the server. It can be cut, or lose requests and replies.
 private final class Line: Transport, @unchecked Sendable {
     let web: WebTransport, clock: TestClock, phone = UUID().uuidString; private let lock = NSLock()
-    private var dice = Dice(7), on = true, bad = 0, deaf = false, problems: [String] = []
+    private var dice = Dice(7), on = true, bad = 0, deaf = false, proves = true, problems: [String] = []
     init(_ clock: TestClock) { web = WebTransport(server: server!); self.clock = clock }
     var connected: Bool { get { lock.withLock { on } } set { lock.withLock { on = newValue } } }
     /// How many of 100 requests are lost on the way there, and as many replies on the way back.
@@ -37,6 +37,8 @@ private final class Line: Transport, @unchecked Sendable {
         guard back else { throw Offline() }
         return a
     }
+    /// Whether the App Store proves when the app was downloaded.
+    var proof: Bool { get { lock.withLock { proves } } set { lock.withLock { proves = newValue } } }
     @discardableResult func test(_ path: String, _ query: [String: String] = [:]) async throws -> Data {
         var c = URLComponents(); c.path = "/test/\(path)"; c.queryItems = query.map { URLQueryItem(name: $0, value: $1) }
         return try await web.send(Request(method: "GET", path: c.string!, headers: ["X-Test-Time": String(Int(clock.truth.timeIntervalSince1970 * 1000))])).body
@@ -44,6 +46,7 @@ private final class Line: Transport, @unchecked Sendable {
 }
 private struct LiveAppStore: AppStoreEvidence { let line: Line, device = UUID()
     func evidence(refresh: Bool) async throws -> AppEvidence {
+        guard line.proof else { throw Offline() }
         struct A: Decodable { var appTransaction: String }
         return AppEvidence(appTransaction: try JSONDecoder().decode(A.self, from: await line.test("evidence", ["device": device.uuidString.lowercased(), "downloaded": "2026-12-01T00:00:00Z"])).appTransaction, deviceVerificationId: device)
     }
@@ -96,6 +99,48 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(q.state.cores == 2 && q.state.memory == 2)
         #expect(same(p, q))
         #expect(p.line.wrong == [] && q.line.wrong == [])
+    }
+    // @spec CLI-SYNC-027, MCH-TIME-014
+    @Test func withoutTheAppStoreAnOnlinePlayerJustSyncs() async throws {
+        let p = Handset("Phone"); p.line.proof = false
+        try await p.open(); await p.game.idle(); await p.play(600)
+        #expect(await p.buy(.core) == .saved); let before = p.state
+        try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        #expect(p.state.cores == 2 && p.state.tick >= before.tick)
+        #expect(p.line.wrong == [])
+    }
+    // @spec CLI-SYNC-014, CLI-SYNC-028, MCH-TIME-014
+    @Test func withoutTheAppStoreAnOfflineStartIsExplainedFirst() async throws {
+        let p = Handset("Phone"); p.line.proof = false; p.line.connected = false
+        try await p.open(); await p.play(7200); #expect(await p.buy(.core) == .saved)
+        p.line.connected = true; try await p.settle()
+        #expect(p.game.screen.status == .onDevice)
+        #expect(p.game.screen.offers.contains(.syncWithoutAppCheck))
+        await p.play(3600)
+        guard case .needsConfirmation(let losing) = try await p.game.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
+        #expect(losing.contains("2 hours"))
+        let said = losing.components(separatedBy: "Operations go from ").last!.components(separatedBy: ",").first!
+        #expect(try await p.game.syncWithoutAppCheck(confirmed: true) == .done); try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        #expect((3600...3640).contains(p.state.tick), "\(p.state.tick) seconds, \(said)")
+        #expect(p.state.cores == 2)
+        #expect(p.line.wrong == [])
+    }
+    // @spec CLI-SYNC-028, MCH-TIME-014, CLI-REV-003
+    @Test func aPurchaseThatNeedsTheMissingTimeIsConfirmedOnceEnoughHasPassed() async throws {
+        let p = Handset("Phone"); p.line.proof = false; p.line.connected = false
+        try await p.open(); await p.play(600); #expect(await p.buy(.core) == .saved); #expect(await p.buy(.core) == .saved)
+        p.line.connected = true; try await p.settle()
+        guard case .needsConfirmation(let losing) = try await p.game.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
+        #expect(losing.contains("compare"))
+        #expect(try await p.game.syncWithoutAppCheck(confirmed: true) == .done); try await p.settle()
+        #expect(p.game.screen.status == .review)
+        #expect(p.state.cores == 3)
+        await p.game.enterBackground(); p.clock.advance(700); await p.game.enterForeground(); try await p.settle(20)
+        #expect(p.game.screen.status == .synced)
+        #expect(p.state.cores == 3)
+        #expect(p.line.wrong == [])
     }
     @Test func twoSavesAreReviewedAndTheOtherStaysRecoverable() async throws {
         let (p, q) = try await pair()

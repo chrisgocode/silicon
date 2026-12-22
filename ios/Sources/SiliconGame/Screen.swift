@@ -7,7 +7,7 @@ public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: Strin
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Review two saves", recovering = "Cloud recovery in progress" }
 /// Something the player can choose. Nothing here happens until `accept` is called.
 public enum Offer: String, Sendable, CaseIterable {
-    case linkApple, signInWithApple, loadCloudSave, playSeparately, restoreRecovered, retrySaving, retryAppCheck, replaceDamagedSave, eraseLocalSave, confirmDeletionAgain
+    case linkApple, signInWithApple, loadCloudSave, playSeparately, restoreRecovered, retrySaving, retryAppCheck, syncWithoutAppCheck, replaceDamagedSave, eraseLocalSave, confirmDeletionAgain
 }
 public enum Notice: Sendable, Equatable { case timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int) }
 public struct ReturnSummary: Sendable, Equatable { public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String] }

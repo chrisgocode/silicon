@@ -21,14 +21,62 @@ import Testing
         p.clock.advance(600); await g.enterForeground(); await p.sync(g)
         #expect(!p.cloud.sent.isEmpty, "in the foreground")
     }
-    // @spec CLI-SYNC-002
-    @Test func quickTapsShareOneUpload() async throws {
-        let (p, g) = try await Phone.synced()
-        await p.play(g, 60); p.cloud.forget()
-        for t in [memory, .overclock, .buy(.memory, quoted: "120")] { #expect(await g.tap(t) == .saved); p.clock.advance(0.08) }
-        await p.sync(g)
+    // Pins: the server says how long the app collects decisions (content, distribution).
+    // @spec CLI-SYNC-002, CLI-SYNC-024
+    @Test(arguments: [30, nil, 5] as [Int?]) func decisionsMadeWithinTheWaitShareOneUpload(_ stated: Int?) async throws {
+        let (p, g) = try await Phone.synced(), wait = Double(stated ?? 30)
+        p.cloud.syncSeconds = stated; let g2 = stated == nil ? try await p.launch() : g // A new start has heard nothing yet.
+        await p.connect(g2); await p.play(g2, 60); p.cloud.forget()
+        for t in [memory, .overclock, .buy(.memory, quoted: "120")] { #expect(await g2.tap(t) == .saved); p.clock.advance(wait / 4); await g2.idle() }
+        #expect(p.cloud.uploadsSent.isEmpty)
+        #expect(g2.screen.status == .onDevice)
+        p.clock.advance(wait / 4 + 0.1); await g2.idle()
         #expect(p.cloud.uploadsSent.count == 1)
         #expect(p.cloud.uploadsSent.first?.actions.count == 3)
+        #expect(g2.screen.status == .synced)
+    }
+    // @spec CLI-SYNC-025
+    @Test func leavingTheAppSendsWaitingDecisions() async throws {
+        let (p, g) = try await Phone.waiting()
+        await g.enterBackground(); await g.idle()
+        #expect(p.save.state.memory == 2)
+        #expect(p.cloud.uploadsSent.count == 1)
+        await g.enterForeground(); await p.sync(g); p.cloud.forget()
+        await g.enterBackground(); await g.idle()
+        #expect(p.cloud.sent.isEmpty, "nothing is waiting")
+    }
+    // @spec CLI-SYNC-025
+    @Test func leavingTheSaveSendsWaitingDecisions() async throws {
+        let (p, g) = try await Phone.waiting(apple: true)
+        guard case .done = try await g.signOut(confirmed: false) else { Issue.record("nothing is left to warn about"); return }
+        #expect(p.cloud.saves.values.contains { $0.state.memory == 2 })
+        let (q, h) = try await Phone.waiting(); try await h.accept(.playSeparately)
+        #expect(q.cloud.saves.values.contains { $0.state.memory == 2 })
+        let (r, i) = try await Phone.waiting(); _ = try await i.eraseLocalSave(confirmed: false)
+        #expect(r.save.state.memory == 2)
+    }
+    // @spec CLI-SYNC-026
+    @Test func aSilentServerDoesNotHoldUpSigningOut() async throws {
+        let (p, g) = try await Phone.waiting(apple: true)
+        p.cloud.hold("POST /v1/replays")
+        #expect(try await p.passing(3.5) { try await g.signOut(confirmed: true) } == .done)
+        #expect(p.cloud.uploadsSent.count == 1)
+        #expect(g.accountOffers.contains(.signInWithApple))
+        p.cloud.release("POST /v1/replays")
+        let (q, h) = try await Phone.waiting(apple: true); q.connection = .none
+        #expect(try await h.signOut(confirmed: true) == .done, "offline there is nothing to wait for")
+    }
+    // @spec CLI-SYNC-029
+    @Test func theyCanSyncNow() async throws {
+        let (p, g) = try await Phone.waiting()
+        try await g.syncNow()
+        #expect(p.save.state.memory == 2)
+        #expect(g.screen.status == .synced)
+        p.connection = .none; #expect(await g.tap(.overclock) == .saved)
+        await #expect(throws: NotNow.offline) { try await g.syncNow() }
+        g.wifiOnly = true; p.connection = .mobile; p.cloud.forget()
+        await #expect(throws: NotNow.self) { try await g.syncNow() }
+        #expect(p.cloud.sent.isEmpty)
     }
     // @spec CLI-SYNC-003
     @Test func wifiOnlyKeepsMobileDataUntouched() async throws {
@@ -114,8 +162,8 @@ import Testing
         p.cloud.hold("POST /v1/replays")
         #expect(await g.tap(memory) == .saved); p.clock.advance(0.5)
         try await until { !p.cloud.uploadsSent.isEmpty }
-        #expect(try await g.signOut(confirmed: true) == .done)
-        try await g.accept(.playSeparately)
+        #expect(try await p.passing(4) { try await g.signOut(confirmed: true) } == .done)
+        try await p.passing(4) { try await g.accept(.playSeparately) }
         p.cloud.release("POST /v1/replays"); await g.idle()
         #expect((g.screen.state.cores, g.screen.state.memory) == (1, 1))
     }
@@ -226,11 +274,9 @@ import Testing
     }
     // @spec CLI-SYNC-014
     @Test func missingEvidenceKeepsPlayOnTheDeviceUntilThePlayerRetries() async throws {
-        let p = Phone(); p.store.available = false
-        let g = try await p.launch()
-        await p.play(g, 5); #expect(await g.tap(core) == .saved); await p.sync(g)
-        #expect(p.cloud.uploadsSent.isEmpty)
-        #expect(g.screen.offers.contains(.retryAppCheck))
+        let (p, g) = try await Phone.unproven()
+        #expect(p.save.revision == 0)
+        #expect(g.screen.offers.isSuperset(of: [.retryAppCheck, .syncWithoutAppCheck]))
         #expect(g.screen.status == .onDevice)
         #expect(!p.store.asked.contains(true)) // Only a tap may bring up an App Store sign-in.
         try await g.accept(.retryAppCheck); await p.sync(g)
@@ -240,9 +286,7 @@ import Testing
     // Closing an App Store prompt brings the app to the front again, which must not bring the prompt back.
     // @spec CLI-SYNC-022
     @Test func comingBackDoesNotAskTheAppStoreAgain() async throws {
-        let p = Phone(); p.store.available = false; p.store.availableAfterRefresh = false
-        let g = try await p.launch()
-        await p.play(g, 5); #expect(await g.tap(core) == .saved); await p.sync(g)
+        let (p, g) = try await Phone.unproven(); p.store.availableAfterRefresh = false
         for _ in 0..<5 { p.clock.advance(5); await g.enterForeground(); await g.idle() }
         #expect(p.store.asked == [false])
         await #expect(throws: NotNow.self) { try await g.accept(.retryAppCheck) }
@@ -253,18 +297,61 @@ import Testing
     }
     // @spec CLI-SYNC-023
     @Test func aSilentAppStoreHoldsUpNothing() async throws {
-        let p = Phone(); p.store.silent = true
+        let p = Phone(online: false); p.store.silent = true
         let g = try await p.launch()
-        await p.play(g, 5); #expect(await g.tap(core) == .saved)
-        p.clock.advance(1); try await until { p.store.asked == [false] }
-        p.clock.advance(3); try await g.signInWithApple()
+        await p.play(g, 300); #expect(await g.tap(core) == .saved)
+        p.connection = .wifi; await g.connectionChanged()
+        try await until { p.store.asked == [false] }
+        try await p.passing(4) { try await g.signInWithApple() }; await g.idle()
         #expect(p.save.linked == "ada")
-        #expect(p.cloud.uploadsSent.isEmpty)
+        #expect(p.save.revision == 0)
         #expect(g.screen.offers.contains(.retryAppCheck))
-        p.store.answer(); try await until { !p.cloud.uploadsSent.isEmpty }; await p.sync(g)
+        p.store.answer(); try await until { p.save.revision == 1 }; await p.sync(g)
         #expect(g.screen.status == .synced)
         #expect(!g.screen.offers.contains(.retryAppCheck))
         #expect(p.store.asked == [false])
+    }
+    // Pins: without Apple's proof the server counts from registration (machine, long histories and skew).
+    // @spec CLI-SYNC-027, CLI-ACCT-019
+    @Test(arguments: [false, true]) func missingEvidenceIsNoQuestionForSomeoneWhoStartedOnline(_ refused: Bool) async throws {
+        let p = Phone(); p.store.available = refused; p.cloud.acceptsProof = false
+        let g = try await p.launch(); await g.idle()
+        #expect(p.cloud.saves.count == 1, "registered before any decision")
+        await p.play(g, 3600); #expect(await g.tap(core) == .saved); await p.sync(g)
+        #expect(g.screen.status == .synced)
+        #expect(p.save.state.cores == 2)
+        #expect(!p.cloud.limited)
+        #expect(!g.screen.offers.contains(.retryAppCheck))
+        #expect(!p.store.asked.contains(true))
+        #expect(p.contractProblems == [])
+    }
+    // @spec CLI-SYNC-014, CLI-SYNC-028
+    @Test func syncingWithoutTheAppCheckFirstShowsWhatWouldGo() async throws {
+        let (p, g) = try await Phone.unproven(), before = g.screen.state
+        guard case .needsConfirmation(let losing) = try await g.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
+        await p.sync(g)
+        #expect(p.save.revision == 0)
+        #expect(losing.contains("5 minutes"))
+        #expect(losing.contains(Words.grouped(before.operations)))
+        #expect(try await g.syncWithoutAppCheck(confirmed: true) == .done); await p.sync(g)
+        #expect(p.cloud.limited)
+        #expect(p.save.revision == 1)
+        #expect(!g.screen.offers.contains(.retryAppCheck) && !g.screen.offers.contains(.syncWithoutAppCheck))
+        #expect(p.contractProblems == [])
+    }
+    // @spec CLI-SYNC-028
+    @Test func purchasesThatNeedTheMissingTimeAreNamed() async throws {
+        let (_, g) = try await Phone.unproven([core, .buy(.core, quoted: "160")])
+        guard case .needsConfirmation(let losing) = try await g.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
+        #expect(losing.contains("compare"))
+        #expect(losing.contains("Nothing is lost"))
+    }
+    // A server that does not name the registration time yet.
+    // @spec CLI-SYNC-014
+    @Test func anOlderServerLeavesOnlyTheAppCheck() async throws {
+        let (_, g) = try await Phone.unproven(namesRegistration: false)
+        #expect(g.screen.offers.contains(.retryAppCheck))
+        #expect(!g.screen.offers.contains(.syncWithoutAppCheck))
     }
     // @spec CLI-SYNC-015
     @Test func unknownFieldsAreIgnored() async throws {

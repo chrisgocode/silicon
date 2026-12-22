@@ -27,6 +27,10 @@ actor Courier {
     private let allowed: @Sendable () -> Bool, changed: @Sendable () async -> Void
     private var running: Task<Void, Never>?, everything = false, wakeAt: Double?, notBefore = 0.0, serverWait = 0.0, failures = 0, pollAgain = false
     private var evidence: AppEvidence?, askAppStoreAt = 0.0
+    /// How long decisions are collected while the app is open. The server may change it.
+    private var pause = 30.0
+    /// The request that is being sent, and the time after which nothing is sent for a player who is waiting.
+    private var sending: Task<Response, any Error>?, deadline: Double?
 
     init(store: Store, saveId: String, environment: Environment, allowed: @escaping @Sendable () -> Bool, changed: @escaping @Sendable () async -> Void) {
         self.store = store; self.saveId = saveId; self.environment = environment; vault = Vault(store: environment.secrets); self.allowed = allowed; self.changed = changed
@@ -34,12 +38,26 @@ actor Courier {
 
     // MARK: When to sync
 
-    /// After a decision there is a short pause, so quick taps travel together. Opening the app or a new connection syncs at once.
-    // @spec CLI-SYNC-001, CLI-SYNC-002, CLI-SYNC-003
+    /// A decision waits for those after it, so they travel in one upload. Opening the app or a new connection syncs at once.
+    // @spec CLI-SYNC-001, CLI-SYNC-002, CLI-SYNC-003, CLI-SYNC-024
     func sync(everything all: Bool) {
         let now = environment.clock.continuous
         if all { everything = true }
-        schedule(all ? max(now, serverWait) : max(now + 0.25, notBefore))
+        schedule(all ? max(now, serverWait) : max(now + max(0.25, pause), notBefore))
+    }
+    /// The player is leaving, so a decision that still waits is sent now.
+    // @spec CLI-SYNC-025
+    func hurry() { if wakeAt != nil { schedule(max(environment.clock.continuous, notBefore)) } }
+    /// Sends what is waiting before this save is left, and gives the server a moment to confirm it.
+    // @spec CLI-SYNC-025, CLI-SYNC-026
+    func handOver() async {
+        guard allowed(), !life.ended, await store.decisions() > 0 else { return }
+        hurry()
+        let over = OSAllocatedUnfairLock(initialState: false), first = { @Sendable in over.withLock { done in defer { done = true }; return !done } }
+        await withCheckedContinuation { c in
+            Task { await idle(); if first() { c.resume() } }
+            Task { [clock = environment.clock] in try? await clock.sleep(seconds: 3); if first() { c.resume() } }
+        }
     }
     private func schedule(_ time: Double) {
         wakeAt = min(wakeAt ?? time, time)
@@ -80,9 +98,18 @@ actor Courier {
         serverWait = now + (after ?? 0); notBefore = now + delay
         schedule(notBefore)
     }
-    /// Runs something the player asked for, while no other sync work runs.
-    func alone<T: Sendable>(_ work: @escaping @Sendable (isolated Courier) async throws -> T) async throws -> T {
+    /// Nothing is sent after this time, and a request that is still open then is given up. Requests are saved first, so they can be repeated.
+    // @spec CLI-ACCT-020
+    private func limit(to seconds: Double?) {
+        let end = seconds.map { environment.clock.continuous + $0 }
+        deadline = end
+        if let end, let seconds { Task { [clock = environment.clock] in try? await clock.sleep(seconds: seconds); if self.deadline == end { self.sending?.cancel() } } }
+    }
+    /// Runs something the player asked for, while no other sync work runs. With a limit, running work has half of it to finish.
+    func alone<T: Sendable>(within seconds: Double? = nil, _ work: @escaping @Sendable (isolated Courier) async throws -> T) async throws -> T {
+        if let seconds, running != nil { limit(to: seconds / 2) }
         while let running { await running.value }
+        limit(to: seconds.map { $0 / (deadline == nil ? 1 : 2) }); defer { deadline = nil }
         let task = Task { try await work(self) }
         running = Task { _ = await task.result }
         let result = await task.result
@@ -101,7 +128,10 @@ actor Courier {
         if let key { headers["Idempotency-Key"] = key }
         if body != nil { headers["Content-Type"] = "application/json" }
         let response: Response
-        do { response = try await environment.transport.send(Request(method: method, path: path, headers: headers, body: body)) } catch { throw Stop.retry(after: nil) }
+        if let deadline, environment.clock.continuous >= deadline { throw Stop.retry(after: nil) }
+        let call = Task { [transport = environment.transport, request = Request(method: method, path: path, headers: headers, body: body)] in try await transport.send(request) }
+        sending = call; defer { sending = nil }
+        do { response = try await call.value } catch { throw Stop.retry(after: nil) }
         if life.ended { throw Stop.wait }
         let header = { (name: String) in response.headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value }, wall = environment.clock.wall
         let heard = Store.Heard(server: instant(header("X-Server-Time")) ?? wall, continuous: environment.clock.continuous, wall: wall)
@@ -186,10 +216,11 @@ actor Courier {
         try await upload(includingTime: all)
         if let rules { try await migrate(rules) }
     }
-    // @spec CAT-DIST-006
+    // @spec CAT-DIST-006, CLI-SYNC-024
     private func bootstrap() async throws -> BootstrapAnswer {
         let b: BootstrapAnswer = try await send("GET", "/v1/bootstrap?build=\(environment.build)").read()
         try await store.require(build: b.minimumBuild > environment.build ? b.minimumBuild : nil)
+        if let s = b.syncSeconds { pause = Double(min(max(s, 0), 600)) }
         return b
     }
     private func download(_ ref: CatalogRef) async throws -> Bool { try await store.install(ref, send("GET", "/v1/catalogs/\(ref.catalogId)").body) }
@@ -222,15 +253,20 @@ actor Courier {
         }
         return true
     }
-    // @spec CLI-SYNC-014, CLI-SYNC-018, CLI-REC-007
+    // @spec CLI-SYNC-014, CLI-SYNC-018, CLI-SYNC-027, CLI-REC-007
     private func upload(includingTime: Bool, onlyWaiting: Bool = false) async throws {
-        var time = includingTime, gaps = 0
+        var time = includingTime, gaps = 0, start: Store.Start?
         if onlyWaiting, await !store.uploading { return }
         while true {
             let u: Store.Outgoing
-            switch try await store.nextUpload(evidence: evidence, includingTime: time) {
+            switch try await store.nextUpload(start: evidence.map(Store.Start.proven) ?? start, includingTime: time) {
             case .nothing: return
-            case .needsEvidence: try await checkApp(refresh: false); continue
+            case .needsEvidence:
+                if await proven() { continue }
+                // Without a proof time counts from registration. The server says when that was if it is not known yet.
+                start = await store.startWithoutProof
+                if start == nil { await store.askForAppCheck(true); throw Stop.wait }
+                continue
             case .send(let next): u = next
             }
             time = false
@@ -239,7 +275,11 @@ actor Courier {
                 switch r.problem.code {
                 case "gap" where r.problem.expectedSequence != nil && gaps < 3: gaps += 1; try await store.takeBack(u.id, next: r.problem.expectedSequence); continue
                 case "gap", "busy": try await store.takeBack(u.id); throw Stop.retry(after: nil)
-                case "downloadProofRequired": evidence = nil; askAppStoreAt = environment.clock.continuous + 3600; try await store.takeBack(u.id); await store.askForAppCheck(true); throw Stop.wait
+                case "downloadProofRequired":
+                    try await store.takeBack(u.id, next: store.firstSequence)
+                    if evidence != nil { evidence = nil; askAppStoreAt = environment.clock.continuous + 3600 }
+                    guard let at = instant(r.problem.registeredAt), await store.record.registered == nil else { await store.askForAppCheck(true); throw Stop.wait }
+                    try await store.change { $0.registered = at }; start = nil; continue
                 case "unsupportedVersion", "disabled", "retired": try await store.takeBack(u.id); throw r
                 default: try await store.takeBack(u.id, refused: true); return
                 }
@@ -262,9 +302,12 @@ actor Courier {
     }
     /// Without a tap it asks at most once an hour, because the App Store may answer with a sign-in prompt.
     // @spec CLI-SYNC-013, CLI-SYNC-014, CLI-SYNC-022
+    private func proven() async -> Bool {
+        guard environment.clock.continuous >= askAppStoreAt else { return false }
+        return (try? await checkApp(refresh: false)) != nil
+    }
     func checkApp(refresh: Bool) async throws {
-        guard refresh || environment.clock.continuous >= askAppStoreAt else { throw Stop.wait }
-        do { evidence = try await appStore(refresh: refresh); await store.askForAppCheck(false) } catch { askAppStoreAt = environment.clock.continuous + 3600; await store.askForAppCheck(true); throw Stop.wait }
+        do { evidence = try await appStore(refresh: refresh); await store.askForAppCheck(false) } catch { askAppStoreAt = environment.clock.continuous + 3600; throw Stop.wait }
     }
     /// StoreKit may never answer. Work goes on after a short wait, and an answer that comes later is still used.
     // @spec CLI-SYNC-023
@@ -383,16 +426,22 @@ actor Courier {
         try await store.adoptRestored(rawField("head", in: a.body)!, heard: a.heard)
     }
 
+    /// The player asked to sync.
+    // @spec CLI-SYNC-029
+    func syncNow() async throws {
+        guard allowed() else { throw environment.connection() == .none ? NotNow.offline : NotNow(errorDescription: "This device is on mobile data, and you chose to sync over Wi-Fi only.") }
+        try await pass(everything: true)
+    }
+
     // MARK: Accounts
 
-    /// True when this save has a sign-in. A guest gets one with the first decision, or when its old one is gone.
-    // @spec CLI-ACCT-007, CLI-ACCT-010, CLI-ACCT-013, CLI-ACCT-015
+    /// True when this save has a sign-in. A guest gets one the first time the server can be reached, because play may count from then, or when its old one is gone.
+    // @spec CLI-ACCT-007, CLI-ACCT-010, CLI-ACCT-013, CLI-ACCT-015, CLI-ACCT-019
     private func account() async throws -> Bool {
         if try vault.session(saveId) != nil { return true }
         let r = await store.record
         if r.linked { try await store.change { $0.needsApple = true }; throw Stop.wait }
         if await store.confirmed { if !r.importing { try await store.change { $0.importing = true } } }
-        else if await store.decisions() == 0 { return false }
         else if r.profileId != nil { try await store.startOver() }
         struct Body: Encodable { var catalogId: String, deviceName: String, registrationSecret: String }
         let s = try keep(await secret("guest.\(saveId)", "/v1/guests", Body(catalogId: r.catalogId, deviceName: environment.deviceName, registrationSecret: Vault.secret())).read())
@@ -425,7 +474,9 @@ actor Courier {
         let installation = try vault.installation(), body = Data(try compact(Body(installationId: installation, purpose: purpose)).utf8)
         // A challenge is worthless without the sign-in that follows, so a lost one is simply asked for again.
         let c: Challenge = try await (purpose == "signIn" ? send("POST", "/v1/apple/challenges", key: newId(), body: body) : authorized("POST", "/v1/apple/challenges", key: newId(), body: body)).read()
+        limit(to: nil) // The player takes as long as they like in Apple's sheet.
         let apple = try await environment.apple.authorize(nonce: c.nonce)
+        limit(to: 15)
         return Proof(authorizationCode: apple.authorizationCode, challengeId: c.challengeId, deviceName: environment.deviceName, identityToken: apple.identityToken, installationId: installation)
     }
     /// Links this guest to an Apple Account. False means that account already has its own save.

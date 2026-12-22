@@ -33,7 +33,9 @@ Cloudflare's [Workers](https://developers.cloudflare.com/workers/platform/pricin
 | 10,000 | about $470 a month | about $90 a month | about $55 a month |
 | 100,000 | about $5,600 a month | about $1,400 a month | about $1,000 a month |
 
-Rows written are about 90% of the larger bills. A count of every statement on a test machine gave 33 rows for one purchase, against 32 measured on Cloudflare: about 30 for the upload itself, and 3 for each purchase in it. The table uses the count. Storing tables whose key is text without a second index (`WITHOUT ROWID`) lowers that to 23 and 2. All 257 server tests passed with that change in a trial. It is not built yet.
+Rows written are about 90% of the larger bills. A count of every statement on a test machine gave 33 rows for one purchase, against 32 measured on Cloudflare: about 30 for the upload itself, and 3 for each purchase in it. The table uses the count. Storing tables whose key is text without a second index (`WITHOUT ROWID`) lowers that to 23 and 2.
+
+Both changes were built after this test, on the same day. The app collects purchases for 30 seconds, and the tables use the cheaper layout. `worker/test/storage.test.ts` counts 25.5 rows for one purchase and fails above 27. The load test has not run again since, so the last column is still a calculation.
 
 ## Storage
 

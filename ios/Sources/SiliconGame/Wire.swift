@@ -11,8 +11,8 @@ struct CatalogRef: Codable, Sendable, Equatable { var catalogId: String, digest:
 struct Checkpoint: Decodable, Sendable { var position: Position, catalog: CatalogRef, state: MachineState, anchor: String?, nextSequence: Int, streamId: String }
 struct SyncAnswer: Decodable, Sendable { var head: Checkpoint, recoveredFrom: Position?, conflicts: [String] }
 struct UploadAnswer: Decodable, Sendable { var uploadId: String, nextChunk: Int, status: String, retryReason: String?, head: Checkpoint?, trimmedSeconds: Int?, conflictId: String?, problem: ProblemAnswer? }
-struct ProblemAnswer: Decodable, Sendable { var code: String, expectedSequence: Int? = nil, requiredBuild: Int? = nil }
-struct BootstrapAnswer: Decodable, Sendable { var active: CatalogRef, migratesFrom: [String], minimumBuild: Int }
+struct ProblemAnswer: Decodable, Sendable { var code: String, expectedSequence: Int? = nil, requiredBuild: Int? = nil, registeredAt: String? = nil }
+struct BootstrapAnswer: Decodable, Sendable { var active: CatalogRef, migratesFrom: [String], minimumBuild: Int, syncSeconds: Int? }
 struct SessionAnswer: Decodable, Sendable { var profileId: String, deviceId: String, sessionId: String, linked: Bool, accessToken: String, refreshToken: String }
 struct WorkAnswer: Decodable, Sendable { var jobId: String, status: String }
 struct Candidate: Codable, Sendable, Equatable { var candidateId: String, savedAt: String, state: MachineState }

@@ -126,7 +126,14 @@ import Observation
         await show()
         return outcome
     }
-    public func enterBackground() async { await store.enterBackground(); await show() }
+    // @spec CLI-SYNC-025
+    public func enterBackground() async { await store.enterBackground(); await courier.hurry(); await show() }
+    /// Syncs because the player asked for it. If the App Store has to be asked first, the screen offers that instead.
+    // @spec CLI-SYNC-029
+    public func syncNow() async throws {
+        do { try await courier.alone { try await $0.syncNow() } } catch { try await display(); if !screen.offers.contains(.retryAppCheck) { throw error } }
+        try await display()
+    }
     public func enterForeground() async { await store.enterForeground(); await show(); await courier.sync(everything: true) }
     public func connectionChanged() async { await courier.sync(everything: true) }
     // @spec CLI-SYNC-003
@@ -149,6 +156,7 @@ import Observation
         case .retryAppCheck:
             do { try await courier.alone { try await $0.checkApp(refresh: true) } } catch { throw NotNow(errorDescription: "The App Store did not confirm this app. Your play is safe on this device. Please try again.") }
             await courier.sync(everything: true)
+        case .syncWithoutAppCheck: _ = try await syncWithoutAppCheck(confirmed: true)
         case .restoreRecovered: try await courier.alone { try await $0.restoreRecovered() }
         case .loadCloudSave:
             if extra.contains(.loadCloudSave), let id = try orphan(), let session = try vault.session(id) { extra = []; try await create(id, session) }
@@ -164,6 +172,20 @@ import Observation
         }
         extra.remove(offer)
         try await display()
+    }
+    /// Counts play from when this device first reached the server, because the App Store gave no proof of an earlier start.
+    // @spec CLI-SYNC-014, CLI-SYNC-028
+    public func syncWithoutAppCheck(confirmed: Bool) async throws -> Guarded {
+        guard let r = try await store.limitedToRegistration() else { throw NotNow.gone }
+        if !confirmed {
+            let time = Words.span(r.seconds), show = { Words.grouped($0) }
+            guard let after = r.after else { return .needsConfirmation(losing: "Some purchases need the \(time) this machine ran before it first connected. Nothing is lost now. The server keeps both saves and you can compare them. It confirms this machine by itself once that much time has passed.") }
+            return .needsConfirmation(losing: "The \(time) this machine ran before it first connected would not count. Operations go from \(show(r.before.operations)) to \(show(after.operations)), and Cycles from \(show(r.before.cycles)) to \(show(after.cycles)). You keep every purchase.")
+        }
+        try await store.change { $0.limited = true }; await store.askForAppCheck(false)
+        await courier.sync(everything: true)
+        try await display()
+        return .done
     }
     public func dismiss(_ offer: Offer) { dismissed.insert(offer); screen.offers.remove(offer) }
     /// Keeps the damaged files next to the saves and starts a new machine.
@@ -234,7 +256,7 @@ import Observation
         if !r.linked, !r.signedOut, damaged == nil, await !store.untouched { try await link() } else { try await signIn() }
     }
     private func link() async throws {
-        if try await !courier.alone({ try await $0.link() }) { extra.insert(.signInWithApple) }
+        if try await !courier.alone(within: 10, { try await $0.link() }) { extra.insert(.signInWithApple) }
         extra.remove(.linkApple)
         await courier.sync(everything: true)
         try await display()
@@ -242,7 +264,7 @@ import Observation
     /// Opens the save that belongs to the Apple Account. The save on screen is never sent to another profile.
     // @spec CLI-ACCT-002, CLI-ACCT-012, CLI-ACCT-015
     private func signIn() async throws {
-        let a = try await courier.alone { try await $0.signIn() }, session = Vault.Session(a)
+        let a = try await courier.alone(within: 10) { try await $0.signIn() }, session = Vault.Session(a)
         for id in try Self.saves(environment) {
             guard let other = id == device.selected ? store : try? Store(url: Self.url(id, environment), environment: environment), await other.record.profileId == a.profileId, await !other.record.closed else { continue }
             try vault.keep(session, for: id); try await other.signedIn(session)
@@ -256,7 +278,7 @@ import Observation
     public func savesOnDevice() throws -> [String] { try Self.saves(environment) }
     public func open(save: String) async throws {
         let next = try Store(url: Self.url(save, environment), environment: environment)
-        await store.enterBackground()
+        await store.enterBackground(); await courier.handOver()
         try await use(next, save)
     }
     private func use(_ next: Store, _ id: String) async throws {
@@ -269,7 +291,7 @@ import Observation
         try await begin()
     }
     private func create(_ id: String, _ session: Vault.Session?) async throws {
-        if damaged == nil { await store.enterBackground() }
+        if damaged == nil { await store.enterBackground(); await courier.handOver() }
         let next = try await Self.fresh(Self.url(id, environment), id, session, environment, offset: store.record.offset)
         if let session { try vault.keep(session, for: id) }
         try await use(next, id)
@@ -280,6 +302,7 @@ import Observation
     }
     // @spec CLI-ACCT-001, CLI-ACCT-002, CLI-ACCT-018
     public func signOut(confirmed: Bool) async throws -> Guarded {
+        await courier.handOver()
         let r = await store.record
         if !confirmed {
             if !r.linked { extra.insert(.linkApple); try await display(); return .needsConfirmation(losing: "This guest save has no Apple Account. Without one, only this device can open it. Link it first to keep it safe.") }
@@ -293,6 +316,7 @@ import Observation
     }
     // @spec CLI-ACCT-003
     public func eraseLocalSave(confirmed: Bool) async throws -> Guarded {
+        await courier.handOver()
         let r = await store.record, unsent = await unsent()
         if !confirmed, !r.closed, unsent != nil || !r.linked {
             return .needsConfirmation(losing: unsent ?? "This guest save has no Apple Account, so its cloud copy cannot be opened again.")

@@ -19,6 +19,8 @@ struct Record: Codable, Sendable {
     var since: Moment, left: Left? = nil
     var reviewing = false, conflict: String?, refusedBuild: Int?, requiredBuild: Int?
     var recovering = false, candidate: Candidate?, proved: String?
+    /// When the server registered this profile, once it matters, and whether the player agreed to count from then.
+    var registered: Date?, limited: Bool?
 }
 
 /// One save on this device. It owns the save file, settles time and runs every decision through the engine.
@@ -27,6 +29,8 @@ actor Store {
     /// Local play that was put aside. It keeps the save it was built on, so it can be sent again.
     struct Aside: Codable, Sendable { var id: String, deviceName: String, state: MachineState, catalogId: String, base: String?, entries: [Entry], refusedBuild: Int? }
     struct Outgoing: Sendable { var id: String, ordinal: Int, last: Int, key: String, body: Data }
+    /// What the first upload says about when play may have started. `unproven` only asks the server when the player registered.
+    enum Start: Sendable { case proven(AppEvidence), registration, unproven }
     enum Ready: Sendable { case nothing, needsEvidence, send(Outgoing) }
     enum Step: Sendable { case ignored, adopted, waiting, sendProof, checkHeld, needsCatalog(CatalogRef) }
     /// What an answer said and when it arrived, by the server's clock and this device's clocks.
@@ -227,7 +231,7 @@ actor Store {
 
     /// Freezes unsent history into one upload and saves its exact requests before anything is sent.
     // @spec CLI-SYNC-004, CLI-SYNC-006, CLI-SYNC-016, CLI-SYNC-018, CLI-SYNC-019, CLI-SYNC-020, CLI-SYNC-013
-    func nextUpload(evidence: AppEvidence?, includingTime: Bool) throws -> Ready {
+    func nextUpload(start proof: Start?, includingTime: Bool) throws -> Ready {
         if let u = try db.rows("select c.*, u.last from upload u join chunk c on c.upload = u.id and c.ordinal = u.next where u.status = 'sending'").first {
             return .send(.init(id: u["upload"] as! String, ordinal: u["ordinal"] as! Int, last: u["last"] as! Int, key: u["key"] as! String, body: u["body"] as! Data))
         }
@@ -236,23 +240,44 @@ actor Store {
         let unsent = try rows("where upload is null order by n")
         guard unsent.contains(where: { $0.entry.action.decides || includingTime && confirmed && !record.reviewing && $0.entry.activity == "active" }) else { return .nothing }
         let first = !confirmed && !record.reviewing
-        if first && evidence == nil { return .needsEvidence }
+        if first && proof == nil { return .needsEvidence }
+        var evidence: AppEvidence?, limited: Bool?
+        switch proof { case .proven(let e): evidence = e; case .registration: limited = true; default: break }
         struct Numbered: Encodable { var action: Move, activity: String, deltaSeconds: Int, eventId: String, sequence: Int }
-        struct Body: Encodable { var appTransaction: String?, base: Position, catalogId: String, chunkIndex: Int, deviceVerificationId: String?, events: [Numbered], final: Bool, startedAt: String?, uploadId: String }
-        let id = newId(), start = serverNow - Double(record.state.tick + measured), size = 128
+        struct Body: Encodable { var appTransaction: String?, base: Position, catalogId: String, chunkIndex: Int, deviceVerificationId: String?, events: [Numbered], final: Bool, limitToRegistration: Bool?, startedAt: String?, uploadId: String }
+        let id = newId(), start = started, size = 128
         try commit { r in
             try db.rows("insert into upload(id, base, status, last) values (?, ?, 'sending', ?)", id, compact(base.position), unsent.last!.n)
             for (ordinal, from) in stride(from: 0, to: unsent.count, by: size).enumerated() {
-                let part = unsent[from..<min(from + size, unsent.count)], proof = first && ordinal == 0
+                let part = unsent[from..<min(from + size, unsent.count)], opening = first && ordinal == 0
                 let events = part.enumerated().map { Numbered(action: $1.entry.action, activity: $1.entry.activity, deltaSeconds: $1.entry.deltaSeconds, eventId: $1.entry.eventId, sequence: r.next + from + $0) }
-                let body = Body(appTransaction: proof ? evidence!.appTransaction : nil, base: base.position, catalogId: base.catalog.catalogId, chunkIndex: ordinal, deviceVerificationId: proof ? evidence!.deviceVerificationId.uuidString.lowercased() : nil,
-                    events: events, final: from + size >= unsent.count, startedAt: proof ? stamp(start) : nil, uploadId: id)
+                let body = Body(appTransaction: opening ? evidence?.appTransaction : nil, base: base.position, catalogId: base.catalog.catalogId, chunkIndex: ordinal, deviceVerificationId: opening ? evidence?.deviceVerificationId.uuidString.lowercased() : nil,
+                    events: events, final: from + size >= unsent.count, limitToRegistration: opening ? limited : nil, startedAt: opening ? stamp(start) : nil, uploadId: id)
                 try db.rows("insert into chunk(upload, ordinal, key, body) values (?, ?, ?, ?)", id, ordinal, newId(), Data(compact(body).utf8))
             }
             try db.rows("update journal set upload = ?, frozen = 1 where upload is null", id)
             r.next += unsent.count
         }
-        return try nextUpload(evidence: nil, includingTime: false)
+        return try nextUpload(start: nil, includingTime: false)
+    }
+    /// Where this device's numbering starts on the save that the history continues from.
+    var firstSequence: Int? { base?.nextSequence }
+    /// When this machine started, by the server's clock.
+    private var started: Date { serverNow - Double(record.state.tick + measured) }
+    /// Seconds of play from before the profile was registered.
+    private var early: Int? { record.registered.map { max(0, Int($0.timeIntervalSince(started).rounded(.up))) } }
+    /// How to start without Apple's proof, or nil when that would take more than a moment of play and the player has not agreed.
+    // @spec CLI-SYNC-014, CLI-SYNC-027
+    var startWithoutProof: Start? { early.map { $0 <= 120 || record.limited == true ? .registration : nil } ?? .unproven }
+    /// The machine as it would be if time counted from registration. `after` is nil when a purchase needs the missing time.
+    // @spec CLI-SYNC-028
+    func limitedToRegistration() throws -> (seconds: Int, before: MachineState, after: MachineState?)? {
+        try settle()
+        guard let base, !confirmed, let early else { return nil }
+        var entries = try rows("order by n").map(\.entry), left = max(0, entries.reduce(0) { $0 + $1.deltaSeconds } - early)
+        for i in entries.indices { entries[i].deltaSeconds = min(left, entries[i].deltaSeconds); left -= entries[i].deltaSeconds }
+        guard case .complete(let state) = try rules.run(base.state, entries) else { return (early, record.state, nil) }
+        return (early, record.state, state)
     }
     func received(_ id: String, next: Int) throws { try commit { _ in try db.rows("update upload set next = ? where id = ?", next, id) } }
     func hold(_ id: String) throws { try commit { _ in try db.rows("update upload set status = 'held' where id = ?", id) } }
@@ -424,7 +449,7 @@ actor Store {
     // @spec CLI-ACCT-010
     func startOver() throws {
         try takeBack(nil, next: 1)
-        try commit { r in try db.rows("delete from checkpoint"); r.profileId = nil; r.deviceId = nil; r.reviewing = false; r.conflict = nil }
+        try commit { r in try db.rows("delete from checkpoint"); r.profileId = nil; r.deviceId = nil; r.reviewing = false; r.conflict = nil; r.registered = nil; r.limited = nil }
         base = nil; newest = nil
     }
     /// A new guest profile now starts at this save's confirmed state. Everything after it is sent there.
@@ -449,7 +474,7 @@ actor Store {
     private var offers: Set<Offer> {
         let r = record; var all: Set<Offer> = []
         if unsaved != nil || saveFailed { all.insert(.retrySaving) }
-        if needsAppCheck { all.insert(.retryAppCheck) }
+        if needsAppCheck && !confirmed { all.insert(.retryAppCheck); if r.registered != nil { all.insert(.syncWithoutAppCheck) } }
         if r.refusedBuild == environment.build { all.insert(.loadCloudSave) }
         if r.needsApple || r.signedOut { all.insert(.signInWithApple) }
         if r.candidate != nil { all.insert(.restoreRecovered) }

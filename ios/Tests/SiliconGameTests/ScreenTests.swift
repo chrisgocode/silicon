@@ -104,6 +104,11 @@ import Testing
         #expect(g.screen.panel.upgrades.first { $0.item == .core }?.price.exact == "160")
         #expect(await g.tap(memory) == .saved)
     }
+    // @spec CLI-SYNC-019, CAT-DIST-006
+    @Test func eachDaysBuildHasItsOwnNumber() {
+        let numbers: [Int] = ["20261222.1655", "20261223.0900", "7", nil].map { Environment.build($0) }
+        #expect(numbers == [20_261_222, 20_261_223, 7, 1])
+    }
     // @spec CAT-DIST-006
     @Test func anOldAppKeepsPlayingAndNamesTheBuildItNeeds() async throws {
         let (p, g) = try await Phone.synced()
