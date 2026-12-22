@@ -4,7 +4,7 @@
 
 ## Status
 
-**Phases 1 to 5 approved. Phase 6 (code) awaits review.** Start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. Nothing is deployed.
+**All six phases are approved. Next is a staging server and a real iPhone.** Start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. Nothing is deployed.
 
 | Folder | What it holds |
 |---|---|

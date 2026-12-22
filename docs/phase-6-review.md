@@ -1,6 +1,6 @@
 # SILICON · Phase 6 review
 
-**Status: ready for your review.** The engine, server and app are built. The game is playable offline on an iPhone simulator, and it syncs with the real server code running on this computer. Nothing is online yet.
+**Status: approved on 22 December 2026.** The engine, server and app are built. The game is playable offline on an iPhone simulator, and it syncs with the real server code running on this computer. Nothing is online yet.
 
 **513 requirements: 442 built and tested, 11 waiting for a real iPhone or Cloudflare, 60 deferred.** The deferred ones are seasons, the store and a second staff member. The 11 waiting are listed in [Evidence](evidence.md).
 
