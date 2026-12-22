@@ -1,0 +1,49 @@
+/** Histories as decisions on one shared clock, and the rules for combining two of them. No storage, no platform. */
+
+export interface Body { action: { kind: string; [other: string]: unknown }; activity: 'active' | 'away'; deltaSeconds: number }
+/** A decision at an exact tick. `active` describes the time that led up to it. A combined history can need a pause without an ID. */
+export interface Item { id: string | null; tick: number; active: boolean; action: Body['action'] }
+export interface EngineEvent { action: Body['action']; activity: 'active' | 'away'; deltaSeconds: number; eventId: string }
+
+export function toEvents(items: Item[], start: number): EngineEvent[] {
+  let tick = start
+  return items.map((i, n) => { const deltaSeconds = i.tick - tick; tick = i.tick; return { action: i.action, activity: i.active ? 'active' : 'away', deltaSeconds, eventId: i.id ?? `pause.${n}` } })
+}
+/** Limits every tick, keeping the order. */
+export const clamp = (items: Item[], last: number): Item[] => items.map(i => i.tick > last ? { ...i, tick: last } : i)
+
+/** One history from two. Shared decisions appear once, overlapping time counts once, and confirmed decisions go first on a tie. */
+// @spec MCH-MERGE-001, MCH-MERGE-007, MCH-MERGE-008, MCH-TIME-011
+export function combine(start: number, confirmed: Item[], pending: Item[]): Item[] {
+  const known = new Set(confirmed.map(i => i.id)), rest = pending.filter(i => i.id === null || !known.has(i.id))
+  const spans = [confirmed, pending].flatMap(list => { let from = start; return list.map(i => { const s = { from, to: i.tick, active: i.active }; from = i.tick; return s }) }).filter(s => s.active && s.to > s.from)
+  const isActive = (from: number, to: number) => spans.some(s => s.from < to && s.to > from)
+  const edges = [...new Set([confirmed, pending].flatMap(list => list.map(i => i.tick)))].sort((a, b) => a - b), out: Item[] = []
+  let tick = start, a = 0, b = 0
+  for (const edge of edges) {
+    const now: Item[] = []
+    while (a < confirmed.length && confirmed[a]!.tick === edge) now.push(confirmed[a++]!)
+    while (b < rest.length && rest[b]!.tick === edge) now.push(rest[b++]!)
+    const active = edge > tick ? isActive(tick, edge) : true
+    if (!now.length) now.push({ id: null, tick: edge, active, action: { kind: 'wait' } })
+    now.forEach((i, n) => out.push({ ...i, tick: edge, active: n === 0 ? active : true }))
+    tick = edge
+  }
+  return out
+}
+
+/** What an effect did, without when it happened. */
+export interface Trace { key: string; source: string; kind: string }
+export const trace = (e: { kind: string; sourceId: string; targetId: string; level: number; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.level, e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
+/** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */
+// @spec MCH-TIME-004
+export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i]?.key !== b[i]?.key) return (a[i] ?? b[i])!.source
+  return undefined
+}
+/** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage or the end of a running timer sooner is not a change. */
+// @spec MCH-MERGE-002, MCH-MERGE-003
+export function keepsAll(combined: Trace[], ...branches: Trace[][]): boolean {
+  const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().map(t => t.key))
+  return [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'boostEnded', 'jobFinished'].includes(t.kind))
+}

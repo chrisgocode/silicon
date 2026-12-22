@@ -336,7 +336,7 @@ describe('app download evidence', () => {
   const upload = async (o: Partial<Parameters<typeof download>[0]>) => {
     const d = await Device.guest()
     clock.advance(10)
-    return { d, r: await d.send([active(10)], { evidence: { downloaded: '2026-12-01T00:00:00Z', ...o } }) }
+    return { d, r: await d.send([active(10)], { evidence: { downloaded: '2036-12-01T00:00:00Z', ...o } }) }
   }
   // @spec ACC-APP-001, ACC-APP-002
   test.each([
@@ -349,7 +349,7 @@ describe('app download evidence', () => {
   })
   // @spec ACC-APP-003
   test('only the resulting date is kept', async () => {
-    const d = await Device.guest(), proof = await download({ downloaded: '2026-12-01T00:00:00Z' })
+    const d = await Device.guest(), proof = await download({ downloaded: '2036-12-01T00:00:00Z' })
     clock.advance(10)
     const body = { ...await d.chunk([active(10)], { evidence: null }), ...proof }
     await d.settle(await d.call('POST', '/v1/replays', body))

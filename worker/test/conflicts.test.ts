@@ -93,7 +93,7 @@ describe('the comparison', () => {
     clock.advance(500)
     expect(await ipad.finish(await ipad.resolve(c, 'proposed'))).toMatchObject({ status: 'succeeded' })
     const s = await ipad.sync()
-    expect(s.head).toMatchObject({ position: { generation: 2, revision: 0 }, state: c.proposed.state, anchor: new Date(Date.parse('2027-01-01T00:00:00Z') + (started + 25) * 1000).toISOString() })
+    expect(s.head).toMatchObject({ position: { generation: 2, revision: 0 }, state: c.proposed.state, anchor: new Date(Date.parse('2037-01-01T00:00:00Z') + (started + 25) * 1000).toISOString() })
     expect(s.conflicts).toEqual([])
     const archives = got(await phone.call('GET', '/v1/archives'), 200).items
     expect(archives).toHaveLength(1)

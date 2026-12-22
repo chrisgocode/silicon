@@ -12,7 +12,7 @@ export * from './api'
 export * from './providers'
 export const bindings = env as unknown as Env
 
-export const START = '2027-01-01T00:00:00.000Z'
+export const START = '2037-01-01T00:00:00.000Z'
 export const clock = {
   set: (iso: string) => vi.setSystemTime(new Date(iso)),
   advance: (s: number) => vi.setSystemTime(Date.now() + s * 1000),
@@ -60,7 +60,7 @@ export interface Checkpoint { position: Position; catalog: { catalogId: string; 
 export interface SendOptions { base?: Position; uploadId?: string; chunkIndex?: number; final?: boolean; sequence?: number; catalogId?: string; startedAt?: string | null; evidence?: Download | null; key?: string; first?: boolean }
 
 export class Device {
-  head!: Checkpoint; next = 1; subject?: string; installationId = uid('install'); downloaded = '2026-12-01T00:00:00Z'
+  head!: Checkpoint; next = 1; subject?: string; installationId = uid('install'); downloaded = '2036-12-01T00:00:00Z'
   constructor(public session: Session, public name = 'Test iPhone') {}
   get profileId() { return this.session.profileId }
 

@@ -11,20 +11,20 @@ describe('the first upload', () => {
     const chunk = await d.chunk([active(60)])
     clock.advance(86_400) // The request is delivered a day later.
     const first = await d.settle(await d.call('POST', '/v1/replays', chunk))
-    expect(first).toMatchObject({ status: 'committed', trimmedSeconds: 0, head: { anchor: '2027-01-01T00:01:00.000Z' } })
+    expect(first).toMatchObject({ status: 'committed', trimmedSeconds: 0, head: { anchor: '2037-01-01T00:01:00.000Z' } })
     await d.sync()
     expect(await d.upload([active(86_400)])).toMatchObject({ status: 'committed', trimmedSeconds: 0 })
   })
   // Pins: Access returns only a verified download date (access, app download evidence).
   // @spec MCH-TIME-007
   test('no history reaches back before Apple delivered the app', async () => {
-    const d = await Device.guest({ downloaded: '2026-12-31T23:00:00Z' })
-    const o = await d.upload([active(5000)], { startedAt: '2026-01-01T00:00:00Z' })
+    const d = await Device.guest({ downloaded: '2036-12-31T23:00:00Z' })
+    const o = await d.upload([active(5000)], { startedAt: '2036-01-01T00:00:00Z' })
     expect(o).toMatchObject({ status: 'committed', trimmedSeconds: 1400, head: { state: { tick: 3600 }, anchor: START } })
   })
   // @spec MCH-TIME-006
   test('a year of honest offline play is accepted without a question', async () => {
-    const d = await Device.guest({ downloaded: '2026-01-01T00:00:00Z' }), events = [active(600), away(360 * 86_400), active(60)]
+    const d = await Device.guest({ downloaded: '2036-01-01T00:00:00Z' }), events = [active(600), away(360 * 86_400), active(60)]
     expect(await d.upload(events)).toMatchObject({ status: 'committed', trimmedSeconds: 0, head: { state: { tick: seconds(events), operations: String(8 * 660 + 57_600) } } })
   })
   // @spec MCH-TIME-008

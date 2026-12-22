@@ -144,7 +144,7 @@ describe('a damaged cloud save', () => {
   test('rejects a checkpoint that was edited or belongs to someone else', async () => {
     const { phone, newer } = await behind(), stranger = await Device.guest()
     await stranger.play(active(5))
-    const rich = { ...newer, state: { ...newer.state, cycles: '999999' } }, early = { ...newer, anchor: '2026-01-01T00:00:00.000Z' }, unsigned = { ...newer, proof: 'k1.'.padEnd(64, 'A') }
+    const rich = { ...newer, state: { ...newer.state, cycles: '999999' } }, early = { ...newer, anchor: '2036-01-01T00:00:00.000Z' }, unsigned = { ...newer, proof: 'k1.'.padEnd(64, 'A') }
     for (const bad of [rich, early, unsigned, stranger.head]) got(await evidence(phone, bad), 422)
     expect((await status(phone)).status).not.toBe('published')
   })
@@ -200,7 +200,7 @@ describe('a guest who comes back later', () => {
   async function returning() {
     const old = await Device.guest()
     await old.play(active(20), buy('core', '40'))
-    const checkpoint = old.head, fresh = await Device.guest({ downloaded: '2027-01-01T00:00:00Z' })
+    const checkpoint = old.head, fresh = await Device.guest({ downloaded: '2037-01-01T00:00:00Z' })
     return { old, fresh, checkpoint }
   }
   const bring = (d: Device, checkpoint: unknown) => d.call('POST', '/v1/saves/import', { checkpoint })

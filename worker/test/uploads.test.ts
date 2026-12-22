@@ -290,7 +290,7 @@ describe('replaying history', () => {
   })
   // @spec MCH-RUN-001
   test('waiting in the queue does not add credited time', async () => {
-    const d = await Device.guest({ downloaded: '2027-01-01T00:00:00Z' }), uploadId = uid('upload'), events = [...taps(255), buy('memory', '30', 400)]
+    const d = await Device.guest({ downloaded: '2037-01-01T00:00:00Z' }), uploadId = uid('upload'), events = [...taps(255), buy('memory', '30', 400)]
     clock.advance(300) // 655 seconds are claimed, 300 have passed.
     got(await d.send(events.slice(0, 128), { uploadId, final: false, startedAt: clock.iso(-300) }), 202)
     const pending = await d.send(events.slice(128), { uploadId, chunkIndex: 1, sequence: 129, first: false })
