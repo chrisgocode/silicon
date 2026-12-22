@@ -70,7 +70,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-018**: If an upload is rejected as illegal, then the app shall keep the local save playable and send no history containing the rejected event until CLI-SYNC-019 applies.
 - [x] **CLI-SYNC-019**: When a new app version runs after an upload was rejected as illegal, the app shall submit the retained history under a new upload ID.
 - [x] **CLI-SYNC-020**: When a save is marked for review under CLI-SYNC-008, the app shall upload the tail from the base that its decisions were made on.
-- [x] **CLI-SYNC-021**: When the cloud save has moved to a new generation and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
+- [x] **CLI-SYNC-021**: When the cloud save has moved to a new generation or to another catalog and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
 - [x] **CLI-SYNC-022**: If the signed app transaction is unavailable, then the app shall not ask StoreKit for it again within one hour unless the player taps the retry, and shall say when a tapped retry fails.
 - [ ] **CLI-SYNC-023**: If StoreKit has not answered within two seconds, or within one minute after a tapped retry, then the app shall treat the signed app transaction as unavailable and shall use it if it arrives before the first upload.
 - [x] **CLI-SYNC-024**: The app shall use the decision wait that the last bootstrap response stated, and 30 seconds until a response has stated one.

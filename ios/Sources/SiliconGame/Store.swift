@@ -436,7 +436,7 @@ actor Store {
     func has(catalog id: String) throws -> Bool { try db.rows("select 1 from catalog where id = ?", id).first != nil }
     func require(build: Int?) throws { if record.requiredBuild != build { try commit { r in r.requiredBuild = build } } }
     /// The position new rules can start from, once nothing is waiting to be confirmed.
-    // @spec CAT-MIG-002, CAT-MIG-010
+    // @spec CAT-MIG-002, CAT-MIG-010, CAT-MIG-015
     func migrationBase(to target: CatalogRef, from sources: [String]) throws -> Position? {
         guard confirmed, record.catalogId != target.catalogId, sources.contains(record.catalogId), decisions() == 0, count("upload") == 0, !record.closed else { return nil }
         return base!.position

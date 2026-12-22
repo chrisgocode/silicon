@@ -116,7 +116,7 @@ import Observation
         let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && confirmed ? [.linkApple] : [.signInWithApple]
         let news = next.card.flatMap { card in card.stages.count > (screen.card?.stages.count ?? -1) ? card.spoken : nil }
         if next != screen { screen = next }
-        if let news { environment.announce(news) }
+        if let news { environment.announce(news) } // @spec CLI-UI-030
         if account != accountOffers { accountOffers = account }
     }
     private func show() async { try? await display() }

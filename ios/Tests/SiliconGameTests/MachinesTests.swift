@@ -98,6 +98,20 @@ private let rich = String(repeating: "9", count: 20)
         g.closeCard(); await p.connect(g)
         #expect(g.screen.card == nil)
     }
+    // Without this, two phones that are open together would end in a review over a few seconds.
+    // @spec CLI-SYNC-021
+    @Test func timeSpentWhileAnotherDeviceMovesTheSaveNeedsNoReview() async throws {
+        let (p, g) = try await older(); p.connection = .none
+        await p.play(g, 40)
+        p.offerMachines(); p.cloud.saves[p.save.id]!.catalog = machines; p.become(try TestEngine.run([], from: p.save.state, catalog: machines).0)
+        p.cloud.saves[p.save.id]!.anchor = p.cloud.now.addingTimeInterval(-40)
+        p.cloud.forget(); await p.connect(g)
+        #expect(g.screen.status == .synced)
+        #expect(g.screen.state.stateVersion == 2)
+        #expect(p.cloud.uploadsSent.isEmpty)
+        #expect(g.screen.state.operations == String(Int(p.save.state.operations)! + 120 * (g.screen.state.tick - p.save.state.tick)))
+        #expect(g.screen.state.tick - p.save.state.tick >= 40)
+    }
     // @spec CLI-UI-032
     @Test func aMoveSaysThatAutomaticResearchHasToBeSetAgain() async throws {
         let (p, g) = try await older { $0.repeatCeiling = "400"; $0.cycles = "0"; $0.researchLevel = 9 }
