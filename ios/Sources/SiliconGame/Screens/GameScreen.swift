@@ -183,11 +183,16 @@ struct ResearchRow: View {
             }
             .buttonStyle(Slab(layer: .output, enabled: research.available)).accessibilityIdentifier("research")
             if let price = research.price {
-                Menu(research.repeating.map { "Repeats up to \(Words.grouped($0)) Cycles" } ?? "Repeat automatically") {
+                Menu {
                     ForEach([1, 2, 5, 10], id: \.self) { times in
                         if let p = Int(price.exact) { Button("While a level costs at most \(Words.grouped(String(p * times))) Cycles") { tap(.repeatOn(ceiling: String(p * times))) } }
                     }
                     if research.repeating != nil { Button("Stop repeating") { tap(.repeatOff) } }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "repeat"); Text(research.repeating.map { "Repeats up to \(Words.grouped($0)) Cycles" } ?? "Repeat automatically"); Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                    }
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).contentShape(Rectangle())
                 }
                 .frame(minHeight: 44).accessibilityIdentifier("repeat")
             }
@@ -204,7 +209,7 @@ struct ReturnCard: View {
             if summary.cappedSeconds > 0 { Text("The last \(span(summary.cappedSeconds)) earned nothing, because time away has a limit.").font(.subheadline) }
             if summary.activeSeconds > 0 { line("Earned in the \(span(summary.activeSeconds)) before", summary.activeOperations) }
             ForEach(summary.completed, id: \.self) { Label($0, systemImage: "checkmark").font(.subheadline) }
-            Button("Continue", action: close).buttonStyle(.borderedProminent).padding(.top, 4)
+            Button("Continue", action: close).buttonStyle(Slab(layer: .metal, enabled: true)).font(.headline).fixedSize().padding(.top, 4)
         }
         .padding(.vertical, 12)
     }
