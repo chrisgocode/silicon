@@ -18,19 +18,23 @@ The long arc moves from circuits through machines, networks, machine intelligenc
 
 An era is a group of stages, each reached at a published total of Operations. A stage adds at most one new idea, so a short session is enough to understand it. Later eras need their own design, balance data and approval.
 
-| Era | Stage | Operations | What it adds |
-|---|---|---|---|
-| **Circuits** | Logic Gate | 1 thousand | Parallelism research |
-| | Register | 10 thousand | |
-| **Machines** | Adder | 100 thousand | **Power.** Production is also bounded by the power supply |
-| | Processor | 1 million | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer |
-| | Computer | 10 million | **A research plan** that starts projects in the player's order, with low-power design as the second project to put in it |
-| | Workstation | 100 million | Research into pipelining, which raises all production |
-| | Server | 1 billion | The end of the era |
+| Era | Stage | Operations | Production | What it adds |
+|---|---|---|---|---|
+| **Circuits** | Transistor | 0 | | The starting machine |
+| | Logic Gate | 1 thousand | | Parallelism research |
+| | Register | 10 thousand | × 10 | The first faster machine |
+| **Machines** | Adder | 1 million | × 100 | **Power.** Production is also bounded by the power supply |
+| | Processor | 1 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer |
+| | Computer | 1 trillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design as the second project to put in it |
+| | Workstation | 1 quadrillion | × 100 | Research into pipelining, which raises all production |
+| | Server | 1 quintillion | × 250 | The largest jump of the era |
+| | Supercomputer | 1 sextillion | × 100 | The end of the era |
+
+**Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts alone grow production slowly, so without this step the totals would stay in the billions. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Hardware levels stay in the hundreds while Operations gain a new unit at each stage of the Machines era.
 
 Heat explains the limit on income while away: two hours at first, up to eight with every cooler. It never limits a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 
-A limit that arrives with a stage never lowers production. On that tick the machine receives, without charge, enough of the new part to keep the rate it already had. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rule.
+A limit that arrives with a stage never lowers production. On that tick the machine receives, without charge, enough of the new part to keep the rate it already had. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
 
 ### One authoritative history
 
@@ -211,7 +215,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
 | Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
-| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. Leaving out any one new choice delays the last stage of its era by at least 5% |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. Leaving out any one new choice delays the last stage of its era by at least 10% |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 
