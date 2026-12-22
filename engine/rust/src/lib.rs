@@ -2,12 +2,16 @@
 //! The rules it follows are in docs/intent/economy. It reads no clock, file, network, locale or random source.
 
 mod ffi;
-mod machine;
+mod foundation;
+mod history;
+mod machines;
 mod model;
 
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+use model::{EvaluateInput, MachinesState, State};
 
 pub const LIMIT_BYTES: usize = 1 << 20;
 
@@ -58,18 +62,67 @@ fn answer(result: Result<impl Serialize, Fault>) -> Vec<u8> {
 // @spec ECO-CON-001
 pub fn describe() -> Vec<u8> {
     let build = env!("CARGO_PKG_VERSION");
-    format!(r#"{{"abiMajor":1,"engineBuild":"rust-{build}","features":[],"limits":{{"inputBytes":{LIMIT_BYTES},"outputBytes":{LIMIT_BYTES}}},"ruleVersions":[1],"stateVersions":[1]}}"#).into_bytes()
+    format!(r#"{{"abiMajor":1,"engineBuild":"rust-{build}","features":[],"limits":{{"inputBytes":{LIMIT_BYTES},"outputBytes":{LIMIT_BYTES}}},"ruleVersions":[1,2],"stateVersions":[1,2]}}"#).into_bytes()
 }
-// @spec ECO-CON-016, ECO-CON-017
+
+/// The versions a call names, read before its other fields. Everything is checked again when the call is read in full.
+#[derive(Deserialize)]
+struct Versions {
+    catalog: Rule,
+    state: Option<Format>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Rule {
+    rule_version: u64,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Format {
+    state_version: u64,
+}
+/// The rule version of the catalog and the format of the state, if there is one.
+// @spec ECO-VER-001
+fn versions(input: &[u8]) -> Result<(u64, Option<u64>), Fault> {
+    if input.len() > LIMIT_BYTES {
+        return Err(Fault::ExhaustedMemory);
+    }
+    let v: Versions = serde_json::from_slice(input).map_err(|_| Fault::Malformed)?;
+    Ok((v.catalog.rule_version, v.state.map(|s| s.state_version)))
+}
+/// Sound JSON for a combination of versions that no rules cover.
+// @spec ECO-VER-003
+fn mismatch(input: &[u8]) -> Vec<u8> {
+    answer(read::<serde_json::Value>(input).and(Err::<(), _>(Fault::VersionMismatch)))
+}
+
+/// Reads a call and plays it. A digest of everything else ties a continuation to its call.
+fn opened<C, S, M, K, T>(input: &[u8], play: impl FnOnce(EvaluateInput<C, S, M, K>, String) -> Result<T, Fault>) -> Result<T, Fault>
+where
+    EvaluateInput<C, S, M, K>: DeserializeOwned + Serialize,
+{
+    let mut value = read::<EvaluateInput<C, S, M, K>>(input)?;
+    let continuation = value.continuation.take();
+    let digest = Sha256::digest(write(&value)).iter().map(|b| format!("{b:02x}")).collect();
+    value.continuation = continuation;
+    play(value, digest)
+}
+// @spec ECO-CON-016, ECO-CON-017, ECO-VER-002
 pub fn evaluate(input: &[u8]) -> Vec<u8> {
-    answer(read::<model::EvaluateInput>(input).and_then(|mut value| {
-        // The digest ties a continuation to everything else in the call.
-        let continuation = value.continuation.take();
-        let digest = Sha256::digest(write(&value)).iter().map(|b| format!("{b:02x}")).collect();
-        value.continuation = continuation;
-        machine::evaluate(value, digest)
-    }))
+    match versions(input) {
+        Err(fault) => fault.answer(),
+        Ok((1, None | Some(1))) => answer(opened(input, foundation::evaluate)),
+        Ok((2, Some(1))) => answer(opened(input, machines::evaluate::<State>)),
+        Ok((2, None | Some(2))) => answer(opened(input, machines::evaluate::<MachinesState>)),
+        Ok(_) => mismatch(input),
+    }
 }
 pub fn quote(input: &[u8]) -> Vec<u8> {
-    answer(read::<model::QuoteInput>(input).and_then(machine::quote))
+    match versions(input) {
+        Err(fault) => fault.answer(),
+        Ok((1, Some(1))) => answer(read(input).and_then(foundation::quote)),
+        Ok((2, Some(2))) => answer(read(input).and_then(machines::quote)),
+        Ok((_, None)) => Fault::Malformed.answer(),
+        Ok(_) => mismatch(input),
+    }
 }

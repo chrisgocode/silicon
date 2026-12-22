@@ -1,4 +1,4 @@
-//! The JSON shapes of Simulation 1. Fields are in alphabetical order, so writing a value gives RFC 8785 canonical JSON.
+//! The JSON shapes of Simulation 1, for both rule versions. Fields are in alphabetical order, so writing a value gives RFC 8785 canonical JSON.
 
 use num_bigint::BigUint;
 use serde::{Deserialize, Serialize};
@@ -9,10 +9,10 @@ use crate::Fault;
 pub const MAX_INTEGER: u64 = (1 << 53) - 1;
 
 macro_rules! model {
-    ($($(#[$m:meta])* pub struct $n:ident { $($body:tt)* })*) => {
+    ($($(#[$m:meta])* pub struct $n:ident $(<$($g:ident),+>)? { $($body:tt)* })*) => {
         $($(#[$m])* #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
-        pub struct $n { $($body)* })*
+        pub struct $n $(<$($g),+>)? { $($body)* })*
     };
 }
 
@@ -105,40 +105,158 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub quoted_cost: Option<String>,
     }
-    pub struct Event {
-        pub action: Move,
+
+    pub struct Project {
+        pub bonus_bps: u64,
+        pub due_tick: u64,
+        pub feature: String,
+        pub level: u64,
+        pub paid: String,
+        pub start_id: String,
+    }
+    pub struct Installed {
+        pub bonus: u64,
+        pub item: String,
+        pub level: u64,
+    }
+    pub struct Studied {
+        pub bonus_bps: u64,
+        pub feature: String,
+        pub level: u64,
+    }
+    pub struct Plan {
+        pub ceiling: String,
+        pub order: Vec<String>,
+    }
+    pub struct MachinesState {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub away: Option<Absence>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub boost: Option<Boost>,
+        pub cooldown_until: u64,
+        pub coolers: u64,
+        pub cores: u64,
+        pub cycles: String,
+        pub cycles_remainder: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub job: Option<Project>,
+        pub memory: u64,
+        pub operations: String,
+        pub ops_remainder: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub plan: Option<Plan>,
+        pub price_level: String,
+        pub research: Vec<Studied>,
+        pub speed: String,
+        pub state_version: u64,
+        pub supplies: u64,
+        pub tick: u64,
+        pub unlocks: Vec<Unlock>,
+        pub upgrades: Vec<Installed>,
+    }
+    pub struct PartRule {
+        pub base_cost: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        pub item: Part,
+        pub limit: u64,
+        pub rate: u64,
+    }
+    pub struct CoolerRule {
+        pub base_cost: String,
+        pub from: String,
+        pub limit: u64,
+        pub seconds: u64,
+    }
+    pub struct UpgradeRule {
+        pub base_cost: String,
+        pub bonus: u64,
+        pub cost_power: u32,
+        pub from: String,
+        pub item: String,
+        pub limit: u64,
+        pub raises: Raises,
+    }
+    pub struct ProjectRule {
+        pub base_cost: String,
+        pub bonus_bps: u64,
+        pub cost_power: u32,
+        pub feature: String,
+        pub from: String,
+        pub limit: u64,
+        pub raises: Studies,
+        pub seconds: u64,
+    }
+    pub struct Stage {
+        pub feature: String,
+        pub operations: String,
+        pub prices: u64,
+        pub speed: u64,
+    }
+    pub struct MachinesCatalog {
+        pub away_seconds: u64,
+        pub boost: BoostRule,
+        pub catalog_id: String,
+        pub cooler: CoolerRule,
+        pub minimum_build: u64,
+        pub parts: Vec<PartRule>,
+        pub plan_from: String,
+        pub research: Vec<ProjectRule>,
+        pub rule_version: u64,
+        pub stages: Vec<Stage>,
+        pub start_cycles: String,
+        pub state_version: u64,
+        pub upgrades: Vec<UpgradeRule>,
+    }
+    pub struct MachinesMove {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub ceiling: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub item: Option<String>,
+        pub kind: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub levels: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub order: Option<Vec<String>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub quoted_cost: Option<String>,
+    }
+
+    // The shapes around a rule version: its catalog `C`, a state `S`, its moves `M` and the state `K` it works on.
+    pub struct Event<M> {
+        pub action: M,
         pub activity: Activity,
         pub delta_seconds: u64,
         pub event_id: String,
+    }
+    /// Where a paused evaluation goes on. Hosts store it and return it unchanged.
+    pub struct Continuation<K> {
+        pub digest: String,
+        pub elapsed: u64,
+        pub event_index: u64,
+        pub income_intervals: u64,
+        pub ordinal: u64,
+        pub state: K,
+    }
+    pub struct EvaluateInput<C, S, M, K> {
+        pub catalog: C,
+        pub context: Context,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub continuation: Option<Continuation<K>>,
+        pub events: Vec<Event<M>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub state: Option<S>,
+    }
+    pub struct QuoteInput<C, S, M> {
+        pub action: M,
+        pub catalog: C,
+        pub state: S,
     }
     pub struct Context {
         pub event_allowance: u64,
         pub initial_tick: u64,
         pub mode: Mode,
         pub target_tick: u64,
-    }
-    /// Where a paused evaluation goes on. Hosts store it and return it unchanged.
-    pub struct Continuation {
-        pub digest: String,
-        pub elapsed: u64,
-        pub event_index: u64,
-        pub income_intervals: u64,
-        pub ordinal: u64,
-        pub state: State,
-    }
-    pub struct EvaluateInput {
-        pub catalog: Catalog,
-        pub context: Context,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub continuation: Option<Continuation>,
-        pub events: Vec<Event>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub state: Option<State>,
-    }
-    pub struct QuoteInput {
-        pub action: Move,
-        pub catalog: Catalog,
-        pub state: State,
     }
     pub struct Effect {
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -170,17 +288,63 @@ pub enum Mode {
     Benchmark,
 }
 
+/// A production limit, in the order in which a quote names them.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Part {
+    Core,
+    Memory,
+    Supply,
+}
+/// What an upgrade raises.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Raises {
+    Core,
+    Memory,
+    Supply,
+    Operations,
+    Cycles,
+    Overclock,
+}
+/// What a project raises.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Studies {
+    Production,
+    Efficiency,
+}
+
 #[derive(Serialize)]
 #[serde(untagged, rename_all_fields = "camelCase")]
-pub enum Evaluated {
-    Complete { effects: Vec<Effect>, income_intervals: u64, result: &'static str, state: Box<State> },
-    Yield { continuation: Box<Continuation>, effects: Vec<Effect>, result: &'static str },
+pub enum Evaluated<S> {
+    Complete { effects: Vec<Effect>, income_intervals: u64, result: &'static str, state: Box<S> },
+    Yield { continuation: Box<Continuation<S>>, effects: Vec<Effect>, result: &'static str },
     Reject { index: u64, reason: &'static str, result: &'static str },
 }
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum Quoted {
     Allowed { allowed: bool, limiting: Vec<&'static str>, price: String, rates: Rates },
+    Refused { allowed: bool, reason: &'static str },
+}
+#[derive(Serialize)]
+pub struct Output {
+    pub limiting: Vec<Part>,
+    pub rates: Rates,
+}
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum MachinesQuoted {
+    Allowed {
+        allowed: bool,
+        limiting: Vec<Part>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        most: Option<u64>,
+        present: Output,
+        price: String,
+        rates: Rates,
+    },
     Refused { allowed: bool, reason: &'static str },
 }
 
@@ -198,33 +362,11 @@ pub fn amount(text: &str) -> Result<BigUint, Fault> {
     BigUint::parse_bytes(digits, 10).ok_or(Fault::Malformed)
 }
 
-/// What a player asked for, with every text field already checked.
-pub enum Action {
-    Wait,
-    BuyCore(Option<BigUint>),
-    BuyMemory(Option<BigUint>),
-    Overclock,
-    StartResearch(Option<BigUint>),
-    RepeatOn(BigUint, String),
-    RepeatOff,
-}
-impl Move {
-    /// `quoted` is true for journal events, which must state the price the player saw.
-    pub fn parse(&self, catalog: &Catalog, quoted: bool) -> Result<Action, Fault> {
-        let cost = || match (&self.quoted_cost, quoted) {
-            (Some(c), true) => amount(c).map(Some),
-            (None, false) => Ok(None),
-            _ => Err(Fault::Malformed),
-        };
-        match (self.kind.as_str(), self.item.as_deref(), &self.ceiling) {
-            ("buy", Some("core"), None) => Ok(Action::BuyCore(cost()?)),
-            ("buy", Some("memory"), None) => Ok(Action::BuyMemory(cost()?)),
-            ("startResearch", Some(item), None) if item == catalog.research.feature => Ok(Action::StartResearch(cost()?)),
-            ("overclock", None, None) if self.quoted_cost.is_none() => Ok(Action::Overclock),
-            ("wait", None, None) if quoted && self.quoted_cost.is_none() => Ok(Action::Wait),
-            ("repeatOff", None, None) if quoted && self.quoted_cost.is_none() => Ok(Action::RepeatOff),
-            ("repeatOn", None, Some(c)) if quoted && self.quoted_cost.is_none() => Ok(Action::RepeatOn(amount(c)?, c.clone())),
-            _ => Err(Fault::Malformed),
-        }
+/// A price is stated by journal events, which carry what the player saw, and never by a proposal.
+pub fn quoted_price(cost: &Option<String>, quoted: bool) -> Result<Option<BigUint>, Fault> {
+    match (cost, quoted) {
+        (Some(c), true) => amount(c).map(Some),
+        (None, false) => Ok(None),
+        _ => Err(Fault::Malformed),
     }
 }

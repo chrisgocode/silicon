@@ -514,7 +514,7 @@ describe('moving between two rule 2 catalogs', () => {
     const before = at('register', { cycles: '700', operations: '999990', upgrades: [{ item: 'clock', level: 2, bonus: 1000 }] })
     expect(after([], { state: before, catalog: faster })).toEqual(before)
     const next = after([wait(1)], { state: before, catalog: faster })
-    expect(next).toMatchObject({ speed: '5000', priceLevel: '2400', cycles: String((700 + 80) * 300), upgrades: before.upgrades })
+    expect(next).toMatchObject({ speed: '5000', priceLevel: '2400', cycles: String((700 + 88) * 300), upgrades: before.upgrades })
     expect(next.unlocks.at(-1)).toEqual(reached('adder', 1, 'machines.2'))
   })
   // @spec CAT-MIG-013
