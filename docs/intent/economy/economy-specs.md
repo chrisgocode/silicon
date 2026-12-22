@@ -7,7 +7,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-CON-001**: When a host calls describe, the engine shall return its ABI major version, engine build, supported state formats, supported rule versions, feature flags and buffer limits.
 - [x] **ECO-CON-002**: When a host calls evaluate, the engine shall return exactly one of complete, yield, reject or fault.
 - [x] **ECO-CON-003**: When an evaluation returns complete, the engine shall include the state at the target tick and every effect in tick and ordinal order.
-- [x] **ECO-CON-004**: The engine shall give every effect a source ID, kind, target ID, tick, ordinal and exact delta or granted level.
+- [x] **ECO-CON-004**: The engine shall give every effect a source ID, kind, target ID, tick, ordinal and exact delta or granted level, except that ECO-STAGE-011 leaves the balance change of a stage to the catalog.
 - [x] **ECO-CON-005**: When an evaluation uses its event allowance before reaching the target tick, the engine shall return yield with a continuation and the effects produced so far.
 - [x] **ECO-CON-006**: When a host resumes an evaluation through any number of continuations, the engine shall produce the same final state and effects as one uninterrupted evaluation of the same input.
 - [x] **ECO-CON-007**: If a continuation's input digest does not match the supplied input, then the engine shall return a fault.
@@ -56,11 +56,11 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-MILE-005**: When recording a threshold unlock, the engine shall store the unlocked feature's stable ID as its source together with the tick and catalog ID.
 - [x] **ECO-MILE-006**: When the same history is evaluated in different chunks or at a later time, the engine shall record the same source and tick for every milestone.
 - [x] **ECO-MILE-007**: When several milestones are reached on one tick, the engine shall apply them in catalog order.
-- [x] **ECO-MILE-008**: When a research unlock and a stage unlock fall on one tick, the engine shall record the research unlock first.
+- [x] **ECO-MILE-008**: When a research unlock and a stage unlock fall on one tick under rule 1, the engine shall record the research unlock first.
 
 ## Away income
 
-- [x] **ECO-AWAY-001**: When a solo machine enters a positive away interval with no absence open, the engine shall open an absence and copy the away allowance from the catalog in force.
+- [x] **ECO-AWAY-001**: When a solo machine enters a positive away interval with no absence open, the engine shall open an absence and copy into it the away allowance in force, which ECO-PART-013 extends under rule 2.
 - [x] **ECO-AWAY-002**: While a solo absence is open, the engine shall credit Operations and Cycles for no more seconds than the allowance stored with that absence.
 - [x] **ECO-AWAY-003**: While a solo absence is past its allowance, the engine shall continue to advance jobs, boosts, cooldowns and authorized automation.
 - [x] **ECO-AWAY-004**: When a solo absence spans a wait marker, chunk boundary, continuation or catalog migration, the engine shall keep the same allowance and seconds used.
@@ -90,14 +90,98 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-RES-002**: When a Parallelism level completes under foundation.1, the engine shall add 500 basis points to both production rates.
 - [x] **ECO-RES-003**: If a player starts research while the only slot is occupied, then the engine shall reject it with slotBusy.
 - [x] **ECO-RES-004**: If a player starts Parallelism before its unlock or beyond level 10 under foundation.1, then the engine shall reject it with locked or maxLevel respectively.
-- [x] **ECO-RES-005**: While research repeat is enabled and the slot is free, the engine shall start the next level on the first tick with enough Cycles if its price is within the player's ceiling.
-- [x] **ECO-RES-006**: When a player enables or changes research repeat, the engine shall make its first automatic check on the next tick.
-- [x] **ECO-RES-007**: When the next research price exceeds the player's ceiling or the level limit is reached, the engine shall start no further automatic research.
-- [x] **ECO-RES-008**: When a player disables research repeat, the engine shall leave the current job running.
-- [x] **ECO-RES-009**: While research repeat lacks funds, the engine shall schedule its next check at the earliest funded tick or rate change.
-- [x] **ECO-RES-010**: If a player enables research repeat before Parallelism is unlocked, then the engine shall reject it with locked.
-- [x] **ECO-RES-011**: When a player disables research repeat that is already off, the engine shall accept the decision without changing research, balances or levels.
-- [x] **ECO-RES-012**: When research repeat starts a level, the engine shall use the start ID repeat.{item}.{level}, such as repeat.parallelism.2.
+- [x] **ECO-RES-005**: While research repeat is enabled under rule 1 and the slot is free, the engine shall start the next level on the first tick with enough Cycles if its price is within the player's ceiling.
+- [x] **ECO-RES-006**: When a player enables or changes research repeat under rule 1, the engine shall make its first automatic check on the next tick.
+- [x] **ECO-RES-007**: When the next research price under rule 1 exceeds the player's ceiling or the level limit is reached, the engine shall start no further automatic research.
+- [x] **ECO-RES-008**: When a player disables research repeat under rule 1, the engine shall leave the current job running.
+- [x] **ECO-RES-009**: While research repeat under rule 1 lacks funds, the engine shall schedule its next check at the earliest funded tick or rate change.
+- [x] **ECO-RES-010**: If a player enables research repeat under rule 1 before Parallelism is unlocked, then the engine shall reject it with locked.
+- [x] **ECO-RES-011**: When a player disables research repeat that is already off under rule 1, the engine shall accept the decision without changing research, balances or levels.
+- [ ] **ECO-RES-012**: When automatic research starts a level under any rule version, the engine shall use the start ID repeat.{item}.{level}, such as repeat.parallelism.2.
+
+## Rule versions
+
+- [ ] **ECO-VER-001**: The engine shall evaluate every history under the rule version that its pinned catalog names.
+- [ ] **ECO-VER-002**: When given any published foundation.1 case, an engine that supports rule 2 shall return the same bytes as the engine that supported only rule 1.
+- [ ] **ECO-VER-003**: If a version 2 state is evaluated with a rule 1 catalog, then the engine shall return a versionMismatch fault.
+- [ ] **ECO-VER-004**: If an event has an action, item or field that its catalog's rule version does not define, then the engine shall return a malformed fault.
+- [ ] **ECO-VER-005**: The machines.1 catalog shall contain the start values, stages, parts, projects, boost and plan stage given in the economy design under Machines rules.
+- [ ] **ECO-VER-006**: When creating a machine from machines.1, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no coolers, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
+
+## Stages under rule 2
+
+- [ ] **ECO-STAGE-001**: When a rule 2 machine reaches a stage, the engine shall multiply its speed by the stage's speed factor.
+- [ ] **ECO-STAGE-002**: When a rule 2 machine reaches a stage, the engine shall multiply its price level by the stage's price factor.
+- [ ] **ECO-STAGE-003**: When a rule 2 machine reaches a stage, the engine shall multiply its Cycle balance, including the remainder, by the stage's price factor.
+- [ ] **ECO-STAGE-004**: When a rule 2 machine with a research plan reaches a stage, the engine shall multiply the plan's ceiling by the stage's price factor.
+- [ ] **ECO-STAGE-005**: When a rule 2 machine reaches a stage, the engine shall credit all time through that tick at the rate that held before the stage.
+- [ ] **ECO-STAGE-006**: When a rule 2 machine reaches several stages on one tick, the engine shall apply every change of one stage before the next, in catalog order.
+- [ ] **ECO-STAGE-007**: When a rule 2 machine reaches the stage that opens power, the engine shall raise its power supplies to the smallest number whose capacity is not below the core or memory capacity that limits it, and shall leave a larger number unchanged.
+- [ ] **ECO-STAGE-008**: When a stage raises the number of power supplies, the engine shall emit an effect of kind grant with the stage as its source, supply as its target and the new number of supplies as its level.
+- [ ] **ECO-STAGE-009**: When a rule 2 machine reaches a stage, the engine shall leave the paid price, due tick and bonus of a running project and the end and cooldown of Overclock unchanged.
+- [ ] **ECO-STAGE-010**: The engine shall apply the factors of each stage at most once in a machine's history.
+- [ ] **ECO-STAGE-011**: When the factors of a rule 2 stage are applied, the engine shall emit that stage's unlock or advance effect without a Cycles amount.
+
+## Parts under rule 2
+
+- [ ] **ECO-PART-001**: While a rule 2 machine runs, the engine shall set base throughput to the least of its core capacity, its memory capacity and, once the stage that opens power is reached, its power capacity.
+- [ ] **ECO-PART-002**: The engine shall calculate the power capacity of a rule 2 machine as supplies times the catalog's supply rate times 10,000 plus its efficiency points, divided by 10,000, without rounding.
+- [ ] **ECO-PART-003**: When calculating the Operations or Cycle rate of a rule 2 machine, the engine shall multiply base throughput by 10,000 plus the production points, divide by 10,000, multiply by speed and by that resource's Overclock factor, and round down only once, to a whole milli-unit.
+- [ ] **ECO-PART-004**: When a host calls quote for an allowed action under rule 2, the engine shall also return the machine's present rates and present limiting resources.
+- [ ] **ECO-PART-005**: When a player buys levels of core, memory or power supply under rule 2, the engine shall charge for each level the part's base price times the square of the level before it times the price level.
+- [ ] **ECO-PART-006**: When a player buys coolers under rule 2, the engine shall charge for each cooler the base price times the square of the new cooler level times the price level.
+- [ ] **ECO-PART-007**: If the balance cannot pay for every level of a rule 2 purchase, then the engine shall reject the whole purchase with insufficientCycles.
+- [ ] **ECO-PART-008**: When a rule 2 purchase succeeds, the engine shall emit one purchase effect with the total price and the final level.
+- [ ] **ECO-PART-009**: If a rule 2 purchase would raise a part above its catalog limit, then the engine shall reject the whole purchase with maxLevel.
+- [ ] **ECO-PART-010**: If a player buys a part whose opening stage a rule 2 machine has not reached, then the engine shall reject the purchase with locked.
+- [ ] **ECO-PART-011**: If a rule 2 purchase names fewer than 1 or more than 1,000 levels, then the engine shall return a malformed fault.
+- [ ] **ECO-PART-012**: When a host calls quote for an allowed rule 2 purchase, the engine shall return the largest number of levels of that part that the balance can pay for, up to 1,000 and the part's limit.
+- [ ] **ECO-PART-013**: When a solo absence opens under rule 2, the engine shall set its allowance to the catalog's away seconds plus the owned coolers times the catalog's cooler seconds.
+- [ ] **ECO-PART-014**: When the worked example under Entering from foundation.1 in the economy design is evaluated, the engine shall return every balance, rate, price and supply count that the example states.
+- [ ] **ECO-PART-015**: When reporting the limiting resources of a rule 2 machine, the engine shall name every capacity that is equal to its base throughput and shall name power only once the stage that opens it is reached.
+- [ ] **ECO-PART-016**: When a player starts a ready Overclock under rule 2, the engine shall multiply Operations and Cycle production by the catalog's boost factors for the catalog's boost seconds at no cost.
+- [ ] **ECO-PART-017**: If a player starts Overclock under rule 2 before the catalog's cooldown has passed since the previous start, then the engine shall reject it with cooling.
+
+## Research under rule 2
+
+- [ ] **ECO-LAB-001**: When a player starts level n of a project under rule 2, the engine shall charge its base price times n raised to its price power times the price level.
+- [ ] **ECO-LAB-002**: When a player starts level n of a project under rule 2, the engine shall schedule its completion after the project's seconds times n.
+- [ ] **ECO-LAB-003**: When a project level completes under rule 2, the engine shall add the job's bonus points to the points banked for that project.
+- [ ] **ECO-LAB-004**: While a rule 2 machine runs, the engine shall use the sum of the points banked by its production projects as production points and the sum of those banked by its efficiency projects as efficiency points.
+- [ ] **ECO-LAB-005**: If a player starts a project whose opening stage a rule 2 machine has not reached, then the engine shall reject it with locked.
+- [ ] **ECO-LAB-006**: If a player starts a rule 2 project beyond its last level, counting a running one, then the engine shall reject it with maxLevel.
+
+## Research plans under rule 2
+
+- [ ] **ECO-PLAN-001**: While a research plan is set and the slot is free, the engine shall select the first project in the plan that is open, below its last level and priced within the plan's ceiling.
+- [ ] **ECO-PLAN-002**: When a project is selected under ECO-PLAN-001, the engine shall start its next level on the first tick with enough Cycles.
+- [ ] **ECO-PLAN-003**: While the project selected under ECO-PLAN-001 lacks funds, the engine shall start no other project from the plan.
+- [ ] **ECO-PLAN-004**: When a player sets a research plan, the engine shall make its first automatic check on the next tick.
+- [ ] **ECO-PLAN-005**: When a player sets a research plan while another is set, the engine shall replace the earlier plan.
+- [ ] **ECO-PLAN-006**: When a player turns a research plan off, the engine shall leave the current job running.
+- [ ] **ECO-PLAN-007**: When a player turns a research plan off while none is set, the engine shall accept the decision without changing research, balances or levels.
+- [ ] **ECO-PLAN-008**: If a player sets a plan with several projects before the stage that opens such plans, then the engine shall reject it with locked.
+- [ ] **ECO-PLAN-009**: If a player sets a plan with one project that is not open before the stage that opens plans with several projects, then the engine shall reject it with locked.
+- [ ] **ECO-PLAN-010**: When a player sets a plan after the stage that opens plans with several projects, the engine shall accept projects that are in the catalog but not open yet.
+- [ ] **ECO-PLAN-011**: If a plan is empty, repeats a project or names one that the catalog does not have, then the engine shall return a malformed fault.
+- [ ] **ECO-PLAN-012**: When no project in a plan can start, the engine shall keep the plan set.
+
+## Moving a save from rule 1 to rule 2
+
+- [ ] **ECO-ENTER-001**: When a version 1 state is evaluated with a rule 2 catalog, the engine shall convert it to version 2 at the same tick before settling any time.
+- [ ] **ECO-ENTER-002**: When converting a version 1 state, the engine shall keep its tick, Operations and their remainder, core and memory levels, Overclock and cooldown, open absence and unlock records.
+- [ ] **ECO-ENTER-003**: When converting a version 1 state, the engine shall keep the Parallelism level, its banked points and a running job as those of the Parallelism project.
+- [ ] **ECO-ENTER-004**: When converting a version 1 state, the engine shall start from speed 1 and price level 1 and apply each stage the state had already unlocked, in catalog order, as when a machine reaches it.
+- [ ] **ECO-ENTER-005**: When applying an already unlocked stage under ECO-ENTER-004, the engine shall emit an effect of kind advance and add no second unlock record.
+- [ ] **ECO-ENTER-006**: When the stages of ECO-ENTER-004 are applied, the engine shall unlock every further stage whose threshold the machine already meets, at the same tick.
+- [ ] **ECO-ENTER-007**: When converting a version 1 state, the engine shall set no research plan.
+- [ ] **ECO-ENTER-008**: When a version 1 state is converted, the engine shall give the machine production rates no lower than before.
+
+## Pace
+
+- [ ] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
+- [ ] **ECO-PACE-002**: When the balance simulator plays a catalog that is ready for publication, the regular player defined in the economy design shall reach new stages at the times required by the Pace metric in the high-level design.
+- [ ] **ECO-PACE-003**: When the balance simulator leaves out any one of coolers, low-power design, pipelining or plans with several projects, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
 
 ## Engine selection
 

@@ -55,7 +55,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-001**: When confirming a solo upload from an anchored base, the player object shall credit no more elapsed seconds than have passed on the server between the anchor and the upload's acceptance time.
 - [x] **MCH-TIME-002**: When a solo upload claims fewer seconds than are available, the player object shall advance the anchor only by the claimed seconds.
 - [x] **MCH-TIME-003**: When a device connects without submitting events, the player object shall leave the solo anchor unchanged.
-- [x] **MCH-TIME-004**: When a claim exceeds the available time and the bounded replay has the same decisions, prices, unlocks, completed jobs and boost outcomes, the player object shall commit the bounded result and report the removed seconds.
+- [ ] **MCH-TIME-004**: When a claim exceeds the available time and the bounded replay has the same decisions, prices, unlocks, completed jobs and boost outcomes, apart from the number of power supplies granted with a stage, the player object shall commit the bounded result and report the removed seconds.
 - [x] **MCH-TIME-005**: If a claim exceeds the available time and the bounded replay changes an outcome listed in MCH-TIME-004, then the player object shall hold the whole upload as a clock conflict.
 - [x] **MCH-TIME-006**: When a solo upload's claim fits within the available time, the player object shall accept its duration without review regardless of length.
 - [x] **MCH-TIME-007**: When a cloud profile without a confirmed checkpoint receives its first upload, the player object shall use as the anchor the later of the date stored under ACC-APP-003 (the first-upload limit) and the start time stated in the upload.
@@ -71,7 +71,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 
 - [x] **MCH-MERGE-001**: When two solo branches share a base, generation and catalog, the player object shall test whether every decision from both remains lawful in one history ordered by validated time.
 - [x] **MCH-MERGE-002**: When a combined history preserves every decision's preconditions, cost, target, granted level, unlock cause and dependent choices, the player object shall commit it without asking the player.
-- [x] **MCH-MERGE-003**: When only a milestone's tick differs in a combined history and its source matches, the player object shall treat the branches as compatible.
+- [ ] **MCH-MERGE-003**: When only a milestone's tick or the number of power supplies granted with it differs in a combined history and its source matches, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002, then the player object shall retain both complete histories and create a conflict.
 - [x] **MCH-MERGE-005**: If branches differ in generation or catalog, or their elapsed time is disputed, then the player object shall not combine them automatically.
 - [x] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.
@@ -96,6 +96,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-CONF-014**: When a recheck starts, the player object shall use the time it started as its trusted time.
 - [x] **MCH-CONF-015**: When a recheck finds that the held history now fits the available time and needs no choice, the player object shall commit it and close the conflict.
 - [x] **MCH-CONF-016**: While a conflict exists only because its claim exceeds the available time, the player object shall schedule a recheck for the moment enough time has passed.
+- [ ] **MCH-CONF-017**: When the branches of a conflict use different catalogs, the player object shall name the catalog of each branch in the comparison.
 
 ## Archives
 

@@ -93,7 +93,7 @@ Cores, memory and power supplies stop at 10,000 levels and coolers at 24, which 
 
 There is one research slot. The player can start any open project by hand. A **research plan** is an ordered list of different projects and a ceiling for the price of one level. Whenever the slot is free, the engine takes the first project in the list that is open, below its last level and within the ceiling. It starts that project on the first tick with enough Cycles and does not start a later one meanwhile, so the order on screen is the order that happens. Projects that are not open yet are passed over until they are. The first check comes one tick after the player sets the plan.
 
-Before Computer a plan holds one open project, and any other plan is locked. This is the automatic repeat of rule 1. From Computer on it can hold every project in the catalog. Setting a plan replaces the previous one. Turning it off leaves the running project alone. A plan stays set when nothing in it can start. Projects that a later catalog adds do not join a plan by themselves.
+The catalog names the stage that opens plans with several projects, here Computer. Before it a plan holds one open project, and any other plan is locked. This is the automatic repeat of rule 1. From that stage on it can hold every project in the catalog. Setting a plan replaces the previous one. Turning it off leaves the running project alone. A plan stays set when nothing in it can start. Projects that a later catalog adds do not join a plan by themselves.
 
 ### Entering from foundation.1
 
@@ -103,7 +103,7 @@ A state of version 1 enters rule 2 at zero elapsed time. Copy every balance, lev
 
 ### Checking the pace
 
-A balance simulator plays the published catalog through the engine with a scripted player who buys the limiting part. It confirms the high-level design's pace targets for light, regular and keen visits before a catalog is published. The [pacing model](../../../scripts/pacing-model.mjs) supplied the first numbers and is replaced by that simulator.
+A balance simulator plays the published catalog through the engine with a scripted player who buys the limiting part. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. The [pacing model](../../../scripts/pacing-model.mjs) supplied the first numbers and is replaced by that simulator.
 
 ## Extension boundaries
 

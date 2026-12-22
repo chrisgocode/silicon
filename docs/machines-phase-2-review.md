@@ -1,6 +1,6 @@
 # SILICON · Machines era, phase 2 review
 
-**Status: draft, waiting for approval.** This phase writes the detailed design and the API shapes. There are no new requirements, and no game, server or app code has changed.
+**Status: approved on 22 December 2026.** This phase writes the detailed design and the API shapes. There are no new requirements, and no game, server or app code has changed.
 
 ## What changed
 

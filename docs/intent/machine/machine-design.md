@@ -99,7 +99,7 @@ Tune slice allowances only after staging measurements. Warnings before archive e
 - [Content · Migration and rollback](../content/content-design.md#migration-and-rollback) (CAT-MIG-001, CAT-MIG-007) — Pins historical rules and switch boundaries. Pinned by `worker/test/content.test.ts › late history on the old rules is judged by the old rules, then compared`.
 - [Economy · Engine contract](../economy/economy-design.md#engine-contract) (ECO-CON-006, ECO-CON-011, ECO-CON-017) — Consumes deterministic results and continuations. Pinned by `worker/test/uploads.test.ts › one illegal event refuses the whole upload and names it`.
 - [Economy · Settlement and arithmetic](../economy/economy-design.md#settlement-and-arithmetic) (ECO-NUM-008, ECO-AWAY-004, ECO-MILE-006) — Preserves elapsed and residue semantics. Pinned by `worker/test/conflicts.test.ts › time counts as active when either device was active, so the away limit is not used up`.
-- [Economy · Machines rules](../economy/economy-design.md#machines-rules) — Compares histories in which a stage changes prices and grants power supplies. Unpinned until its requirements exist.
+- [Economy · Machines rules](../economy/economy-design.md#machines-rules) (ECO-STAGE-002, ECO-STAGE-007, ECO-STAGE-008) — Compares histories in which a stage changes prices and grants power supplies. Unpinned until its tests exist.
 
 ## References
 

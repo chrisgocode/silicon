@@ -4,7 +4,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Playing offline
 
-- [x] **CLI-PLAY-001**: When the app is opened for the first time without a connection, the app shall create a playable machine from its bundled catalog.
+- [ ] **CLI-PLAY-001**: When the app is opened for the first time without a connection, the app shall create a playable machine from the newest catalog bundled in it.
 - [x] **CLI-PLAY-002**: When the app is opened, the app shall show the selected local machine before contacting a server.
 - [x] **CLI-PLAY-003**: While the device has no connection, the app shall allow solo production, purchases, Overclock, research and automation without a time limit.
 - [x] **CLI-PLAY-004**: The app shall not require sign-in, cloud registration or a network response to continue solo play.
@@ -45,6 +45,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TIME-015**: When the app has settled time under CLI-TIME-012 or CLI-TIME-014, the app shall measure later elapsed time from that moment.
 - [x] **CLI-TIME-016**: If a local tail claims over 120 seconds more than the time between an adopted checkpoint's anchor and that response's server time, then the app shall limit the tail to that available time.
 - [x] **CLI-TIME-017**: When a confirmation reports more than 120 removed seconds, the app shall tell the player how much time was removed.
+- [ ] **CLI-TIME-018**: When a return summary includes capped time and the machine has reached the stage that opens coolers, the app shall say that the machine became too hot, how long it ran, and that coolers make it run longer.
+- [ ] **CLI-TIME-019**: When a return summary includes capped time and the machine has not reached the stage that opens coolers, the app shall say that time away has a limit, without naming coolers.
 
 ## Syncing
 
@@ -77,6 +79,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-027**: If the signed app transaction is unavailable and the machine started no more than 120 seconds before the profile was registered, then the app shall send the first upload limited to the registration time without asking.
 - [x] **CLI-SYNC-028**: When the player chooses to sync without the App Store check, the app shall state the play time, Operations and Cycles that would be removed, or that purchases or unlocks need the missing time, and shall send nothing until the player confirms.
 - [x] **CLI-SYNC-029**: When the player taps to sync, the app shall sync at once and shall say when the server cannot be reached.
+- [ ] **CLI-SYNC-030**: When working out under CLI-SYNC-028 what a shorter time changes, the app shall ignore the same differences as the server does under MCH-TIME-004 (bounded replay).
 
 ## Save status and review
 
@@ -95,6 +98,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-REV-013**: While an upload is rejected as illegal, the app shall offer to load the cloud save and keep the local one recoverable.
 - [x] **CLI-REV-014**: When a conflict was resolved on another device in favor of a version other than this device's, the app shall adopt the chosen save and keep any local play that was not uploaded as a recoverable save.
 - [x] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall close the comparison and show the current save.
+- [ ] **CLI-REV-016**: When two versions in a comparison use different rule versions, the app shall say which one is on the older rules and that its production and Cycles will be raised when it moves.
 
 ## Cloud recovery
 
@@ -133,7 +137,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## Main screen
 
 - [x] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate, limiting resource and next milestone.
-- [x] **CLI-UI-002**: When showing an upgrade, the app shall show its exact price and its resulting change in useful production.
+- [ ] **CLI-UI-002**: When showing an upgrade other than a cooler, the app shall show the exact price of the levels a tap would buy and the resulting change in useful production.
 - [x] **CLI-UI-003**: When showing an abbreviated amount, the app shall provide access to the exact amount.
 - [x] **CLI-UI-004**: The app shall identify the limiting resource by text or shape as well as color.
 - [x] **CLI-UI-005**: The app shall support Dynamic Type and VoiceOver for every control and status on the main screen.
@@ -144,3 +148,23 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [D] **CLI-UI-010**: While a store benefit is pending, the app shall not show it as owned.
 - [x] **CLI-UI-011**: Where Low Power Mode is enabled, the app shall reduce the circuit's frame rate.
 - [x] **CLI-UI-012**: While Sign in with Apple is in progress, the app shall state that it is connecting and shall not start a second attempt.
+- [ ] **CLI-UI-013**: While a stage remains, the app shall show the next stage, its threshold and the share of it already reached as text and as a bar.
+- [ ] **CLI-UI-014**: When several parts limit production equally, the app shall name each of them as limiting.
+- [ ] **CLI-UI-015**: While a rule 2 machine has not reached the stage that opens a part or project, the app shall not show that part or project among the upgrades and research.
+- [ ] **CLI-UI-016**: When showing the cooler upgrade, the app shall show the exact price of the levels a tap would buy, the paid time away they add and the total that would result.
+- [ ] **CLI-UI-017**: While a rule 2 machine has reached the stage that opens power, the app shall let the player choose to buy 1, 10, 100 or the largest affordable number of levels with one tap.
+- [ ] **CLI-UI-018**: While the largest affordable number is chosen, the app shall show on each upgrade how many levels a tap would buy.
+- [ ] **CLI-UI-019**: If a part has fewer levels left than the chosen number, then the app shall offer the levels that are left.
+- [ ] **CLI-UI-020**: When the app is launched, the app shall choose one level for each tap.
+- [ ] **CLI-UI-021**: While a rule 2 machine has reached the stage that opens power, the circuit shall show power as a third line beside core and memory.
+- [ ] **CLI-UI-022**: When showing an open project, the app shall show its level, price, duration and effect, the time left while it runs, and that research is busy while another project runs.
+- [ ] **CLI-UI-023**: When the player opens the research plan, the app shall let them add, remove and reorder projects and set the highest price for one level.
+- [ ] **CLI-UI-024**: The app shall offer a way to reorder the research plan without dragging.
+- [ ] **CLI-UI-025**: When the player saves a research plan, the app shall record it as one decision.
+- [ ] **CLI-UI-026**: While research is open, the app shall say which project automatic research starts next or why it starts none.
+- [ ] **CLI-UI-027**: While a research plan is set and an open project is not in it, the app shall offer to add that project.
+- [ ] **CLI-UI-028**: When a rule 2 machine reaches one or more stages, other than by a migration to another rule version, the app shall show one card that names each stage, its production multiplier and what it opens, and says that prices and saved Cycles grew together.
+- [ ] **CLI-UI-029**: While a card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) is open, the app shall keep every control of the main screen usable until the player closes the card.
+- [ ] **CLI-UI-030**: When a card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) appears, the app shall announce it to VoiceOver.
+- [ ] **CLI-UI-031**: When a migration to another rule version commits, the app shall show one card with the stages reached, the production before and after, and that nothing was taken away.
+- [ ] **CLI-UI-032**: If automatic research was on before a migration to another rule version, then the card of CLI-UI-031 (new rule version) shall say that it has to be set again.

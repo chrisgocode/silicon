@@ -1239,6 +1239,7 @@ paths:
     get:
       x-requirements:
       - MCH-CONF-001
+      - MCH-CONF-017
       tags:
       - Machine
       operationId: compare
@@ -3570,6 +3571,9 @@ components:
           maxItems: 32
           items:
             $ref: '#/components/schemas/Project'
+        planFrom:
+          description: The stage that opens research plans with several projects.
+          $ref: '#/components/schemas/Id'
         stages:
           type: array
           minItems: 1
@@ -3587,6 +3591,7 @@ components:
       - parts
       - cooler
       - research
+      - planFrom
       - stages
     Bootstrap:
       type: object
