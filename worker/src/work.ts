@@ -124,7 +124,7 @@ export async function queue(batch: MessageBatch<any>, env: Env) {
 }
 
 /** Runs every minute. Each part is independent, so a failure in one does not stop the others. */
-// @spec OPS-DEL-009, OPS-DEL-011, OPS-MON-002, OPS-PRIV-002, ACC-DEL-008
+// @spec OPS-DEL-009, OPS-DEL-011, OPS-DEL-007, OPS-MON-002, OPS-PRIV-002, ACC-DEL-008
 export async function scan(env: Env) {
   const now = Date.now(), part = async (run: () => Promise<unknown>) => { try { await run() } catch (error) { console.warn(JSON.stringify({ scan: 'failed', error: (error as Error).name })) } }
   let oldest = now

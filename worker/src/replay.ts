@@ -45,7 +45,7 @@ export class Replays {
 
   // ---- Receiving -------------------------------------------------------------------------------------------------
 
-  // @spec MCH-UP-001, MCH-UP-003, MCH-UP-004, MCH-UP-005, MCH-UP-007, MCH-UP-010, MCH-UP-011, MCH-UP-018, MCH-RUN-009, MCH-PROOF-004, MCH-PROOF-005, OPS-BAK-005
+  // @spec MCH-UP-001, MCH-UP-003, MCH-UP-002, MCH-UP-006, MCH-RUN-011, MCH-TIME-008, MCH-TIME-013, MCH-UP-004, MCH-UP-005, MCH-UP-007, MCH-UP-010, MCH-UP-011, MCH-UP-018, MCH-RUN-009, MCH-PROOF-004, MCH-PROOF-005, OPS-BAK-005
   async submit(p: Principal, c: Chunk, downloaded: number | undefined, spend: (decisions: number) => void): Promise<Reply> {
     const { core } = this, now = Date.now()
     if (this.recovering && !core.one('select 1 from evidence where device = ?', p.device)) throw new Problem('recoveryHold')
@@ -221,7 +221,7 @@ export class Replays {
     return items.map(i => ({ ...i, action: i.id === null ? { kind: 'wait' } : JSON.parse(known.get(i.id)!.body).action }))
   }
   /** Works out this device's whole branch, where it left the cloud save, and how much time it may claim. */
-  // @spec MCH-UP-012, MCH-UP-015, MCH-UP-019, MCH-TIME-001, MCH-TIME-007, MCH-TIME-012, MCH-CONF-014, MCH-MERGE-005
+  // @spec MCH-UP-012, CAT-MIG-007, MCH-UP-015, MCH-UP-019, MCH-TIME-001, MCH-TIME-007, MCH-TIME-012, MCH-CONF-014, MCH-MERGE-005
   private async plan(run: Run): Promise<'confirmed' | undefined> {
     const { core } = this, { task } = run, held = task.conflict ? this.conflict(task.conflict) : undefined, last = task.upload ? this.upload(task.upload)! : undefined
     const base = held ? core.row(core.row(held.base)?.alias ?? held.base)! : this.baseOf(last!.device, JSON.parse(last!.base))!, join = held ?? (this.recovering ? undefined : this.joined(last!.device, base.id))
@@ -314,7 +314,7 @@ export class Replays {
     }
   }
   /** Which history to replay next. Nothing means that the outcome is known. */
-  // @spec MCH-TIME-004, MCH-MERGE-001
+  // @spec MCH-TIME-004, MCH-MERGE-001, MCH-TIME-006
   private async next(run: Run): Promise<PassName | undefined> {
     const p = run.plan!, last = p.pass
     if (last === 'claimed') {

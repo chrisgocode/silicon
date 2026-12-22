@@ -110,7 +110,7 @@ export class Core {
   advance(device: string, next: number) { this.run('insert into stream(generation, device, next) values (?, ?, ?) on conflict do update set next = max(next, excluded.next)', this.head().generation, device, next) }
 
   /** Makes a save current. Call inside a transaction, after every check. */
-  // @spec MCH-POS-001, MCH-POS-002, MCH-POS-003, OPS-DEL-001, OPS-BAK-001
+  // @spec MCH-POS-001, MCH-POS-002, MCH-POS-003, OPS-DEL-001, OPS-BAK-001, OPS-BAK-003
   publish(o: { kind: Row['kind']; catalog: string; state: unknown; anchor: number | null; deviceName: string; parent?: string; generation: number; revision: number; origin?: Position; items?: Item[]; start?: number; purchases?: number; id?: string }): Row {
     const id = o.id ?? newId('c'), now = Date.now()
     this.run('insert into checkpoint(id, generation, revision, parent, kind, catalog, state, anchor, at, deviceName, purchases, origin) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
