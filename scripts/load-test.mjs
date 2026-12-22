@@ -72,6 +72,8 @@ if (command === 'create') {
     await play(p, 'first upload, 12 decisions', buys(p, 12, 86_400), { ...await evidence(), startedAt: new Date(Date.now() - 29 * 86_400_000).toISOString() })
     players.push(p); writeFileSync(PLAYERS, JSON.stringify(players))
   }
+  // An earlier run may have stopped halfway, so the server's save is the truth.
+  for (const p of players) { const { head } = await send(p, 'GET', '/v1/sync'); Object.assign(p, { position: head.position, next: head.nextSequence, cores: head.state.cores, memory: head.state.memory }) }
   console.log(`${count} players are ready`, new Date().toISOString())
   const save = () => writeFileSync(PLAYERS, JSON.stringify(players)), all = players.slice(0, count)
   const cold = async () => { await sleep(180_000); for (const p of all.slice(0, 30)) await play(p, 'one purchase after 3 idle minutes', buys(p, 1, 60)) }
