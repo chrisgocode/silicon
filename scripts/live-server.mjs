@@ -14,7 +14,7 @@ writeFileSync(secrets, Object.entries({
   ENCRYPTION_KEY: 'dGVzdC1lbmNyeXB0aW9uLWtleS1ub3QtcmVhbC0wMDA=', APPLE_CLIENT_SECRET: 'test-client-secret'
 }).map(([k, v]) => `${k}='${v}'`).join('\n'))
 execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'silicon-development', '--local', '-c', config, '--persist-to', folder], { stdio: 'inherit', env: { ...process.env, CI: '1' } })
-const server = spawn('npx', ['wrangler', 'dev', 'worker/test/live/entry.ts', '-c', config, '--ip', '127.0.0.1', '--port', port, '--persist-to', folder, '--env-file', secrets, '--log-level', 'warn'], { stdio: 'inherit' })
-const stop = () => server.kill('SIGTERM')
+const server = spawn('npx', ['wrangler', 'dev', 'worker/test/live/entry.ts', '-c', config, '--ip', '127.0.0.1', '--port', port, '--persist-to', folder, '--env-file', secrets, '--log-level', 'warn'], { stdio: 'inherit', detached: true })
+const stop = () => process.kill(-server.pid, 'SIGTERM') // The whole group, because npx starts wrangler as another process.
 process.on('SIGINT', stop); process.on('SIGTERM', stop)
 server.on('exit', code => { rmSync(folder, { recursive: true, force: true }); process.exit(code ?? 0) })
