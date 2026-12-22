@@ -264,7 +264,23 @@ actor Courier {
     // @spec CLI-SYNC-013, CLI-SYNC-014, CLI-SYNC-022
     func checkApp(refresh: Bool) async throws {
         guard refresh || environment.clock.continuous >= askAppStoreAt else { throw Stop.wait }
-        do { evidence = try await environment.appStore.evidence(refresh: refresh); await store.askForAppCheck(false) } catch { askAppStoreAt = environment.clock.continuous + 3600; await store.askForAppCheck(true); throw Stop.wait }
+        do { evidence = try await appStore(refresh: refresh); await store.askForAppCheck(false) } catch { askAppStoreAt = environment.clock.continuous + 3600; await store.askForAppCheck(true); throw Stop.wait }
+    }
+    /// StoreKit may never answer. Work goes on after a short wait, and an answer that comes later is still used.
+    // @spec CLI-SYNC-023
+    private func appStore(refresh: Bool) async throws -> AppEvidence {
+        let answered = OSAllocatedUnfairLock(initialState: false), first = { @Sendable in answered.withLock { done in defer { done = true }; return !done } }
+        return try await withCheckedThrowingContinuation { [environment] c in
+            Task {
+                do { let e = try await environment.appStore.evidence(refresh: refresh); if first() { c.resume(returning: e) } else { await self.arrived(e) } } catch { if first() { c.resume(throwing: error) } }
+            }
+            Task { try? await environment.clock.sleep(seconds: refresh ? 60 : 2); if first() { c.resume(throwing: NotNow.offline) } }
+        }
+    }
+    private func arrived(_ e: AppEvidence) async {
+        guard !life.ended else { return }
+        evidence = e; await store.askForAppCheck(false); await changed()
+        sync(everything: true)
     }
     // @spec CAT-MIG-002, CAT-MIG-010
     private func migrate(_ b: BootstrapAnswer) async throws {

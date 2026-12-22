@@ -251,6 +251,21 @@ import Testing
         #expect(p.store.asked == [false, true, false])
         #expect(g.screen.status == .synced)
     }
+    // @spec CLI-SYNC-023
+    @Test func aSilentAppStoreHoldsUpNothing() async throws {
+        let p = Phone(); p.store.silent = true
+        let g = try await p.launch()
+        await p.play(g, 5); #expect(await g.tap(core) == .saved)
+        p.clock.advance(1); try await until { p.store.asked == [false] }
+        p.clock.advance(3); try await g.signInWithApple()
+        #expect(p.save.linked == "ada")
+        #expect(p.cloud.uploadsSent.isEmpty)
+        #expect(g.screen.offers.contains(.retryAppCheck))
+        p.store.answer(); try await until { !p.cloud.uploadsSent.isEmpty }; await p.sync(g)
+        #expect(g.screen.status == .synced)
+        #expect(!g.screen.offers.contains(.retryAppCheck))
+        #expect(p.store.asked == [false])
+    }
     // @spec CLI-SYNC-015
     @Test func unknownFieldsAreIgnored() async throws {
         let (p, g) = try await Phone.synced()

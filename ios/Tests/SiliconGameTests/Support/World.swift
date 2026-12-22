@@ -46,8 +46,13 @@ final class Secrets: SecretStore, @unchecked Sendable {
 }
 final class AppStore: AppStoreEvidence, @unchecked Sendable {
     let device = UUID(); private(set) var asked: [Bool] = []; var available = true, availableAfterRefresh = true
+    /// StoreKit gives no answer at all until `answer` is called.
+    var silent = false; private var waiting: [CheckedContinuation<Void, Never>] = []
+    @MainActor func answer() { silent = false; waiting.forEach { $0.resume() }; waiting = [] }
+    @MainActor private func wait() async { await withCheckedContinuation { waiting.append($0) } }
     func evidence(refresh: Bool) async throws -> AppEvidence {
         asked.append(refresh)
+        if silent { await wait() }
         guard available || (refresh && availableAfterRefresh) else { throw Offline() }
         return AppEvidence(appTransaction: "signed.app.transaction", deviceVerificationId: device)
     }

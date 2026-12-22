@@ -34,6 +34,7 @@ import SwiftUI
     }
     /// Counts time once a second while the app is open. Leaving the app ends the active time.
     private func run(_ game: Game) async {
+        if arguments.contains("-trace") { print("SILICON phase", phase, "status", game.screen.status.rawValue, "Wi-Fi only", game.wifiOnly) }
         switch phase {
         case .active:
             await game.enterForeground()

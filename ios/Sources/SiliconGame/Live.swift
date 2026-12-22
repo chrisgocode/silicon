@@ -17,6 +17,12 @@ struct SystemClock: DeviceClock {
     }
     func sleep(seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds), clock: .continuous) }
 }
+/// Debug builds print what they do for whoever runs them from Xcode. No secrets or balances.
+func trace(_ text: @autoclosure () -> String) {
+    #if DEBUG
+    if ProcessInfo.processInfo.arguments.contains("-trace") { print("SILICON", Date.now.formatted(.iso8601), text()) }
+    #endif
+}
 struct WebTransport: Transport {
     let server: URL, session: URLSession
     init(server: URL) {
@@ -28,14 +34,19 @@ struct WebTransport: Transport {
         var request = URLRequest(url: URL(string: r.path, relativeTo: server)!)
         request.httpMethod = r.method; request.httpBody = r.body
         for (name, value) in r.headers { request.setValue(value, forHTTPHeaderField: name) }
-        let (body, answer) = try await session.data(for: request)
+        let (body, answer): (Data, URLResponse)
+        do { (body, answer) = try await session.data(for: request) } catch { trace("\(r.method) \(r.path) failed: \((error as NSError).domain) \((error as NSError).code)"); throw error }
+        trace("\(r.method) \(r.path) \((answer as? HTTPURLResponse)?.statusCode ?? 0)")
         guard let http = answer as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return Response(status: http.statusCode, headers: http.allHeaderFields.reduce(into: [:]) { $0["\($1.key)"] = "\($1.value)" }, body: body)
     }
 }
 struct StoreKitEvidence: AppStoreEvidence {
     func evidence(refresh: Bool) async throws -> AppEvidence {
-        let transaction = refresh ? try await AppTransaction.refresh() : try await AppTransaction.shared
+        trace("App Store asked, refresh \(refresh)")
+        let transaction: VerificationResult<AppTransaction>
+        do { transaction = refresh ? try await AppTransaction.refresh() : try await AppTransaction.shared } catch { trace("App Store refused: \(error)"); throw error }
+        trace("App Store answered")
         guard let device = StoreKit.AppStore.deviceVerificationID else { throw NotNow(errorDescription: "The App Store is not available.") }
         return AppEvidence(appTransaction: transaction.jwsRepresentation, deviceVerificationId: device)
     }
@@ -48,7 +59,7 @@ struct AppleIdAuthorizer: AppleAuthorizer {
             let request = ASAuthorizationAppleIDProvider().createRequest()
             request.nonce = nonce // No name or email address is requested.
             let controller = ASAuthorizationController(authorizationRequests: [request])
-            controller.delegate = self; keep = self
+            controller.delegate = self; keep = self; trace("Apple sign-in shown")
             defer { keep = nil }
             return try await withCheckedThrowingContinuation { done = $0; controller.performRequests() }
         }
@@ -56,7 +67,7 @@ struct AppleIdAuthorizer: AppleAuthorizer {
             guard let c = a.credential as? ASAuthorizationAppleIDCredential, let token = c.identityToken, let code = c.authorizationCode else { return finish(.failure(NotNow.offline)) }
             finish(.success(AppleCredential(identityToken: String(decoding: token, as: UTF8.self), authorizationCode: String(decoding: code, as: UTF8.self))))
         }
-        func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) { finish(.failure(error)) }
+        func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) { trace("Apple sign-in failed: \((error as NSError).domain) \((error as NSError).code)"); finish(.failure(error)) }
         private func finish(_ r: Result<AppleCredential, any Error>) { done?.resume(with: r); done = nil }
     }
 }
