@@ -1,0 +1,11 @@
+.build/
+.build-tools/
+DerivedData/
+.swiftpm/
+xcuserdata/
+.DS_Store
+.env
+*.log
+.silicon-local/
+node_modules/
+.wrangler/
