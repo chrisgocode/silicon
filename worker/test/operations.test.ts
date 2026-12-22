@@ -21,8 +21,11 @@ function messages() {
 }
 async function deliver(bodies: unknown[], attempts = 1, queue = config.queues.consumers[0].queue) {
   const b = createMessageBatch(queue, bodies.map((body, i) => ({ id: `m${i}`, timestamp: new Date(Date.now()), attempts, body }))), context = createExecutionContext()
+  // The test tool reports which messages were retried but not the delay, so the call itself is watched.
+  const delays: number[] = [], prototype = Object.getPrototypeOf(b.messages[0]), retry = prototype.retry, spy = vi.spyOn(prototype, 'retry').mockImplementation(function (this: Message, o?: any) { delays.push(o?.delaySeconds); return retry.call(this, o) })
   await (worker as any).queue(b, bindings, context)
-  return getQueueResult(b, context)
+  spy.mockRestore()
+  return { ...await getQueueResult(b, context), delays }
 }
 
 describe('environments', () => {
@@ -96,7 +99,7 @@ describe('reliable delivery', () => {
     const delays: number[] = []
     for (const attempts of [1, 4, 9]) {
       const seen = new Set<number>()
-      for (let i = 0; i < 8; i++) { const r = await deliver(sent.slice(0, 1), attempts); expect(r.retryMessages).toHaveLength(1); seen.add(r.retryMessages[0]!.delaySeconds!) }
+      for (let i = 0; i < 8; i++) { const r = await deliver(sent.slice(0, 1), attempts); expect(r.retryMessages).toHaveLength(1); seen.add(r.delays[0]!) }
       expect(seen.size, 'the delay is random').toBeGreaterThan(1)
       expect(Math.max(...seen)).toBeLessThanOrEqual(900)
       delays.push(Math.max(...seen))

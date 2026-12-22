@@ -188,7 +188,7 @@ describe('recoverable saves', () => {
   // @spec MCH-ARCH-003, MCH-ARCH-004, MCH-POS-003
   test('restoring one resumes it now, pays nothing for the wait and archives the current save', async () => {
     const { ipad, archive, c } = await archived()
-    clock.advance(30 * 86_400 - 60)
+    clock.advance(29 * 86_400) // Inside the 30-day life of the refresh token.
     ipad.session = got(await ipad.call('POST', '/v1/sessions/refresh', { refreshToken: ipad.session.refreshToken }), 200)
     const current = (await ipad.sync()).head
     got(await ipad.call('POST', `/v1/archives/${archive.archiveId}/restore`, { expected: c.common }), 409, 'stalePosition')
