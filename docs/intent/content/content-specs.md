@@ -33,6 +33,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-DIST-005**: When a downloaded catalog fails its digest check, the app shall discard it and keep its previous catalog.
 - [x] **CAT-DIST-006**: If an app build cannot use the active rules, then the release service shall identify the required build and the app shall keep its local save playable.
 - [x] **CAT-DIST-007**: The app's bundled foundation catalog shall have the same digest as the stored foundation.1 catalog.
+- [ ] **CAT-DIST-008**: When a client calls GET /v1/bootstrap, the release service shall state the decision wait that is set for the environment.
 
 ## Existing saves
 

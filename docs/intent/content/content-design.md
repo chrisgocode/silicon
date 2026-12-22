@@ -26,7 +26,7 @@ Rollback points new games to a known good catalog with a new policy revision. Ne
 
 ## Distribution
 
-Serve bootstrap from a fresh D1 primary read and return 503 if freshness cannot be established. A signed-in player may still fetch compatible historical data by exact ID. Keep only public game parameters in catalog endpoints. Unknown build or rule family leaves the last local bundle intact. Use 409 with the required build or compatible catalog for unsupported submissions. Keep old decoders through upgrades and store pending input in its original format. A changed pricing formula requires a new rule family even if both use the same prices today.
+Serve bootstrap from a fresh D1 primary read and return 503 if freshness cannot be established. It also states how long an open app collects decisions before it sends them, from 0 to 600 seconds. That is a setting of the environment, so a server deployment changes it for every app at its next sync. A signed-in player may still fetch compatible historical data by exact ID. Keep only public game parameters in catalog endpoints. Unknown build or rule family leaves the last local bundle intact. Use 409 with the required build or compatible catalog for unsupported submissions. Keep old decoders through upgrades and store pending input in its original format. A changed pricing formula requires a new rule family even if both use the same prices today.
 
 ## Decisions & Alternatives
 

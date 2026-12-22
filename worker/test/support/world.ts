@@ -120,6 +120,12 @@ export class Device {
     if (outcome.status === 'committed') { this.head = outcome.head; this.next = outcome.head.nextSequence }
     return outcome
   }
+  /** A first upload without Apple's proof, counted from registration. */
+  async uploadLimited(events: Event[]) {
+    const outcome = await this.settle(await this.call('POST', '/v1/replays', { ...await this.chunk(events, { evidence: null }), limitToRegistration: true }))
+    if (outcome.status === 'committed') { this.head = outcome.head; this.next = outcome.head.nextSequence }
+    return outcome
+  }
   /** Plays for real: the clock moves by the length of the history, and the server must confirm all of it. */
   async play(...events: Event[]) {
     clock.advance(seconds(events))

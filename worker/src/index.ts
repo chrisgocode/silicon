@@ -68,8 +68,10 @@ async function answer(route: Route, request: Request, env: Env, params: Record<s
   if (ACCOUNT[route.id]) return ACCOUNT[route.id]!(call)
   if (route.id === 'job' && params.jobId!.startsWith('w-')) return { ...await access.job(env, call.principal.player, params.jobId!), status: 200 }
 
-  const { principal, body } = call, downloaded = body?.appTransaction ? await access.downloadLimit(env, principal.created, body.appTransaction, body.deviceVerificationId ?? '') : undefined
-  if (body) { delete body.appTransaction; delete body.deviceVerificationId }
+  const { principal, body } = call, proven = body?.appTransaction ? await access.downloadLimit(env, principal.created, body.appTransaction, body.deviceVerificationId ?? '') : undefined
+  // @spec MCH-TIME-014
+  const downloaded = proven ?? (body?.limitToRegistration ? principal.created : undefined)
+  if (body) { delete body.appTransaction; delete body.deviceVerificationId; delete body.limitToRegistration }
   return playerObject(env, principal.player).call(route.id, principal, { params, query: call.query, body, key, bodyDigest: call.bodyDigest, ...(downloaded === undefined ? {} : { downloaded }) }) as Promise<Reply>
 }
 

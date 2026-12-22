@@ -15,7 +15,7 @@ const TITLE: Record<Code, string> = {
   throttled: 'Too many requests', internalFault: 'Something went wrong', unavailable: 'Try again later'
 }
 export type Code = keyof typeof STATUS
-export type Extra = { detail?: string; position?: unknown; expectedSequence?: number; nextChunk?: number; eventIndex?: number; reason?: string; conflictId?: string; comparisonId?: string; uploadId?: string; requiredBuild?: number; catalogId?: string }
+export type Extra = { detail?: string; position?: unknown; expectedSequence?: number; nextChunk?: number; eventIndex?: number; reason?: string; conflictId?: string; comparisonId?: string; uploadId?: string; requiredBuild?: number; catalogId?: string; registeredAt?: string }
 
 /** A failure that the contract names. */
 // @spec ACC-HTTP-007, ACC-HTTP-014

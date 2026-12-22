@@ -59,12 +59,13 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-005**: If a claim exceeds the available time and the bounded replay changes an outcome listed in MCH-TIME-004, then the player object shall hold the whole upload as a clock conflict.
 - [x] **MCH-TIME-006**: When a solo upload's claim fits within the available time, the player object shall accept its duration without review regardless of length.
 - [x] **MCH-TIME-007**: When a cloud profile without a confirmed checkpoint receives its first upload, the player object shall use as the anchor the later of the date stored under ACC-APP-003 (the first-upload limit) and the start time stated in the upload.
-- [x] **MCH-TIME-008**: If the first upload of a cloud profile without a confirmed checkpoint lacks valid download evidence, then the player object shall return 409 downloadProofRequired and store none of the history.
+- [ ] **MCH-TIME-008**: If the first upload of a cloud profile without a confirmed checkpoint has no valid download evidence and does not ask to be limited to the registration time, then the player object shall return 409 downloadProofRequired with that time and store none of the history.
 - [x] **MCH-TIME-009**: When the first upload of a cloud profile commits, the player object shall apply MCH-TIME-002 from the anchor chosen under MCH-TIME-007.
 - [x] **MCH-TIME-010**: If the server clock is earlier than a time already committed, then the player object shall credit no additional time and raise an operational alert.
 - [x] **MCH-TIME-011**: When confirming one solo history from several devices, the player object shall count each overlapping interval once.
 - [x] **MCH-TIME-012**: If a first upload states a start time later than its acceptance time, then the player object shall use the acceptance time as the start time.
 - [x] **MCH-TIME-013**: If the first chunk of a first upload states no start time, then the player object shall return 400 and store none of the history.
+- [ ] **MCH-TIME-014**: When a first upload without valid download evidence asks to be limited to the registration time, the player object shall use that time as the first-upload limit.
 
 ## Two versions of a save
 

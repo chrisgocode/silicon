@@ -68,7 +68,7 @@ export class Replays {
     const expected = u ? u.first + u.count : this.recovering ? c.events[0]!.sequence : core.next(core.head().generation, p.device)
     if ((u?.status ?? 'receiving') !== 'receiving' || c.chunkIndex !== (u?.next ?? 0) || c.events.some((e, i) => e.sequence !== expected + i)) throw new Problem('gap', { nextChunk: u?.next ?? 0, expectedSequence: expected })
     if (first && c.startedAt === undefined) throw new Problem('badInput', { detail: 'startedAt is missing' })
-    if (first && downloaded === undefined) throw new Problem('downloadProofRequired')
+    if (first && downloaded === undefined) throw new Problem('downloadProofRequired', { registeredAt: iso(p.created) })
     const known = await this.stored(c.events.map(e => e.eventId))
     if (new Set(c.events.map(e => e.eventId)).size < c.events.length) throw new Problem('keyReuse')
     for (const e of c.events) { const k = known.get(e.eventId); if (k && (k.upload === c.uploadId || k.body !== content(e))) throw new Problem('keyReuse') }

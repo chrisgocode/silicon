@@ -13,6 +13,8 @@ export interface Env {
   /** The newest app build that players can install. */
   RELEASED_BUILD: string
   PLAYER_STORAGE_BYTES: string
+  /** How long an open app collects decisions before it sends them, from 0 to 600 seconds. */
+  SYNC_SECONDS: string
   APPLE_BUNDLE_ID: string
   APPLE_APP_ID: string
   /** Apple's root certificate, base64 DER. */

@@ -8,7 +8,7 @@ export interface Catalog { catalogId: string; ruleVersion: number; stateVersion:
 export interface StoredCatalog { id: string; digest: string; body: string; state: string; activated: number | null; replaced: number | null }
 export const readCatalog = (env: Env, id: string) => env.DB.prepare('select * from catalog where id = ?').bind(id).first<StoredCatalog>()
 
-// @spec CAT-DIST-001, CAT-DIST-002, CAT-DIST-006
+// @spec CAT-DIST-001, CAT-DIST-002, CAT-DIST-006, CAT-DIST-008
 export async function bootstrap({ env }: Call): Promise<Reply> {
   try {
     const policy = await readPolicy(env), [catalog, sources] = await env.DB.batch<any>([
@@ -16,7 +16,7 @@ export async function bootstrap({ env }: Call): Promise<Reply> {
     ])
     return ok({
       serverTime: new Date().toISOString(), active: { catalogId: policy.active, digest: policy.digest }, migratesFrom: sources!.results.map((r: any) => r.source),
-      minimumBuild: (JSON.parse(catalog!.results[0].body) as Catalog).minimumBuild, policyRevision: policy.revision, ranked: false, commerce: false
+      minimumBuild: (JSON.parse(catalog!.results[0].body) as Catalog).minimumBuild, policyRevision: policy.revision, ranked: false, commerce: false, syncSeconds: Number(env.SYNC_SECONDS)
     })
   } catch { throw new Problem('unavailable') }
 }

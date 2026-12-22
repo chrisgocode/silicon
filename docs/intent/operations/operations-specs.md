@@ -9,6 +9,7 @@ Requirements for the [operations design](operations-design.md). â€œThe operatorâ
 - [ ] **OPS-ENV-003**: When changing a storage schema, the deployment shall keep the previous reader working until its data has been moved and checked.
 - [x] **OPS-ENV-004**: If a stored page's digest does not match its content, then the reading module shall reject the page.
 - [x] **OPS-ENV-005**: The deployment shall expose no public or staff route that writes an arbitrary machine field.
+- [ ] **OPS-ENV-006**: Where a player object was created with the earlier table layout, the player object shall confirm uploads and serve saves with the same results.
 
 ## Reliable delivery
 
@@ -87,3 +88,4 @@ Requirements for the [operations design](operations-design.md). â€œThe operatorâ
 - [ ] **OPS-PERF-001**: When the staging load test in the operations design runs, one warm purchase shall be confirmed in under 500 milliseconds at the 95th percentile.
 - [ ] **OPS-PERF-002**: When the staging load test submits 500 decisions in four requests, the full history shall be confirmed in under five seconds at the 95th percentile.
 - [x] **OPS-PERF-003**: When a staging load test finishes, the report shall state cold-start latency, CPU time, storage growth and estimated cost at 1,000, 10,000 and 100,000 daily returns.
+- [ ] **OPS-PERF-004**: When a returning player uploads one decision, the player object shall write no more than 27 billed rows, including alarms, until the upload is confirmed and its follow-up work is done.

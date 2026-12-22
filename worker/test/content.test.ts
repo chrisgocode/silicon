@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { Device, active, api, away, buy, canonical, clock, eventually, event, expected, foundation, got, outage, pair, repeatOff, repeatOn, research, second, staff, uid } from './support/world'
+import { Device, active, api, away, bindings, buy, canonical, clock, eventually, event, expected, foundation, got, outage, pair, repeatOff, repeatOn, research, second, staff, uid } from './support/world'
 
 const bootstrap = async () => got(await api('GET', '/v1/bootstrap?build=1'), 200)
 const reject = async (path: string, body: unknown, code: number) => { const r = await staff.call('POST', path, body); if (r.status === 201) { const c = await staff.confirm(r.body); expect(c.status).toBe(code) } else expect(r.status).toBe(code) }
@@ -12,6 +12,15 @@ async function migrate(d: Device) {
   if (r.status === 202) await d.finish(r); else got(r, 200)
   return (await d.sync()).head
 }
+
+// Pins: the app waits this long before it sends a decision (client, lifecycle).
+// @spec CAT-DIST-008
+test('bootstrap states how long the app collects decisions', async () => {
+  expect((await bootstrap()).syncSeconds).toBe(30)
+  const before = bindings.SYNC_SECONDS
+  bindings.SYNC_SECONDS = '5'
+  try { expect((await bootstrap()).syncSeconds).toBe(5) } finally { bindings.SYNC_SECONDS = before }
+})
 
 describe('publishing rules', () => {
   // @spec CAT-PUB-001, CAT-PUB-002, CAT-DIST-003
@@ -142,7 +151,7 @@ describe('making rules active', () => {
 describe('serving rules', () => {
   // @spec CAT-DIST-001
   test('bootstrap describes the current release', async () => {
-    expect(await bootstrap()).toEqual({ serverTime: clock.iso(), active: { catalogId: 'foundation.1', digest: await staff.digest(foundation) }, migratesFrom: [], minimumBuild: 1, policyRevision: expect.any(Number), ranked: false, commerce: false })
+    expect(await bootstrap()).toEqual({ serverTime: clock.iso(), active: { catalogId: 'foundation.1', digest: await staff.digest(foundation) }, migratesFrom: [], minimumBuild: 1, policyRevision: expect.any(Number), ranked: false, commerce: false, syncSeconds: 30 })
     await staff.publish(second())
     expect((await bootstrap()).migratesFrom).toEqual(['foundation.1'])
   })

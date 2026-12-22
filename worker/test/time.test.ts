@@ -31,9 +31,40 @@ describe('the first upload', () => {
   test('without download evidence nothing is stored', async () => {
     const d = await Device.guest(), uploadId = uid('upload')
     clock.advance(10)
-    got(await d.send([active(10)], { uploadId, evidence: null }), 409, 'downloadProofRequired')
+    expect(got(await d.send([active(10)], { uploadId, evidence: null }), 409, 'downloadProofRequired')).toMatchObject({ registeredAt: START })
     got(await d.call('GET', `/v1/replays/${uploadId}`), 404)
     expect(await d.upload([active(10)], { uploadId })).toMatchObject({ status: 'committed' })
+  })
+  // Pins: the app limits a first upload to the registration time only when the App Store gives no proof (client, lifecycle).
+  // @spec MCH-TIME-014
+  test('without evidence a player can ask to count from registration', async () => {
+    const d = await Device.guest()
+    clock.advance(3600)
+    expect(await d.uploadLimited([active(3600)])).toMatchObject({ status: 'committed', trimmedSeconds: 0, head: { state: { tick: 3600 }, anchor: clock.iso() } })
+    expect(await d.upload([active(60)])).toMatchObject({ trimmedSeconds: 60 })
+  })
+  // @spec MCH-TIME-014
+  test('play from before registration is never credited that way', async () => {
+    const d = await Device.guest()
+    clock.advance(3600)
+    expect(await d.uploadLimited([active(5000)])).toMatchObject({ status: 'committed', trimmedSeconds: 1400, head: { state: { tick: 3600 }, anchor: clock.iso() } })
+  })
+  // Pins: a purchase that needs the missing time is compared before anything is lost (client, lifecycle).
+  // @spec MCH-TIME-014, MCH-TIME-005
+  test('a purchase that needs the time before registration waits for a choice, or for enough time', async () => {
+    const d = await Device.guest(), events = [active(300), buy('core', '40'), buy('core', '160')]
+    clock.advance(1)
+    const o = await d.uploadLimited(events)
+    expect(o).toMatchObject({ status: 'review' })
+    expect(await d.conflict(o.conflictId)).toMatchObject({ reason: 'clock', claimedSeconds: 300, availableSeconds: 1 })
+    clock.advance(300)
+    const s = await eventually(async () => { await alarm(d.profileId); return d.sync() }, s => s.head.position.revision === 1, 'the purchase being confirmed', 20)
+    expect(s).toMatchObject({ conflicts: [], head: { state: { cores: 3, tick: 300 } } })
+  })
+  // @spec MCH-TIME-014
+  test('valid evidence still counts when the limit is asked for as well', async () => {
+    const d = await Device.guest({ downloaded: '2036-12-31T23:00:00Z' }), chunk = await d.chunk([active(3600)])
+    expect(await d.settle(await d.call('POST', '/v1/replays', { ...chunk, limitToRegistration: true }))).toMatchObject({ status: 'committed', trimmedSeconds: 0 })
   })
   // @spec MCH-TIME-012
   test('a start in the future counts as now', async () => {

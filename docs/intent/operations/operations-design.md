@@ -13,6 +13,8 @@ Use separate Cloudflare environments for development, staging and production, wi
 
 Keys below are logical primary keys unless marked unique. Use constrained text for identifiers and statuses, integer UTC milliseconds for durable dates and canonical digit strings for amounts. Store bounded blobs in pages. Verify digests before decoding. Index foreign keys, repair deadlines and the stated query orders. Migrations are forward, expand then backfill then switch then contract after the old readers drain. Persist migration cursors. Enforce foreign keys within a database. Use durable work records across databases.
 
+Cloudflare bills each index update as another written row. In player objects, keep a table without a hidden row number (`WITHOUT ROWID`) unless it uses an increasing number or is read in insertion order. That lowers an upload of one decision from about 33 rows to 25. Player objects made on staging before 22 December 2026 keep the earlier layout. The same statements read and write both, so nothing has to move.
+
 | Store and owner | Relations and invariants | Hot lookup |
 |---|---|---|
 | D1 · Access | player(id, epoch, state, appAccountToken unique), identity(provider, subject unique with provider, player), registration(proofDigest, player), challenge(id, purpose, expiry, consumed), session(id, player, device, family, token digests unique, expiry, revoked), tombstone(player, epoch), deletion(id, secretDigest, keyDigest unique, bodyDigest, stage, completed) | Session digest, player/device, expiry |
