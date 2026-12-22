@@ -79,7 +79,12 @@ export class Device {
     await d.sync()
     return d
   }
-  call<T = any>(method: string, path: string, body?: unknown, o: Options = {}) {
+  /** Sends a request, and renews an expired access token first as the app does. A closed sign-in cannot renew, so it still gets 401. */
+  async call<T = any>(method: string, path: string, body?: unknown, o: Options = {}) {
+    if (Date.parse(this.session.accessExpiresAt) <= Date.now() && path !== '/v1/sessions/refresh') {
+      const r = await api<Session>('POST', '/v1/sessions/refresh', { body: { refreshToken: this.session.refreshToken }, ip: uid('ip') })
+      if (r.status === 200) this.session = r.body
+    }
     return api<T>(method, path, { token: this.session.accessToken, ip: this.installationId, ...(body === undefined ? {} : { body }), ...o })
   }
   async sync() {

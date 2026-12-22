@@ -1,23 +1,80 @@
 {
-  // The top level is development. Staging and production must repeat every binding, because Wrangler does not inherit them.
+  // The top level is development. Staging and production repeat every binding, because Wrangler does not inherit them.
+  // Values that end in "not-created", the hosts and the Apple IDs are placeholders until those accounts are set up.
+  // Secrets are set for each environment with "wrangler secret put". They never belong in this file.
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "silicon-development",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-20",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Player"] }],
   "vars": {
     "ENVIRONMENT": "development",
     "PLAYER_HOST": "api.silicon.example", "STAFF_HOST": "ops.silicon.example",
     "APPROVALS_REQUIRED": "1", "RELEASED_BUILD": "1", "PLAYER_STORAGE_BYTES": "1000000000",
-    "APPLE_BUNDLE_ID": "example.silicon", "APPLE_APP_ID": "0", "APPLE_ROOT_CERTIFICATE": "",
-    "ACCESS_TEAM": "silicon.example", "ACCESS_AUDIENCE": ""
+    "APPLE_BUNDLE_ID": "example.silicon", "APPLE_APP_ID": "0", "APPLE_ROOT_CERTIFICATE": "MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkGA1UEAwwSQXBwbGUgUm9vdCBDQSAtIEczMSYwJAYDVQQLDB1BcHBsZSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTETMBEGA1UECgwKQXBwbGUgSW5jLjELMAkGA1UEBhMCVVMwHhcNMTQwNDMwMTgxOTA2WhcNMzkwNDMwMTgxOTA2WjBnMRswGQYDVQQDDBJBcHBsZSBSb290IENBIC0gRzMxJjAkBgNVBAsMHUFwcGxlIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MRMwEQYDVQQKDApBcHBsZSBJbmMuMQswCQYDVQQGEwJVUzB2MBAGByqGSM49AgEGBSuBBAAiA2IABJjpLz1AcqTtkyJygRMc3RCV8cWjTnHcFBbZDuWmBSp3ZHtfTjjTuxxEtX/1H7YyYl3J6YRbTzBPEVoA/VhYDKX1DyxNB0cTddqXl5dvMVztK517IDvYuVTZXpmkOlEKMaNCMEAwHQYDVR0OBBYEFLuw3qFYM4iapIqZ3r6966/ayySrMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMDA2gAMGUCMQCD6cHEFl4aXTQY2e3v9GwOAEZLuN+yRhHFD/3meoyhpmvOwgPUnPWTxnS4at+qIxUCMG1mihDK1A3UT82NQz60imOlM27jbdoXt2QfyFMm+YhidDkLF1vLUagM6BgD56KyKA==",
+    "ACCESS_TEAM": "silicon.example", "ACCESS_AUDIENCE": "development-not-created"
   },
   "durable_objects": { "bindings": [{ "name": "PLAYER", "class_name": "Player" }] },
   "d1_databases": [{ "binding": "DB", "database_name": "silicon-development", "database_id": "development-not-created", "migrations_dir": "migrations" }],
   "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "silicon-development" }],
   "queues": {
     "producers": [{ "binding": "WORK", "queue": "silicon-development-work" }],
-    "consumers": [{ "queue": "silicon-development-work", "max_batch_size": 10, "max_batch_timeout": 1 }]
+    "consumers": [
+      { "queue": "silicon-development-work", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 10, "dead_letter_queue": "silicon-development-dead" },
+      { "queue": "silicon-development-dead", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }
+    ]
+  },
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "name": "silicon-staging",
+      "routes": [{ "pattern": "api.staging.silicon.example", "custom_domain": true }, { "pattern": "ops.staging.silicon.example", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "PLAYER_HOST": "api.staging.silicon.example", "STAFF_HOST": "ops.staging.silicon.example",
+        "APPROVALS_REQUIRED": "1", "RELEASED_BUILD": "1", "PLAYER_STORAGE_BYTES": "1000000000",
+        "APPLE_BUNDLE_ID": "example.silicon", "APPLE_APP_ID": "0", "APPLE_ROOT_CERTIFICATE": "MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkGA1UEAwwSQXBwbGUgUm9vdCBDQSAtIEczMSYwJAYDVQQLDB1BcHBsZSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTETMBEGA1UECgwKQXBwbGUgSW5jLjELMAkGA1UEBhMCVVMwHhcNMTQwNDMwMTgxOTA2WhcNMzkwNDMwMTgxOTA2WjBnMRswGQYDVQQDDBJBcHBsZSBSb290IENBIC0gRzMxJjAkBgNVBAsMHUFwcGxlIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MRMwEQYDVQQKDApBcHBsZSBJbmMuMQswCQYDVQQGEwJVUzB2MBAGByqGSM49AgEGBSuBBAAiA2IABJjpLz1AcqTtkyJygRMc3RCV8cWjTnHcFBbZDuWmBSp3ZHtfTjjTuxxEtX/1H7YyYl3J6YRbTzBPEVoA/VhYDKX1DyxNB0cTddqXl5dvMVztK517IDvYuVTZXpmkOlEKMaNCMEAwHQYDVR0OBBYEFLuw3qFYM4iapIqZ3r6966/ayySrMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMDA2gAMGUCMQCD6cHEFl4aXTQY2e3v9GwOAEZLuN+yRhHFD/3meoyhpmvOwgPUnPWTxnS4at+qIxUCMG1mihDK1A3UT82NQz60imOlM27jbdoXt2QfyFMm+YhidDkLF1vLUagM6BgD56KyKA==",
+        "ACCESS_TEAM": "silicon.example", "ACCESS_AUDIENCE": "staging-not-created"
+      },
+      "durable_objects": { "bindings": [{ "name": "PLAYER", "class_name": "Player" }] },
+      "d1_databases": [{ "binding": "DB", "database_name": "silicon-staging", "database_id": "staging-not-created", "migrations_dir": "migrations" }],
+      "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "silicon-staging" }],
+      "queues": {
+        "producers": [{ "binding": "WORK", "queue": "silicon-staging-work" }],
+        "consumers": [
+          { "queue": "silicon-staging-work", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 10, "dead_letter_queue": "silicon-staging-dead" },
+          { "queue": "silicon-staging-dead", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }
+        ]
+      },
+      "triggers": { "crons": ["* * * * *"] },
+      "observability": { "enabled": true }
+    },
+    "production": {
+      "name": "silicon-production",
+      "routes": [{ "pattern": "api.playsilicon.example", "custom_domain": true }, { "pattern": "ops.playsilicon.example", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "PLAYER_HOST": "api.playsilicon.example", "STAFF_HOST": "ops.playsilicon.example",
+        "APPROVALS_REQUIRED": "1", "RELEASED_BUILD": "1", "PLAYER_STORAGE_BYTES": "1000000000",
+        "APPLE_BUNDLE_ID": "example.silicon", "APPLE_APP_ID": "0", "APPLE_ROOT_CERTIFICATE": "MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkGA1UEAwwSQXBwbGUgUm9vdCBDQSAtIEczMSYwJAYDVQQLDB1BcHBsZSBDZXJ0aWZpY2F0aW9uIEF1dGhvcml0eTETMBEGA1UECgwKQXBwbGUgSW5jLjELMAkGA1UEBhMCVVMwHhcNMTQwNDMwMTgxOTA2WhcNMzkwNDMwMTgxOTA2WjBnMRswGQYDVQQDDBJBcHBsZSBSb290IENBIC0gRzMxJjAkBgNVBAsMHUFwcGxlIENlcnRpZmljYXRpb24gQXV0aG9yaXR5MRMwEQYDVQQKDApBcHBsZSBJbmMuMQswCQYDVQQGEwJVUzB2MBAGByqGSM49AgEGBSuBBAAiA2IABJjpLz1AcqTtkyJygRMc3RCV8cWjTnHcFBbZDuWmBSp3ZHtfTjjTuxxEtX/1H7YyYl3J6YRbTzBPEVoA/VhYDKX1DyxNB0cTddqXl5dvMVztK517IDvYuVTZXpmkOlEKMaNCMEAwHQYDVR0OBBYEFLuw3qFYM4iapIqZ3r6966/ayySrMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMDA2gAMGUCMQCD6cHEFl4aXTQY2e3v9GwOAEZLuN+yRhHFD/3meoyhpmvOwgPUnPWTxnS4at+qIxUCMG1mihDK1A3UT82NQz60imOlM27jbdoXt2QfyFMm+YhidDkLF1vLUagM6BgD56KyKA==",
+        "ACCESS_TEAM": "silicon.example", "ACCESS_AUDIENCE": "production-not-created"
+      },
+      "durable_objects": { "bindings": [{ "name": "PLAYER", "class_name": "Player" }] },
+      "d1_databases": [{ "binding": "DB", "database_name": "silicon-production", "database_id": "production-not-created", "migrations_dir": "migrations" }],
+      "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "silicon-production" }],
+      "queues": {
+        "producers": [{ "binding": "WORK", "queue": "silicon-production-work" }],
+        "consumers": [
+          { "queue": "silicon-production-work", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 10, "dead_letter_queue": "silicon-production-dead" },
+          { "queue": "silicon-production-dead", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 10 }
+        ]
+      },
+      "triggers": { "crons": ["* * * * *"] },
+      "observability": { "enabled": true }
+    }
   }
 }

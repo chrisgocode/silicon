@@ -145,7 +145,7 @@ export async function decide(c: StaffCall): Promise<Reply> {
     const done = { ...p, status: wanted, job: effect.job ?? null }, log = { before: effect.before ?? p.id, after: effect.after ?? p.id }
     if (!effect.job) return { reply: ok(show(done)), ...log }
     // Stopping rules is reported as pending until every player object has answered. Other work is usually done at once.
-    if (p.kind !== 'publish') { await attempt(env, effect.job); return { reply: await job(env, null, effect.job), ...log } }
+    if (p.kind !== 'publish') { await attempt(env, effect.job); const r = await job(env, null, effect.job); return { reply: r.status === 200 ? ok(show(done)) : r, ...log } }
     return { reply: accepted({ jobId: effect.job, status: 'queued' }, 60), ...log }
   })
 }

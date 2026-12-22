@@ -227,7 +227,7 @@ export class Replays {
     const cloud = this.chain(tip), shared = cloud.find(r => beforeIds.has(r.id)), sent = uploads.flatMap(u => this.ids(u.id)), known = await this.stored(sent)
     let common = shared ?? base
     const after = shared ? cloud.slice(0, cloud.indexOf(shared)).reverse() : [], ahead = await this.history(after), repeated = new Set(sent)
-    const own = new Set((await this.owners(ahead)).filter(([, d]) => d === device).map(([id]) => id)), mine = (await this.history(before.slice(0, before.indexOf(common)).reverse()))
+    const own = new Set((await this.owners(ahead)).filter(([, d]) => d === device).map(([id]) => id)), mine = (await this.history(before.slice(0, before.findIndex(r => r.id === common.id)).reverse()))
     const already = new Set([...mine.map(i => i.id)])
     let items = [...mine, ...ahead.filter(i => i.id !== null && own.has(i.id) && !repeated.has(i.id) && !already.has(i.id))], tick = items.at(-1)?.tick ?? (JSON.parse(base.state) as State).tick
     const later = new Set(ahead.map(i => i.id))
