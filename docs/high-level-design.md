@@ -14,6 +14,24 @@ Start with a transistor, computation, memory, spendable Cycles and cumulative Op
 
 The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, AI companions and workloads introduce new constraints and ways to allocate capacity. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
 
+### Eras and stages
+
+An era is a group of stages, each reached at a published total of Operations. A stage adds at most one new idea, so a short session is enough to understand it. Later eras need their own design, balance data and approval.
+
+| Era | Stage | Operations | What it adds |
+|---|---|---|---|
+| **Circuits** | Logic Gate | 1 thousand | Parallelism research |
+| | Register | 10 thousand | |
+| **Machines** | Adder | 100 thousand | **Power.** Production is also bounded by the power supply |
+| | Processor | 1 million | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer |
+| | Computer | 10 million | **A research plan** that starts projects in the player's order, with low-power design as the second project to put in it |
+| | Workstation | 100 million | Research into pipelining, which raises all production |
+| | Server | 1 billion | The end of the era |
+
+Heat explains the limit on income while away: two hours at first, up to eight with every cooler. It never limits a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
+
+A limit that arrives with a stage never lowers production. On that tick the machine receives, without charge, enough of the new part to keep the rate it already had. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rule.
+
 ### One authoritative history
 
 The native app renders a projection of the last confirmed machine. A player sends an intention such as buying memory. The server derives identity, time, prices, eligibility and rewards, then records a decision. The phone can explain a predicted result immediately. Only confirmed outcomes establish ownership. Support tools use the same authority for corrections and leave an audit trail.
@@ -48,6 +66,7 @@ In priority order, use these to resolve decisions that the requirements leave op
 1. **Local play survives outages.** Favor uninterrupted solo progress over immediate agreement between devices.
 2. **Preserve player choices.** Prefer recoverable histories over silently picking the most recent save.
 3. **Competitive results need independent evidence.** Prefer an even playing field over carrying solo advantages into ranked play.
+4. **An update never sets a machine back.** Prefer giving a player the parts a new limit needs over making everyone earn them from zero.
 
 ## System design
 
@@ -129,7 +148,7 @@ A Cloudflare Queue can deliver an event more than once. A pending event must sur
 
 This binds **Client, Machine, Content and Economy**. An installed app launches in airplane mode, including on first run. A player can progress, spend ordinary currency, change hardware, Overclock, start and finish research, use unlocked automation and earn ordinary solo rewards. Pending confirmation does not expire access to play. Never require a Wi-Fi connection. Let players restrict mobile data use. Cloud recovery, new store grants and official competition need connectivity.
 
-**Time policy.** Use monotonic time while running. Keep durable checkpoints for closure and reboot. Device time after a restart is an estimate. A backward jump cannot debit time. Repeated reconnects cannot pay the same interval twice. For previously synced play, the server bounds elapsed credit using the common checkpoint and server time. Activity while open earns normal production. Apply the away cap to each genuine closed interval, not the length of a network outage. The initial two-hour cap applies only as a candidate for away income. Active offline play can continue indefinitely.
+**Time policy.** Use monotonic time while running. Keep durable checkpoints for closure and reboot. Device time after a restart is an estimate. A backward jump cannot debit time. Repeated reconnects cannot pay the same interval twice. For previously synced play, the server bounds elapsed credit using the common checkpoint and server time. Activity while open earns normal production. Apply the away cap to each genuine closed interval, not the length of a network outage. The cap starts at two hours and grows with the coolers a player owns, to at most eight. Active offline play can continue indefinitely.
 
 **First launch and uncertain time.** A new offline guest has no trusted starting timestamp. Replay the solo history from the bundled starting state, accept plausible elapsed claims for this isolated economy and flag unconfirmable differences for review. The exact clock tolerance and bounded import policy belong in detailed design. A long absence or an expired session cannot wipe a local machine. Never accept a client balance as proof of purchase, server time or competitive progress.
 
@@ -170,9 +189,10 @@ These examples count prospective design areas whose behavior changes. They do no
 |---|---|---|
 | Adjust the price of a core using an existing pricing parameter | **1 · Content** | Publish immutable data. Existing clients display the agreed price, machines honor the pinned history and a running season stays on its catalog. A new pricing formula would also involve Economy |
 | Introduce automatic research selection | **4 · Content, Economy, Machine, Client** | Define unlock and choices, specify completion and spending order, persist the selection and process it during catch-up, then expose controls and the return summary. A new action schema travels with Machine's contract |
+| Add an era with a new limit | **4 · Economy, Content, Machine, Client** | Define the limit, its part and the stages in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show the limit beside the others. Old histories stay on their rules |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
-The first two changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
+The first three changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
 
 ## Relies on
 
@@ -191,6 +211,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
 | Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. Leaving out any one new choice delays the last stage of its era by at least 5% |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 
