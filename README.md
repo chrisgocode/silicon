@@ -23,6 +23,8 @@
 
 A Debug build uses the staging server, `silicon-staging.chrisgo.dev`. A Release build has no server address yet, so it plays offline. To run it on an iPhone, sign in to Xcode with an account in the team that the project names.
 
+To send a build to TestFlight, run `node scripts/testflight.mjs`. It builds on the Mac, uses the staging server, and needs the App Store Connect key in `~/.config/silicon/builds-key.json`, but no Mac password.
+
 **Server.** You need Node 24. Run `npm ci` once.
 
 | Command | What it does |
