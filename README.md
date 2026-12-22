@@ -2,17 +2,48 @@
 
 **Start with the [high-level design](docs/high-level-design.md)** and [server architecture decision](docs/decisions/player-authority.md). The target is a native Swift app with offline solo play and a Cloudflare backend. The [project instructions](AGENTS.md) define strict Linked-Intent Development reviews.
 
-## Design review
+## Status
 
-**Phases 1 to 4 approved. Phase 5 awaiting review.** Start with the [Phase 5 review](docs/phase-5-review.md) or the [offline reader](docs/Phase-5.html), which contains every design, requirement and API operation. The [Phase 4 review](docs/phase-4-review.md) lists the last approved decisions. The [Phase 3 review](docs/phase-3-review.md) lists earlier decisions. The [Phase 2 review](docs/phase-2-review.md), [Worker contract](docs/intent/access/openapi.yaml) and [simulation decision](docs/intent/economy/decisions/portable-engine.md) give the background. The [pinned LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. Resume at the review stop. The tests in `engine`, `worker` and `ios` are written and fail on purpose. No implementation has been approved for the new architecture. Run `npm test`, `npm run trace` and, on a Mac, `swift test --package-path ios`.
+**Phases 1 to 5 approved. Phase 6 (code) awaits review.** Start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. Nothing is deployed.
 
-## Existing local experiment
+| Folder | What it holds |
+|---|---|
+| `engine` | The rules in Rust, their tests, and the WebAssembly build that the server uses |
+| `worker` | The Cloudflare server in TypeScript |
+| `ios` | The Swift package with the game, and its tests |
+| `ios/App` | The Xcode project for the app |
+| `docs/intent` | Designs, requirements and the API contract |
+
+## Build and run
+
+**App.** You need a Mac with Xcode 27 and [Rust](https://rustup.rs).
+
+1. Run `sh scripts/build-engine-apple.sh` once, and again whenever `engine/rust` changes.
+2. Open `ios/App/Silicon.xcodeproj`, choose an iPhone simulator and press Run.
+
+The app has no server address yet, so it plays offline. To run it on an iPhone, choose your own Apple team and app ID in Xcode first.
+
+**Server.** You need Node 24. Run `npm ci` once.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Tests the engine and server |
+| `npm run typecheck` | Checks the TypeScript |
+| `npm run trace` | Checks that every requirement has a test and is named in the code |
+| `npm run build:engine -- --check` | Checks that the committed WebAssembly matches the Rust source. Needs Rust |
+| `swift test --package-path ios` | Tests the app, on a Mac |
+| `node scripts/live-server.mjs` | Runs the real server on this computer with test keys and empty storage |
+| `SILICON_SERVER=http://127.0.0.1:8799 swift test --package-path ios --filter LiveServerTests` | Plays the real app against that server |
+
+## The first prototype
+
+Everything below describes the earlier Swift and PostgreSQL experiment. The game above does not use it.
 
 A native Swift game architecture for a growing computer. The first working loop buys CPU cores and memory, earns Cycles from useful throughput and activates Overclock. It demonstrates what happens when a tap races another device, a response disappears or the server restarts.
 
 Read [the local prototype architecture](docs/Architecture.md) for the game design, client and server responsibilities, offline rules, scaling and production plan. [The local protocol](docs/Protocol.md) defines commands, responses and recovery.
 
-## Run on a Mac
+## Run the prototype on a Mac
 
 You need Xcode with Swift 6.2 or newer, an iOS Simulator runtime and PostgreSQL command-line tools including initdb. The project was built with Xcode 27.2 and Swift 6.4.2. PostgreSQL 17 was used for integration tests. On a Homebrew Mac, `brew install postgresql@17` supplies the tools. There is no need to register a service. The script also detects Postgres.app.
 
@@ -24,7 +55,7 @@ You need Xcode with Swift 6.2 or newer, an iOS Simulator runtime and PostgreSQL 
 
 **Local only.** The server binds to loopback. The app points to loopback and sends a fixed demo marker. Every local client controls the same test account. Never expose this build publicly. A physical iPhone needs a separate configured HTTPS environment and identity.
 
-## Verify
+## Verify the prototype
 
 - `swift test --package-path Core` runs the rules tests without a database.
 - `swift build --package-path Server` compiles the HTTP server.
@@ -33,7 +64,7 @@ You need Xcode with Swift 6.2 or newer, an iOS Simulator runtime and PostgreSQL 
 
 For a separately managed local PostgreSQL database, create a fresh database, export `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGPORT` and `PGHOST=127.0.0.1`, apply `psql -v ON_ERROR_STOP=1 -f Server/Database/001_init.sql`, then run `SILICON_LOCAL=1 swift run --package-path Server SiliconServer`.
 
-## Source map
+## Prototype source map
 
 | Path | Responsibility |
 |---|---|
