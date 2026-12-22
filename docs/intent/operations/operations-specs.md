@@ -86,4 +86,4 @@ Requirements for the [operations design](operations-design.md). â€œThe operatorâ
 - [D] **OPS-MON-003**: When rankings or the store are disabled for an incident, the deployment shall keep solo sync available.
 - [ ] **OPS-PERF-001**: When the staging load test in the operations design runs, one warm purchase shall be confirmed in under 500 milliseconds at the 95th percentile.
 - [ ] **OPS-PERF-002**: When the staging load test submits 500 decisions in four requests, the full history shall be confirmed in under five seconds at the 95th percentile.
-- [ ] **OPS-PERF-003**: When a staging load test finishes, the report shall state cold-start latency, CPU time, storage growth and estimated cost at 1,000, 10,000 and 100,000 daily returns.
+- [x] **OPS-PERF-003**: When a staging load test finishes, the report shall state cold-start latency, CPU time, storage growth and estimated cost at 1,000, 10,000 and 100,000 daily returns.

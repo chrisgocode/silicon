@@ -27,17 +27,20 @@ Measured for each purchase sent alone, with one sync: 2 Worker requests, 3.8 ms 
 
 Cloudflare's [Workers](https://developers.cloudflare.com/workers/platform/pricing/) and [R2](https://developers.cloudflare.com/r2/pricing/) prices on this date, for the whole account and without storage. The assumption is 50 purchases per player per day.
 
-| Players returning each day | Each purchase sent alone | Five purchases sent together (calculated) |
-|---|---|---|
-| 1,000 | $5 a month | $5 a month |
-| 10,000 | about $460 a month | about $80 a month |
-| 100,000 | about $5,400 a month | about $1,300 a month |
+| Players returning each day | Each purchase sent alone | Five sent together | Five together, cheaper tables |
+|---|---|---|---|
+| 1,000 | $5 a month | $5 a month | $5 a month |
+| 10,000 | about $470 a month | about $90 a month | about $55 a month |
+| 100,000 | about $5,600 a month | about $1,400 a month | about $1,000 a month |
 
-Rows written are about 90% of the larger bills. In uploads of 128 decisions the server writes 2.5 rows per decision instead of 32.
+Rows written are about 90% of the larger bills. A count of every statement on a test machine gave 33 rows for one purchase, against 32 measured on Cloudflare: about 30 for the upload itself, and 3 for each purchase in it. The table uses the count. Storing tables whose key is text without a second index (`WITHOUT ROWID`) lowers that to 23 and 2. All 257 server tests passed with that change in a trial. It is not built yet.
+
+## Storage
+
+Cloudflare reported 43.1 MB for all player objects after the test, almost all of it from 202 test players: about 0.2 MB each. On a test machine a purchase sent alone added 1.2 KB, and one sent with nine others 0.3 KB.
 
 ## What this does not show
 
 - Two phones racing one player. That needs two real Apple sign-ins.
 - A distant player. The test ran close to Cloudflare, not at the 80 ms round trip in the design. Several round trips at 80 ms would add well under a second.
-- Storage growth. Cloudflare had not reported it yet.
 - Whether Cloudflare's memory figure includes the engine's own WebAssembly memory. It is reported separately as zero.

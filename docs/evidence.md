@@ -14,7 +14,7 @@ These active requirements cannot be proved by an automated test on a computer. E
 | OPS-DR-016 | A timed recovery of one test player in staging | Before release, then as scheduled |
 | OPS-PERF-001 | 171 ms for 95% of purchases, close to Cloudflare. Still to measure with two phones racing one player and an 80 ms round trip ([report](staging-load-test.md)) | Before release |
 | OPS-PERF-002 | 1.24 s for 95% of uploads, close to Cloudflare. Still to measure at an 80 ms round trip ([report](staging-load-test.md)) | Before release |
-| OPS-PERF-003 | [Report](staging-load-test.md) written. Still to add storage growth | When Cloudflare reports it |
+| OPS-PERF-003 | **Shown.** [Report](staging-load-test.md) | 22 December 2026 |
 
 The three tests in `ios/UITests` cover CLI-UI-005 and CLI-UI-006 on a simulator and pass.
 
