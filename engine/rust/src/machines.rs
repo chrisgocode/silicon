@@ -561,6 +561,7 @@ impl Start for State {
     }
 }
 
+// @spec CAT-MIG-013, CAT-MIG-014, ECO-VER-005
 pub fn evaluate<S: Start>(input: EvaluateMachines<S>, digest: String) -> Result<Evaluated<MachinesState>, Fault> {
     let EvaluateInput { catalog, context, continuation, events, state } = input;
     let rules = Rules::new(&catalog)?;

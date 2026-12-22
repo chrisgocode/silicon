@@ -104,6 +104,7 @@ export async function registerGuest({ env, body, bodyDigest, key, ip }: Call): P
     await env.DB.batch([...rotate(env, s.session, t), await record(env, 'guest', key, bodyDigest, reply, { player: s.player, secret: RETRY })])
     return reply
   }
+  // @spec CAT-DIST-009
   if (!await env.DB.prepare(`select 1 from catalog where id = ? and state in ('active', 'replay')`).bind(body.catalogId).first()) throw new Problem('unsupportedVersion', { catalogId: (await readPolicy(env)).active })
   const s = { player: newId('p'), session: newId('s'), device: newId('d'), linked: false }, t = tokens(env, s), reply = ok(t.body, 201)
   await env.DB.batch([createPlayer(env, s.player, body.catalogId, true), env.DB.prepare('insert into registration(digest, player) values (?, ?)').bind(proof, s.player), ...open(env, s, body.deviceName, null, t), await record(env, 'guest', key, bodyDigest, reply, { player: s.player, secret: RETRY })])

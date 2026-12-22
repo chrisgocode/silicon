@@ -35,7 +35,7 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 
 /** What an effect did, without when it happened. */
 export interface Trace { key: string; source: string; kind: string }
-export const trace = (e: { kind: string; sourceId: string; targetId: string; level: number; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.level, e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
+export const trace = (e: { kind: string; sourceId: string; targetId: string; level: number; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level, e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */
 // @spec MCH-TIME-004
 export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
@@ -46,5 +46,5 @@ export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
 // @spec MCH-MERGE-002, MCH-MERGE-003
 export function keepsAll(combined: Trace[], ...branches: Trace[][]): boolean {
   const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().map(t => t.key))
-  return [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'boostEnded', 'jobFinished'].includes(t.kind))
+  return [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'grant', 'boostEnded', 'jobFinished'].includes(t.kind))
 }

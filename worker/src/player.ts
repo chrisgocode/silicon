@@ -132,7 +132,7 @@ export class Player extends DurableObject<Env> {
     if (head.catalog === policy.active) return ok(core.view(head, p.device))
     if (!await this.env.DB.prepare('select 1 from transition where source = ? and target = ?').bind(head.catalog, policy.active).first()) throw new Problem('unsupportedVersion', { catalogId: policy.active })
     // New prices need the player's consent, so automatic spending stops here.
-    const { repeatCeiling: _, ...state } = JSON.parse(head.state) as State, moved = await core.evaluate({ catalog: (await core.catalog(policy.active)).body, events: [], state, start: state.tick })
+    const { repeatCeiling: _, plan: __, ...state } = JSON.parse(head.state) as State, moved = await core.evaluate({ catalog: (await core.catalog(policy.active)).body, events: [], state, start: state.tick })
     if (moved.result !== 'complete') throw new Problem('unsupportedVersion', { catalogId: policy.active })
     const next = core.atomic(() => {
       const row = core.publish({ kind: 'migration', catalog: policy.active, state: moved.state, anchor: head.anchor, deviceName: head.deviceName, parent: head.id, generation: head.generation, revision: head.revision + 1 })

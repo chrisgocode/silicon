@@ -1,4 +1,4 @@
-import { createEngine } from '../../engine/src/index'
+import { createEngine, type MachinesCatalog } from '../../engine/src/index'
 import { readPolicy, type Call, type Policy } from './access'
 import { digest } from './crypto'
 import type { Env } from './env'
@@ -29,19 +29,50 @@ export async function getCatalog({ env, params, query }: Call): Promise<Reply> {
   return known.includes(headers.ETag) || known.includes('*') ? { status: 304, headers } : { status: 200, body: JSON.parse(c.body), headers }
 }
 
-/** IDs whose meaning never changes. */
-const ITEMS = ['core', 'memory', 'overclock'], FEATURES = ['parallelism'], STAGES = ['logicGate', 'register']
+/** What each known ID means, for ever. A stage is known by its place among the stages. */
+const MEANING: Record<string, string> = {
+  core: 'part', memory: 'part', supply: 'part', cooler: 'cooler', overclock: 'boost',
+  clock: 'upgrade core', vector: 'upgrade operations', bandwidth: 'upgrade memory', cache: 'upgrade cycles', regulator: 'upgrade supply', capacitor: 'upgrade overclock',
+  parallelism: 'project production', lowPower: 'project efficiency', pipelining: 'project production'
+}
+const STAGES = ['logicGate', 'register', 'adder', 'processor', 'computer', 'workstation', 'server', 'supercomputer']
+/** The shape decides, not the number, because a later rule version can use either. */
+const isMachines = (c: Catalog | MachinesCatalog): c is MachinesCatalog => 'stages' in c
+const wrong = (reason: string) => new Problem('illegalAction', { reason })
+const rising = <T extends number | bigint>(list: T[]) => list.every((x, i) => i === 0 || x > list[i - 1]!)
+
 /** Refuses a catalog that breaks a rule the shape alone cannot express. */
 // @spec CAT-PUB-002, CAT-PUB-003, CAT-PUB-004, CAT-PUB-007, CAT-PUB-001
-export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) {
-  const wrong = (reason: string) => new Problem('illegalAction', { reason }), stages = catalog.milestones.map(m => m.feature)
+export async function checkCatalog(env: Env, catalog: Catalog | MachinesCatalog, claimed: string) {
   if (digest(canonical(catalog)) !== claimed) throw wrong('digestMismatch')
-  if (new Set([...stages, catalog.research.feature]).size !== stages.length + 1) throw wrong('repeatedId')
-  if (catalog.milestones.some((m, i) => i > 0 && BigInt(m.operations) <= BigInt(catalog.milestones[i - 1]!.operations))) throw wrong('unorderedThresholds')
+  const stages = isMachines(catalog) ? catalog.stages : catalog.milestones, names = stages.map(s => s.feature)
+  // Everything else that has an ID of its own, with what it does.
+  const others = isMachines(catalog)
+    ? [...catalog.upgrades.map(u => ({ id: u.item, meaning: `upgrade ${u.raises}` })), ...catalog.research.map(p => ({ id: p.feature, meaning: `project ${p.raises}` }))]
+    : [{ id: catalog.research.feature, meaning: 'project production' }]
+  if (others.some(o => STAGES.includes(o.id) || (MEANING[o.id] ?? o.meaning) !== o.meaning) || names.some(s => s in MEANING)) throw wrong('reusedId')
+  if (new Set([...names, ...others.map(o => o.id)]).size !== names.length + others.length) throw wrong('repeatedId')
+  if (!rising(names.filter(s => STAGES.includes(s)).map(s => STAGES.indexOf(s)))) throw wrong('reusedId')
+  if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
-  if (!FEATURES.includes(catalog.research.feature) || stages.some(s => [...ITEMS, ...FEATURES].includes(s)) || STAGES.some((s, i) => stages.includes(s) && stages[i] !== s)) throw wrong('reusedId')
+  if (isMachines(catalog)) checkMachines(catalog, names)
+  else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await readCatalog(env, catalog.catalogId)
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
+}
+// @spec CAT-PUB-008, CAT-PUB-009, CAT-PUB-010, CAT-PUB-011
+function checkMachines(c: MachinesCatalog, stages: string[]) {
+  if (new Set(c.parts.map(p => p.item)).size !== 3 || c.parts.length !== 3) throw wrong('wrongParts')
+  const opening = [...c.parts, c.cooler, ...c.upgrades, ...c.research].map(x => x.from)
+  if ([...opening, c.planFrom].some(f => f !== undefined && !stages.includes(f))) throw wrong('unknownStage')
+  if (c.stages.some(s => s.prices > s.speed)) throw wrong('slowerStage')
+}
+/** Whether a machine would lose something it owns or become slower. Parts are not banked, so their numbers may not fall. */
+// @spec CAT-PUB-012, CAT-PUB-013
+function setsBack(from: MachinesCatalog, to: MachinesCatalog) {
+  const ids = (c: MachinesCatalog) => [...c.upgrades.map(u => u.item), ...c.research.map(p => p.feature), ...c.stages.map(s => s.feature)], kept = ids(to)
+  const lower = (pick: (c: MachinesCatalog) => number) => pick(to) < pick(from), rate = (item: string) => (c: MachinesCatalog) => c.parts.find(p => p.item === item)!.rate
+  return lower(c => c.awaySeconds) || lower(c => c.cooler.seconds) || lower(c => c.boost.opsFactor) || lower(c => c.boost.cyclesFactor) || from.parts.some(p => lower(rate(p.item))) || ids(from).some(id => !kept.includes(id))
 }
 
 const evaluate = (catalog: Catalog, state?: unknown, events: unknown[] = [], tick = 0, end = tick) =>
@@ -66,6 +97,10 @@ export async function checkPolicy(env: Env, p: { catalogId: string; expectedRevi
     if (catalog.minimumBuild > Number(env.RELEASED_BUILD) || !engine.ruleVersions.includes(catalog.ruleVersion)) throw refuse('noCompatibleVersion')
     if (!engine.stateVersions.includes(catalog.stateVersion)) throw refuse('noTestedMigration')
     if (p.operation === 'activate') for (const { body } of (await earlier(env, p.catalogId)).results) if (!canMigrate(JSON.parse(body), catalog)) throw refuse('noTestedMigration')
+    if (p.operation === 'activate') {
+      const live = JSON.parse((await readCatalog(env, now.active))!.body) as Catalog
+      if (isMachines(live) && isMachines(catalog) && setsBack(live, catalog)) throw refuse('setsBack')
+    }
   } else if (p.operation === 'reenable') { if (!now.stopped.includes(p.catalogId)) throw refuse('notStopped') } else {
     if (p.catalogId === now.active) throw refuse('active')
     if (now.stopped.includes(p.catalogId)) throw refuse('stopped')

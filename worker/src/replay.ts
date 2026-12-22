@@ -403,7 +403,7 @@ export class Replays {
     }
   }
   /** Keeps both histories and records exactly what the player can choose. */
-  // @spec MCH-TIME-005, MCH-MERGE-004, MCH-MERGE-006, MCH-CONF-001, MCH-CONF-002, MCH-CONF-007, MCH-CONF-009, MCH-CONF-011, MCH-CONF-016, MCH-UP-017
+  // @spec MCH-TIME-005, MCH-MERGE-004, MCH-MERGE-006, MCH-CONF-001, MCH-CONF-002, MCH-CONF-007, MCH-CONF-009, MCH-CONF-011, MCH-CONF-016, MCH-CONF-017, MCH-UP-017
   private compare(run: Run, disputed: boolean) {
     const { core } = this, p = run.plan!, head = core.head(), common = core.row(p.common)!, uploads = p.uploads.map(id => this.upload(id)!), last = uploads.at(-1)!, catalog = core.save(common).catalog, stopped = this.stopped(catalog.catalogId)
     const claimed = p.done.claimed!, bounded = p.done.bounded, trimmed = Math.max(0, p.claimed - p.available), path = this.chain(head), at = path.findIndex(r => r.id === common.id)
