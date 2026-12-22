@@ -11,3 +11,5 @@ node_modules/
 .wrangler/
 target/
 SiliconEngine.xcframework/
+.load-players.json
+.load.wrangler.json
