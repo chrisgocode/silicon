@@ -1,0 +1,78 @@
+---
+parent: high-level-design
+prefix: CLI
+---
+
+# Native play, persistence and recovery
+
+## Context and design philosophy
+
+A native SwiftUI app targets iOS 17 and later on iPhone and iPad. Its first interactive view is the machine. A bundled catalog, local database and simulation adapter are sufficient to play. Connectivity and Apple sign-in are separate capabilities. The app never needs a web view or a server frame loop.
+
+## Ownership and local durability
+
+Use one account-scoped Swift actor to serialize local commands, engine invocations and adoption of responses. A sync actor owns transport and requests immutable prefixes. A main-actor observable view model receives snapshots, quotes and summaries. A read-only circuit renderer interpolates from rates. The display may animate between ticks. Only the engine computes spendable values. Route quotes and commands through the same adapter as the simulator. Keep buffer ownership inside that adapter.
+
+Use SQLite WAL with full synchronous commits and protected files per local profile. Persist profile ID and optional cloud mapping, the confirmed checkpoint byte for byte with its proof, its stream, current working state, versioned catalog bytes, elapsed anchor, credited-time mark and residue, ordered event journal, pending request bytes and keys, receipts, local branches and a schema version. Uniqueness covers profile, generation, stream and sequence, plus event ID and upload/chunk. Store bearer and registration secrets in device-only Keychain. No credentials in game backups. Separate profile databases prevent cross-account adoption. Keep a recoverable pre-migration copy until journal reconstruction succeeds.
+
+At input, capture elapsed time, evaluate against the current local head, then persist event, resulting state and new clock marker in a single transaction before displaying a saved purchase. A quote may become stale. Reject and re-quote before any different price. A full disk leaves the last durable state intact, gives an explicit unsaved warning and offers retry after freeing space. Never claim a new purchase was saved. On a crash replay from the last verified checkpoint. Isolate corrupted bytes for recovery and ask before replacing a branch.
+
+## Lifecycle
+
+On first launch build genesis from bundled rules. On cold launch load the selected profile before contacting any service. Use the system's continuous clock for elapsed time, including sleep, carrying fractional seconds. It also measures the gap when the app restarts within the same verified boot session. Persist foreground markers at decisions, background transition and at least every 30 seconds while active. Close active time with a wait marker when backgrounding. Treat time since the last surviving marker as away on unexpected termination. After a reboot, or when the boot session cannot be verified, use the credited-time mark below. Save the updated marker with each elapsed span so a second resume cannot pay it again. Ordinary advice about stale time never blocks the local screen.
+
+Sync at launch, foreground, reconnection, explicit handoff and after each decision with a short coalescing window of 250 ms. Respect Wi-Fi-only preference and system background limits. Never rely on a scheduled wake-up. Stop work on sign-out or account change, retain unsynced local data and warn before local deletion or switching away from a guest. A newly signed-in account has its own working set. Before a first upload, work out the machine's start as current server time minus all settled time, and obtain the signed app transaction from StoreKit, which may need a connection. Refreshing it can ask the player to sign in to the App Store, so do that only after they tap to retry. Link a guest in place only after a verified response. When a guest's credential has expired, been revoked or is missing after a move to a new phone, register a new guest and import the signed checkpoint automatically. Keep play and local history unchanged throughout. Save the pending import before registering, so an interrupted import can finish. If the original profile was linked, offer Sign in with Apple instead. When a guest with local progress taps Sign in with Apple, try to link that guest first, so the machine keeps its progress. If the app finds a sign-in but no local save, as after a reinstall, offer the cloud save and separate new play.
+
+### Credited-time mark
+
+Keep one UTC high-water mark H per profile. H is the instant through which this device has already settled time, whether or not the away cap paid income for all of it. Save it in the same transaction as the event, state and elapsed marker.
+
+- **Start.** On first launch, set H to the wall clock.
+- **Running.** Add every settled second to H. Changing the wall clock while the app runs does not move H.
+- **After a reboot.** Correct the wall clock by its difference from the server at the last sync. Settle max(0, corrected clock − H) as away and add that amount to H. An earlier wall clock settles zero, leaves H unchanged and flags uncertainty.
+- **After confirmation.** Replace H with the adopted server anchor plus the elapsed time in the remaining local tail. Only this step may lower H. Settle all measured time before this step and measure onward from it, so no second counts twice. If H is then earlier than the server time in that response, settle the difference as away. If the tail claims over 120 seconds more than the server has seen pass, limit it to the time available.
+
+For example, H is 12:00 when the phone reboots with its clock set back to 10:00. Resume credits nothing. One hour of play earns one hour and moves H to 13:00. If the clock is corrected to 13:00 before another reboot, there is no gap to settle. A reboot that ends at 14:30 settles 90 minutes.
+
+A reboot with the clock set far ahead can move H into the future. Active play still earns normally, but time closed across a reboot earns nothing until the wall clock passes H or a confirmation resets it. Explain this beside the return summary and suggest connecting. Never block play.
+
+## Reconciliation and presentation
+
+Freeze one prefix and retain every later tap in a tail. Persist the request key and exact bytes before transmitting. Query interrupted uploads on restart. Match responses to profile, generation, stream, upload ID and prefix end. Ignore stale results for adoption while retaining their receipts. On successful confirmation rebuild the tail from the acknowledged state using its original deltas and quotes. Atomically swap checkpoint, receipt, working state and remaining journal. If even one action changes eligibility, preserve both versions, upload the tail from the base its decisions were made on and enter review. If the server rejects an upload as illegal, keep the save playable, stop resending it, offer the cloud save and send that history again only after an app update. No network response truncates unsubmitted input.
+
+A phone with no unconfirmed decisions or active time adopts newer cloud progress. When a confirmation removed more than 120 seconds, say how much. For a pending branch compare from its original base. Show **Saved on this device** while decisions are unconfirmed, **Synced** when everything is confirmed, even offline, and **Review two saves** while a conflict is unresolved. Recovery status replaces all three. Keep a persistent but nonmodal review entry. Show device name, last shared sync, time adjustments, Operations, Cycles, purchases, jobs, affected decisions and archive expiry. Offer only eligible choices, explain the cloud recommendation and permit postponement. If the player continued locally after comparison, preserve the full updated branch and refresh the comparison before discarding or replacing anything. A superseded local tail remains recoverable. Require explicit confirmation for restore and deletion. Submit the comparisonId that is on screen. If the choice was made on another device, adopt it and keep any play that was not uploaded as a recoverable save. After staleComparison, load the replacement, mark what changed and ask again. Never resend the choice automatically against a new comparison.
+
+Before requesting account deletion, generate the 256-bit status secret and save it in Keychain with the exact request bytes and key. Remove them only after the status reads complete or the player abandons a request the server never accepted. On recoveryHold, send the saved confirmed checkpoint, then upload pending history to be held with it. Show **Cloud recovery in progress**. Local play and new history continue. If an older save is the best available, show its date, contents and possible gap with **Restore this save** and **Not now**. On a new device with no local save, this is the first screen after sign-in, with an option to start playing separately.
+
+The main panel exposes rate, limiting capacity, cost, exact benefit and the next milestone. Offer exact numbers alongside compact labels, Dynamic Type, VoiceOver descriptions, non-color bottleneck cues, reduced motion and a low-power frame budget. A return summary separates active and away income, capped time, completed work and pending status. Ranked views show server freshness and disable input offline. Store UI offers restore only with connectivity and never marks pending benefits owned.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives considered | Rationale |
+|---|---|---|---|
+| Persistence | Journal plus materialized local state | Snapshot overwrite | A lost reply or crash cannot erase later input. |
+| Time after a reboot | High-water mark of credited time | Save the latest wall clock even when it moves backward, or refuse credit until online | Correcting a backward clock cannot pay the same interval twice. Offline play continues. |
+| Rendering | Read-only interpolation | Frame-driven income | Thermal load and frame drops cannot change production. |
+
+## Open Questions & Future Decisions
+
+Choose the rendering backend after profiling a real device. Confirm which boot-session identity iOS exposes to apps. Without one, use the credited-time mark after every termination. Low-storage recovery copy sizing depends on replay measurements.
+
+## Relies on
+
+- [Machine · Replay protocol](../machine/machine-design.md#replay-protocol) (MCH-UP-003, MCH-RUN-009, MCH-RUN-010) — Adopts only confirmed prefixes and stable request identities. Pinned by `ios/Tests/SiliconGameTests/SyncTests.swift › aLostReplyIsResolvedWithTheSameRequest`.
+- [Machine · Long histories and skew](../machine/machine-design.md#long-histories-and-skew) (MCH-TIME-004, MCH-TIME-005, MCH-TIME-008) — Surfaces time adjustments and review choices. Pinned by `ios/Tests/SiliconGameTests/TimeTests.swift › removedTimeIsReported`.
+- [Machine · Divergence and archives](../machine/machine-design.md#divergence-and-archives) (MCH-CONF-003, MCH-CONF-004, MCH-ARCH-002) — Submits a choice against the displayed comparison. Pinned by `ios/Tests/SiliconGameTests/ReviewTests.swift › aChoiceNamesTheComparisonOnScreen`.
+- [Machine · Continuing from a signed save](../machine/machine-design.md#continuing-from-a-signed-save) (MCH-SEED-001, MCH-SEED-004, MCH-SEED-005) — Restores syncing for a returning guest. Pinned by `ios/Tests/SiliconGameTests/AccountTests.swift › aGuestWhoseCredentialIsGoneContinuesOnANewProfile`.
+- [Machine · Checkpoint proof](../machine/machine-design.md#checkpoint-proof) (MCH-PROOF-001, MCH-PROOF-004) — Retains and returns the signed checkpoint. Pinned by `ios/Tests/SiliconGameTests/PlayTests.swift › theSignedCheckpointIsKeptByteForByte`.
+- [Access · Identity lifecycle](../access/access-design.md#identity-lifecycle) (ACC-SESS-003, ACC-SESS-004, ACC-DEL-005, ACC-HTTP-016) — Reads the server time and manages account isolation and rotation. Pinned by `ios/Tests/SiliconGameTests/SyncTests.swift › aRefusedRequestRefreshesTheSessionOnce`.
+- [Access · App download evidence](../access/access-design.md#app-download-evidence) (ACC-APP-001) — Supplies evidence for the first upload. Pinned by `ios/Tests/SiliconGameTests/SyncTests.swift › theFirstUploadCarriesEvidenceAndTheStartTime`.
+- [Content · Distribution](../content/content-design.md#distribution) (CAT-DIST-005, CAT-DIST-007) — Boots from bundled rules and installs compatible data. Pinned by `ios/Tests/SiliconGameTests/ScreenTests.swift › aDamagedDownloadIsThrownAway`.
+- [Economy · Engine contract](../economy/economy-design.md#engine-contract) (ECO-CON-002, ECO-CON-013) — Calls a native simulation adapter. Pinned by `ios/Tests/SiliconGameTests/PlayTests.swift › numbersOnScreenComeFromTheEngine`.
+- [Seasons · Competitive actions](../seasons/seasons-design.md#competitive-actions) (SEA-PLAY-001, SEA-PLAY-006) — Gates online actions. Unpinned.
+- [Operations · Disaster recovery](../operations/operations-design.md#disaster-recovery) (OPS-DR-005, OPS-DR-006, OPS-DR-007) — Presents the owner's recovery choice. Pinned by `ios/Tests/SiliconGameTests/ReviewTests.swift › anOfferedSaveIsExplainedAndRestoredOnlyWhenChosen`.
+- [Commerce · Grant lifecycle](../commerce/commerce-design.md#grant-lifecycle) (COM-GRANT-006, COM-GRANT-007) — Finishes StoreKit after durable acknowledgment. Unpinned.
+
+## References
+
+[High-level design](../../high-level-design.md) · A normal game session and Solo play works without permission from a server.

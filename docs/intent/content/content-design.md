@@ -1,0 +1,50 @@
+---
+parent: high-level-design
+prefix: CAT
+---
+
+# Published rules and compatibility
+
+## Context and design philosophy
+
+A device in airplane mode needs a complete starting economy. A six-month-old purchase needs an explanation even after a price change. Treat a catalog as immutable data, executable by a named engine rule family. The publication record and availability policy can change independently.
+
+## Catalog lifecycle
+
+D1 holds each Catalog under a unique ID and digest of canonical UTF-8 JSON. The document includes state and rule versions, the minimum client build, positive integer production and pricing parameters, boost, research, ordered milestone definitions and the away allowance. Foundation.1 uses the wire ID `foundation.1`, rule 1 and state 1. Stable IDs core, memory, overclock, parallelism, logicGate and register retain meaning forever. Bundled defaults and fixtures come from the same reviewed document. Validate the digest against the authenticated manifest before atomically installing. Treat a cache mismatch as a failed fetch and retain the previous package.
+
+1. A publisher stages immutable data with a reason and calculated digest. Reject ID reuse with different bytes, repeated IDs, unordered thresholds, unknown parameters or effects, invalid numeric bounds, zero durations, unsupported dependencies, cooldown shorter than duration or a missing legacy transition. Run arithmetic, progress and migration fixtures for every supported source. Require an available compatible client and server implementation before activation.
+2. The operator promotes staged content with the expected policy revision, using the [staff confirmation steps](../operations/operations-design.md#staff-controls-and-recovery). Atomically move the D1 active pointer and mark the prior version replay-only. A stale edit gets 409. Bootstrap returns the current revision, required build, catalog reference and service flags. Immutable catalog responses support ETag and If-None-Match. Never cache account results or authorization. The server resolves every submitted ID from its own registry.
+3. Existing branches retain their old rules. When the requesting device has no pending events or open upload, it downloads and checks the target, then requests migration with the exact old position. It does this without asking and shows a short notice of the changed prices and limits. Bootstrap lists the catalogs that can migrate to the active one, so a rollback never moves a save backward. Commit a zero-time transition and retain the old checkpoint. A stale head triggers resync. An unresolved conflict does not block migration. Its comparison is refreshed afterward. If an offline device returns across that boundary, evaluate its old branch separately before comparison. Never reprice or combine across catalog boundaries.
+4. Retain replay support for the lifetime of every supported save, with **at least 180 days** after replacement. A reference scan includes offline-capable installations with last known pins, active runs, archives and backups. Unseen offline copies can return later. Keep immutable source, compatible interpreter and a tested import route even after public retirement. A retired version enters a recoverable compatibility hold until a compatible importer is available. No deletion of the only replay path.
+
+## Migration and rollback
+
+At migration preserve balances, both residues, levels, tick, unlocked features and provenance. Preserve an open absence with its seconds used and original allowance. Migration neither ends the absence nor restarts it. The target catalog's allowance applies from the next absence. Existing job costs, scheduled completion, promised bonus and active boost multipliers and end ticks travel with the state. Preserve cooldown endpoints. Bank existing research bonus, then apply new bonuses only on future completions. Disable repeat until the player accepts current prices. Apply newly eligible milestones once at the boundary. A lower limit never confiscates a level. Freeze further purchases above the new limit. Incompatible geometry or effects require a new interpreter and reviewed transform.
+
+Rollback points new games to a known good catalog with a new policy revision. Never overwrite migrated state. Ship a forward corrective catalog or a separately reviewed reverse migration. A disabled release immediately stops new admission on fresh policy reads. For emergency stop, fence the affected player jobs before announcing completion, drain or quarantine admitted jobs and account for decisions already committed. Store and hold uploads that use it. Disabling the active catalog must activate another in the same operation. Hold finalization of affected competitions. Re-enable only after revalidation. Local copies remain playable. A temporary hold surfaces a reason and retry advice.
+
+## Distribution
+
+Serve bootstrap from a fresh D1 primary read and return 503 if freshness cannot be established. A signed-in player may still fetch compatible historical data by exact ID. Keep only public game parameters in catalog endpoints. Unknown build or rule family leaves the last local bundle intact. Use 409 with the required build or compatible catalog for unsupported submissions. Keep old decoders through upgrades and store pending input in its original format. A changed pricing formula requires a new rule family even if both use the same prices today.
+
+## Decisions & Alternatives
+
+| Decision | Chosen | Alternatives considered | Rationale |
+|---|---|---|---|
+| Activation | Immutable versions and an atomic pointer | Mutable live tables | Old receipts stay explainable. |
+| Switching | Explicit zero-time boundary | Change on every login | A backlog finishes under one price policy. |
+
+## Open Questions & Future Decisions
+
+Precise balance values beyond foundation and future incompatible migration transforms need play data. A supported catalog cannot ship without a defined transform.
+
+## Relies on
+
+- [D1 read consistency](https://developers.cloudflare.com/d1/best-practices/read-replication/) — publication and admission require primary reads. Unpinned until staging, because local D1 has no replicas.
+- [Operations · Staff controls and recovery](../operations/operations-design.md#staff-controls-and-recovery) (OPS-STAFF-004, OPS-STAFF-006) — Confirms each publication. Pinned by `worker/test/content.test.ts › a proposal made against an old revision is refused`.
+- [Economy · Settlement and arithmetic](../economy/economy-design.md#settlement-and-arithmetic) (ECO-AWAY-004, ECO-AWAY-006) — Carries an open absence across a migration. Pinned by `worker/test/content.test.ts › keeps everything the player has and takes no time`.
+
+## References
+
+[High-level design](../../high-level-design.md) · Rules and data can evolve independently.

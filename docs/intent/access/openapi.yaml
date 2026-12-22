@@ -1,0 +1,4757 @@
+openapi: 3.1.1
+info:
+  title: SILICON · Worker API
+  version: 1.0.0-draft.12
+  description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
+    unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
+    same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
+    and staleComparison means nothing was committed. Without a valid player session, the deletion request can only
+    recover the receipt of an identical accepted request. recoveryHold asks the device for its newest signed checkpoint.
+    The first chunk of a first upload carries the App Store app transaction, the device verification ID and the
+    start time of the machine, and downloadProofRequired means the history stays on the device until it is available.
+    A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
+    callback authenticates via signed body. Example hosts are reserved.
+servers:
+- url: https://api.silicon.example
+paths:
+  /v1/bootstrap:
+    get:
+      x-requirements:
+      - CAT-DIST-001
+      - CAT-DIST-002
+      tags:
+      - Content
+      operationId: bootstrap
+      summary: Check build and active release
+      security: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bootstrap'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: build
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+  /v1/catalogs/{catalogId}:
+    get:
+      x-requirements:
+      - CAT-DIST-003
+      - CAT-DIST-004
+      tags:
+      - Content
+      operationId: getCatalog
+      summary: Fetch immutable rules
+      security: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+              example:
+                catalogId: foundation.1
+                ruleVersion: 1
+                stateVersion: 1
+                minimumBuild: 1
+                startCycles: '100'
+                coreRate: 8
+                memoryRate: 12
+                coreBase: '40'
+                memoryBase: '30'
+                maxLevel: 1000
+                awaySeconds: 7200
+                boost:
+                  duration: 10
+                  cooldown: 120
+                  cyclesFactor: 2
+                  opsFactor: 3
+                research:
+                  feature: parallelism
+                  unlock: '1000'
+                  baseCost: '200'
+                  seconds: 180
+                  limit: 10
+                  bonusBps: 500
+                milestones:
+                - feature: logicGate
+                  operations: '1000'
+                - feature: register
+                  operations: '10000'
+        '304':
+          description: Cached catalog unchanged
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: catalogId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /v1/guests:
+    post:
+      x-requirements:
+      - ACC-GUEST-001
+      - ACC-GUEST-002
+      - ACC-GUEST-003
+      tags:
+      - Access
+      operationId: registerGuest
+      summary: Register a pending guest and genesis
+      security: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Guest'
+  /v1/apple/challenges:
+    post:
+      x-requirements:
+      - ACC-APPLE-001
+      - ACC-APPLE-002
+      tags:
+      - Access
+      operationId: challenge
+      summary: Bind purpose and installation. Link and delete require a player session
+      security:
+      - Player: []
+      - {}
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+  /v1/apple/sign-in:
+    post:
+      x-requirements:
+      - ACC-APPLE-003
+      - ACC-APPLE-004
+      - ACC-APPLE-005
+      - ACC-APPLE-009
+      tags:
+      - Access
+      operationId: signIn
+      summary: Recover or create a linked account
+      security: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppleProof'
+  /v1/apple/link:
+    post:
+      x-requirements:
+      - ACC-APPLE-006
+      - ACC-APPLE-007
+      - ACC-APPLE-009
+      - ACC-APPLE-010
+      tags:
+      - Access
+      operationId: link
+      summary: Bind current guest to Apple
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppleProof'
+  /v1/apple/reauthenticate:
+    post:
+      x-requirements:
+      - ACC-APPLE-003
+      - ACC-DEL-001
+      tags:
+      - Access
+      operationId: reauthenticate
+      summary: Authorize account deletion
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepUp'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppleProof'
+  /v1/sessions/refresh:
+    post:
+      x-requirements:
+      - ACC-SESS-003
+      - ACC-SESS-004
+      - ACC-SESS-005
+      tags:
+      - Access
+      operationId: refresh
+      summary: Rotate refresh and access tokens
+      security: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+  /v1/sessions:
+    get:
+      x-requirements:
+      - ACC-SESS-008
+      tags:
+      - Access
+      operationId: sessions
+      summary: List signed-in devices
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Devices'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+  /v1/sessions/{sessionId}/revoke:
+    post:
+      x-requirements:
+      - ACC-SESS-006
+      - ACC-SESS-007
+      tags:
+      - Access
+      operationId: revoke
+      summary: Revoke a device and install its fence
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+  /v1/account/deletion:
+    post:
+      x-requirements:
+      - ACC-DEL-001
+      - ACC-DEL-002
+      - ACC-DEL-003
+      - ACC-DEL-005
+      - ACC-DEL-006
+      tags:
+      - Access
+      operationId: deleteAccount
+      summary: Confirm deletion, or recover its receipt with the identical key and body after the session is revoked
+      security:
+      - Player: []
+      - {}
+      responses:
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deletion'
+              example:
+                deletionId: deletion1
+                acceptedAt: '2026-12-22T12:00:05Z'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccount'
+            example:
+              confirm: true
+              deletionProof: example-deletion-proof-0123456789abcdef
+              statusSecret: example-status-secret-0123456789abcdef
+  /v1/deletions/{deletionId}:
+    get:
+      x-requirements:
+      - ACC-DEL-007
+      - ACC-DEL-008
+      tags:
+      - Access
+      operationId: deletionStatus
+      summary: Check erasure using the status secret
+      security:
+      - DeletionSecret: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionStatus'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: deletionId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /v1/sync:
+    get:
+      x-requirements:
+      - MCH-POS-004
+      - MCH-POS-005
+      - MCH-PROOF-001
+      - MCH-PROOF-004
+      - MCH-PROOF-009
+      tags:
+      - Machine
+      operationId: sync
+      summary: Return durable position without settling elapsed time
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sync'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /v1/replays:
+    post:
+      x-requirements:
+      - MCH-UP-001
+      - MCH-UP-003
+      - MCH-UP-004
+      - MCH-UP-005
+      - MCH-UP-017
+      - MCH-RUN-006
+      - MCH-TIME-007
+      - MCH-TIME-008
+      - MCH-TIME-013
+      tags:
+      - Machine
+      operationId: submit
+      summary: Append the next immutable chunk or seal and settle
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Replay'
+              example:
+                uploadId: upload1
+                nextChunk: 1
+                status: committed
+                head:
+                  position:
+                    generation: 1
+                    revision: 1
+                    checkpointId: cp1
+                  catalog:
+                    catalogId: foundation.1
+                    digest: a320015d830a834a40f9ebddf8a68d51c76ef76cb29a2d17c0baebc8c6a1b1d2
+                  nextSequence: 2
+                  streamId: stream1
+                  proof: k1.ExampleSignatureOnlyNotARealProof00
+                  anchor: '2026-12-22T12:00:05Z'
+                  state:
+                    stateVersion: 1
+                    tick: 5
+                    cycles: '100'
+                    operations: '40'
+                    cyclesRemainder: 0
+                    opsRemainder: 0
+                    cores: 2
+                    memory: 1
+                    cooldownUntil: 0
+                    researchLevel: 0
+                    researchBonusBps: 0
+                    unlocks: []
+                trimmedSeconds: 0
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+              example:
+                uploadId: upload1
+                nextChunk: 1
+                status: replaying
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Chunk'
+            example:
+              uploadId: upload1
+              base:
+                generation: 1
+                revision: 0
+                checkpointId: cp0
+              catalogId: foundation.1
+              chunkIndex: 0
+              final: true
+              appTransaction: example.app.transaction
+              startedAt: '2026-12-22T12:00:00Z'
+              deviceVerificationId: 5f0c2a3e-9d1b-4c57-8a66-0d2f4b7e1c90
+              events:
+              - eventId: tap1
+                sequence: 1
+                deltaSeconds: 5
+                activity: active
+                action:
+                  kind: buy
+                  item: core
+                  quotedCost: '40'
+  /v1/replays/{uploadId}:
+    get:
+      x-requirements:
+      - MCH-UP-008
+      - MCH-UP-009
+      - MCH-UP-017
+      - MCH-RUN-012
+      tags:
+      - Machine
+      operationId: replay
+      summary: Recover upload cursor, outcome or hold
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Replay'
+              example:
+                uploadId: upload1
+                nextChunk: 1
+                status: committed
+                head:
+                  position:
+                    generation: 1
+                    revision: 1
+                    checkpointId: cp1
+                  catalog:
+                    catalogId: foundation.1
+                    digest: a320015d830a834a40f9ebddf8a68d51c76ef76cb29a2d17c0baebc8c6a1b1d2
+                  nextSequence: 2
+                  streamId: stream1
+                  proof: k1.ExampleSignatureOnlyNotARealProof00
+                  anchor: '2026-12-22T12:00:05Z'
+                  state:
+                    stateVersion: 1
+                    tick: 5
+                    cycles: '100'
+                    operations: '40'
+                    cyclesRemainder: 0
+                    opsRemainder: 0
+                    cores: 2
+                    memory: 1
+                    cooldownUntil: 0
+                    researchLevel: 0
+                    researchBonusBps: 0
+                    unlocks: []
+                trimmedSeconds: 0
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: uploadId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /v1/replays/{uploadId}/receipts:
+    get:
+      x-requirements:
+      - MCH-UP-014
+      tags:
+      - Machine
+      operationId: receipts
+      summary: Page event decisions in sequence order
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipts'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: uploadId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+  /v1/decisions/{eventId}:
+    get:
+      x-requirements:
+      - MCH-RUN-010
+      tags:
+      - Machine
+      operationId: decision
+      summary: Recover a decision by stable event identity
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+              example:
+                eventId: tap1
+                uploadId: upload1
+                status: accepted
+                catalogId: foundation.1
+                price: '40'
+                position:
+                  generation: 1
+                  revision: 1
+                  checkpointId: cp1
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /v1/migrations:
+    post:
+      x-requirements:
+      - MCH-MIG-001
+      - MCH-MIG-002
+      - MCH-MIG-003
+      - CAT-MIG-012
+      tags:
+      - Machine
+      operationId: migrate
+      summary: Switch rules at a confirmed boundary
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkpoint'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Migrate'
+  /v1/conflicts/{conflictId}:
+    get:
+      x-requirements:
+      - MCH-CONF-001
+      tags:
+      - Machine
+      operationId: compare
+      summary: Inspect both branches and eligible choices
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conflict'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: conflictId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /v1/conflicts/{conflictId}/resolve:
+    post:
+      x-requirements:
+      - MCH-CONF-003
+      - MCH-CONF-004
+      - MCH-CONF-005
+      - MCH-CONF-006
+      tags:
+      - Machine
+      operationId: resolve
+      summary: Choose or recheck against the displayed comparison and head
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: conflictId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Resolve'
+            example:
+              comparisonId: compare2
+              expected:
+                generation: 1
+                revision: 1
+                checkpointId: cp1
+              choice: cloud
+  /v1/saves/import:
+    post:
+      x-requirements:
+      - MCH-SEED-001
+      - MCH-SEED-002
+      - MCH-SEED-004
+      - MCH-SEED-005
+      - MCH-SEED-006
+      - MCH-SEED-008
+      tags:
+      - Machine
+      operationId: importSave
+      summary: Start a new profile from a signed checkpoint
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkpoint'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveImport'
+            example:
+              checkpoint:
+                position:
+                  generation: 1
+                  revision: 1
+                  checkpointId: cp1
+                catalog:
+                  catalogId: foundation.1
+                  digest: a320015d830a834a40f9ebddf8a68d51c76ef76cb29a2d17c0baebc8c6a1b1d2
+                nextSequence: 2
+                streamId: stream1
+                proof: k1.ExampleSignatureOnlyNotARealProof00
+                anchor: '2026-12-22T12:00:05Z'
+                state:
+                  stateVersion: 1
+                  tick: 5
+                  cycles: '100'
+                  operations: '40'
+                  cyclesRemainder: 0
+                  opsRemainder: 0
+                  cores: 2
+                  memory: 1
+                  cooldownUntil: 0
+                  researchLevel: 0
+                  researchBonusBps: 0
+                  unlocks: []
+  /v1/archives:
+    get:
+      x-requirements:
+      - MCH-ARCH-002
+      tags:
+      - Machine
+      operationId: archives
+      summary: List restorable histories and expiries
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Archives'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+  /v1/archives/{archiveId}/restore:
+    post:
+      x-requirements:
+      - MCH-ARCH-003
+      - MCH-ARCH-004
+      - MCH-ARCH-005
+      tags:
+      - Machine
+      operationId: restore
+      summary: Revalidate and restore under a new generation
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Expected'
+  /v1/recovery/evidence:
+    post:
+      x-requirements:
+      - MCH-PROOF-002
+      - MCH-PROOF-010
+      - OPS-DR-003
+      - OPS-DR-013
+      tags:
+      - Machine
+      operationId: recoveryEvidence
+      summary: Submit a signed checkpoint during or after cloud recovery, or for an unknown base
+      security:
+      - Player: []
+      responses:
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryEvidence'
+            example:
+              checkpoint:
+                position:
+                  generation: 1
+                  revision: 1
+                  checkpointId: cp1
+                catalog:
+                  catalogId: foundation.1
+                  digest: a320015d830a834a40f9ebddf8a68d51c76ef76cb29a2d17c0baebc8c6a1b1d2
+                nextSequence: 2
+                streamId: stream1
+                proof: k1.ExampleSignatureOnlyNotARealProof00
+                anchor: '2026-12-22T12:00:05Z'
+                state:
+                  stateVersion: 1
+                  tick: 5
+                  cycles: '100'
+                  operations: '40'
+                  cyclesRemainder: 0
+                  opsRemainder: 0
+                  cores: 2
+                  memory: 1
+                  cooldownUntil: 0
+                  researchLevel: 0
+                  researchBonusBps: 0
+                  unlocks: []
+  /v1/recovery:
+    get:
+      x-requirements:
+      - OPS-DR-005
+      - OPS-DR-009
+      tags:
+      - Machine
+      operationId: recovery
+      summary: Inspect cloud recovery and any save awaiting the owner
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryStatus'
+              example:
+                status: choice
+                updatedAt: '2026-12-22T12:30:00Z'
+                candidate:
+                  candidateId: save1
+                  savedAt: '2026-12-22T12:00:05Z'
+                  position:
+                    generation: 1
+                    revision: 1
+                    checkpointId: cp1
+                  state:
+                    stateVersion: 1
+                    tick: 5
+                    cycles: '100'
+                    operations: '40'
+                    cyclesRemainder: 0
+                    opsRemainder: 0
+                    cores: 2
+                    memory: 1
+                    cooldownUntil: 0
+                    researchLevel: 0
+                    researchBonusBps: 0
+                    unlocks: []
+                  catalog:
+                    catalogId: foundation.1
+                    digest: a320015d830a834a40f9ebddf8a68d51c76ef76cb29a2d17c0baebc8c6a1b1d2
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /v1/recovery/restore:
+    post:
+      x-requirements:
+      - OPS-DR-006
+      - OPS-DR-007
+      tags:
+      - Machine
+      operationId: recoverSave
+      summary: Accept exactly the displayed save after the server detects damage
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryChoice'
+            example:
+              candidateId: save1
+  /v1/jobs/{jobId}:
+    get:
+      x-requirements:
+      - ACC-SESS-007
+      - MCH-RUN-004
+      tags:
+      - Access
+      operationId: job
+      summary: Read an account operation outcome
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /v1/seasons:
+    get:
+      x-requirements:
+      - SEA-ENTER-007
+      tags:
+      - Seasons
+      operationId: seasons
+      summary: Page season definitions
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Seasons'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+  /v1/seasons/{seasonId}/entries:
+    post:
+      x-requirements:
+      - SEA-ENTER-002
+      - SEA-ENTER-003
+      - SEA-ENTER-004
+      tags:
+      - Seasons
+      operationId: enter
+      summary: Reserve a single enrollment
+      security:
+      - Player: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: seasonId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+  /v1/seasons/{seasonId}/run:
+    get:
+      x-requirements:
+      - SEA-PLAY-007
+      tags:
+      - Seasons
+      operationId: run
+      summary: Inspect the current run and awards
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: seasonId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+  /v1/seasons/{seasonId}/actions:
+    post:
+      x-requirements:
+      - SEA-PLAY-001
+      - SEA-PLAY-002
+      - SEA-PLAY-003
+      - SEA-PLAY-004
+      tags:
+      - Seasons
+      operationId: move
+      summary: Submit one server-timed decision
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: seasonId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Move'
+  /v1/seasons/{seasonId}/standings:
+    get:
+      x-requirements:
+      - SEA-RANK-001
+      - SEA-RANK-003
+      tags:
+      - Seasons
+      operationId: standings
+      summary: Read one snapshot in rank order
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Board'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: seasonId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+  /v1/benefits:
+    get:
+      x-requirements:
+      - COM-GRANT-008
+      tags:
+      - Commerce
+      operationId: benefits
+      summary: Page account rights and delivery status
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Benefits'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+  /v1/store/transactions:
+    post:
+      x-requirements:
+      - COM-OFF-001
+      - COM-VER-001
+      - COM-VER-004
+      tags:
+      - Commerce
+      operationId: purchase
+      summary: Verify signed StoreKit evidence
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grant'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Evidence'
+  /v1/store/notifications:
+    post:
+      x-requirements:
+      - COM-APPLE-001
+      - COM-APPLE-002
+      - COM-APPLE-003
+      - COM-APPLE-004
+      tags:
+      - Commerce
+      operationId: notification
+      summary: Verify Apple JWS in the body and persist lifecycle work
+      security: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ack'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notification'
+  /ops/v1/catalogs:
+    post:
+      x-requirements:
+      - CAT-PUB-002
+      - CAT-PUB-003
+      - CAT-PUB-004
+      tags:
+      - Operations
+      operationId: stage
+      summary: Stage immutable rules
+      security:
+      - Staff: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Stage'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/policies:
+    post:
+      x-requirements:
+      - OPS-STAFF-002
+      - CAT-PUB-005
+      - CAT-PUB-006
+      - CAT-ACT-009
+      tags:
+      - Operations
+      operationId: publish
+      summary: Propose release policy transition
+      security:
+      - Staff: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Policy'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/seasons:
+    post:
+      x-requirements:
+      - OPS-STAFF-002
+      tags:
+      - Operations
+      operationId: schedule
+      summary: Propose an immutable season
+      security:
+      - Staff: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeasonPlan'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/corrections:
+    post:
+      x-requirements:
+      - OPS-STAFF-002
+      - OPS-STAFF-013
+      tags:
+      - Operations
+      operationId: correct
+      summary: Propose a badge correction
+      security:
+      - Staff: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Correction'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/recoveries:
+    post:
+      x-requirements:
+      - OPS-STAFF-002
+      tags:
+      - Operations
+      operationId: recover
+      summary: Propose a staff-initiated restore
+      security:
+      - Staff: []
+      responses:
+        '201':
+          description: Created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recovery'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/investigations:
+    post:
+      x-requirements:
+      - OPS-STAFF-011
+      tags:
+      - Operations
+      operationId: investigate
+      summary: Return a redacted, audited report
+      security:
+      - Staff: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Investigation'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/proposals/{proposalId}:
+    get:
+      x-requirements:
+      - OPS-STAFF-002
+      - OPS-STAFF-007
+      tags:
+      - Operations
+      operationId: proposal
+      summary: Inspect proposal status and job reference
+      security:
+      - Staff: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/proposals/{proposalId}/decision:
+    post:
+      x-requirements:
+      - OPS-STAFF-004
+      - OPS-STAFF-005
+      - OPS-STAFF-006
+      - OPS-STAFF-007
+      tags:
+      - Operations
+      operationId: approve
+      summary: Confirm or reject a proposal by digest and typed target ID
+      security:
+      - Staff: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '202':
+          description: Durably received, work pending
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Approval'
+      servers:
+      - url: https://ops.silicon.example
+  /ops/v1/jobs/{jobId}:
+    get:
+      x-requirements:
+      - OPS-STAFF-009
+      tags:
+      - Operations
+      operationId: staffJob
+      summary: Inspect staff work
+      security:
+      - Staff: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      servers:
+      - url: https://ops.silicon.example
+components:
+  securitySchemes:
+    Player:
+      type: http
+      scheme: bearer
+      description: Short-lived player access token
+    DeletionSecret:
+      type: http
+      scheme: bearer
+      description: Deletion receipt polling secret
+    Staff:
+      type: apiKey
+      name: Cf-Access-Jwt-Assertion
+      in: header
+      description: Verified Cloudflare Access assertion for the operator audience with required role and MFA.
+  headers:
+    RequestId:
+      schema:
+        $ref: '#/components/schemas/Id'
+      required: true
+    ServerTime:
+      schema:
+        $ref: '#/components/schemas/Time'
+      required: true
+      description: Server time when the response was created
+    RetryAfter:
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+      description: Minimum wait in seconds
+    ETag:
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+      description: Quoted digest
+  responses:
+    Error400:
+      description: Malformed request or evidence
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error401:
+      description: Credential expired or invalid
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error403:
+      description: Insufficient scope or disabled service
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error404:
+      description: Resource unavailable to caller
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error409:
+      description: Conflict, changed input, compatibility or stale position
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://api.silicon.example/problems/stalePosition
+            title: Refresh the comparison before choosing a save
+            status: 409
+            requestId: r42
+            code: stalePosition
+            position:
+              generation: 1
+              revision: 1
+              checkpointId: cp1
+    Error410:
+      description: Expired reference
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error413:
+      description: Request exceeds limit
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error415:
+      description: Unsupported content type
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error422:
+      description: Illegal domain input
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error429:
+      description: Quota reached
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error500:
+      description: Internal failure
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error503:
+      description: Temporarily unavailable
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        X-Server-Time:
+          $ref: '#/components/headers/ServerTime'
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Id:
+      type: string
+      minLength: 1
+      maxLength: 96
+      pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+    Count:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+    Time:
+      type: string
+      format: date-time
+      pattern: Z$
+    Secret:
+      type: string
+      minLength: 32
+      maxLength: 2048
+    Digest:
+      type: string
+      pattern: ^[0-9a-f]{64}$
+    Amount:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,255})$
+    Cursor:
+      type: string
+      minLength: 1
+      maxLength: 512
+    Reason:
+      type: string
+      minLength: 8
+      maxLength: 512
+    UUID:
+      type: string
+      format: uuid
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        requestId:
+          $ref: '#/components/schemas/Id'
+        code:
+          type: string
+          enum:
+          - badInput
+          - unauthorized
+          - forbidden
+          - notFound
+          - stalePosition
+          - keyReuse
+          - gap
+          - conflict
+          - accountExists
+          - ownershipMismatch
+          - seasonClosed
+          - unsupportedVersion
+          - retired
+          - disabled
+          - expired
+          - tooLarge
+          - mediaType
+          - illegalAction
+          - throttled
+          - unavailable
+          - internalFault
+          - busy
+          - staleComparison
+          - recoveryHold
+          - downloadProofRequired
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 512
+        position:
+          $ref: '#/components/schemas/Position'
+        expectedSequence:
+          $ref: '#/components/schemas/Count'
+        nextChunk:
+          $ref: '#/components/schemas/Count'
+        eventIndex:
+          $ref: '#/components/schemas/Count'
+        reason:
+          $ref: '#/components/schemas/Id'
+        conflictId:
+          $ref: '#/components/schemas/Id'
+        comparisonId:
+          $ref: '#/components/schemas/Id'
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        requiredBuild:
+          $ref: '#/components/schemas/Count'
+        catalogId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - type
+      - title
+      - status
+      - requestId
+      - code
+    CatalogRef:
+      type: object
+      additionalProperties: false
+      properties:
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        digest:
+          $ref: '#/components/schemas/Digest'
+      required:
+      - catalogId
+      - digest
+    Threshold:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        operations:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - feature
+      - operations
+    Catalog:
+      type: object
+      additionalProperties: false
+      properties:
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        ruleVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        stateVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        minimumBuild:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        startCycles:
+          $ref: '#/components/schemas/Amount'
+        coreRate:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        memoryRate:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        coreBase:
+          $ref: '#/components/schemas/Amount'
+        memoryBase:
+          $ref: '#/components/schemas/Amount'
+        maxLevel:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        awaySeconds:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        boost:
+          type: object
+          additionalProperties: false
+          properties:
+            duration:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            cooldown:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            cyclesFactor:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            opsFactor:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+          required:
+          - duration
+          - cooldown
+          - cyclesFactor
+          - opsFactor
+        research:
+          type: object
+          additionalProperties: false
+          properties:
+            feature:
+              $ref: '#/components/schemas/Id'
+            unlock:
+              $ref: '#/components/schemas/Amount'
+            baseCost:
+              $ref: '#/components/schemas/Amount'
+            seconds:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            bonusBps:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+          required:
+          - feature
+          - unlock
+          - baseCost
+          - seconds
+          - limit
+          - bonusBps
+        milestones:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Threshold'
+      required:
+      - catalogId
+      - ruleVersion
+      - stateVersion
+      - minimumBuild
+      - startCycles
+      - coreRate
+      - memoryRate
+      - coreBase
+      - memoryBase
+      - maxLevel
+      - awaySeconds
+      - boost
+      - research
+      - milestones
+    Bootstrap:
+      type: object
+      additionalProperties: false
+      properties:
+        serverTime:
+          $ref: '#/components/schemas/Time'
+        active:
+          $ref: '#/components/schemas/CatalogRef'
+        migratesFrom:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+        minimumBuild:
+          $ref: '#/components/schemas/Count'
+        policyRevision:
+          $ref: '#/components/schemas/Count'
+        ranked:
+          type: boolean
+        commerce:
+          type: boolean
+      required:
+      - serverTime
+      - active
+      - migratesFrom
+      - minimumBuild
+      - policyRevision
+      - ranked
+      - commerce
+    Guest:
+      type: object
+      additionalProperties: false
+      properties:
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        registrationSecret:
+          $ref: '#/components/schemas/Secret'
+        catalogId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - deviceName
+      - registrationSecret
+      - catalogId
+    ChallengeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        purpose:
+          type: string
+          enum:
+          - signIn
+          - link
+          - delete
+        installationId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - purpose
+      - installationId
+    Challenge:
+      type: object
+      additionalProperties: false
+      properties:
+        challengeId:
+          $ref: '#/components/schemas/Id'
+        nonce:
+          $ref: '#/components/schemas/Secret'
+        expiresAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - challengeId
+      - nonce
+      - expiresAt
+    AppleProof:
+      type: object
+      additionalProperties: false
+      properties:
+        challengeId:
+          $ref: '#/components/schemas/Id'
+        identityToken:
+          type: string
+          minLength: 1
+          maxLength: 12288
+        authorizationCode:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        installationId:
+          $ref: '#/components/schemas/Id'
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+      - challengeId
+      - identityToken
+      - authorizationCode
+      - installationId
+      - deviceName
+    Refresh:
+      type: object
+      additionalProperties: false
+      properties:
+        refreshToken:
+          $ref: '#/components/schemas/Secret'
+      required:
+      - refreshToken
+    Session:
+      type: object
+      additionalProperties: false
+      properties:
+        profileId:
+          $ref: '#/components/schemas/Id'
+        deviceId:
+          $ref: '#/components/schemas/Id'
+        sessionId:
+          $ref: '#/components/schemas/Id'
+        linked:
+          type: boolean
+        accessToken:
+          $ref: '#/components/schemas/Secret'
+        accessExpiresAt:
+          $ref: '#/components/schemas/Time'
+        refreshToken:
+          $ref: '#/components/schemas/Secret'
+        refreshExpiresAt:
+          $ref: '#/components/schemas/Time'
+        appAccountToken:
+          $ref: '#/components/schemas/UUID'
+      required:
+      - profileId
+      - deviceId
+      - sessionId
+      - linked
+      - accessToken
+      - accessExpiresAt
+      - refreshToken
+      - refreshExpiresAt
+    StepUp:
+      type: object
+      additionalProperties: false
+      properties:
+        deletionProof:
+          $ref: '#/components/schemas/Secret'
+        expiresAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - deletionProof
+      - expiresAt
+    Device:
+      type: object
+      additionalProperties: false
+      properties:
+        sessionId:
+          $ref: '#/components/schemas/Id'
+        deviceId:
+          $ref: '#/components/schemas/Id'
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        lastSeenAt:
+          $ref: '#/components/schemas/Time'
+        current:
+          type: boolean
+      required:
+      - sessionId
+      - deviceId
+      - deviceName
+      - lastSeenAt
+      - current
+    Devices:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Device'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+    DeleteAccount:
+      oneOf:
+      - $ref: '#/components/schemas/DeleteLinked'
+      - $ref: '#/components/schemas/DeleteGuest'
+    DeleteLinked:
+      type: object
+      additionalProperties: false
+      properties:
+        confirm:
+          const: true
+        deletionProof:
+          $ref: '#/components/schemas/Secret'
+        statusSecret:
+          $ref: '#/components/schemas/Secret'
+      required:
+      - confirm
+      - deletionProof
+      - statusSecret
+    DeleteGuest:
+      type: object
+      additionalProperties: false
+      properties:
+        confirm:
+          const: true
+        refreshToken:
+          $ref: '#/components/schemas/Secret'
+        statusSecret:
+          $ref: '#/components/schemas/Secret'
+      required:
+      - confirm
+      - refreshToken
+      - statusSecret
+    Deletion:
+      type: object
+      additionalProperties: false
+      properties:
+        deletionId:
+          $ref: '#/components/schemas/Id'
+        acceptedAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - deletionId
+      - acceptedAt
+    DeletionStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - fencing
+          - purging
+          - complete
+        updatedAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - status
+      - updatedAt
+    Position:
+      type: object
+      additionalProperties: false
+      properties:
+        generation:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        revision:
+          $ref: '#/components/schemas/Count'
+        checkpointId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - generation
+      - revision
+      - checkpointId
+    Unlock:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        source:
+          $ref: '#/components/schemas/Id'
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        tick:
+          $ref: '#/components/schemas/Count'
+      required:
+      - feature
+      - source
+      - catalogId
+      - tick
+    Job:
+      type: object
+      additionalProperties: false
+      properties:
+        startId:
+          $ref: '#/components/schemas/Id'
+        level:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        dueTick:
+          $ref: '#/components/schemas/Count'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        bonusBps:
+          $ref: '#/components/schemas/Count'
+      required:
+      - startId
+      - level
+      - dueTick
+      - paid
+      - bonusBps
+    Boost:
+      type: object
+      additionalProperties: false
+      properties:
+        startId:
+          $ref: '#/components/schemas/Id'
+        endTick:
+          $ref: '#/components/schemas/Count'
+        cyclesFactor:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        opsFactor:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - startId
+      - endTick
+      - cyclesFactor
+      - opsFactor
+    Absence:
+      type: object
+      additionalProperties: false
+      properties:
+        used:
+          $ref: '#/components/schemas/Count'
+        allowance:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - used
+      - allowance
+    SimulationState:
+      type: object
+      additionalProperties: false
+      properties:
+        stateVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        tick:
+          $ref: '#/components/schemas/Count'
+        cycles:
+          $ref: '#/components/schemas/Amount'
+        operations:
+          $ref: '#/components/schemas/Amount'
+        cyclesRemainder:
+          type: integer
+          minimum: 0
+          maximum: 999
+        opsRemainder:
+          type: integer
+          minimum: 0
+          maximum: 999
+        cores:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        memory:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        away:
+          $ref: '#/components/schemas/Absence'
+        cooldownUntil:
+          $ref: '#/components/schemas/Count'
+        boost:
+          $ref: '#/components/schemas/Boost'
+        researchLevel:
+          $ref: '#/components/schemas/Count'
+        researchBonusBps:
+          $ref: '#/components/schemas/Count'
+        job:
+          $ref: '#/components/schemas/Job'
+        repeatCeiling:
+          $ref: '#/components/schemas/Amount'
+        unlocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unlock'
+      required:
+      - stateVersion
+      - tick
+      - cycles
+      - operations
+      - cyclesRemainder
+      - opsRemainder
+      - cores
+      - memory
+      - cooldownUntil
+      - researchLevel
+      - researchBonusBps
+      - unlocks
+    Checkpoint:
+      type: object
+      additionalProperties: false
+      properties:
+        position:
+          $ref: '#/components/schemas/Position'
+        catalog:
+          $ref: '#/components/schemas/CatalogRef'
+        state:
+          $ref: '#/components/schemas/SimulationState'
+        anchor:
+          $ref: '#/components/schemas/Time'
+        nextSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        streamId:
+          $ref: '#/components/schemas/Id'
+        proof:
+          type: string
+          minLength: 32
+          maxLength: 1024
+      required:
+      - position
+      - catalog
+      - state
+      - nextSequence
+      - streamId
+      - proof
+    Grant:
+      type: object
+      additionalProperties: false
+      properties:
+        grantId:
+          $ref: '#/components/schemas/Id'
+        kind:
+          type: string
+          enum:
+          - badge
+          - cosmetic
+        itemId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        status:
+          type: string
+          enum:
+          - pending
+          - active
+          - revoked
+      required:
+      - grantId
+      - kind
+      - itemId
+      - version
+      - status
+    Sync:
+      type: object
+      additionalProperties: false
+      properties:
+        head:
+          $ref: '#/components/schemas/Checkpoint'
+        recoveredFrom:
+          $ref: '#/components/schemas/Position'
+        serverTime:
+          $ref: '#/components/schemas/Time'
+        benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+        uploads:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+      required:
+      - head
+      - serverTime
+      - benefits
+      - conflicts
+      - uploads
+    Buy:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - buy
+        item:
+          type: string
+          enum:
+          - core
+          - memory
+        quotedCost:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - kind
+      - item
+      - quotedCost
+    Overclock:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - overclock
+      required:
+      - kind
+    Research:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - startResearch
+        item:
+          type: string
+          enum:
+          - parallelism
+        quotedCost:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - kind
+      - item
+      - quotedCost
+    Enable:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - repeatOn
+        ceiling:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - kind
+      - ceiling
+    Disable:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - repeatOff
+      required:
+      - kind
+    Wait:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - wait
+      required:
+      - kind
+    Action:
+      oneOf:
+      - $ref: '#/components/schemas/Buy'
+      - $ref: '#/components/schemas/Overclock'
+      - $ref: '#/components/schemas/Research'
+      - $ref: '#/components/schemas/Enable'
+      - $ref: '#/components/schemas/Disable'
+    LocalEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Id'
+        sequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        deltaSeconds:
+          $ref: '#/components/schemas/Count'
+        activity:
+          type: string
+          enum:
+          - active
+          - away
+        action:
+          oneOf:
+          - $ref: '#/components/schemas/Action'
+          - $ref: '#/components/schemas/Wait'
+      required:
+      - eventId
+      - sequence
+      - deltaSeconds
+      - activity
+      - action
+    Chunk:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        base:
+          $ref: '#/components/schemas/Position'
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        chunkIndex:
+          $ref: '#/components/schemas/Count'
+        final:
+          type: boolean
+        appTransaction:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        startedAt:
+          $ref: '#/components/schemas/Time'
+        deviceVerificationId:
+          $ref: '#/components/schemas/UUID'
+        events:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/LocalEvent'
+      required:
+      - uploadId
+      - base
+      - catalogId
+      - chunkIndex
+      - final
+      - events
+    Migrate:
+      type: object
+      additionalProperties: false
+      properties:
+        expected:
+          $ref: '#/components/schemas/Position'
+        target:
+          $ref: '#/components/schemas/CatalogRef'
+      required:
+      - expected
+      - target
+    Receipt:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Id'
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        status:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - rejected
+          - archived
+          - unavailable
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        price:
+          $ref: '#/components/schemas/Amount'
+        position:
+          $ref: '#/components/schemas/Position'
+        reason:
+          $ref: '#/components/schemas/Id'
+      required:
+      - eventId
+      - uploadId
+      - status
+      - catalogId
+    Receipts:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receipt'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+    Progress:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        nextChunk:
+          $ref: '#/components/schemas/Count'
+        status:
+          type: string
+          enum:
+          - receiving
+          - replaying
+          - held
+        retryReason:
+          $ref: '#/components/schemas/Id'
+      required:
+      - uploadId
+      - nextChunk
+      - status
+    Confirmed:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        nextChunk:
+          $ref: '#/components/schemas/Count'
+        status:
+          type: string
+          enum:
+          - committed
+        head:
+          $ref: '#/components/schemas/Checkpoint'
+        trimmedSeconds:
+          $ref: '#/components/schemas/Count'
+      required:
+      - uploadId
+      - nextChunk
+      - status
+      - head
+      - trimmedSeconds
+    Disputed:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        nextChunk:
+          $ref: '#/components/schemas/Count'
+        status:
+          type: string
+          enum:
+          - review
+        conflictId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - uploadId
+      - nextChunk
+      - status
+      - conflictId
+    Closed:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        nextChunk:
+          $ref: '#/components/schemas/Count'
+        status:
+          type: string
+          enum:
+          - expired
+          - archived
+      required:
+      - uploadId
+      - nextChunk
+      - status
+    Rejected:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/Id'
+        nextChunk:
+          $ref: '#/components/schemas/Count'
+        status:
+          type: string
+          enum:
+          - rejected
+        problem:
+          $ref: '#/components/schemas/Problem'
+      required:
+      - uploadId
+      - nextChunk
+      - status
+      - problem
+    Replay:
+      oneOf:
+      - $ref: '#/components/schemas/Progress'
+      - $ref: '#/components/schemas/Confirmed'
+      - $ref: '#/components/schemas/Disputed'
+      - $ref: '#/components/schemas/Rejected'
+      - $ref: '#/components/schemas/Closed'
+    Branch:
+      type: object
+      additionalProperties: false
+      properties:
+        branchId:
+          $ref: '#/components/schemas/Id'
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        state:
+          $ref: '#/components/schemas/SimulationState'
+        catalog:
+          $ref: '#/components/schemas/CatalogRef'
+        purchaseCount:
+          $ref: '#/components/schemas/Count'
+        eligible:
+          type: boolean
+        reason:
+          $ref: '#/components/schemas/Id'
+      required:
+      - branchId
+      - deviceName
+      - state
+      - catalog
+      - purchaseCount
+      - eligible
+    Choice:
+      type: string
+      enum:
+      - cloud
+      - proposed
+      - bounded
+      - recheck
+    Conflict:
+      type: object
+      additionalProperties: false
+      properties:
+        conflictId:
+          $ref: '#/components/schemas/Id'
+        comparisonId:
+          $ref: '#/components/schemas/Id'
+        comparedAt:
+          $ref: '#/components/schemas/Time'
+        rechecking:
+          type: boolean
+        expected:
+          $ref: '#/components/schemas/Position'
+        common:
+          $ref: '#/components/schemas/Position'
+        cloud:
+          $ref: '#/components/schemas/Branch'
+        proposed:
+          $ref: '#/components/schemas/Branch'
+        bounded:
+          $ref: '#/components/schemas/Branch'
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+        claimedSeconds:
+          $ref: '#/components/schemas/Count'
+        availableSeconds:
+          $ref: '#/components/schemas/Count'
+        firstAffectedEvent:
+          $ref: '#/components/schemas/Id'
+        lastSyncAt:
+          $ref: '#/components/schemas/Time'
+        reason:
+          type: string
+          enum:
+          - divergence
+          - clock
+          - generation
+          - migration
+      required:
+      - conflictId
+      - comparisonId
+      - comparedAt
+      - rechecking
+      - expected
+      - common
+      - cloud
+      - proposed
+      - choices
+      - claimedSeconds
+      - reason
+    Resolve:
+      type: object
+      additionalProperties: false
+      properties:
+        comparisonId:
+          $ref: '#/components/schemas/Id'
+        expected:
+          $ref: '#/components/schemas/Position'
+        choice:
+          $ref: '#/components/schemas/Choice'
+      required:
+      - comparisonId
+      - expected
+      - choice
+    Archive:
+      type: object
+      additionalProperties: false
+      properties:
+        archiveId:
+          $ref: '#/components/schemas/Id'
+        branch:
+          $ref: '#/components/schemas/Branch'
+        expiresAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - archiveId
+      - branch
+      - expiresAt
+    Archives:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Archive'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+    Expected:
+      type: object
+      additionalProperties: false
+      properties:
+        expected:
+          $ref: '#/components/schemas/Position'
+      required:
+      - expected
+    RecoveryEvidence:
+      type: object
+      additionalProperties: false
+      properties:
+        checkpoint:
+          $ref: '#/components/schemas/Checkpoint'
+      required:
+      - checkpoint
+    RecoverySave:
+      type: object
+      additionalProperties: false
+      properties:
+        candidateId:
+          $ref: '#/components/schemas/Id'
+        savedAt:
+          $ref: '#/components/schemas/Time'
+        position:
+          $ref: '#/components/schemas/Position'
+        state:
+          $ref: '#/components/schemas/SimulationState'
+        catalog:
+          $ref: '#/components/schemas/CatalogRef'
+      required:
+      - candidateId
+      - savedAt
+      - position
+      - state
+      - catalog
+    RecoveryStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - none
+          - rebuilding
+          - choice
+          - published
+        candidate:
+          $ref: '#/components/schemas/RecoverySave'
+        updatedAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - status
+      - updatedAt
+    SaveImport:
+      type: object
+      additionalProperties: false
+      properties:
+        checkpoint:
+          $ref: '#/components/schemas/Checkpoint'
+      required:
+      - checkpoint
+    RecoveryChoice:
+      type: object
+      additionalProperties: false
+      properties:
+        candidateId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - candidateId
+    EvidenceRecord:
+      type: object
+      additionalProperties: false
+      properties:
+        evidenceId:
+          $ref: '#/components/schemas/Id'
+        position:
+          $ref: '#/components/schemas/Position'
+        receivedAt:
+          $ref: '#/components/schemas/Time'
+      required:
+      - evidenceId
+      - position
+      - receivedAt
+    Work:
+      type: object
+      additionalProperties: false
+      properties:
+        jobId:
+          $ref: '#/components/schemas/Id'
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - held
+          - succeeded
+          - failed
+        reason:
+          $ref: '#/components/schemas/Id'
+        position:
+          $ref: '#/components/schemas/Position'
+        conflictId:
+          $ref: '#/components/schemas/Id'
+        uploadId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - jobId
+      - status
+    Season:
+      type: object
+      additionalProperties: false
+      properties:
+        seasonId:
+          $ref: '#/components/schemas/Id'
+        catalog:
+          $ref: '#/components/schemas/CatalogRef'
+        opensAt:
+          $ref: '#/components/schemas/Time'
+        closesAt:
+          $ref: '#/components/schemas/Time'
+        status:
+          type: string
+          enum:
+          - scheduled
+          - open
+          - closing
+          - provisional
+          - final
+          - cancelled
+        rewardPolicy:
+          $ref: '#/components/schemas/Id'
+        eligibility:
+          type: string
+          enum:
+          - linked
+        scoreOrder:
+          type: string
+          enum:
+          - operationsDesc
+      required:
+      - seasonId
+      - catalog
+      - opensAt
+      - closesAt
+      - status
+      - rewardPolicy
+      - eligibility
+      - scoreOrder
+    Seasons:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Season'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+    Run:
+      type: object
+      additionalProperties: false
+      properties:
+        seasonId:
+          $ref: '#/components/schemas/Id'
+        revision:
+          $ref: '#/components/schemas/Count'
+        state:
+          $ref: '#/components/schemas/SimulationState'
+        asOf:
+          $ref: '#/components/schemas/Time'
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        awards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+      required:
+      - seasonId
+      - revision
+      - state
+      - asOf
+      - awards
+    Move:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedRevision:
+          $ref: '#/components/schemas/Count'
+        action:
+          $ref: '#/components/schemas/Action'
+      required:
+      - expectedRevision
+      - action
+    Standing:
+      type: object
+      additionalProperties: false
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        alias:
+          type: string
+          minLength: 1
+          maxLength: 60
+        score:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - rank
+      - alias
+      - score
+    Board:
+      type: object
+      additionalProperties: false
+      properties:
+        snapshotId:
+          $ref: '#/components/schemas/Id'
+        asOf:
+          $ref: '#/components/schemas/Time'
+        status:
+          type: string
+          enum:
+          - live
+          - provisional
+          - final
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Standing'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - snapshotId
+      - asOf
+      - status
+      - items
+    Benefits:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+      required:
+      - items
+    Evidence:
+      type: object
+      additionalProperties: false
+      properties:
+        signedTransaction:
+          type: string
+          minLength: 1
+          maxLength: 60000
+      required:
+      - signedTransaction
+    Notification:
+      type: object
+      additionalProperties: false
+      properties:
+        signedPayload:
+          type: string
+          minLength: 1
+          maxLength: 500000
+      required:
+      - signedPayload
+    Ack:
+      type: object
+      additionalProperties: false
+      properties:
+        received:
+          type: boolean
+      required:
+      - received
+    Investigation:
+      type: object
+      additionalProperties: false
+      properties:
+        caseId:
+          $ref: '#/components/schemas/Id'
+        reason:
+          $ref: '#/components/schemas/Reason'
+        playerRef:
+          $ref: '#/components/schemas/Id'
+      required:
+      - caseId
+      - reason
+      - playerRef
+    Report:
+      type: object
+      additionalProperties: false
+      properties:
+        position:
+          $ref: '#/components/schemas/Position'
+        catalog:
+          $ref: '#/components/schemas/CatalogRef'
+        lastSync:
+          $ref: '#/components/schemas/Time'
+        holds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRecord'
+        auditRef:
+          $ref: '#/components/schemas/Id'
+      required:
+      - position
+      - catalog
+      - lastSync
+      - holds
+      - evidence
+      - auditRef
+    Stage:
+      type: object
+      additionalProperties: false
+      properties:
+        catalog:
+          $ref: '#/components/schemas/Catalog'
+        digest:
+          $ref: '#/components/schemas/Digest'
+        reason:
+          $ref: '#/components/schemas/Reason'
+      required:
+      - catalog
+      - digest
+      - reason
+    Policy:
+      type: object
+      additionalProperties: false
+      properties:
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        expectedRevision:
+          $ref: '#/components/schemas/Count'
+        operation:
+          type: string
+          enum:
+          - activate
+          - disable
+          - rollback
+          - retire
+          - reenable
+        reason:
+          $ref: '#/components/schemas/Reason'
+      required:
+      - catalogId
+      - expectedRevision
+      - operation
+      - reason
+    Correction:
+      type: object
+      additionalProperties: false
+      properties:
+        playerRef:
+          $ref: '#/components/schemas/Id'
+        badgeId:
+          $ref: '#/components/schemas/Id'
+        caseId:
+          $ref: '#/components/schemas/Id'
+        reason:
+          $ref: '#/components/schemas/Reason'
+      required:
+      - playerRef
+      - badgeId
+      - caseId
+      - reason
+    Recovery:
+      type: object
+      additionalProperties: false
+      properties:
+        playerRef:
+          $ref: '#/components/schemas/Id'
+        expected:
+          $ref: '#/components/schemas/Position'
+        manifestId:
+          $ref: '#/components/schemas/Id'
+        evidenceId:
+          $ref: '#/components/schemas/Id'
+        caseId:
+          $ref: '#/components/schemas/Id'
+        reason:
+          $ref: '#/components/schemas/Reason'
+      required:
+      - playerRef
+      - expected
+      - manifestId
+      - caseId
+      - reason
+    Proposal:
+      type: object
+      additionalProperties: false
+      properties:
+        proposalId:
+          $ref: '#/components/schemas/Id'
+        targetId:
+          $ref: '#/components/schemas/Id'
+        approvalsRequired:
+          type: integer
+          minimum: 1
+          maximum: 2
+        digest:
+          $ref: '#/components/schemas/Digest'
+        expiresAt:
+          $ref: '#/components/schemas/Time'
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - expired
+          - rejected
+        jobId:
+          $ref: '#/components/schemas/Id'
+      required:
+      - proposalId
+      - targetId
+      - approvalsRequired
+      - digest
+      - expiresAt
+      - status
+    Approval:
+      type: object
+      additionalProperties: false
+      properties:
+        digest:
+          $ref: '#/components/schemas/Digest'
+        confirmTargetId:
+          $ref: '#/components/schemas/Id'
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+        reason:
+          $ref: '#/components/schemas/Reason'
+      required:
+      - digest
+      - confirmTargetId
+      - decision
+      - reason
+    SeasonPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        season:
+          $ref: '#/components/schemas/Season'
+        reason:
+          $ref: '#/components/schemas/Reason'
+      required:
+      - season
+      - reason

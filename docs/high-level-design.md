@@ -1,0 +1,207 @@
+# SILICON · High-level design
+
+## Problem
+
+SILICON is a native iPhone and iPad idle game about growing a single transistor into a computer capable of simulating worlds. The player makes progress by discovering the constraint on useful work, investing in hardware or research and watching the bottleneck move. The same machine must feel responsive on a phone, continue through a night away and survive a lost connection or device change.
+
+The hard case is a purchase made just as a boost expires. The response disappears, a second device comes online and the price changes. A player should still be able to tell what they own, what they paid and which rule applied. Neither a stale leaderboard nor an outdated support screen can undo a purchase.
+
+## Approach
+
+### A visible machine
+
+Start with a transistor, computation, memory, spendable Cycles and cumulative Operations. The useful rate is bounded by the scarcest capacity. Two cores capable of 16 operations a second behind a memory bus capable of 12 perform 12 useful operations a second. The upgrade screen shows why another core would provide no immediate gain. The circuit renderer makes the same constraint visible.
+
+The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, AI companions and workloads introduce new constraints and ways to allocate capacity. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
+
+### One authoritative history
+
+The native app renders a projection of the last confirmed machine. A player sends an intention such as buying memory. The server derives identity, time, prices, eligibility and rewards, then records a decision. The phone can explain a predicted result immediately. Only confirmed outcomes establish ownership. Support tools use the same authority for corrections and leave an audit trail.
+
+### Time as input
+
+The server saves a checkpoint and enough information to reconstruct subsequent progress. On return, it advances to each meaningful event in time order. For example, a research completion halfway through an absence changes production only for the second half. Processing cost should follow changes in rates, with bounded work for automation. Animation rate, notifications and the phone's wall clock have no influence on accrual.
+
+## Target users
+
+- **Short-session players** want to understand an absence, make a worthwhile purchase and leave in under a minute.
+- **Optimizers** want to see actual marginal benefit, investigate production loss and compare builds without misleading rounded prices.
+- **Returning and multi-device players** want one recoverable machine and an explanation of any rejected or repeated action.
+- **Designers and support staff** need to explain a grant, publish a balance update and correct one account without silently rewriting history.
+
+## Goals
+
+1. Teach the difference between theoretical capacity and useful throughput in the first session.
+2. Make every paid upgrade, rare item, milestone and entitlement attributable to one recorded cause.
+3. Make equal histories produce equal confirmed outcomes across reconnects, retries and restarts.
+4. Preserve long-term progress through balance changes and app updates, including unlocks carried from an earlier version.
+5. Keep ordinary play independent of the availability of rankings, notifications, analytics and the operator dashboard.
+
+## Non-goals
+
+The first release does not promise real-time multiplayer, transferable currencies, player trading, unrestricted client save import or an always-running cloud simulation per player. The 30-stage progression is a content horizon. The initial engineering proof is one meaningful upgrade and its full recovery path. Monetization is a separate release decision.
+
+## Tenets
+
+In priority order, use these to resolve decisions that the requirements leave open.
+
+1. **Local play survives outages.** Favor uninterrupted solo progress over immediate agreement between devices.
+2. **Preserve player choices.** Prefer recoverable histories over silently picking the most recent save.
+3. **Competitive results need independent evidence.** Prefer an even playing field over carrying solo advantages into ranked play.
+
+## System design
+
+### The trust boundary
+
+SILICON has a **local working copy** that the player can use immediately and a **confirmed cloud machine** that other devices can recover. The player sees “Saved on this device”, “Synced” or “Review two saves”. A pending sync never covers the play surface with a blocking login. Unsynced history can be lost if the only device storing it is erased. Explain that risk before account changes or deletion.
+
+The server owns confirmation, paid entitlements, shared results and competitive time. A delayed sync, retired catalog or clock discrepancy can hold an action for review. Preserve the playable local branch until resolution. It can check that actions form a legal history under published rules. It cannot prove that an offline tap happened at a particular instant. Solo progress therefore carries no competitive score, tradeable value or evidence of a paid purchase. This separation lets offline play be generous without making rankings depend on a device clock.
+
+```mermaid
+flowchart TB
+    subgraph Device["iPhone or iPad"]
+        UI["SwiftUI and circuit renderer"]
+        Local["Local simulation and durable history"]
+        UI <--> Local
+    end
+    Local <-->|"Actions, receipts and confirmed snapshots"| Worker["TypeScript Worker · Hono"]
+    Worker -->|"Verified player"| Player["One SQLite Durable Object per player"]
+    Worker -->|"Identity, published content, verified purchases"| D1["D1 · global records"]
+    Player --> Main["Solo history and decisions"]
+    Player --> Season["Separate seasonal machine"]
+    Player -->|"Durable pending events"| Queue["Cloudflare Queues"]
+    Queue -->|"Deduplicated updates"| D1
+    Support["Support and release controls"] -->|"Restricted operations"| Worker
+    Player -.->|"Recovery copies"| Archive["R2"]
+```
+
+The two machines are separate records under one player authority. Their prices, inventory, boosts and clocks never flow into each other. D1 stores the published standings. Only the seasonal record can originate a score. Cloudflare handles placement. Identity lookup and published views remain potential shared bottlenecks even though machine writes are partitioned by player.
+
+### Ownership and proposed design segments
+
+Each row names a future LID design owner. Access owns the public contract conventions. Each domain owns its operations and payloads under those conventions. These are responsibilities within an application and a Worker deployment. They need no separate fleet of services.
+
+| Owner | Owns | Boundary |
+|---|---|---|
+| **Client** | SwiftUI, rendering, user feedback, durable local saves, pending actions and recovery choices | Projects confirmed and local progress. Can start from bundled rules without an account |
+| **Access** | Public HTTP boundary, session verification, guest registration, Apple linking, device revocation and account deletion | D1 maps identities to players. The server resolves the target player. It never trusts a caller's claim of ownership |
+| **Machine** | Per-player Durable Object, canonical history, replay, checkpoints, action receipts, branch resolution and pending events | The sole writer of confirmed solo state. Coordinates changes to player-owned records in local transactions |
+| **Economy** | Deterministic settlement, prices, progression, research, automation, workloads and grant effects | Defines one portable contract for the native app, Worker and simulator. Owns behavior when a timer or threshold is crossed |
+| **Content** | Versioned rules data, stable item IDs, compatibility policy, activation and rollback | D1 owns immutable publications. Bundles and optional caches distribute known versions |
+| **Seasons** | Eligibility, isolated competitive runs, scoring, closure, ranked rewards and published standings | Authoritative runs live in player objects. D1 owns season definitions, enrollment and finalized results |
+| **Commerce** | Verified store transactions, reversals, account-bound benefits and fulfillment tracking | D1 enforces global purchase identity. Machine applies each verified grant once. Paid rights survive a choice of solo save |
+| **Operations** | Authorized support, audit, delivery retries, disaster recovery, observability and environment isolation | Admin actions go through the owning module. Recovery copies and telemetry cannot authorize a spend |
+
+### The API's responsibilities
+
+The public contract uses versioned HTTPS and JSON. The iOS app speaks only to the Worker. Storage bindings, operator credentials and internal grant capabilities stay server-side. The [OpenAPI 3.1.1 specification](https://spec.openapis.org/oas/v3.1.1.html) is the proposed contract format for detailed design.
+
+| Surface | Caller and purpose | Promise |
+|---|---|---|
+| Bootstrap and content | Any installation checks compatibility and obtains a compatible catalog | A cached or bundled catalog keeps solo play available if the check fails |
+| Identity | A guest creates a cloud identity, links or recovers an Apple account, manages sessions or requests deletion | Link conflicts preserve both histories. Account ownership is verified before disclosing a cloud save |
+| Sync and action submission | An authenticated device retrieves its checkpoint, submits one action or resumes an interrupted history upload | Return confirmed position and decisions, or a recoverable conflict. A timeout can be retried safely |
+| Recovery | An authenticated owner inspects competing histories and resolves a divergence | Only the selected, validated history becomes current. A stale decision cannot overwrite newer progress |
+| Seasons | Players enter, act, inspect standings and obtain finalized rewards | Server timing and eligibility govern every competitive action. Published standings identify their freshness |
+| Commerce | Devices submit store evidence and retrieve owned benefits. Apple delivers lifecycle notifications | Only verified evidence grants account benefits. Duplicate delivery cannot duplicate a grant |
+| Operations | Authorized staff publish balance versions, investigate progress, restore or compensate | Separate authorization, recorded reason, audit history and repeat-safe execution |
+
+Phase 2 owns routes, request and response types, examples, version negotiation, failure codes, retry policy, authentication flows, pagination, quotas and storage details. Public app traffic, provider callbacks and staff operations need distinct authorization models. A client's display estimate is never a settlement input.
+
+### A normal game session
+
+1. Open the last local machine immediately. A new installation starts from bundled content. A signed-out player can still buy cores, research and automate locally.
+2. Save the action and its local effect together before reporting it as saved. Particle motion and per-frame income do not produce network messages. Derive elapsed income from checkpoints.
+3. When online, establish identity and reconcile from the last common confirmed position. The same action processing path handles a single tap and a backlog. Resolve an in-flight request before charging again.
+4. Compute production under the rules that were in effect at each point in the history. Apply a purchase after crediting time at the previous rate. A data update cannot rewrite the price of yesterday's confirmed purchase.
+5. Commit accepted state, its decision and any pending external events together in the player object. Only then acknowledge confirmation. A retry recovers the prior disposition even after later purchases.
+6. Keep new local actions appended during catch-up. Rebase them on the acknowledged prefix. An older network response cannot erase newer local input.
+
+## Key design decisions
+
+### D1 holds shared records and each player owns one transactional machine
+
+The [authority decision](decisions/player-authority.md) evaluates Workers with Durable Objects and D1, Workers with D1 alone, and Swift with PostgreSQL. The selected design favors independent machine updates and accepts delayed shared views. Bind **Access, Machine, Seasons, Commerce and Operations** to the ownership table. Avoid a second writable copy of a player's balance in D1.
+
+A Cloudflare Queue can deliver an event more than once. A pending event must survive a crash between local commit and publication. Consumers remember delivered identities and reject older derived versions. An alarm can wake a machine for delivery or recovery. Routine production needs no periodic wake-up. A repair process looks for work that stopped progressing. No assumption of a single transaction across Cloudflare products is allowed.
+
+### Solo play works without permission from a server
+
+This binds **Client, Machine, Content and Economy**. An installed app launches in airplane mode, including on first run. A player can progress, spend ordinary currency, change hardware, Overclock, start and finish research, use unlocked automation and earn ordinary solo rewards. Pending confirmation does not expire access to play. Never require a Wi-Fi connection. Let players restrict mobile data use. Cloud recovery, new store grants and official competition need connectivity.
+
+**Time policy.** Use monotonic time while running. Keep durable checkpoints for closure and reboot. Device time after a restart is an estimate. A backward jump cannot debit time. Repeated reconnects cannot pay the same interval twice. For previously synced play, the server bounds elapsed credit using the common checkpoint and server time. Activity while open earns normal production. Apply the away cap to each genuine closed interval, not the length of a network outage. The initial two-hour cap applies only as a candidate for away income. Active offline play can continue indefinitely.
+
+**First launch and uncertain time.** A new offline guest has no trusted starting timestamp. Replay the solo history from the bundled starting state, accept plausible elapsed claims for this isolated economy and flag unconfirmable differences for review. The exact clock tolerance and bounded import policy belong in detailed design. A long absence or an expired session cannot wipe a local machine. Never accept a client balance as proof of purchase, server time or competitive progress.
+
+### Automatically reconcile safe changes and protect conflicting saves
+
+This binds **Client, Machine, Access and Economy**. Sync in the background on launch, on foreground return, on restored connectivity and promptly after decisions. A successful handoff lets another device pick up the confirmed history. Best-effort background delivery cannot be required for a correct save.
+
+- **One device goes offline.** Purchases take effect locally. On reconnect, confirm the ordered choices from their last common position. If only time has advanced on the server, recalculate once from the common base with the purchases at their validated positions. A read from the other phone must not manufacture a conflict.
+- **Two devices play.** Automatically reconcile choices only where the server can demonstrate that prices, prerequisites, benefits and downstream decisions survive in one lawful history. Recompute production and timers from the common base. Deduplicate identical retries. Never add the two balances or choose a winner by device clock.
+- **Two choices cannot coexist.** With 100 shared Cycles and no intervening income, two separate 80-Cycle purchases cannot both settle. Keep both complete histories, including dependent upgrades. Show device names, progress, purchases, research and last common sync. Recommend the current cloud branch and let the owner choose either valid branch. The player may postpone and continue locally. Do not silently drop the second purchase or charge a later price.
+- **After a choice.** Confirm against the latest cloud position. If it moved, refresh the comparison. Retain the unchosen history as a recoverable archive under the published retention policy. Restoring a branch creates a new history generation so an old device cannot reopen it accidentally. Store rights, revoked grants and finalized season rewards retain their independent identities across restores.
+
+No network protocol can give two disconnected devices immediate knowledge of each other's purchases. An exclusive device lease or pre-allocated allowances would reduce conflicts by limiting offline freedom. The product accepts occasional explicit conflicts to keep the whole solo loop playable. Irrecoverable local storage failure before any sync remains a risk.
+
+### The server verifies seasonal play independently
+
+This binds **Seasons, Machine, Content and Client**. A ranked season gives entrants an equal starting configuration and pins its own rules. A solo machine, paid multiplier or unverified offline history cannot improve that rank. A disconnected player can continue the main game. The season's clock and passive rules continue on the server, with competitive inputs accepted online only.
+
+Before announcing final standings, the season owner reconciles eligible entrants against their authoritative runs through the cutoff, including delayed events. If completeness is uncertain, leave the board provisional and delay grants. Frozen standings determine unique reward grants that can survive a delivery retry. A solo rollback cannot issue them twice.
+
+### Rules and data can evolve independently
+
+This binds **Economy, Content, Client, Seasons and Machine**. Use deterministic integer or fixed-point math, explicit rounding, stable ordering for simultaneous events and portable decimal representations for very large counters. Swift owns the app. TypeScript owns Cloudflare infrastructure. Both hosts and the balancing tool call an isolated, deterministic simulation interface. Use the same published input histories and expected results across targets. Evaluate a shared engine before selecting an implementation language. The prototype's bounded integers cannot cover the intended endgame.
+
+Pin the content version with every offline branch. Preserve compatible historical rules for confirmation and define a migration path before retirement. For ordinary solo updates, reconcile the old history before switching versions at a confirmed boundary. An unsupported client keeps its local save and sees an actionable compatibility message. An emergency disable can hold cloud confirmation without taking away local play. Never repurpose a stable item identifier. Surface the source of an unlock so that a retained benefit can be explained even when its current threshold is higher.
+
+### Operate and recover by player
+
+Staff use a separate access policy with least privilege and recorded reasons. Resolve Apple identities through server verification. Keep credentials in Keychain, isolate saves by account and avoid logging raw tokens, store evidence or player histories. Separate local development, staging and production bindings. Rate-limit by identity and request cost. Bound replay work, make uploads resumable and measure cost per returning player.
+
+Monitor time to confirm, backlog age, divergent saves, economy discrepancies, rejected grants, failed recoveries, ranking delay and storage growth. A Worker or D1 outage leaves solo play available. An archive or queue outage holds secondary work for repair. Restoration must reconcile later receipts and entitlement revocations before publishing a restored state. Account deletion needs coordinated revocation, cleanup of pending work and protection against resurrection from old devices or backups.
+
+## Structural checks
+
+These examples count prospective design areas whose behavior changes. They do not count every file that might be edited.
+
+| Expected change | Areas affected | Walkthrough |
+|---|---|---|
+| Adjust the price of a core using an existing pricing parameter | **1 · Content** | Publish immutable data. Existing clients display the agreed price, machines honor the pinned history and a running season stays on its catalog. A new pricing formula would also involve Economy |
+| Introduce automatic research selection | **4 · Content, Economy, Machine, Client** | Define unlock and choices, specify completion and spending order, persist the selection and process it during catch-up, then expose controls and the return summary. A new action schema travels with Machine's contract |
+| Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
+
+The first two changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
+
+## Relies on
+
+- [Cloudflare Durable Object SQLite transactions](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) underpin atomic player decisions. Unpinned until the crash-and-retry checks run on the target backend.
+- [D1 session consistency](https://developers.cloudflare.com/d1/best-practices/read-replication/) informs authoritative identity reads and freshness of shared views. Unpinned.
+- [Queues delivery guarantees](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) and [Durable Object alarms](https://developers.cloudflare.com/durable-objects/api/alarms/) guide retries and repair. Unpinned.
+- [Apple identity verification](https://developer.apple.com/documentation/signinwithapple/verifying-a-user) and [StoreKit transactions](https://developer.apple.com/documentation/storekit/transaction) define external evidence for account and store operations. Unpinned.
+
+## Success metrics
+
+These are proposed acceptance targets. Each needs a measured workload and supported-device baseline in the detailed designs.
+
+| Dimension | Evidence of success |
+|---|---|
+| Offline continuity | First launch, force-quit, restart, purchases and a completed research job succeed in airplane mode. Zero mandatory network prompts for solo play |
+| Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
+| Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
+| Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
+| Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
+| Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
+
+## Delivery sequence
+
+**Server contract first, then a thin end-to-end game loop.** Specify the exchange for an offline hardware purchase before building the backend. Walk it through failed delivery, an app restart, a second device and an intervening balance change. This exposes more risk than completing every server feature before exercising the native app.
+
+1. Detailed designs cover the eight owners, server contract and the policies intentionally left open here. Establish recovery windows, numeric precision, offline time bounds, catalog support, season cutoff, operational budgets and privacy controls.
+2. Trace the designs to requirements and inspect ambiguous boundaries before testing or development.
+3. After those reviews, demonstrate the offline purchase through local Swift persistence, API, server settlement and recovery. Then add research and automation, followed by ranked seasons and optional commerce.
+
+## References
+
+[Linked-Intent Development](https://github.com/jszmajda/lid/tree/v1.5.0) supplies the review process. [The prototype architecture](Architecture.md), [local protocol](Protocol.md) and [measured baseline](Verification.md) describe a separate Swift and PostgreSQL experiment. Its tests are useful scenarios to repeat on the selected architecture. They establish no Cloudflare performance or offline reconciliation guarantee.

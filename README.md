@@ -1,0 +1,46 @@
+# SILICON
+
+**Start with the [high-level design](docs/high-level-design.md)** and [server architecture decision](docs/decisions/player-authority.md). The target is a native Swift app with offline solo play and a Cloudflare backend. The [project instructions](AGENTS.md) define strict Linked-Intent Development reviews.
+
+## Design review
+
+**Phases 1 to 4 approved. Phase 5 awaiting review.** Start with the [Phase 5 review](docs/phase-5-review.md) or the [offline reader](docs/Phase-5.html), which contains every design, requirement and API operation. The [Phase 4 review](docs/phase-4-review.md) lists the last approved decisions. The [Phase 3 review](docs/phase-3-review.md) lists earlier decisions. The [Phase 2 review](docs/phase-2-review.md), [Worker contract](docs/intent/access/openapi.yaml) and [simulation decision](docs/intent/economy/decisions/portable-engine.md) give the background. The [pinned LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. Resume at the review stop. The tests in `engine`, `worker` and `ios` are written and fail on purpose. No implementation has been approved for the new architecture. Run `npm test`, `npm run trace` and, on a Mac, `swift test --package-path ios`.
+
+## Existing local experiment
+
+A native Swift game architecture for a growing computer. The first working loop buys CPU cores and memory, earns Cycles from useful throughput and activates Overclock. It demonstrates what happens when a tap races another device, a response disappears or the server restarts.
+
+Read [the local prototype architecture](docs/Architecture.md) for the game design, client and server responsibilities, offline rules, scaling and production plan. [The local protocol](docs/Protocol.md) defines commands, responses and recovery.
+
+## Run on a Mac
+
+You need Xcode with Swift 6.2 or newer, an iOS Simulator runtime and PostgreSQL command-line tools including initdb. The project was built with Xcode 27.2 and Swift 6.4.2. PostgreSQL 17 was used for integration tests. On a Homebrew Mac, `brew install postgresql@17` supplies the tools. There is no need to register a service. The script also detects Postgres.app.
+
+1. In Terminal, change to the directory containing this file. On the development Mac use `cd ~/Developer/Silicon`.
+2. Run `Tools/run-local.sh`. The first build downloads Swift dependencies. Wait for the server to listen on 127.0.0.1 port 8181.
+3. Open [Silicon.xcodeproj](Silicon.xcodeproj) in Xcode. Choose the Silicon scheme and an iPhone simulator. Press Run.
+4. Buy one core. Memory now limits throughput. Buy memory and start Overclock. Quit the app for a minute, then reopen it. The server settles the missing interval. A second simulator shares this demo machine.
+5. Stop the server with Control-C. The script stops its own database. It stores the development cluster and a local password under the ignored `.silicon-local` directory.
+
+**Local only.** The server binds to loopback. The app points to loopback and sends a fixed demo marker. Every local client controls the same test account. Never expose this build publicly. A physical iPhone needs a separate configured HTTPS environment and identity.
+
+## Verify
+
+- `swift test --package-path Core` runs the rules tests without a database.
+- `swift build --package-path Server` compiles the HTTP server.
+- `xcodebuild -project Silicon.xcodeproj -scheme Silicon -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` builds the native target.
+- Stop the normal server and run `Tools/run-local.sh --test` for a fresh temporary database. In a second terminal run `python3 Tools/check_http.py` then `Tools/check-client.sh`. Use a fresh test cluster for each run. Keep the UI closed during these tests. The HTTP test spends demo currency. The last check compiles the app’s networking and session code for macOS and reads back revision 3. Control-C stops the test server. The temporary cluster is left in the printed temporary directory.
+
+For a separately managed local PostgreSQL database, create a fresh database, export `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGPORT` and `PGHOST=127.0.0.1`, apply `psql -v ON_ERROR_STOP=1 -f Server/Database/001_init.sql`, then run `SILICON_LOCAL=1 swift run --package-path Server SiliconServer`.
+
+## Source map
+
+| Path | Responsibility |
+|---|---|
+| [Machine.swift](Core/Sources/SiliconCore/Machine.swift) | Deterministic rules, time integration and wire types |
+| [EconomyTests.swift](Core/Tests/SiliconCoreTests/EconomyTests.swift) | Boundary, spending and partition tests |
+| [GameSession.swift](App/GameSession.swift) | URLSession, outstanding command, projection and reconnect |
+| [SiliconApp.swift](App/SiliconApp.swift) | SwiftUI diagnostic console for iOS 17+ |
+| [main.swift](Server/Sources/SiliconServer/main.swift) | Local HTTP adapter, database clock, locked transaction and receipts |
+| [001_init.sql](Server/Database/001_init.sql) | PostgreSQL constraints and persistence |
+| [Verification](docs/Verification.md) | Results and known gaps |

@@ -1,0 +1,137 @@
+# Machine · Requirements
+
+Requirements for the [machine design](machine-design.md). “The player object” means the Durable Object that owns one player's records. “Solo” excludes seasonal runs, which have their own requirements under SEA. An upload is open until it is confirmed, held, rejected or expired.
+
+## Position and sync
+
+- [ ] **MCH-POS-001**: The player object shall be the only component that commits a change to its player's confirmed solo state.
+- [ ] **MCH-POS-002**: When a solo batch or catalog migration commits, the player object shall advance the revision by one and create a checkpoint.
+- [ ] **MCH-POS-003**: When a branch choice, archive restore or disaster recovery publishes a solo state, the player object shall advance the generation by one and set the revision to zero.
+- [ ] **MCH-POS-004**: When an authenticated device calls GET /v1/sync, the player object shall return the confirmed checkpoint, that device's next sequence, benefits, unresolved conflicts, open uploads and server time.
+- [ ] **MCH-POS-005**: When any read request is served, the player object shall leave the confirmed solo state, tick and anchor unchanged.
+- [ ] **MCH-POS-006**: When a device begins a stream in a new generation, the player object shall set that stream's next sequence to 1.
+- [ ] **MCH-POS-007**: When committing a solo change, the player object shall recheck the expected position, session fence, account epoch and release policy inside the same transaction.
+- [ ] **MCH-POS-008**: The player object shall make no network request inside a storage transaction.
+
+## Uploading history
+
+- [ ] **MCH-UP-001**: When a device sends the next contiguous chunk to POST /v1/replays, the player object shall store the chunk, its fingerprint and the new cursor in one transaction.
+- [ ] **MCH-UP-002**: If a chunk contains more than 128 events, then the player object shall reject it without changing the upload cursor.
+- [ ] **MCH-UP-003**: When a device repeats an identical chunk, the player object shall return the existing upload status or outcome.
+- [ ] **MCH-UP-004**: If a device reuses an upload, chunk or event identity with different content, then the player object shall return 409 keyReuse and make no change.
+- [ ] **MCH-UP-005**: If a chunk skips or overlaps the expected sequence, then the player object shall return 409 gap with the expected chunk and sequence.
+- [ ] **MCH-UP-006**: While an upload has no final chunk, the player object shall confirm none of its events.
+- [ ] **MCH-UP-007**: If a device starts a second upload on a stream that already has one open, then the player object shall return 409 busy with the open upload ID.
+- [ ] **MCH-UP-008**: When a device calls GET /v1/replays/{uploadId}, the player object shall return the next chunk index, status and any outcome.
+- [ ] **MCH-UP-009**: When an unfinished upload has been idle for seven days, the player object shall release its chunks and retain an expired marker.
+- [ ] **MCH-UP-010**: When a device resends events from an expired or rejected upload under a new upload ID, the player object shall accept their original event IDs.
+- [ ] **MCH-UP-011**: If a device other than the uploading installation appends to an upload, then the player object shall reject the chunk.
+- [ ] **MCH-UP-012**: When an upload names an older confirmed base, the player object shall compare the uploaded branch with the current head.
+- [ ] **MCH-UP-013**: If an upload names a base the player object cannot find, then the player object shall hold the upload and leave the confirmed state unchanged.
+- [ ] **MCH-UP-014**: When a device calls GET /v1/replays/{uploadId}/receipts, the player object shall page event outcomes in sequence order.
+- [ ] **MCH-UP-015**: When an upload names a confirmed base, the player object shall take the device's branch to be that base, then that device's later confirmed or held events that the upload does not repeat, then the uploaded events.
+- [ ] **MCH-UP-016**: When an upload is held, the player object shall advance that stream's next sequence past the upload's events.
+- [ ] **MCH-UP-017**: When an upload is held as a conflict, the player object shall return the review status with the conflict ID.
+- [ ] **MCH-UP-018**: When comparing a resent event with a stored one, the player object shall ignore a changed sequence number.
+- [ ] **MCH-UP-019**: When a device uploads later history from the base of its own unresolved conflict, the player object shall add that history to the conflict's uploaded branch.
+
+## Replay and commit
+
+- [ ] **MCH-RUN-001**: When the final chunk is accepted, the player object shall record the trusted acceptance time and use it for every evaluation of that attempt until a conflict recheck.
+- [ ] **MCH-RUN-002**: When replaying an upload, the player object shall calculate every price, eligibility check and effect with the engine and the upload's pinned catalog.
+- [ ] **MCH-RUN-003**: While replaying an upload, the player object shall evaluate at most 128 manual decisions or 512 scheduled boundaries per slice.
+- [ ] **MCH-RUN-004**: When a replay needs more than one slice, the player object shall store a continuation, return 202 and resume through an alarm.
+- [ ] **MCH-RUN-005**: If a replay slice fails, then the player object shall resume from its last stored continuation without publishing partial effects.
+- [ ] **MCH-RUN-006**: When a valid upload commits, the player object shall publish its state, receipts, stream cursor and outbox records in one transaction.
+- [ ] **MCH-RUN-007**: If any event in an upload is illegal under its pinned rules, then the player object shall reject the whole upload with the first failing event's index and reason.
+- [ ] **MCH-RUN-008**: If the confirmed head changes before a replay commits, then the player object shall compare the branches instead of overwriting the head.
+- [ ] **MCH-RUN-009**: When a device repeats a committed upload after later purchases, the player object shall return the upload's original resulting position.
+- [ ] **MCH-RUN-010**: When a device calls GET /v1/decisions/{eventId}, the player object shall return that event's status, charged price, catalog and position, including after later purchases.
+- [ ] **MCH-RUN-011**: When one purchase is submitted any number of times with the same event ID and content, the player object shall charge for it once.
+- [ ] **MCH-RUN-012**: When a device requests an outcome for an unfinished replay, the player object shall ensure that replay work is scheduled.
+
+## Elapsed time
+
+- [ ] **MCH-TIME-001**: When confirming a solo upload from an anchored base, the player object shall credit no more elapsed seconds than have passed on the server between the anchor and the upload's acceptance time.
+- [ ] **MCH-TIME-002**: When a solo upload claims fewer seconds than are available, the player object shall advance the anchor only by the claimed seconds.
+- [ ] **MCH-TIME-003**: When a device connects without submitting events, the player object shall leave the solo anchor unchanged.
+- [ ] **MCH-TIME-004**: When a claim exceeds the available time and the bounded replay has the same decisions, prices, unlocks, completed jobs and boost outcomes, the player object shall commit the bounded result and report the removed seconds.
+- [ ] **MCH-TIME-005**: If a claim exceeds the available time and the bounded replay changes an outcome listed in MCH-TIME-004, then the player object shall hold the whole upload as a clock conflict.
+- [ ] **MCH-TIME-006**: When a solo upload's claim fits within the available time, the player object shall accept its duration without review regardless of length.
+- [ ] **MCH-TIME-007**: When a cloud profile without a confirmed checkpoint receives its first upload, the player object shall use as the anchor the later of the date stored under ACC-APP-003 (the first-upload limit) and the start time stated in the upload.
+- [ ] **MCH-TIME-008**: If the first upload of a cloud profile without a confirmed checkpoint lacks valid download evidence, then the player object shall return 409 downloadProofRequired and store none of the history.
+- [ ] **MCH-TIME-009**: When the first upload of a cloud profile commits, the player object shall apply MCH-TIME-002 from the anchor chosen under MCH-TIME-007.
+- [ ] **MCH-TIME-010**: If the server clock is earlier than a time already committed, then the player object shall credit no additional time and raise an operational alert.
+- [ ] **MCH-TIME-011**: When confirming one solo history from several devices, the player object shall count each overlapping interval once.
+- [ ] **MCH-TIME-012**: If a first upload states a start time later than its acceptance time, then the player object shall use the acceptance time as the start time.
+- [ ] **MCH-TIME-013**: If the first chunk of a first upload states no start time, then the player object shall return 400 and store none of the history.
+
+## Two versions of a save
+
+- [ ] **MCH-MERGE-001**: When two solo branches share a base, generation and catalog, the player object shall test whether every decision from both remains lawful in one history ordered by validated time.
+- [ ] **MCH-MERGE-002**: When a combined history preserves every decision's preconditions, cost, target, granted level, unlock cause and dependent choices, the player object shall commit it without asking the player.
+- [ ] **MCH-MERGE-003**: When only a milestone's tick differs in a combined history and its source matches, the player object shall treat the branches as compatible.
+- [ ] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002, then the player object shall retain both complete histories and create a conflict.
+- [ ] **MCH-MERGE-005**: If branches differ in generation or catalog, or their elapsed time is disputed, then the player object shall not combine them automatically.
+- [ ] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.
+- [ ] **MCH-MERGE-007**: When confirmed and pending decisions fall on the same validated tick in a combined history, the player object shall apply the confirmed decisions first and keep each stream's order.
+- [ ] **MCH-MERGE-008**: When an interval is active in one branch and away in the other, the player object shall treat it as active in the combined history.
+
+## Choosing a version
+
+- [ ] **MCH-CONF-001**: When a device calls GET /v1/conflicts/{conflictId}, the player object shall return the common position, both branch summaries, device names, reason, time difference, first affected event and eligible choices.
+- [ ] **MCH-CONF-002**: When an evaluation of a conflict finishes, the player object shall publish an immutable comparison with a new comparison ID.
+- [ ] **MCH-CONF-003**: When the owner submits an eligible choice with the current comparison ID and confirmed position, the player object shall commit the result stored in that comparison without evaluating it again.
+- [ ] **MCH-CONF-004**: If a choice names a comparison ID that is withdrawn or not current, then the player object shall return 409 staleComparison and make no economic change, even when the confirmed position matches.
+- [ ] **MCH-CONF-005**: If a choice names the current comparison ID with a confirmed position that is not current, then the player object shall return 409 stalePosition and make no economic change.
+- [ ] **MCH-CONF-006**: While a recheck requested by the owner is running, the player object shall keep the current comparison selectable.
+- [ ] **MCH-CONF-007**: When a recheck finishes on an unresolved conflict, the player object shall replace the current comparison in one transaction.
+- [ ] **MCH-CONF-008**: When a choice commits before a running recheck, the player object shall discard the recheck's result.
+- [ ] **MCH-CONF-009**: The player object shall offer only choices whose stored results are lawful under their pinned rules.
+- [ ] **MCH-CONF-010**: When the head, uploaded branch or catalog of an unresolved conflict changes, the player object shall withdraw the current comparison and offer no choices from it.
+- [ ] **MCH-CONF-011**: While a conflict is unresolved, the player object shall retain both histories without a time limit.
+- [ ] **MCH-CONF-012**: When a branch choice commits, the player object shall keep the chosen branch's validated anchor.
+- [ ] **MCH-CONF-013**: When a comparison is withdrawn or a head, uploaded branch or catalog changes during a recheck, the player object shall start a new recheck in place of any running one.
+- [ ] **MCH-CONF-014**: When a recheck starts, the player object shall use the time it started as its trusted time.
+- [ ] **MCH-CONF-015**: When a recheck finds that the held history now fits the available time and needs no choice, the player object shall commit it and close the conflict.
+- [ ] **MCH-CONF-016**: While a conflict exists only because its claim exceeds the available time, the player object shall schedule a recheck for the moment enough time has passed.
+
+## Archives
+
+- [ ] **MCH-ARCH-001**: When a branch choice or restore commits, the player object shall archive the displaced branch, base, event chain and catalog reference for 90 days.
+- [ ] **MCH-ARCH-002**: When a device calls GET /v1/archives, the player object shall list each archive's device name, summary, eligibility and expiry time.
+- [ ] **MCH-ARCH-003**: When the owner restores an archive at the current confirmed position, the player object shall validate it again and archive the state it replaces.
+- [ ] **MCH-ARCH-004**: When a restored archive commits, the player object shall resume its machine from the restore time without crediting the time it was archived.
+- [ ] **MCH-ARCH-005**: If the owner requests an expired archive, then the player object shall return 410.
+- [ ] **MCH-ARCH-006**: When any solo state is chosen or restored, the player object shall keep current benefits, seasonal runs and session revocations unchanged.
+
+## Changing rules
+
+- [ ] **MCH-MIG-001**: When a device requests a migration at the current confirmed position to the active catalog, the player object shall commit the transition required by CAT-MIG-001 (what a migration preserves) with no elapsed time.
+- [ ] **MCH-MIG-002**: If a migration names a position that is not current, then the player object shall return 409 stalePosition and make no change.
+- [ ] **MCH-MIG-003**: If a migration names a catalog that is not active, then the player object shall return 409 and make no change.
+- [ ] **MCH-MIG-004**: When a migration commits, the player object shall retain the previous checkpoint for comparison with later uploads from other devices.
+
+## Signed checkpoints and damage
+
+- [ ] **MCH-PROOF-001**: When returning a confirmed checkpoint, the player object shall include a signature over its environment, profile, position, anchor, catalog digest and state digest.
+- [ ] **MCH-PROOF-002**: When a device submits a checkpoint to POST /v1/recovery/evidence, the player object shall accept it only if the signature, profile and state digest are valid.
+- [ ] **MCH-PROOF-003**: The player object shall not use a checkpoint signature to authorize a purchase, a benefit, a seasonal score or any solo state other than the exact state that was signed.
+- [ ] **MCH-PROOF-004**: While a player is held under OPS-DR-001 (detected damage), the player object shall return 409 recoveryHold for sync and for uploads from a device without accepted evidence.
+- [ ] **MCH-PROOF-005**: While a player is held under OPS-DR-001 (detected damage), the player object shall stage uploads from a device with accepted evidence without confirming them.
+- [ ] **MCH-PROOF-006**: When disaster recovery publishes a device's checkpoint, the player object shall accept later uploads based on that checkpoint as ordinary history in the new generation.
+- [ ] **MCH-PROOF-007**: When disaster recovery publishes a state that includes a staged upload, the player object shall record that upload as confirmed.
+- [ ] **MCH-PROOF-008**: When disaster recovery publishes a state that does not include a staged upload, the player object shall mark that upload as expired.
+- [ ] **MCH-PROOF-009**: While the current generation began with a disaster recovery, the player object shall return the recovered save's original position in sync.
+- [ ] **MCH-PROOF-010**: When a device submits a valid signed checkpoint that the player object no longer holds, the player object shall accept that checkpoint as a known base for comparison.
+
+## Continuing from a signed save
+
+- [ ] **MCH-SEED-001**: When a profile with no confirmed solo progress submits a valid signed checkpoint from an unlinked, undeleted guest profile, the player object shall publish that exact state, catalog and time anchor as the new profile's first checkpoint.
+- [ ] **MCH-SEED-002**: If a profile that already has confirmed solo progress submits a signed checkpoint for import, then the player object shall return 409 conflict and make no change.
+- [ ] **MCH-SEED-003**: When a signed checkpoint is imported into a new profile, the player object shall grant no access to the original profile and leave its records unchanged.
+- [ ] **MCH-SEED-004**: If a signed checkpoint submitted for import belongs to an undeleted profile linked to Apple, then the player object shall return 409 accountExists and import nothing.
+- [ ] **MCH-SEED-005**: If a signed checkpoint submitted for import belongs to a deleted profile, then the player object shall return 403 and import nothing.
+- [ ] **MCH-SEED-006**: If a signed checkpoint submitted for import has an invalid signature, environment or state digest, then the player object shall return 422 and import nothing.
+- [ ] **MCH-SEED-007**: When a profile that began from an imported checkpoint uploads later history, the player object shall apply MCH-TIME-001 (the elapsed-time limit) from the imported anchor without requiring app download evidence.
+- [ ] **MCH-SEED-008**: When a signed checkpoint is imported, the player object shall give the new profile's first checkpoint generation 1 and revision 1.
