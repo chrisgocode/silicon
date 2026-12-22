@@ -42,7 +42,7 @@
 
 ## Good to know
 
-- **Two phones.** If both are used offline while the machine reaches a new stage, prices can differ between them. The app then asks which save to keep. Nothing is lost, and it can only happen around the moment of reaching a stage.
+- **Two phones.** If both are used offline while the machine reaches a new stage, prices can differ between them. The app then asks which save to keep. Nothing is lost. This adds one more reason for a question that the app can already ask today.
 - **Automatic research switches off once** when a save moves, because prices change. The app says so. This is an existing rule.
 - **Comparing an old save with a new one.** The old one looks far smaller, because it has not received the multipliers. The app says that it will be raised when it moves.
 - **Seasons and purchases** are not affected.
