@@ -1,6 +1,6 @@
 # SILICON · Machines era, phase 5 review
 
-**Status: waiting for your approval.** Phase 5 wrote the tests for the new era before the game itself. They fail now, as they should. Phase 6 builds the era until they pass. The game on your iPhone and the server have not changed.
+**Status: approved on 22 December 2026. Low-power design may be adjusted if the real game shows that it is too weak.** Phase 5 wrote the tests for the new era before the game itself. They fail now, as they should. Phase 6 builds the era until they pass. The game on your iPhone and the server have not changed.
 
 **All 594 active requirements are covered:** 583 have a test, and 11 need a measurement on a real iPhone or a running server ([list](evidence.md)). 124 of them belong to this era.
 

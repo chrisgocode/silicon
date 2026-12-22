@@ -4,7 +4,7 @@
 
 ## Status
 
-**The first version is built and runs on a staging server and an iPhone.** The next content, the Machines era, has its tests but is not built yet: see the [Machines phase 5 review](docs/machines-phase-5-review.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
+**The first version is built and runs on a staging server and an iPhone.** The next content, the Machines era, is being built: see the [Machines phase 5 review](docs/machines-phase-5-review.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
 
 | Folder | What it holds |
 |---|---|
