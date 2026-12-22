@@ -22,6 +22,8 @@ public struct UnlockRow: Sendable, Equatable { public var feature: String, sourc
 public struct Panel: Sendable, Equatable {
     public var cycles: Amount, operations: Amount, rate: Amount
     public var limiting: Item, limitingText: String, limitingShape: String
+    /// Core capacity divided by memory capacity. Only for drawing.
+    public var balance: Double
     public var nextMilestone: String?, upgrades: [Upgrade], unlocks: [UnlockRow], overclock: Overclock, research: Research?
     /// One spoken description for every control and status on the main screen.
     public var spoken: [String: String]
@@ -34,7 +36,7 @@ public struct Screen: Sendable, Equatable {
 extension Screen {
     /// Before the first save is read. The app never draws it.
     init(saveId: String) {
-        self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: .core, limitingText: "", limitingShape: "", nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
+        self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: .core, limitingText: "", limitingShape: "", balance: 1, nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
     }
 }
 public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }

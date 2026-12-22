@@ -80,7 +80,7 @@ extension Panel {
             let price = try q.price ?? rules.offer(idle, Move(kind: "startResearch", item: c.research.feature)).price
             research = Research(name: name, level: s.researchLevel, price: price.map { Amount($0) }, running: s.job.map { $0.dueTick - s.tick }, bonus: "+\(Words.percent(c.research.bonusBps)) production", available: q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: s.repeatCeiling)
         }
-        self.init(cycles: cycles, operations: operations, rate: rate, limiting: limiting, limitingText: limitingText, limitingShape: balanced ? "equal.circle" : limiting == .core ? "cpu" : "memorychip", nextMilestone: next, upgrades: upgrades, unlocks: unlocks, overclock: overclock, research: research, spoken: [
+        self.init(cycles: cycles, operations: operations, rate: rate, limiting: limiting, limitingText: limitingText, limitingShape: balanced ? "equal.circle" : limiting == .core ? "cpu" : "memorychip", balance: Double(s.cores * c.coreRate) / Double(s.memory * c.memoryRate), nextMilestone: next, upgrades: upgrades, unlocks: unlocks, overclock: overclock, research: research, spoken: [
             "cycles": "\(cycles.spoken) Cycles", "operations": "\(operations.spoken) Operations", "rate": "\(rate.spoken) Operations per second", "limiting": limitingText, "nextMilestone": next.map { "Next: \($0)" } ?? "Every goal is reached",
             "overclock": boosted ? "Overclock is running, \(overclock.seconds) seconds left" : ready ? "Overclock is ready. \(overclock.text)" : "Overclock is ready in \(overclock.seconds) seconds", "status": "Save status: \(status.rawValue)"
         ])

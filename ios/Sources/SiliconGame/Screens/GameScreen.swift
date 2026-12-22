@@ -1,0 +1,220 @@
+#if os(iOS)
+import SwiftUI
+
+/// The main screen. It opens on the machine and keeps every question beside it, never over it.
+public struct GameScreen: View {
+    let game: Game, calm: Bool?
+    @State private var sheet: Sheet?
+    @State private var refusal: String?
+    @State private var summaryClosed: ReturnSummary?
+    @SwiftUI.Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    enum Sheet: Identifiable { case review, settings; var id: Self { self } }
+
+    /// `calm` forces reduced motion on or off for tests.
+    public init(game: Game, calm: Bool? = nil) { self.game = game; self.calm = calm }
+    private var s: Screen { game.screen }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                messages
+                output
+                CircuitView(panel: s.panel, cores: s.state.cores, memory: s.state.memory, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower)).frame(height: 210)
+                limit
+                wallet
+                if let refusal { Label(refusal, systemImage: "exclamationmark.triangle").font(.callout).accessibilityIdentifier("refusal") }
+                upgrades
+                overclock
+                if let r = s.panel.research { ResearchRow(research: r, tap: tap) }
+                if !s.panel.unlocks.isEmpty { unlocks }
+            }
+            .padding(.horizontal, 20).padding(.bottom, 32).frame(maxWidth: 640).frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // The save status and an open review stay in reach wherever the player scrolls.
+            HStack { status; Spacer(); Button("Settings", systemImage: "gearshape") { sheet = .settings }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44) }
+                .padding(.horizontal, 20).frame(maxWidth: 640).frame(maxWidth: .infinity).background(Color.wafer)
+        }
+        .foregroundStyle(Color.ink).tint(Layer.metal.fill).background(Color.wafer)
+        .sheet(item: $sheet) { which in switch which { case .review: ReviewSheet(game: game); case .settings: SettingsSheet(game: game) } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled }
+    }
+
+    // MARK: Parts, from top to bottom
+
+    // @spec CLI-REV-001, CLI-REV-002, CLI-REV-003, CLI-REV-011
+    private var status: some View {
+        let icon = switch s.status { case .onDevice: "iphone"; case .synced: "checkmark.icloud"; case .review: "arrow.triangle.branch"; case .recovering: "arrow.clockwise.icloud" }
+        return Button { sheet = s.status == .review ? .review : .settings } label: { Label(s.status.rawValue, systemImage: icon).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading).frame(minHeight: 44) }
+            .foregroundStyle(Color.ink).accessibilityIdentifier("status").accessibilityLabel(s.panel.spoken["status"]!)
+    }
+    @ViewBuilder private var messages: some View {
+        if let summary = s.summary, summary.awaySeconds >= 60, summary != summaryClosed { ReturnCard(summary: summary) { summaryClosed = summary } }
+        ForEach(Array(s.notices.enumerated()), id: \.offset) { _, n in NoticeRow(notice: n) }
+        OfferRows(game: game)
+    }
+    private var output: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Figure(amount: s.panel.rate, style: .largeTitle).accessibilityIdentifier("rate").accessibilityLabel(s.panel.spoken["rate"]!)
+            Text("Operations per second").font(.subheadline).foregroundStyle(Color.faint).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+    private var limit: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(s.panel.limitingText, systemImage: s.panel.limitingShape).font(.headline).accessibilityIdentifier("limiting")
+            Text(s.panel.nextMilestone.map { "Next: \($0)" } ?? "Every goal is reached").font(.subheadline).foregroundStyle(Color.faint)
+        }
+        .accessibilityElement(children: .combine)
+    }
+    private var wallet: some View {
+        let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+        return row {
+            total(s.panel.cycles, "Cycles to spend", "cycles")
+            total(s.panel.operations, "Operations in total", "operations")
+        }
+    }
+    private func total(_ a: Amount, _ name: String, _ id: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Figure(amount: a, style: .title2).accessibilityIdentifier(id).accessibilityLabel(s.panel.spoken[id]!)
+            Text(name).font(.subheadline).foregroundStyle(Color.faint).accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private var upgrades: some View {
+        let pair = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return pair { ForEach(s.panel.upgrades, id: \.item) { u in
+            UpgradeButton(upgrade: u) { tap(.buy(u.item, quoted: u.price.exact)) }
+        } }
+    }
+    private var overclock: some View {
+        let o = s.panel.overclock
+        return Button { tap(.overclock) } label: {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) { Text("Overclock").font(.headline); Text(o.text).font(.subheadline) }
+                Spacer(minLength: 12)
+                Text(o.active ? "\(o.seconds) s left" : o.ready ? "Start" : "Ready in \(o.seconds) s").font(.figure(.subheadline))
+            }
+        }
+        .buttonStyle(Slab(layer: .gate, enabled: o.ready)).accessibilityIdentifier("overclock").accessibilityLabel(s.panel.spoken["overclock"]!)
+    }
+    // @spec CLI-UI-007
+    private var unlocks: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Unlocked").font(.headline)
+            ForEach(s.panel.unlocks, id: \.feature) { u in
+                VStack(alignment: .leading, spacing: 0) { Text(Words.name(u.feature)); Text(u.source).font(.subheadline).foregroundStyle(Color.faint) }.accessibilityElement(children: .combine)
+            }
+        }
+    }
+    // @spec CLI-SAVE-002, CLI-SAVE-003, CLI-UI-008
+    private func tap(_ t: Tap) {
+        Task {
+            switch await game.tap(t) {
+            case .saved: refusal = nil
+            case .priceChanged(let price): refusal = "The price is now \(Words.grouped(price)) Cycles. Nothing was spent. Tap again to buy."
+            case .refused(let why): refusal = why
+            case .notSaved: refusal = "This was not saved. Free some space on this device, then try again."
+            }
+            if let refusal { AccessibilityNotification.Announcement(refusal).post() }
+        }
+    }
+}
+
+/// A number that shows all its digits while it is tapped on.
+// @spec CLI-UI-003
+struct Figure: View {
+    let amount: Amount, style: Font.TextStyle
+    @State private var exact = false
+    var body: some View {
+        Text(exact ? Words.grouped(amount.exact) : amount.short).font(.figure(style)).fixedSize(horizontal: false, vertical: true)
+            .contentShape(Rectangle()).onTapGesture { exact.toggle() }.accessibilityRemoveTraits(.isButton)
+    }
+}
+/// A solid block in one layer color. An action that is not possible yet is only outlined, and still says why when tapped.
+struct Slab: ButtonStyle {
+    let layer: Layer, enabled: Bool
+    @SwiftUI.Environment(\.colorScheme) private var scheme
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.multilineTextAlignment(.leading).padding(14).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .foregroundStyle(enabled ? Color.white : Color.ink)
+            .background { if enabled { Rectangle().fill(layer.fill) } else { Rectangle().strokeBorder(layer.line(scheme == .dark), lineWidth: 1.5) } }
+            .contentShape(Rectangle()).opacity(configuration.isPressed ? 0.75 : 1)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, now in now }
+    }
+}
+// @spec CLI-UI-002
+struct UpgradeButton: View {
+    let upgrade: Upgrade, buy: () -> Void
+    var body: some View {
+        Button(action: buy) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("\(Words.name(upgrade.item.rawValue)), level \(upgrade.level)").font(.headline)
+                Text("\(upgrade.price.short) Cycles").font(.figure(.subheadline))
+                Text(upgrade.change.exact == "0" ? "Adds nothing yet" : "Adds \(upgrade.change.short) per second").font(.subheadline)
+            }
+        }
+        .buttonStyle(Slab(layer: Layer(upgrade.item), enabled: upgrade.available))
+        .accessibilityIdentifier("buy.\(upgrade.item.rawValue)").accessibilityLabel(upgrade.spoken)
+    }
+}
+struct ResearchRow: View {
+    let research: Research, tap: (Tap) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { if let p = research.price { tap(.research(quoted: p.exact)) } } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Research \(research.name), level \(research.level)").font(.headline)
+                    if let left = research.running { Text("Next level in \(span(left))").font(.subheadline) }
+                    else if let p = research.price { Text("\(p.short) Cycles for \(research.bonus)").font(.subheadline) }
+                    else { Text("Highest level reached").font(.subheadline) }
+                }
+            }
+            .buttonStyle(Slab(layer: .output, enabled: research.available)).accessibilityIdentifier("research")
+            if let price = research.price {
+                Menu(research.repeating.map { "Repeats up to \(Words.grouped($0)) Cycles" } ?? "Repeat automatically") {
+                    ForEach([1, 2, 5, 10], id: \.self) { times in
+                        if let p = Int(price.exact) { Button("While a level costs at most \(Words.grouped(String(p * times))) Cycles") { tap(.repeatOn(ceiling: String(p * times))) } }
+                    }
+                    if research.repeating != nil { Button("Stop repeating") { tap(.repeatOff) } }
+                }
+                .frame(minHeight: 44).accessibilityIdentifier("repeat")
+            }
+        }
+    }
+}
+// @spec CLI-TIME-011
+struct ReturnCard: View {
+    let summary: ReturnSummary, close: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("You were away for \(span(summary.awaySeconds))").font(.title3.weight(.semibold))
+            line("Earned while away", summary.awayOperations)
+            if summary.cappedSeconds > 0 { Text("The last \(span(summary.cappedSeconds)) earned nothing, because time away has a limit.").font(.subheadline) }
+            if summary.activeSeconds > 0 { line("Earned in the \(span(summary.activeSeconds)) before", summary.activeOperations) }
+            ForEach(summary.completed, id: \.self) { Label($0, systemImage: "checkmark").font(.subheadline) }
+            Button("Continue", action: close).buttonStyle(.borderedProminent).padding(.top, 4)
+        }
+        .padding(.vertical, 12)
+    }
+    private func line(_ name: String, _ amount: String) -> some View { Text("\(name): \(Amount(amount).short) Operations").font(.subheadline).accessibilityLabel("\(name): \(Words.grouped(amount)) Operations") }
+}
+struct NoticeRow: View {
+    let notice: Notice
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            switch notice {
+            case .timeRemoved(let s): text("\(span(s)) was removed", "The server saw less time pass than this device did. Everything you bought is kept.")
+            case .rulesChanged(let what): text("The rules changed", what.joined(separator: "\n"))
+            case .connectToRestoreAwayTime: text("Time away could not be counted", "This device's clock moved back. Connect once and the missing time is added.")
+            case .cannotSync: text("This save cannot sync", "You can keep playing it on this device.")
+            case .updateRequired: text("An update is needed to sync", "Update SILICON in the App Store. You can keep playing until then.")
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+    @ViewBuilder private func text(_ title: String, _ detail: String) -> some View { Text(title).font(.headline); Text(detail).font(.subheadline).foregroundStyle(Color.faint) }
+}
+#endif
