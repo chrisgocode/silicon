@@ -19,7 +19,7 @@ struct CircuitView: View {
         }
         .accessibilityElement()
         .accessibilityIdentifier("circuit")
-        .accessibilityLabel("Circuit. \(cores) cores and \(memory) memory banks. \(panel.limitingText).")
+        .accessibilityLabel("Circuit. \(cores) \(cores == 1 ? "core" : "cores") and \(memory) memory \(memory == 1 ? "bank" : "banks"). \(panel.limitingText).")
         .accessibilityValue(motion.movesSignals ? "moving" : "still")
     }
 
@@ -62,7 +62,7 @@ struct CircuitView: View {
         }
         /// One cell for each part. Above 40 parts the block is full.
         private func block(_ c: inout GraphicsContext, at y: CGFloat, count: Int, _ layer: Layer) {
-            let n = min(count, 40), columns = max(1, min(8, Int((Double(n) * 1.6).squareRoot().rounded(.up)))), rows = (n + columns - 1) / columns
+            let n = min(count, 40), columns = max(1, min(8, n, Int((Double(n) * 1.6).squareRoot().rounded(.up)))), rows = (n + columns - 1) / columns
             let area = CGRect(x: 0, y: y - size.height * 0.2, width: blockWidth, height: size.height * 0.4), gap: CGFloat = n > 12 ? 2 : 4
             let w = (area.width - gap * CGFloat(columns - 1)) / CGFloat(columns), h = (area.height - gap * CGFloat(rows - 1)) / CGFloat(rows)
             for i in 0..<n {

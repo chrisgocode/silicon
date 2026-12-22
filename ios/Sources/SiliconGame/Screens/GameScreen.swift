@@ -24,7 +24,6 @@ public struct GameScreen: View {
                 CircuitView(panel: s.panel, cores: s.state.cores, memory: s.state.memory, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower)).frame(height: 210)
                 limit
                 wallet
-                if let refusal { Label(refusal, systemImage: "exclamationmark.triangle").font(.callout).accessibilityIdentifier("refusal") }
                 upgrades
                 overclock
                 if let r = s.panel.research { ResearchRow(research: r, tap: tap) }
@@ -34,8 +33,15 @@ public struct GameScreen: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // The save status and an open review stay in reach wherever the player scrolls.
-            HStack { status; Spacer(); Button("Settings", systemImage: "gearshape") { sheet = .settings }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44) }
+            HStack { status; Spacer(); Button("Settings", systemImage: "gearshape") { sheet = .settings }.labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(Rectangle()) }
                 .padding(.horizontal, 20).frame(maxWidth: 640).frame(maxWidth: .infinity).background(Color.wafer)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Below the scrolling part, so the buttons do not move under the player's finger.
+            if let refusal {
+                Label(refusal, systemImage: "exclamationmark.triangle").font(.callout).accessibilityIdentifier("refusal")
+                    .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity).background(Color.wafer)
+            }
         }
         .foregroundStyle(Color.ink).tint(Layer.metal.fill).background(Color.wafer)
         .sheet(item: $sheet) { which in switch which { case .review: ReviewSheet(game: game); case .settings: SettingsSheet(game: game) } }
@@ -92,10 +98,13 @@ public struct GameScreen: View {
     private var overclock: some View {
         let o = s.panel.overclock
         return Button { tap(.overclock) } label: {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) { Text("Overclock").font(.headline); Text(o.text).font(.subheadline) }
-                Spacer(minLength: 12)
-                Text(o.active ? "\(o.seconds) s left" : o.ready ? "Start" : "Ready in \(o.seconds) s").font(.figure(.subheadline))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Overclock").font(.headline)
+                    Spacer(minLength: 12)
+                    Text(o.active ? "\(o.seconds) s left" : o.ready ? "Start" : "Ready in \(o.seconds) s").font(.figure(.subheadline))
+                }
+                Text(o.text).font(.subheadline)
             }
         }
         .buttonStyle(Slab(layer: .gate, enabled: o.ready)).accessibilityIdentifier("overclock").accessibilityLabel(s.panel.spoken["overclock"]!)
