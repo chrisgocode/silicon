@@ -75,3 +75,45 @@ export interface Description {
   abiMajor: number; engineBuild: string; stateVersions: number[]; ruleVersions: number[]; features: string[]
   limits: { inputBytes: number; outputBytes: number }
 }
+
+// Rule version 2, the Machines era. Same calls, other shapes. See "Machines rules" in the economy design.
+export type Part = 'core' | 'memory' | 'supply'
+export interface MachinesCatalog {
+  catalogId: string; ruleVersion: number; stateVersion: number; minimumBuild: number; startCycles: Amount; awaySeconds: number
+  /** `duration` is the length without upgrades. */
+  boost: { duration: number; cooldown: number; cyclesFactor: number; opsFactor: number }
+  /** `from` names the stage that opens an entry. A part without one is there from the start. */
+  parts: { item: Part; baseCost: Amount; rate: number; limit: number; from?: string }[]
+  cooler: { baseCost: Amount; seconds: number; limit: number; from: string }
+  upgrades: { item: string; raises: Part | 'operations' | 'cycles' | 'overclock'; from: string; baseCost: Amount; costPower: number; bonus: number; limit: number }[]
+  research: { feature: string; raises: 'production' | 'efficiency'; from: string; baseCost: Amount; costPower: number; seconds: number; bonusBps: number; limit: number }[]
+  planFrom: string
+  stages: { feature: string; operations: Amount; speed: number; prices: number }[]
+}
+export interface MachinesState {
+  stateVersion: number; tick: number; cycles: Amount; operations: Amount; cyclesRemainder: number; opsRemainder: number
+  speed: Amount; priceLevel: Amount
+  cores: number; memory: number; supplies: number; coolers: number
+  upgrades: { item: string; level: number; bonus: number }[]
+  away?: { used: number; allowance: number }
+  cooldownUntil: number
+  boost?: { startId: string; endTick: number; cyclesFactor: number; opsFactor: number }
+  research: { feature: string; level: number; bonusBps: number }[]
+  job?: { startId: string; feature: string; level: number; dueTick: number; paid: Amount; bonusBps: number }
+  plan?: { order: string[]; ceiling: Amount }
+  unlocks: Unlock[]
+}
+export type MachinesAction =
+  | { kind: 'buy'; item: string; levels: number; quotedCost: Amount }
+  | { kind: 'overclock' }
+  | { kind: 'startResearch'; item: string; quotedCost: Amount }
+  | { kind: 'planOn'; order: string[]; ceiling: Amount }
+  | { kind: 'planOff' }
+export type MachinesProposal = { kind: 'buy'; item: string; levels: number } | { kind: 'overclock' } | { kind: 'startResearch'; item: string }
+export interface MachinesEffect extends Omit<Effect, 'kind'> { kind: Effect['kind'] | 'grant' | 'advance' }
+export interface Output { rates: { operationsMilli: Amount; cyclesMilli: Amount }; limiting: Part[] }
+export type MachinesQuote =
+  /** `present` is the machine before the action. `most` is the largest number of levels the balance pays for, given for a purchase only. */
+  | ({ allowed: true; price: Amount; present: Output; most?: number } & Output)
+  | { allowed: false; reason: Reason }
+  | { result: 'fault'; cause: Cause }

@@ -3,6 +3,7 @@
  * economy requirements. It is far too slow to ship. Do not share code between this file and the engine.
  */
 import type { Action, Catalog, Cause, Effect, Engine, EvaluateInput, EvaluateResult, Proposal, QuoteInput, QuoteResult, Reason, State } from '../src/contract'
+import * as machines from './machines-reference'
 import { bytes, text } from './support'
 
 class Fault extends Error { constructor(readonly why: Cause) { super(why) } }
@@ -19,13 +20,15 @@ function decode<T>(input: Uint8Array, valid: (v: any) => void): T {
   valid(value)
   return value
 }
-function check(catalog: Catalog, state?: State) {
+function check(catalog: Catalog, state?: State, moves = false) {
   if (!catalog || typeof catalog !== 'object') throw new Fault('malformed')
-  if (catalog.ruleVersion !== 1 || catalog.stateVersion !== 1) throw new Fault('versionMismatch')
+  if (![1, 2].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
   if (!state) return
-  if (state.stateVersion !== 1) throw new Fault('versionMismatch')
+  // Only `evaluate` moves an older state to newer rules.
+  if (state.stateVersion !== catalog.stateVersion && !(moves && state.stateVersion === 1)) throw new Fault('versionMismatch')
   if (!amount.test(state.cycles) || !amount.test(state.operations)) throw new Fault('malformed')
   if (state.cyclesRemainder > 999 || state.opsRemainder > 999 || state.cores < 1 || state.memory < 1) throw new Fault('invalidState')
+  if (state.stateVersion === 2 && ['speed', 'priceLevel'].some(k => !/^[1-9]\d*$/.test((state as any)[k]))) throw new Fault('invalidState')
 }
 const has = (s: State, feature: string) => s.unlocks.some(u => u.feature === feature)
 function rates(s: State, c: Catalog) {
@@ -120,34 +123,40 @@ function evaluate(input: EvaluateInput): EvaluateResult {
   if (s.tick !== context.targetTick) throw new Fault('malformed')
   return { result: 'complete', state: s, effects, incomeIntervals: 0 }
 }
+const fail = (why: Cause): never => { throw new Fault(why) }
 function answer(work: () => unknown): Uint8Array {
   try { return bytes(work()) } catch (e) { if (e instanceof Fault) return bytes({ result: 'fault', cause: e.why }); throw e }
 }
 export const referenceEngine: Engine = {
-  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1], ruleVersions: [1], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
+  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2], ruleVersions: [1, 2], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
   evaluate: raw => answer(() => {
     const input = decode<EvaluateInput & { continuation?: { at: number; digest: string } }>(raw, v => {
-      check(v.catalog, v.state)
+      check(v.catalog, v.state, true)
       if (!Array.isArray(v.events) || v.events.some((e: any) => !(e.deltaSeconds >= 0))) throw new Fault('malformed')
+      for (const e of v.events) if (v.catalog.ruleVersion === 2) machines.shape(v.catalog, e.action, fail); else if ('levels' in e.action || !['wait', 'buy', 'overclock', 'startResearch', 'repeatOn', 'repeatOff'].includes(e.action.kind) || (e.action.kind === 'buy' && !['core', 'memory'].includes(e.action.item))) fail('malformed')
     })
     const { continuation, ...rest } = input, digest = text(bytes(rest))
     if (continuation && continuation.digest !== digest) throw new Fault('malformed')
-    const whole = evaluate(input), from = continuation?.at ?? 0
+    const whole = input.catalog.ruleVersion === 2 ? machines.evaluate(input as unknown as machines.Run, fail) : evaluate(input), from = continuation?.at ?? 0
     if (whole.result !== 'complete') return whole
     // The oracle always computes everything, then hands out effects in allowance-sized pieces.
     const to = from + input.context.eventAllowance
     if (to < whole.effects.length) return { result: 'yield', continuation: { at: to, digest }, effects: whole.effects.slice(from, to) }
     return { ...whole, effects: whole.effects.slice(from) }
   }),
-  quote: raw => answer((): QuoteResult => {
-    const { state, catalog, action } = decode<QuoteInput>(raw, v => check(v.catalog, v.state))
-    const reason = refusal(state, catalog, action, false)
-    if (reason) return { allowed: false, reason }
-    const after = structuredClone(state)
-    if (action.kind === 'buy') after[action.item === 'core' ? 'cores' : 'memory']++
-    if (action.kind === 'overclock') after.boost = { startId: 'quote', endTick: state.tick + 1, cyclesFactor: catalog.boost.cyclesFactor, opsFactor: catalog.boost.opsFactor }
-    if (action.kind === 'startResearch') after.researchBonusBps += catalog.research.bonusBps
-    const r = rates(after, catalog), core = after.cores * catalog.coreRate, memory = after.memory * catalog.memoryRate
-    return { allowed: true, price: String(price(state, catalog, action)), rates: { operationsMilli: String(r.ops), cyclesMilli: String(r.cycles) }, limiting: [...(core <= memory ? ['core' as const] : []), ...(memory <= core ? ['memory' as const] : [])] }
+  quote: raw => answer(() => {
+    const { state, catalog, action } = decode<QuoteInput>(raw, v => { check(v.catalog, v.state); if (v.catalog.ruleVersion === 2) machines.shape(v.catalog, v.action, fail) })
+    if (catalog.ruleVersion === 2) return machines.quote(state as any, catalog as any, action as any)
+    return quoteFoundation(state, catalog, action)
   })
+}
+function quoteFoundation(state: State, catalog: Catalog, action: Proposal): QuoteResult {
+  const reason = refusal(state, catalog, action, false)
+  if (reason) return { allowed: false, reason }
+  const after = structuredClone(state)
+  if (action.kind === 'buy') after[action.item === 'core' ? 'cores' : 'memory']++
+  if (action.kind === 'overclock') after.boost = { startId: 'quote', endTick: state.tick + 1, cyclesFactor: catalog.boost.cyclesFactor, opsFactor: catalog.boost.opsFactor }
+  if (action.kind === 'startResearch') after.researchBonusBps += catalog.research.bonusBps
+  const r = rates(after, catalog), core = after.cores * catalog.coreRate, memory = after.memory * catalog.memoryRate
+  return { allowed: true, price: String(price(state, catalog, action)), rates: { operationsMilli: String(r.ops), cyclesMilli: String(r.cycles) }, limiting: [...(core <= memory ? ['core' as const] : []), ...(memory <= core ? ['memory' as const] : [])] }
 }

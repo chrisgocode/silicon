@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { referenceEngine } from './reference'
 import { bytes, canonical, engine, event, foundation, inputFor, machine, parse, random } from './support'
+import { referenceEngine } from './reference'
 // Rules nobody would publish reach corners that the foundation rules never do.
 // @spec ECO-CON-006, ECO-CON-017
 test('random games with random rules match the calculator, also when paused', () => {

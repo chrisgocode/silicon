@@ -1,6 +1,6 @@
 # SILICON · Machines era, phase 4 review
 
-**Status: waiting for your approval.** Phase 4 looked for requirements that could be built in two ways, and for rules that clash when combined. You also asked for standard upgrades in three sections, as in Orbivore. That is new content, so this page first shows the additions to the approved design, then the audit of everything together. No game, server or app code has changed.
+**Status: approved on 22 December 2026, with all three recommendations.** Phase 4 looked for requirements that could be built in two ways, and for rules that clash when combined. You also asked for standard upgrades in three sections, as in Orbivore. That is new content, so this page first shows the additions to the approved design, then the audit of everything together. No game, server or app code has changed.
 
 There are **28 new requirements** and 22 reworded ones. The era now has 124 new requirements in total.
 
