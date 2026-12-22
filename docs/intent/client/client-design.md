@@ -46,6 +46,24 @@ A phone with no unconfirmed decisions or active time adopts newer cloud progress
 
 Before requesting account deletion, generate the 256-bit status secret and save it in Keychain with the exact request bytes and key. Remove them only after the status reads complete or the player abandons a request the server never accepted. On recoveryHold, send the saved confirmed checkpoint, then upload pending history to be held with it. Show **Cloud recovery in progress**. Local play and new history continue. If an older save is the best available, show its date, contents and possible gap with **Restore this save** and **Not now**. On a new device with no local save, this is the first screen after sign-in, with an option to start playing separately.
 
+### The machine on screen
+
+The main screen keeps one order from top to bottom: messages, rate, circuit, limit and progress, balances, upgrades, Overclock, research. A part, project or control appears once its stage opens it, so a new player sees no more than today's screen.
+
+- **Limit and progress.** Name the part or parts holding the machine back. Below it show the next stage, its threshold and the share of it already reached, as text and as a bar.
+- **Upgrades.** Core, Memory, Power supply and Cooler use the same button. It shows the level, the price and what the purchase adds. A cooler shows the time away it adds and the total that would result. Its button has no production figure.
+- **Amount.** One control sets how many levels a tap buys: 1, 10, 100 or Max. Max asks the engine how many the balance pays for, and names that number on the button before the tap. If a part has fewer levels left than the amount, offer the rest. The choice stays for the session and starts at 1. It appears with Adder.
+- **Circuit.** Draw power as a third line into the gate once it is a limit. The widest used part of each line stays equal, so the narrowest line still shows the limit. Coolers do not appear in the circuit.
+- **Research.** One row for each open project with its level, price, time and effect. The running one shows the time left, and the others say that research is busy.
+- **Research plan.** A sheet lists the projects in order, lets the player add, remove and reorder them, and sets the highest price for one level. Reordering also works without dragging. Save the plan as one decision. The research section always shows the plan in one line: what starts next, or why nothing will. When a stage opens a project that is not in the plan, say so there and offer to add it.
+- **Reaching a stage.** Show a card with the stage, the new production multiplier, that prices and saved Cycles grew together, and what it opens. If several stages were reached while away or by a rules update, show one card with all of them. The card never covers the controls and stays until closed. Announce it to VoiceOver. A short pulse in the circuit accompanies it, except with Reduce Motion.
+
+After a move to rules with a different version, replace the list of changed prices with one card: the stages reached, production before and after, and that nothing was taken away. If automatic research was on, say that it has to be set again. When two saves in a review use different rules, say which one is on the older rules, and that its Operations, Cycles and production will be raised when it moves. Without that sentence the older save looks much smaller than it is.
+
+The return summary explains the limit on time away as heat: when the machine stopped, and that coolers make it run longer once they are available. Before Processor it says only that time away has a limit.
+
+### What every screen offers
+
 The main panel exposes rate, limiting capacity, cost, exact benefit and the next milestone. Offer exact numbers alongside compact labels, Dynamic Type, VoiceOver descriptions, non-color bottleneck cues, reduced motion and a low-power frame budget. A return summary separates active and away income, capped time, completed work and pending status. Ranked views show server freshness and disable input offline. Store UI offers restore only with connectivity and never marks pending benefits owned.
 
 ## Decisions & Alternatives
@@ -56,6 +74,8 @@ The main panel exposes rate, limiting capacity, cost, exact benefit and the next
 | Time after a reboot | High-water mark of credited time | Save the latest wall clock even when it moves backward, or refuse credit until online | Correcting a backward clock cannot pay the same interval twice. Offline play continues. |
 | Sending decisions | Together after 30 seconds, at once when leaving | Each one within 250 ms, or only when leaving | One upload writes about 23 rows whatever it holds, and 2 more for each decision. Sending five together costs about a fifth. A crash loses nothing, and another device is at most 30 seconds behind. |
 | No App Store proof | Count from registration, and ask first when that would remove play | Keep the save on the device until Apple answers, or accept the player's word | Nobody is locked out of syncing. Registration is always later than the download, so it cannot be used to gain time. |
+| Buying several levels | One control for all parts, with Max as a named number | A separate stepper on every button, or holding the button | One place to change it, and the price is known before the tap. |
+| Upgrades that are not open yet | Hidden until their stage | Shown as locked | The first session stays small. The next stage is named in the progress line. |
 | Rendering | Read-only interpolation | Frame-driven income | Thermal load and frame drops cannot change production. |
 
 ## Where the code lives
@@ -77,6 +97,7 @@ Choose the rendering backend after profiling a real device. The app identifies t
 - [Access · App download evidence](../access/access-design.md#app-download-evidence) (ACC-APP-001) — Supplies evidence for the first upload. Pinned by `ios/Tests/SiliconGameTests/SyncTests.swift › theFirstUploadCarriesEvidenceAndTheStartTime`.
 - [Content · Distribution](../content/content-design.md#distribution) (CAT-DIST-005, CAT-DIST-007, CAT-DIST-008) — Boots from bundled rules, installs compatible data and learns how long to collect decisions. Pinned by `ios/Tests/SiliconGameTests/ScreenTests.swift › aDamagedDownloadIsThrownAway`.
 - [Economy · Engine contract](../economy/economy-design.md#engine-contract) (ECO-CON-002, ECO-CON-013) — Calls a native simulation adapter. Pinned by `ios/Tests/SiliconGameTests/PlayTests.swift › numbersOnScreenComeFromTheEngine`.
+- [Economy · Machines rules](../economy/economy-design.md#machines-rules) — Shows stages, four parts, several levels at once and the research plan. Unpinned until its requirements exist.
 - [Seasons · Competitive actions](../seasons/seasons-design.md#competitive-actions) (SEA-PLAY-001, SEA-PLAY-006) — Gates online actions. Unpinned.
 - [Operations · Disaster recovery](../operations/operations-design.md#disaster-recovery) (OPS-DR-005, OPS-DR-006, OPS-DR-007) — Presents the owner's recovery choice. Pinned by `ios/Tests/SiliconGameTests/ReviewTests.swift › anOfferedSaveIsExplainedAndRestoredOnlyWhenChosen`.
 - [Commerce · Grant lifecycle](../commerce/commerce-design.md#grant-lifecycle) (COM-GRANT-006, COM-GRANT-007) — Finishes StoreKit after durable acknowledgment. Unpinned.

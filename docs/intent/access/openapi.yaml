@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.13
+  version: 1.0.0-draft.14
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -9,7 +9,8 @@ info:
     recover the receipt of an identical accepted request. recoveryHold asks the device for its newest signed checkpoint.
     The first chunk of a first upload carries the App Store app transaction, the device verification ID and the
     start time of the machine, and downloadProofRequired means that the server stored nothing. It names the registration time, and
-    limitToRegistration asks the server to count from then instead.
+    limitToRegistration asks the server to count from then instead. States and catalogs come in one shape for each
+    rule version. Rule 1 uses repeatOn and repeatOff, and rule 2 uses planOn, planOff and purchases with levels.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:
@@ -3276,6 +3277,10 @@ components:
       - feature
       - operations
     Catalog:
+      oneOf:
+      - $ref: '#/components/schemas/FoundationCatalog'
+      - $ref: '#/components/schemas/MachinesCatalog'
+    FoundationCatalog:
       type: object
       additionalProperties: false
       properties:
@@ -3390,6 +3395,199 @@ components:
       - boost
       - research
       - milestones
+    Part:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+        baseCost:
+          $ref: '#/components/schemas/Amount'
+        rate:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        from:
+          $ref: '#/components/schemas/Id'
+      required:
+      - item
+      - baseCost
+      - rate
+      - limit
+    Cooler:
+      type: object
+      additionalProperties: false
+      properties:
+        baseCost:
+          $ref: '#/components/schemas/Amount'
+        seconds:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        from:
+          $ref: '#/components/schemas/Id'
+      required:
+      - baseCost
+      - seconds
+      - limit
+      - from
+    Project:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        raises:
+          type: string
+          enum:
+          - production
+          - efficiency
+        from:
+          $ref: '#/components/schemas/Id'
+        baseCost:
+          $ref: '#/components/schemas/Amount'
+        costPower:
+          description: The price of level n is baseCost times n to this power, times the price level.
+          type: integer
+          minimum: 1
+          maximum: 2
+        seconds:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        bonusBps:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - feature
+      - raises
+      - from
+      - baseCost
+      - costPower
+      - seconds
+      - bonusBps
+      - limit
+    MachineStage:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        operations:
+          $ref: '#/components/schemas/Amount'
+        speed:
+          description: Multiplies production when the stage is reached.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        prices:
+          description: Multiplies every price and the Cycle balance when the stage is reached. Never larger than speed.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - feature
+      - operations
+      - speed
+      - prices
+    MachinesCatalog:
+      type: object
+      additionalProperties: false
+      properties:
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        ruleVersion:
+          type: integer
+          minimum: 2
+          maximum: 9007199254740991
+        stateVersion:
+          type: integer
+          minimum: 2
+          maximum: 9007199254740991
+        minimumBuild:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        startCycles:
+          $ref: '#/components/schemas/Amount'
+        awaySeconds:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        boost:
+          type: object
+          additionalProperties: false
+          properties:
+            duration:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            cooldown:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            cyclesFactor:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            opsFactor:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+          required:
+          - duration
+          - cooldown
+          - cyclesFactor
+          - opsFactor
+        parts:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Part'
+        cooler:
+          $ref: '#/components/schemas/Cooler'
+        research:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/Project'
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/MachineStage'
+      required:
+      - catalogId
+      - ruleVersion
+      - stateVersion
+      - minimumBuild
+      - startCycles
+      - awaySeconds
+      - boost
+      - parts
+      - cooler
+      - research
+      - stages
     Bootstrap:
       type: object
       additionalProperties: false
@@ -3727,6 +3925,10 @@ components:
       - used
       - allowance
     SimulationState:
+      oneOf:
+      - $ref: '#/components/schemas/FoundationState'
+      - $ref: '#/components/schemas/MachinesState'
+    FoundationState:
       type: object
       additionalProperties: false
       properties:
@@ -3786,6 +3988,140 @@ components:
       - cooldownUntil
       - researchLevel
       - researchBonusBps
+      - unlocks
+    ResearchLevel:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        level:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        bonusBps:
+          $ref: '#/components/schemas/Count'
+      required:
+      - feature
+      - level
+      - bonusBps
+    ProjectJob:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        startId:
+          $ref: '#/components/schemas/Id'
+        level:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        dueTick:
+          $ref: '#/components/schemas/Count'
+        paid:
+          $ref: '#/components/schemas/Amount'
+        bonusBps:
+          $ref: '#/components/schemas/Count'
+      required:
+      - feature
+      - startId
+      - level
+      - dueTick
+      - paid
+      - bonusBps
+    Plan:
+      type: object
+      additionalProperties: false
+      properties:
+        order:
+          type: array
+          minItems: 1
+          maxItems: 32
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
+        ceiling:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - order
+      - ceiling
+    MachinesState:
+      type: object
+      additionalProperties: false
+      properties:
+        stateVersion:
+          type: integer
+          minimum: 2
+          maximum: 9007199254740991
+        tick:
+          $ref: '#/components/schemas/Count'
+        cycles:
+          $ref: '#/components/schemas/Amount'
+        operations:
+          $ref: '#/components/schemas/Amount'
+        cyclesRemainder:
+          type: integer
+          minimum: 0
+          maximum: 999
+        opsRemainder:
+          type: integer
+          minimum: 0
+          maximum: 999
+        speed:
+          description: The product of the speed factors of every stage reached so far.
+          $ref: '#/components/schemas/Amount'
+        priceLevel:
+          description: The product of the price factors of every stage reached so far.
+          $ref: '#/components/schemas/Amount'
+        cores:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        memory:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        supplies:
+          description: Zero until power is a limit.
+          $ref: '#/components/schemas/Count'
+        coolers:
+          $ref: '#/components/schemas/Count'
+        away:
+          $ref: '#/components/schemas/Absence'
+        cooldownUntil:
+          $ref: '#/components/schemas/Count'
+        boost:
+          $ref: '#/components/schemas/Boost'
+        research:
+          description: Finished levels, one entry for each project with at least one, in catalog order.
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/ResearchLevel'
+        job:
+          $ref: '#/components/schemas/ProjectJob'
+        plan:
+          $ref: '#/components/schemas/Plan'
+        unlocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unlock'
+      required:
+      - stateVersion
+      - tick
+      - cycles
+      - operations
+      - cyclesRemainder
+      - opsRemainder
+      - speed
+      - priceLevel
+      - cores
+      - memory
+      - supplies
+      - coolers
+      - cooldownUntil
+      - research
       - unlocks
     Checkpoint:
       type: object
@@ -3886,7 +4222,15 @@ components:
           enum:
           - core
           - memory
+          - supply
+          - cooler
+        levels:
+          description: How many levels to buy at once. Required under rule 2 and absent under rule 1.
+          type: integer
+          minimum: 1
+          maximum: 1000
         quotedCost:
+          description: The total for all levels.
           $ref: '#/components/schemas/Amount'
       required:
       - kind
@@ -3914,6 +4258,8 @@ components:
           type: string
           enum:
           - parallelism
+          - lowPower
+          - pipelining
         quotedCost:
           $ref: '#/components/schemas/Amount'
       required:
@@ -3943,6 +4289,37 @@ components:
           - repeatOff
       required:
       - kind
+    SetPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - planOn
+        order:
+          type: array
+          minItems: 1
+          maxItems: 32
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
+        ceiling:
+          $ref: '#/components/schemas/Amount'
+      required:
+      - kind
+      - order
+      - ceiling
+    ClearPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - planOff
+      required:
+      - kind
     Wait:
       type: object
       additionalProperties: false
@@ -3960,6 +4337,8 @@ components:
       - $ref: '#/components/schemas/Research'
       - $ref: '#/components/schemas/Enable'
       - $ref: '#/components/schemas/Disable'
+      - $ref: '#/components/schemas/SetPlan'
+      - $ref: '#/components/schemas/ClearPlan'
     LocalEvent:
       type: object
       additionalProperties: false

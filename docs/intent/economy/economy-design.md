@@ -17,11 +17,11 @@ Contract family **Simulation 1**. Three pure operations are exposed by an adapte
 |---|---|---|
 | describe | No player data | ABI major, engine build, supported state formats and rule versions, feature bits and buffer limits |
 | evaluate | Canonical state, immutable catalog, ordered events, target elapsed second, event allowance and optional continuation | Completed state, ordered effects and choices with costs, or a resumable prefix with the next due event, or a typed failure |
-| quote | Same state and catalog, one proposed action at the current state time | Price, changed effective rate, limiting resource and rejection reason. The proposal carries no price. No elapsed time or side effects |
+| quote | Same state and catalog, one proposed action at the current state time | Price, changed effective rate, limiting resource and rejection reason. Under rule 2 also the present rate and limiting resources, and for a purchase the largest number of levels the balance can pay for. The proposal carries no price. No elapsed time or side effects |
 
-Each input is a UTF-8 JSON value with the public contract's SimulationState, Catalog and LocalEvent shapes. The host removes transport metadata, supplies only validated timing, and attaches a versioned execution context. Execution context includes mode (solo, season or benchmark), rule ID, initial tick, target tick, event allowance, prior continuation and trusted grant references. A continuation binds input digest, state, next event index, elapsed position, residual cap, scheduler phase and effect ordinal. Accept only host-stored continuations. No portable pointer, wall clock, database, filesystem, network, locale, random source or asynchronous callback enters the engine.
+Each input is a UTF-8 JSON value with the public contract's SimulationState, Catalog and LocalEvent shapes. The host removes transport metadata, supplies only validated timing, and attaches a versioned execution context. Execution context includes mode (solo, season or benchmark), rule ID, initial tick, target tick, event allowance, prior continuation and trusted grant references. A continuation binds input digest, state, next event index, elapsed position, residual cap, scheduler phase and effect ordinal. Accept only host-stored continuations. One engine build serves every supported rule version and picks the rules from the catalog. Adding a version leaves the output bytes of the earlier ones unchanged. No portable pointer, wall clock, database, filesystem, network, locale, random source or asynchronous callback enters the engine.
 
-Return a discriminated result. **complete** includes state and ordered effects. Each effect has source ID, kind, stable target ID, tick, ordinal and exact delta or granted level. **yield** includes a continuation and effects already staged. **reject** carries input index and one of insufficientCycles, maxLevel, cooling, slotBusy, locked or priceChanged. When several apply, return the first of locked, maxLevel, slotBusy, cooling, priceChanged and insufficientCycles. **fault** covers versionMismatch, malformed, numericLimit, invalidState or exhaustedMemory. Discard partial publication on rejection or fault. A host may resume staged work on yield. An evaluation without a state creates a new machine from the catalog. An automatic research start uses the ID repeat, the research item and the level, joined by periods. A trap is a host failure. Never publish its partial output.
+Return a discriminated result. **complete** includes state and ordered effects. Each effect has source ID, kind, stable target ID, tick, ordinal and exact delta or granted level. **yield** includes a continuation and effects already staged. **reject** carries input index and one of insufficientCycles, maxLevel, cooling, slotBusy, locked or priceChanged. When several apply, return the first of locked, maxLevel, slotBusy, cooling, priceChanged and insufficientCycles. **fault** covers versionMismatch, malformed, numericLimit, invalidState or exhaustedMemory. Discard partial publication on rejection or fault. A host may resume staged work on yield. An evaluation without a state creates a new machine from the catalog. An automatic research start uses the ID repeat, the research item and the level, joined by periods, under every rule version. A trap is a host failure. Never publish its partial output.
 
 Use canonical JSON per [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) for cross-target comparison and request fingerprints. No floats, duplicate keys, exponent notation or ambiguous integer conversions. Amounts are canonical unsigned base-10 strings of up to 256 digits. All numeric JSON fields are integers within the interoperable range. IDs in the simulation use ASCII. A SHA-256 digest from a standard library covers the canonical payload excluding its digest. A digest identifies bytes and does not authorize a grant.
 
@@ -35,7 +35,7 @@ At tick t first integrate the preceding half-open interval. Expire boosts, finis
 
 Automatic research that lacks funds sleeps until the earliest whole funded tick or another rate change. A manual change to automation schedules its first check next tick. Search for the next boundary analytically. Skip constant spans in one step. Never run an automation loop without advancing time or decreasing a finite budget.
 
-The away cap limits income, not passage of time. A project or cooldown can finish after a cap. Already authorized automation can spend existing funds while capped. An absence opens at its first positive away interval. At that tick, copy the allowance from the catalog in force into the state beside the seconds used. Those two values govern income until the absence ends. A split, chunk, wait or catalog migration preserves both. A new catalog's allowance, higher or lower, starts with the next absence. Remove the record when a positive active interval or a manual decision ends the absence. A manual decision is any journal event other than a wait marker. A migration is not one. Each timed effect has a unique source. Arriving at an already-settled tick cannot fire it again.
+The away cap limits income, not passage of time. Under rule 2 the allowance is the catalog's base plus the time that the owned coolers add. A project or cooldown can finish after a cap. Already authorized automation can spend existing funds while capped. An absence opens at its first positive away interval. At that tick, copy the allowance in force into the state beside the seconds used. Those two values govern income until the absence ends. A split, chunk, wait or catalog migration preserves both. A new catalog's allowance, higher or lower, starts with the next absence. Remove the record when a positive active interval or a manual decision ends the absence. A manual decision is any journal event other than a wait marker. A migration is not one. Each timed effect has a unique source. Arriving at an already-settled tick cannot fire it again.
 
 ## Initial rules
 
@@ -45,9 +45,69 @@ The foundation catalog introduces one research slot. Parallelism unlocks at 1,00
 
 **Worked history.** After five active seconds the starting machine has 40 Operations and 140 Cycles. Buy a core and engage Overclock at tick 5. At tick 20 the machine holds 460 Operations and 400 Cycles. The ten boosted seconds contribute 360 and 240 respectively. The other five contribute 60 of each. At tick 15 the effect has expired. It is ready at 125. With two cores and one memory bank, production is now 12 Operations per second. The remaining 540 Operations take 45 seconds, so Logic Gate unlocks at tick 65. It does so whether the app checks at tick 65, every second or an hour later.
 
+## Machines rules
+
+Catalog machines.1 uses rule 2 and state 2. It keeps the start, the core and memory rates and prices, the two-hour base allowance, Overclock and the Parallelism project of foundation.1. It adds stage multipliers, a third production limit, coolers, more research, a research plan and purchases of several levels. Every number below is catalog data.
+
+### Stages
+
+| Stage | Operations | Speed × | Prices × | Opens |
+|---|---|---|---|---|
+| Logic Gate | 10^3 | 1 | 1 | Parallelism |
+| Register | 10^4 | 10 | 8 | |
+| Adder | 10^6 | 100 | 80 | Power as a limit, and power supplies |
+| Processor | 10^9 | 100 | 80 | Coolers |
+| Computer | 10^12 | 100 | 80 | Low-power design, and plans with several projects |
+| Workstation | 10^15 | 100 | 80 | Pipelining |
+| Server | 10^18 | 250 | 200 | |
+| Supercomputer | 10^21 | 100 | 80 | |
+
+The state holds two whole numbers that start at 1. **Speed** multiplies production. **Price level** multiplies every price, for hardware and research. Reaching a stage takes effect in this order, at the tick on which the threshold is met:
+
+1. Record the unlock.
+2. Multiply speed and price level by the stage's factors. Multiply the Cycle balance, its residue and the ceiling of a research plan by the price factor. Balances are milli-units, so this is exact.
+3. If the stage opens power, raise the number of power supplies to the smallest number that does not limit the machine. Never lower it.
+
+Income up to that tick uses the old speed. Several stages on one tick follow catalog order, each seeing the result of the one before. A running project keeps its paid price and its due tick, and Overclock keeps its end. The unlock effect is the record of the stage. Its factors follow from the catalog named in the unlock, so the effect carries no amounts. A grant of power supplies is an effect of its own, with kind grant, the stage as its source and the new number of supplies as its level.
+
+### Production and hardware
+
+| Part | Price of the next level, before the price level | Effect of a level |
+|---|---|---|
+| Core | 40 × current level squared | 8 Operations per second of capacity |
+| Memory | 30 × current level squared | 12 of capacity |
+| Power supply | 40 × current level squared | 8 of capacity, more with low-power design |
+| Cooler | 20,000 × the new level squared | 900 seconds of paid time away |
+
+Base throughput is the least of the capacities. Power counts only once Adder is reached. The capacity of power is supplies × 8 × (10,000 + efficiency points) / 10,000. The rate is base throughput × (10,000 + production points) / 10,000 × speed × the Overclock factor. Evaluate the whole product before one floor to a milli-unit. Production points and efficiency points are the sums of the bonuses that finished projects have banked. A quote names every capacity that is equal to the least one as limiting.
+
+Cores, memory and power supplies stop at 10,000 levels and coolers at 24, which makes eight hours. One purchase buys from 1 to 1,000 levels of one part. Its price is the sum of the prices of those levels, and its effect names the total price and the final level. It succeeds as a whole or not at all. A part that no reached stage has opened is locked.
+
+### Research and the plan
+
+| Project | From | Level n costs, before the price level | Level n takes | Each level adds | Levels |
+|---|---|---|---|---|---|
+| Parallelism | Logic Gate | 200 × n | 180 × n seconds | 500 production points | 10 |
+| Low-power design | Computer | 20,000 × n² | 600 × n seconds | 500 efficiency points | 20 |
+| Pipelining | Workstation | 500,000 × n² | 1,200 × n seconds | 500 production points | 20 |
+
+There is one research slot. The player can start any open project by hand. A **research plan** is an ordered list of different projects and a ceiling for the price of one level. Whenever the slot is free, the engine takes the first project in the list that is open, below its last level and within the ceiling. It starts that project on the first tick with enough Cycles and does not start a later one meanwhile, so the order on screen is the order that happens. Projects that are not open yet are passed over until they are. The first check comes one tick after the player sets the plan.
+
+Before Computer a plan holds one open project, and any other plan is locked. This is the automatic repeat of rule 1. From Computer on it can hold every project in the catalog. Setting a plan replaces the previous one. Turning it off leaves the running project alone. A plan stays set when nothing in it can start. Projects that a later catalog adds do not join a plan by themselves.
+
+### Entering from foundation.1
+
+A state of version 1 enters rule 2 at zero elapsed time. Copy every balance, level, timer and unlock record. Parallelism keeps its level and banked points, and a running job becomes a Parallelism job. Speed and price level start at 1. Then apply the factors of each stage that the machine had already unlocked, in catalog order, with an effect of kind advance and no second unlock record. After that, unlock every stage whose threshold is met. The rate afterwards is never lower than before. A rule 2 state cannot return to rule 1.
+
+**Worked example.** A foundation machine has 30 cores, 20 memory banks, 999,000 Operations, 5,000 Cycles, no research and the Register stage. It makes 240 a second, and the next core costs 36,000 Cycles. On entering rule 2, Register applies: 2,400 a second, 40,000 Cycles and 288,000 for the next core. One second later it has 1,001,400 Operations and 42,400 Cycles, and Adder unlocks. The machine receives 30 power supplies. It now has 3,392,000 Cycles and makes 240,000 a second. The next core costs 23,040,000. The wait for that core has gone from 150 seconds of income to 96. Ten cores at once cost 306,816,000.
+
+### Checking the pace
+
+A balance simulator plays the published catalog through the engine with a scripted player who buys the limiting part. It confirms the high-level design's pace targets for light, regular and keen visits before a catalog is published. The [pacing model](../../../scripts/pacing-model.mjs) supplied the first numbers and is replaced by that simulator.
+
 ## Extension boundaries
 
-Future power, heat, recursive simulations and stochastic drops require a new rule version and catalog validation. For nested worlds, reserve integral shares up to 10,000 basis points of parent capacity, evaluate child summaries from prior-interval state and apply returns on the next boundary. Bound depth, fan-out and event count before activating a catalog. No recursively allocated full player machines. A stochastic rule must declare a portable versioned sequence and draw order before it can enter replay. The seed for a ranked run is server-owned. The foundation has no random rewards.
+Recursive simulations and stochastic drops require a new rule version and catalog validation. For nested worlds, reserve integral shares up to 10,000 basis points of parent capacity, evaluate child summaries from prior-interval state and apply returns on the next boundary. Bound depth, fan-out and event count before activating a catalog. No recursively allocated full player machines. A stochastic rule must declare a portable versioned sequence and draw order before it can enter replay. The seed for a ranked run is server-owned. The foundation has no random rewards.
 
 [Engine selection and feasibility protocol](decisions/portable-engine.md) owns the candidate comparison, ABI and adoption gate.
 
@@ -60,10 +120,17 @@ Future power, heat, recursive simulations and stochastic drops require a new rul
 | Time | Event boundaries | Frame stepping | Offline cost follows real decisions. |
 | Milestone time | Computed crossing tick | Record when the interval is next evaluated | Provenance must not depend on when somebody opened the app. |
 | Away allowance | Fixed when the absence opens | Apply the newest catalog at once, or the larger of the two | The player left under one rule. A balance change cannot remove or extend income partway through. |
+| Large numbers | Speed and price level multiply at each stage | Prices that rise by a percentage for each level, or larger base rates | Levels stay readable, saves with hundreds of levels remain playable, and arriving at a stage is an event. |
+| Saved Cycles at a stage | Multiplied with prices | Leave the balance alone, or grant a fixed amount | Saving up just before a stage costs the player nothing. |
+| Factors in the state | Banked when a stage is reached | Recalculate from the unlocks and the present catalog | A later catalog cannot take back a multiplier that a player already has. |
+| Power on arrival | Grant enough supplies for the machine as it is | Start everyone at one supply | A new limit never lowers production. |
+| Heat | Limits paid time away | A fourth production limit, or a limit on Overclock | It creates a choice between nights and speed instead of one more bar to fill. |
+| Research plan | The player's order, waiting for the first project | Start whichever project is affordable, or let the engine choose | The player can predict what will happen while away. |
+| Rule versions | One engine for both | Freeze the old engine as a second library | Old histories need one build that is tested against the published cases of both. |
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Deeper eras require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Eras after Machines require new data and approval before their mechanics become active.
 
 ## Relies on
 

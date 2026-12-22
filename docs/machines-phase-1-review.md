@@ -1,6 +1,6 @@
 # SILICON · Machines era, phase 1 review
 
-**Status: draft, waiting for approval.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No rule, requirement, server or app code has changed.
+**Status: approved on 22 December 2026.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No rule, requirement, server or app code has changed.
 
 ## The stages
 
