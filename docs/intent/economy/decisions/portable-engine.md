@@ -40,7 +40,7 @@ Use a shared catalog and portable protocol. Native Swift and TypeScript BigInt a
 
 ## Selection
 
-Evaluate Rust first. Keep dual-host calculation as a control and a viable fallback. Evaluate shared Swift on the same gates, starting with an import and packaging feasibility check. Select the simplest shared candidate that passes and meets the budgets below. If both pass with comparable performance and Swift needs no custom runtime shims, prefer Swift for the smaller toolchain. Prefer Rust where Swift requires fragile shims or materially worse headroom. If no shared engine passes, reconsider dual implementations against the same gates or revise the contract with owner approval. No production language is selected by this document.
+Evaluate Rust first. Keep dual-host calculation as a control and a viable fallback. Evaluate shared Swift on the same gates, starting with an import and packaging feasibility check. Select the simplest shared candidate that passes and meets the budgets below. If both pass with comparable performance and Swift needs no custom runtime shims, prefer Swift for the smaller toolchain. Prefer Rust where Swift requires fragile shims or materially worse headroom. If no shared engine passes, reconsider dual implementations against the same gates or revise the contract with owner approval. The [result](#result) records the choice.
 
 ## Portable boundary
 
@@ -50,7 +50,7 @@ Keep compiled code reusable. Give each active evaluation exclusive scratch memor
 
 ## Feasibility benchmark plan
 
-This is a design for later review. No benchmark results are claimed. The first executable evaluation follows approved requirements, the edge audit and the tests-first phase. Use disposable candidate builds before committing the production engine.
+The workloads live in `engine/bench`. Run them with `node engine/bench/run.mjs`. Candidate builds are disposable.
 
 | Workload | Measurement and pass condition |
 |---|---|
@@ -66,3 +66,30 @@ Use a pinned input corpus plus independently derived expected arithmetic, includ
 Measure release artifacts, a real iOS device, native desktop, local workerd and isolated staging with real Durable Object storage. Separate 30 fresh instances from 200 warm repetitions per scenario and engine. Report p50/p95/p99 with sample counts, peak memory, startup, uncompressed bundle, Swift framework size and per-1,000-player-day cost inputs. Collect platform CPU telemetry and external wall time because [Workers limit local timing](https://developers.cloudflare.com/workers/reference/security-model/). Include empty bridge, equivalent native-only and whole-route measurements. Label local-only results inconclusive for deployment.
 
 Target a combined Worker bundle ≤ 12 MiB uncompressed, startup ≤ 500 ms, total isolate memory ≤ 96 MiB under eight overlapping 128-event requests, including JS and Wasm. Measure physical thermal state and repeated memory growth. These are internal ceilings. Verify [Worker limits](https://developers.cloudflare.com/workers/platform/limits/) and [Durable Object limits](https://developers.cloudflare.com/durable-objects/platform/limits/) against the target plan at selection. A failed portability gate or unavailable device remains explicitly unresolved. Record results and obtain a selection decision before production integration.
+
+## Result
+
+**Rust is selected.** Measured on 22 December 2026, in Phase 6. Both candidates implement every rule. Both pass the same 139 engine tests, agree with the independent calculator on 3,000 random games and give byte-identical answers to every workload below.
+
+| | Rust | Embedded Swift |
+|---|---|---|
+| WebAssembly size | 310 KB | 82 KB |
+| Host functions it needs | 0 | 1, a random source it never uses |
+| 128 decisions, WebAssembly, p95 | 0.57 ms | 0.60 ms |
+| 128 decisions with 256-digit amounts, WebAssembly, p95 | 1.40 ms | 1.40 ms |
+| 10,000 decisions in 79 calls, WebAssembly | 112 ms | 108 ms |
+| Fresh instance and one purchase, p95 | 0.35 ms | 0.27 ms |
+| Largest instance memory | 1.6 MiB | 0.8 MiB |
+| One purchase, native on an M4 Mac, p95 | 0.013 ms | 0.013 ms |
+| 500 decisions, native on an M4 Mac, p95 | 0.51 ms | 1.02 ms |
+| An internal fault in the app | Reported to the app, which keeps running | Ends the app |
+
+WebAssembly figures are 200 warm calls in Node 24 on the development server. Native figures are 1,000 warm calls.
+
+**Why Rust.** Speed and size do not decide this. Both are far inside the budgets. The portable boundary requires the app to discard a failed engine and continue, and [ECO-CON-012](../economy-specs.md) states it. A Rust panic can be caught at the boundary. A Swift trap, such as an index out of range, always ends the process. A saved history that triggered one would close the app on every launch and block solo play. A test program on the Mac confirmed both behaviors.
+
+Two smaller points agree. Ordinary Swift needs at least 5.6 MB and 14 host functions, including file access, so only the Embedded mode could be used, and that mode is still behind an experimental compiler flag. Embedded Swift also has no JSON decoder, SHA-256 or large integers, so the project would maintain its own.
+
+**What this costs.** A third language, and a packaged library for iOS. If Swift gains a way to contain traps, the boundary, tests and workloads here allow the comparison to be repeated. The Swift candidate is in git commit `b34a935` under `engine/candidates/swift`.
+
+**Still open.** These are local results and are inconclusive for deployment. ECO-PERF-001 needs the oldest supported iPhone. ECO-PERF-002, 004 and 005 need the staging Worker. ECO-PERF-006 blocks production use until they pass.
