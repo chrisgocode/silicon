@@ -134,3 +134,4 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [D] **CLI-UI-009**: While the device has no connection, the app shall disable ranked actions and show when their data was last updated.
 - [D] **CLI-UI-010**: While a store benefit is pending, the app shall not show it as owned.
 - [x] **CLI-UI-011**: Where Low Power Mode is enabled, the app shall reduce the circuit's frame rate.
+- [x] **CLI-UI-012**: While Sign in with Apple is in progress, the app shall state that it is connecting and shall not start a second attempt.

@@ -5,18 +5,13 @@ import SwiftUI
 /// Runs an action, keeps the button from being tapped twice and shows what went wrong.
 struct ActionButton: View {
     let title: String, role: ButtonRole?, work: () async throws -> Void
-    @State private var busy = false
-    @State private var problem: String?
+    @State private var attempt = Attempt()
     init(_ title: String, role: ButtonRole? = nil, _ work: @escaping () async throws -> Void) { self.title = title; self.role = role; self.work = work }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Button(title, role: role) { busy = true; problem = nil; Task { do { try await work() } catch { problem = Self.words(error) }; busy = false } }.disabled(busy).frame(minHeight: 44)
-            if let problem { Text(problem).font(.subheadline).foregroundStyle(Color.ink) }
+            Button(title, role: role) { attempt.start(work) }.disabled(attempt.working).frame(minHeight: 44)
+            if let problem = attempt.problem { Text(problem).font(.subheadline).foregroundStyle(Color.ink) }
         }
-    }
-    static func words(_ e: any Error) -> String? {
-        if (e as? ASAuthorizationError)?.code == .canceled { return nil }
-        return (e as? NotNow)?.errorDescription ?? "This did not work. Your save is safe. Please try again."
     }
 }
 /// The first choice is filled and the others are outlined, so none looks like the text above it.
@@ -76,13 +71,15 @@ struct OfferRows: View {
         }
     }
 }
+// @spec CLI-UI-012
 struct AppleRow: View {
     let work: () async throws -> Void
-    @State private var problem: String?
+    @State private var attempt = Attempt()
     @SwiftUI.Environment(\.colorScheme) private var scheme
     var body: some View {
-        AppleButton { problem = nil; Task { do { try await work() } catch { problem = ActionButton.words(error) } } }.id(scheme).frame(height: 50).frame(maxWidth: 360)
-        if let problem { Text(problem).font(.subheadline) }
+        AppleButton { attempt.start(work) }.id(scheme).frame(height: 50).frame(maxWidth: 360).disabled(attempt.working).opacity(attempt.working ? 0.5 : 1)
+        if attempt.working { HStack(spacing: 8) { ProgressView(); Text("Connecting. This can take a moment on a slow connection.").font(.subheadline) }.accessibilityElement(children: .combine) }
+        else if let problem = attempt.problem { Text(problem).font(.subheadline) }
     }
 }
 
@@ -118,7 +115,7 @@ struct ReviewSheet: View {
         }
         if r.choices.contains(v.choice) { ActionButton("Keep this save") { try await choose(v.choice) } }
     }
-    private func load() async { do { review = try await game.openReview(); problem = nil } catch { problem = ActionButton.words(error) } }
+    private func load() async { do { review = try await game.openReview(); problem = nil } catch { problem = Attempt.words(error) } }
     private func choose(_ c: Choice) async throws {
         switch try await game.choose(c) {
         case .accepted where c == .recheck: note = "The time was checked again."; await load()

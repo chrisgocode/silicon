@@ -23,6 +23,23 @@ import Testing
         #expect((c.price.exact, c.change.exact, c.rateAfter.exact) == (foundation.coreBase, "4", "12"))
         #expect((m.price.exact, m.change.exact, m.rateAfter.exact) == (foundation.memoryBase, "0", "8")) // Cores are the limit.
     }
+    // @spec CLI-UI-012
+    @Test func aSlowSignInSaysSoAndRunsOnce() async throws {
+        let attempt = Attempt(), (tapped, tap) = AsyncStream.makeStream(of: Void.self), (answered, answer) = AsyncStream.makeStream(of: Void.self)
+        var runs = 0
+        let work: @MainActor @Sendable () async throws -> Void = { runs += 1; tap.yield(); for await _ in answered { break }; throw NotNow.offline }
+        #expect(!attempt.working)
+        let first = attempt.start(work)
+        #expect(attempt.working)
+        for await _ in tapped { break }
+        #expect(attempt.start(work) == nil)
+        answer.finish(); await first?.value
+        #expect(runs == 1)
+        #expect(!attempt.working)
+        #expect(attempt.problem == NotNow.offline.errorDescription)
+        await attempt.start {}?.value
+        #expect(attempt.problem == nil)
+    }
     // @spec CLI-UI-003
     @Test func shortAmountsKeepTheExactOne() async throws {
         let p = Phone(online: false), g = try await p.launch()

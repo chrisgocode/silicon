@@ -23,6 +23,34 @@ func trace(_ text: @autoclosure () -> String) {
     if ProcessInfo.processInfo.arguments.contains("-trace") { print("SILICON", Date.now.formatted(.iso8601), text()) }
     #endif
 }
+/// After a failed request, says whether this device's connection or only our server is the problem. Traced runs only.
+func traceConnection(_ server: URL, _ error: any Error) {
+    #if DEBUG
+    guard ProcessInfo.processInfo.arguments.contains("-trace") else { return }
+    let info = (error as NSError).userInfo
+    trace("path \(info["_NSURLErrorNWPathKey"] ?? "unknown"), stream error \(info["_kCFStreamErrorDomainKey"] ?? "none") \(info["_kCFStreamErrorCodeKey"] ?? "none")")
+    for (name, url) in [("server", server.appendingPathComponent("v1/bootstrap").absoluteString + "?build=1"), ("another site", "https://www.apple.com/library/test/success.html")] {
+        Task {
+            let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 10
+            let watch = Metrics(), start = Date.now
+            var result = "no answer"
+            do { result = "\((try await URLSession(configuration: c).data(for: URLRequest(url: URL(string: url)!), delegate: watch).1 as? HTTPURLResponse)?.statusCode ?? 0)" } catch { result = "error \((error as NSError).code)" }
+            trace("check \(name): \(result) after \(Int(Date.now.timeIntervalSince(start) * 1000)) ms\(watch.text)")
+        }
+    }
+    #endif
+}
+#if DEBUG
+private final class Metrics: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var found = ""
+    var text: String { lock.withLock { found } }
+    func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+        let t = metrics.transactionMetrics.map { m in " [\(m.networkProtocolName ?? "no protocol"), DNS \(m.domainLookupEndDate == nil ? "not finished" : "done"), connected \(m.connectEndDate != nil), mobile \(m.isCellular), IPv6 \(m.remoteAddress?.contains(":") ?? false)]" }.joined()
+        lock.withLock { found = t }
+    }
+}
+#endif
 struct WebTransport: Transport {
     let server: URL, session: URLSession
     init(server: URL) {
@@ -35,7 +63,7 @@ struct WebTransport: Transport {
         request.httpMethod = r.method; request.httpBody = r.body
         for (name, value) in r.headers { request.setValue(value, forHTTPHeaderField: name) }
         let (body, answer): (Data, URLResponse)
-        do { (body, answer) = try await session.data(for: request) } catch { trace("\(r.method) \(r.path) failed: \((error as NSError).domain) \((error as NSError).code)"); throw error }
+        do { (body, answer) = try await session.data(for: request) } catch { trace("\(r.method) \(r.path) failed: \((error as NSError).domain) \((error as NSError).code)"); traceConnection(server, error); throw error }
         trace("\(r.method) \(r.path) \((answer as? HTTPURLResponse)?.statusCode ?? 0)")
         guard let http = answer as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return Response(status: http.statusCode, headers: http.allHeaderFields.reduce(into: [:]) { $0["\($1.key)"] = "\($1.value)" }, body: body)
