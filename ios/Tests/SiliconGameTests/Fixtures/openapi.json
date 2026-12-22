@@ -1,0 +1,3088 @@
+{
+ "operations": [
+  {
+   "method": "GET",
+   "path": "/v1/bootstrap",
+   "responses": {
+    "200": "Bootstrap",
+    "400": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/catalogs/{catalogId}",
+   "responses": {
+    "200": "Catalog",
+    "304": "",
+    "400": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/guests",
+   "body": "Guest",
+   "responses": {
+    "201": "Session",
+    "400": "Problem",
+    "401": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/apple/challenges",
+   "body": "ChallengeRequest",
+   "responses": {
+    "201": "Challenge",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/apple/sign-in",
+   "body": "AppleProof",
+   "responses": {
+    "200": "Session",
+    "400": "Problem",
+    "401": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/apple/link",
+   "body": "AppleProof",
+   "responses": {
+    "200": "Session",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/apple/reauthenticate",
+   "body": "AppleProof",
+   "responses": {
+    "200": "StepUp",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/sessions/refresh",
+   "body": "Refresh",
+   "responses": {
+    "200": "Session",
+    "400": "Problem",
+    "401": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/sessions",
+   "responses": {
+    "200": "Devices",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/sessions/{sessionId}/revoke",
+   "responses": {
+    "200": "Work",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/account/deletion",
+   "body": "DeleteAccount",
+   "responses": {
+    "202": "Deletion",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/deletions/{deletionId}",
+   "responses": {
+    "200": "DeletionStatus",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/sync",
+   "responses": {
+    "200": "Sync",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/replays",
+   "body": "Chunk",
+   "responses": {
+    "200": "Replay",
+    "202": "Progress",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/replays/{uploadId}",
+   "responses": {
+    "200": "Replay",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/replays/{uploadId}/receipts",
+   "responses": {
+    "200": "Receipts",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/decisions/{eventId}",
+   "responses": {
+    "200": "Receipt",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/migrations",
+   "body": "Migrate",
+   "responses": {
+    "200": "Checkpoint",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/conflicts/{conflictId}",
+   "responses": {
+    "200": "Conflict",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/conflicts/{conflictId}/resolve",
+   "body": "Resolve",
+   "responses": {
+    "200": "Work",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/saves/import",
+   "body": "SaveImport",
+   "responses": {
+    "200": "Checkpoint",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/archives",
+   "responses": {
+    "200": "Archives",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/archives/{archiveId}/restore",
+   "body": "Expected",
+   "responses": {
+    "200": "Work",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/recovery/evidence",
+   "body": "RecoveryEvidence",
+   "responses": {
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/recovery",
+   "responses": {
+    "200": "RecoveryStatus",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/recovery/restore",
+   "body": "RecoveryChoice",
+   "responses": {
+    "200": "Work",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/jobs/{jobId}",
+   "responses": {
+    "200": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/seasons",
+   "responses": {
+    "200": "Seasons",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/seasons/{seasonId}/entries",
+   "responses": {
+    "201": "Run",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/seasons/{seasonId}/run",
+   "responses": {
+    "200": "Run",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/seasons/{seasonId}/actions",
+   "body": "Move",
+   "responses": {
+    "200": "Run",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/seasons/{seasonId}/standings",
+   "responses": {
+    "200": "Board",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/benefits",
+   "responses": {
+    "200": "Benefits",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/store/transactions",
+   "body": "Evidence",
+   "responses": {
+    "200": "Grant",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/store/notifications",
+   "body": "Notification",
+   "responses": {
+    "200": "Ack",
+    "400": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/catalogs",
+   "body": "Stage",
+   "responses": {
+    "201": "Proposal",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/policies",
+   "body": "Policy",
+   "responses": {
+    "201": "Proposal",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/seasons",
+   "body": "SeasonPlan",
+   "responses": {
+    "201": "Proposal",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/corrections",
+   "body": "Correction",
+   "responses": {
+    "201": "Proposal",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/recoveries",
+   "body": "Recovery",
+   "responses": {
+    "201": "Proposal",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/investigations",
+   "body": "Investigation",
+   "responses": {
+    "200": "Report",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/ops/v1/proposals/{proposalId}",
+   "responses": {
+    "200": "Proposal",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ops/v1/proposals/{proposalId}/decision",
+   "body": "Approval",
+   "responses": {
+    "200": "Proposal",
+    "202": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "413": "Problem",
+    "415": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/ops/v1/jobs/{jobId}",
+   "responses": {
+    "200": "Work",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  }
+ ],
+ "schemas": {
+  "Id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 96,
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+  },
+  "Count": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "Time": {
+   "type": "string",
+   "format": "date-time",
+   "pattern": "Z$"
+  },
+  "Secret": {
+   "type": "string",
+   "minLength": 32,
+   "maxLength": 2048
+  },
+  "Digest": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "Amount": {
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]{0,255})$"
+  },
+  "Cursor": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 512
+  },
+  "Reason": {
+   "type": "string",
+   "minLength": 8,
+   "maxLength": 512
+  },
+  "UUID": {
+   "type": "string",
+   "format": "uuid"
+  },
+  "Problem": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "type": {
+     "type": "string",
+     "format": "uri"
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 160
+    },
+    "status": {
+     "type": "integer",
+     "minimum": 400,
+     "maximum": 599
+    },
+    "requestId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "code": {
+     "type": "string",
+     "enum": [
+      "badInput",
+      "unauthorized",
+      "forbidden",
+      "notFound",
+      "stalePosition",
+      "keyReuse",
+      "gap",
+      "conflict",
+      "accountExists",
+      "ownershipMismatch",
+      "seasonClosed",
+      "unsupportedVersion",
+      "retired",
+      "disabled",
+      "expired",
+      "tooLarge",
+      "mediaType",
+      "illegalAction",
+      "throttled",
+      "unavailable",
+      "internalFault",
+      "busy",
+      "staleComparison",
+      "recoveryHold",
+      "downloadProofRequired"
+     ]
+    },
+    "detail": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 512
+    },
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "expectedSequence": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "nextChunk": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "eventIndex": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "conflictId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "comparisonId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "requiredBuild": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "type",
+    "title",
+    "status",
+    "requestId",
+    "code"
+   ]
+  },
+  "CatalogRef": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "digest": {
+     "$ref": "#/components/schemas/Digest"
+    }
+   },
+   "required": [
+    "catalogId",
+    "digest"
+   ]
+  },
+  "Threshold": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "feature": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "operations": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "feature",
+    "operations"
+   ]
+  },
+  "Catalog": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "ruleVersion": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "stateVersion": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "minimumBuild": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "startCycles": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "coreRate": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "memoryRate": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "coreBase": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "memoryBase": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "maxLevel": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "awaySeconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "boost": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "duration": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "cooldown": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "cyclesFactor": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "opsFactor": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "duration",
+      "cooldown",
+      "cyclesFactor",
+      "opsFactor"
+     ]
+    },
+    "research": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "feature": {
+       "$ref": "#/components/schemas/Id"
+      },
+      "unlock": {
+       "$ref": "#/components/schemas/Amount"
+      },
+      "baseCost": {
+       "$ref": "#/components/schemas/Amount"
+      },
+      "seconds": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "limit": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "bonusBps": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "feature",
+      "unlock",
+      "baseCost",
+      "seconds",
+      "limit",
+      "bonusBps"
+     ]
+    },
+    "milestones": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/Threshold"
+     }
+    }
+   },
+   "required": [
+    "catalogId",
+    "ruleVersion",
+    "stateVersion",
+    "minimumBuild",
+    "startCycles",
+    "coreRate",
+    "memoryRate",
+    "coreBase",
+    "memoryBase",
+    "maxLevel",
+    "awaySeconds",
+    "boost",
+    "research",
+    "milestones"
+   ]
+  },
+  "Bootstrap": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "serverTime": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "active": {
+     "$ref": "#/components/schemas/CatalogRef"
+    },
+    "migratesFrom": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Id"
+     }
+    },
+    "minimumBuild": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "policyRevision": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "ranked": {
+     "type": "boolean"
+    },
+    "commerce": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "serverTime",
+    "active",
+    "migratesFrom",
+    "minimumBuild",
+    "policyRevision",
+    "ranked",
+    "commerce"
+   ]
+  },
+  "Guest": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "deviceName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "registrationSecret": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "deviceName",
+    "registrationSecret",
+    "catalogId"
+   ]
+  },
+  "ChallengeRequest": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "purpose": {
+     "type": "string",
+     "enum": [
+      "signIn",
+      "link",
+      "delete"
+     ]
+    },
+    "installationId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "purpose",
+    "installationId"
+   ]
+  },
+  "Challenge": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "challengeId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "nonce": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "expiresAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "challengeId",
+    "nonce",
+    "expiresAt"
+   ]
+  },
+  "AppleProof": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "challengeId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "identityToken": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12288
+    },
+    "authorizationCode": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2048
+    },
+    "installationId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "deviceName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "challengeId",
+    "identityToken",
+    "authorizationCode",
+    "installationId",
+    "deviceName"
+   ]
+  },
+  "Refresh": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "refreshToken": {
+     "$ref": "#/components/schemas/Secret"
+    }
+   },
+   "required": [
+    "refreshToken"
+   ]
+  },
+  "Session": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "profileId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "deviceId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "sessionId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "linked": {
+     "type": "boolean"
+    },
+    "accessToken": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "accessExpiresAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "refreshToken": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "refreshExpiresAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "appAccountToken": {
+     "$ref": "#/components/schemas/UUID"
+    }
+   },
+   "required": [
+    "profileId",
+    "deviceId",
+    "sessionId",
+    "linked",
+    "accessToken",
+    "accessExpiresAt",
+    "refreshToken",
+    "refreshExpiresAt"
+   ]
+  },
+  "StepUp": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "deletionProof": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "expiresAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "deletionProof",
+    "expiresAt"
+   ]
+  },
+  "Device": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "sessionId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "deviceId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "deviceName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "lastSeenAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "current": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "sessionId",
+    "deviceId",
+    "deviceName",
+    "lastSeenAt",
+    "current"
+   ]
+  },
+  "Devices": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Device"
+     }
+    },
+    "nextCursor": {
+     "$ref": "#/components/schemas/Cursor"
+    }
+   },
+   "required": [
+    "items"
+   ]
+  },
+  "DeleteAccount": {
+   "oneOf": [
+    {
+     "$ref": "#/components/schemas/DeleteLinked"
+    },
+    {
+     "$ref": "#/components/schemas/DeleteGuest"
+    }
+   ]
+  },
+  "DeleteLinked": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "confirm": {
+     "const": true
+    },
+    "deletionProof": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "statusSecret": {
+     "$ref": "#/components/schemas/Secret"
+    }
+   },
+   "required": [
+    "confirm",
+    "deletionProof",
+    "statusSecret"
+   ]
+  },
+  "DeleteGuest": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "confirm": {
+     "const": true
+    },
+    "refreshToken": {
+     "$ref": "#/components/schemas/Secret"
+    },
+    "statusSecret": {
+     "$ref": "#/components/schemas/Secret"
+    }
+   },
+   "required": [
+    "confirm",
+    "refreshToken",
+    "statusSecret"
+   ]
+  },
+  "Deletion": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "deletionId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "acceptedAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "deletionId",
+    "acceptedAt"
+   ]
+  },
+  "DeletionStatus": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "fencing",
+      "purging",
+      "complete"
+     ]
+    },
+    "updatedAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "status",
+    "updatedAt"
+   ]
+  },
+  "Position": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "generation": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "revision": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "checkpointId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "generation",
+    "revision",
+    "checkpointId"
+   ]
+  },
+  "Unlock": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "feature": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "source": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "tick": {
+     "$ref": "#/components/schemas/Count"
+    }
+   },
+   "required": [
+    "feature",
+    "source",
+    "catalogId",
+    "tick"
+   ]
+  },
+  "Job": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "startId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "dueTick": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "paid": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "bonusBps": {
+     "$ref": "#/components/schemas/Count"
+    }
+   },
+   "required": [
+    "startId",
+    "level",
+    "dueTick",
+    "paid",
+    "bonusBps"
+   ]
+  },
+  "Boost": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "startId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "endTick": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "cyclesFactor": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "opsFactor": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "startId",
+    "endTick",
+    "cyclesFactor",
+    "opsFactor"
+   ]
+  },
+  "Absence": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "used": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "allowance": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "used",
+    "allowance"
+   ]
+  },
+  "SimulationState": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stateVersion": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "tick": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "cycles": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "operations": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "cyclesRemainder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 999
+    },
+    "opsRemainder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 999
+    },
+    "cores": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "memory": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "away": {
+     "$ref": "#/components/schemas/Absence"
+    },
+    "cooldownUntil": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "boost": {
+     "$ref": "#/components/schemas/Boost"
+    },
+    "researchLevel": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "researchBonusBps": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "job": {
+     "$ref": "#/components/schemas/Job"
+    },
+    "repeatCeiling": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "unlocks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Unlock"
+     }
+    }
+   },
+   "required": [
+    "stateVersion",
+    "tick",
+    "cycles",
+    "operations",
+    "cyclesRemainder",
+    "opsRemainder",
+    "cores",
+    "memory",
+    "cooldownUntil",
+    "researchLevel",
+    "researchBonusBps",
+    "unlocks"
+   ]
+  },
+  "Checkpoint": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "catalog": {
+     "$ref": "#/components/schemas/CatalogRef"
+    },
+    "state": {
+     "$ref": "#/components/schemas/SimulationState"
+    },
+    "anchor": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "nextSequence": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "streamId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "proof": {
+     "type": "string",
+     "minLength": 32,
+     "maxLength": 1024
+    }
+   },
+   "required": [
+    "position",
+    "catalog",
+    "state",
+    "nextSequence",
+    "streamId",
+    "proof"
+   ]
+  },
+  "Grant": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "grantId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "badge",
+      "cosmetic"
+     ]
+    },
+    "itemId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "active",
+      "revoked"
+     ]
+    }
+   },
+   "required": [
+    "grantId",
+    "kind",
+    "itemId",
+    "version",
+    "status"
+   ]
+  },
+  "Sync": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "head": {
+     "$ref": "#/components/schemas/Checkpoint"
+    },
+    "recoveredFrom": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "serverTime": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "benefits": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Grant"
+     }
+    },
+    "conflicts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Id"
+     }
+    },
+    "uploads": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Id"
+     }
+    }
+   },
+   "required": [
+    "head",
+    "serverTime",
+    "benefits",
+    "conflicts",
+    "uploads"
+   ]
+  },
+  "Buy": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "buy"
+     ]
+    },
+    "item": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory"
+     ]
+    },
+    "quotedCost": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "kind",
+    "item",
+    "quotedCost"
+   ]
+  },
+  "Overclock": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "overclock"
+     ]
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  },
+  "Research": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "startResearch"
+     ]
+    },
+    "item": {
+     "type": "string",
+     "enum": [
+      "parallelism"
+     ]
+    },
+    "quotedCost": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "kind",
+    "item",
+    "quotedCost"
+   ]
+  },
+  "Enable": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "repeatOn"
+     ]
+    },
+    "ceiling": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "kind",
+    "ceiling"
+   ]
+  },
+  "Disable": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "repeatOff"
+     ]
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  },
+  "Wait": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "wait"
+     ]
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  },
+  "Action": {
+   "oneOf": [
+    {
+     "$ref": "#/components/schemas/Buy"
+    },
+    {
+     "$ref": "#/components/schemas/Overclock"
+    },
+    {
+     "$ref": "#/components/schemas/Research"
+    },
+    {
+     "$ref": "#/components/schemas/Enable"
+    },
+    {
+     "$ref": "#/components/schemas/Disable"
+    }
+   ]
+  },
+  "LocalEvent": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "eventId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "sequence": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "deltaSeconds": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "activity": {
+     "type": "string",
+     "enum": [
+      "active",
+      "away"
+     ]
+    },
+    "action": {
+     "oneOf": [
+      {
+       "$ref": "#/components/schemas/Action"
+      },
+      {
+       "$ref": "#/components/schemas/Wait"
+      }
+     ]
+    }
+   },
+   "required": [
+    "eventId",
+    "sequence",
+    "deltaSeconds",
+    "activity",
+    "action"
+   ]
+  },
+  "Chunk": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "base": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "chunkIndex": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "final": {
+     "type": "boolean"
+    },
+    "appTransaction": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 16384
+    },
+    "startedAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "deviceVerificationId": {
+     "$ref": "#/components/schemas/UUID"
+    },
+    "events": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/LocalEvent"
+     }
+    }
+   },
+   "required": [
+    "uploadId",
+    "base",
+    "catalogId",
+    "chunkIndex",
+    "final",
+    "events"
+   ]
+  },
+  "Migrate": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "expected": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "target": {
+     "$ref": "#/components/schemas/CatalogRef"
+    }
+   },
+   "required": [
+    "expected",
+    "target"
+   ]
+  },
+  "Receipt": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "eventId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "accepted",
+      "rejected",
+      "archived",
+      "unavailable"
+     ]
+    },
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "price": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "eventId",
+    "uploadId",
+    "status",
+    "catalogId"
+   ]
+  },
+  "Receipts": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Receipt"
+     }
+    },
+    "nextCursor": {
+     "$ref": "#/components/schemas/Cursor"
+    }
+   },
+   "required": [
+    "items"
+   ]
+  },
+  "Progress": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "nextChunk": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "receiving",
+      "replaying",
+      "held"
+     ]
+    },
+    "retryReason": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "uploadId",
+    "nextChunk",
+    "status"
+   ]
+  },
+  "Confirmed": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "nextChunk": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "committed"
+     ]
+    },
+    "head": {
+     "$ref": "#/components/schemas/Checkpoint"
+    },
+    "trimmedSeconds": {
+     "$ref": "#/components/schemas/Count"
+    }
+   },
+   "required": [
+    "uploadId",
+    "nextChunk",
+    "status",
+    "head",
+    "trimmedSeconds"
+   ]
+  },
+  "Disputed": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "nextChunk": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "review"
+     ]
+    },
+    "conflictId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "uploadId",
+    "nextChunk",
+    "status",
+    "conflictId"
+   ]
+  },
+  "Closed": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "nextChunk": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "expired",
+      "archived"
+     ]
+    }
+   },
+   "required": [
+    "uploadId",
+    "nextChunk",
+    "status"
+   ]
+  },
+  "Rejected": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "nextChunk": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "rejected"
+     ]
+    },
+    "problem": {
+     "$ref": "#/components/schemas/Problem"
+    }
+   },
+   "required": [
+    "uploadId",
+    "nextChunk",
+    "status",
+    "problem"
+   ]
+  },
+  "Replay": {
+   "oneOf": [
+    {
+     "$ref": "#/components/schemas/Progress"
+    },
+    {
+     "$ref": "#/components/schemas/Confirmed"
+    },
+    {
+     "$ref": "#/components/schemas/Disputed"
+    },
+    {
+     "$ref": "#/components/schemas/Rejected"
+    },
+    {
+     "$ref": "#/components/schemas/Closed"
+    }
+   ]
+  },
+  "Branch": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "branchId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "deviceName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "state": {
+     "$ref": "#/components/schemas/SimulationState"
+    },
+    "catalog": {
+     "$ref": "#/components/schemas/CatalogRef"
+    },
+    "purchaseCount": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "eligible": {
+     "type": "boolean"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "branchId",
+    "deviceName",
+    "state",
+    "catalog",
+    "purchaseCount",
+    "eligible"
+   ]
+  },
+  "Choice": {
+   "type": "string",
+   "enum": [
+    "cloud",
+    "proposed",
+    "bounded",
+    "recheck"
+   ]
+  },
+  "Conflict": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "conflictId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "comparisonId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "comparedAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "rechecking": {
+     "type": "boolean"
+    },
+    "expected": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "common": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "cloud": {
+     "$ref": "#/components/schemas/Branch"
+    },
+    "proposed": {
+     "$ref": "#/components/schemas/Branch"
+    },
+    "bounded": {
+     "$ref": "#/components/schemas/Branch"
+    },
+    "choices": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Choice"
+     }
+    },
+    "claimedSeconds": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "availableSeconds": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "firstAffectedEvent": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "lastSyncAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "divergence",
+      "clock",
+      "generation",
+      "migration"
+     ]
+    }
+   },
+   "required": [
+    "conflictId",
+    "comparisonId",
+    "comparedAt",
+    "rechecking",
+    "expected",
+    "common",
+    "cloud",
+    "proposed",
+    "choices",
+    "claimedSeconds",
+    "reason"
+   ]
+  },
+  "Resolve": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "comparisonId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "expected": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "choice": {
+     "$ref": "#/components/schemas/Choice"
+    }
+   },
+   "required": [
+    "comparisonId",
+    "expected",
+    "choice"
+   ]
+  },
+  "Archive": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "archiveId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "branch": {
+     "$ref": "#/components/schemas/Branch"
+    },
+    "expiresAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "archiveId",
+    "branch",
+    "expiresAt"
+   ]
+  },
+  "Archives": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Archive"
+     }
+    },
+    "nextCursor": {
+     "$ref": "#/components/schemas/Cursor"
+    }
+   },
+   "required": [
+    "items"
+   ]
+  },
+  "Expected": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "expected": {
+     "$ref": "#/components/schemas/Position"
+    }
+   },
+   "required": [
+    "expected"
+   ]
+  },
+  "RecoveryEvidence": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "checkpoint": {
+     "$ref": "#/components/schemas/Checkpoint"
+    }
+   },
+   "required": [
+    "checkpoint"
+   ]
+  },
+  "RecoverySave": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "candidateId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "savedAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "state": {
+     "$ref": "#/components/schemas/SimulationState"
+    },
+    "catalog": {
+     "$ref": "#/components/schemas/CatalogRef"
+    }
+   },
+   "required": [
+    "candidateId",
+    "savedAt",
+    "position",
+    "state",
+    "catalog"
+   ]
+  },
+  "RecoveryStatus": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "none",
+      "rebuilding",
+      "choice",
+      "published"
+     ]
+    },
+    "candidate": {
+     "$ref": "#/components/schemas/RecoverySave"
+    },
+    "updatedAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "status",
+    "updatedAt"
+   ]
+  },
+  "SaveImport": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "checkpoint": {
+     "$ref": "#/components/schemas/Checkpoint"
+    }
+   },
+   "required": [
+    "checkpoint"
+   ]
+  },
+  "RecoveryChoice": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "candidateId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "candidateId"
+   ]
+  },
+  "EvidenceRecord": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "evidenceId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "receivedAt": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "evidenceId",
+    "position",
+    "receivedAt"
+   ]
+  },
+  "Work": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "jobId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "queued",
+      "running",
+      "held",
+      "succeeded",
+      "failed"
+     ]
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "conflictId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "uploadId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "jobId",
+    "status"
+   ]
+  },
+  "Season": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "seasonId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "catalog": {
+     "$ref": "#/components/schemas/CatalogRef"
+    },
+    "opensAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "closesAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "scheduled",
+      "open",
+      "closing",
+      "provisional",
+      "final",
+      "cancelled"
+     ]
+    },
+    "rewardPolicy": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "eligibility": {
+     "type": "string",
+     "enum": [
+      "linked"
+     ]
+    },
+    "scoreOrder": {
+     "type": "string",
+     "enum": [
+      "operationsDesc"
+     ]
+    }
+   },
+   "required": [
+    "seasonId",
+    "catalog",
+    "opensAt",
+    "closesAt",
+    "status",
+    "rewardPolicy",
+    "eligibility",
+    "scoreOrder"
+   ]
+  },
+  "Seasons": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Season"
+     }
+    },
+    "nextCursor": {
+     "$ref": "#/components/schemas/Cursor"
+    }
+   },
+   "required": [
+    "items"
+   ]
+  },
+  "Run": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "seasonId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "revision": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "state": {
+     "$ref": "#/components/schemas/SimulationState"
+    },
+    "asOf": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "rank": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "awards": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Grant"
+     }
+    }
+   },
+   "required": [
+    "seasonId",
+    "revision",
+    "state",
+    "asOf",
+    "awards"
+   ]
+  },
+  "Move": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "expectedRevision": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "action": {
+     "$ref": "#/components/schemas/Action"
+    }
+   },
+   "required": [
+    "expectedRevision",
+    "action"
+   ]
+  },
+  "Standing": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "rank": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "alias": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "score": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "rank",
+    "alias",
+    "score"
+   ]
+  },
+  "Board": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "snapshotId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "asOf": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "live",
+      "provisional",
+      "final"
+     ]
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Standing"
+     }
+    },
+    "nextCursor": {
+     "$ref": "#/components/schemas/Cursor"
+    }
+   },
+   "required": [
+    "snapshotId",
+    "asOf",
+    "status",
+    "items"
+   ]
+  },
+  "Benefits": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Grant"
+     }
+    },
+    "nextCursor": {
+     "$ref": "#/components/schemas/Cursor"
+    }
+   },
+   "required": [
+    "items"
+   ]
+  },
+  "Evidence": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "signedTransaction": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60000
+    }
+   },
+   "required": [
+    "signedTransaction"
+   ]
+  },
+  "Notification": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "signedPayload": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500000
+    }
+   },
+   "required": [
+    "signedPayload"
+   ]
+  },
+  "Ack": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "received": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "received"
+   ]
+  },
+  "Investigation": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "caseId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    },
+    "playerRef": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "caseId",
+    "reason",
+    "playerRef"
+   ]
+  },
+  "Report": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "position": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "catalog": {
+     "$ref": "#/components/schemas/CatalogRef"
+    },
+    "lastSync": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "holds": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Id"
+     }
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/EvidenceRecord"
+     }
+    },
+    "auditRef": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "position",
+    "catalog",
+    "lastSync",
+    "holds",
+    "evidence",
+    "auditRef"
+   ]
+  },
+  "Stage": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "catalog": {
+     "$ref": "#/components/schemas/Catalog"
+    },
+    "digest": {
+     "$ref": "#/components/schemas/Digest"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    }
+   },
+   "required": [
+    "catalog",
+    "digest",
+    "reason"
+   ]
+  },
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "expectedRevision": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "operation": {
+     "type": "string",
+     "enum": [
+      "activate",
+      "disable",
+      "rollback",
+      "retire",
+      "reenable"
+     ]
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    }
+   },
+   "required": [
+    "catalogId",
+    "expectedRevision",
+    "operation",
+    "reason"
+   ]
+  },
+  "Correction": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "playerRef": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "badgeId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "caseId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    }
+   },
+   "required": [
+    "playerRef",
+    "badgeId",
+    "caseId",
+    "reason"
+   ]
+  },
+  "Recovery": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "playerRef": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "expected": {
+     "$ref": "#/components/schemas/Position"
+    },
+    "manifestId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "evidenceId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "caseId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    }
+   },
+   "required": [
+    "playerRef",
+    "expected",
+    "manifestId",
+    "caseId",
+    "reason"
+   ]
+  },
+  "Proposal": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "proposalId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "targetId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "approvalsRequired": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2
+    },
+    "digest": {
+     "$ref": "#/components/schemas/Digest"
+    },
+    "expiresAt": {
+     "$ref": "#/components/schemas/Time"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "approved",
+      "expired",
+      "rejected"
+     ]
+    },
+    "jobId": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "proposalId",
+    "targetId",
+    "approvalsRequired",
+    "digest",
+    "expiresAt",
+    "status"
+   ]
+  },
+  "Approval": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "digest": {
+     "$ref": "#/components/schemas/Digest"
+    },
+    "confirmTargetId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "decision": {
+     "type": "string",
+     "enum": [
+      "approve",
+      "reject"
+     ]
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    }
+   },
+   "required": [
+    "digest",
+    "confirmTargetId",
+    "decision",
+    "reason"
+   ]
+  },
+  "SeasonPlan": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "season": {
+     "$ref": "#/components/schemas/Season"
+    },
+    "reason": {
+     "$ref": "#/components/schemas/Reason"
+    }
+   },
+   "required": [
+    "season",
+    "reason"
+   ]
+  }
+ }
+}

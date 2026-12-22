@@ -1,0 +1,23 @@
+{
+  // The top level is development. Staging and production must repeat every binding, because Wrangler does not inherit them.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "silicon-development",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Player"] }],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "PLAYER_HOST": "api.silicon.example", "STAFF_HOST": "ops.silicon.example",
+    "APPROVALS_REQUIRED": "1", "RELEASED_BUILD": "1", "PLAYER_STORAGE_BYTES": "1000000000",
+    "APPLE_BUNDLE_ID": "example.silicon", "APPLE_APP_ID": "0", "APPLE_ROOT_CERTIFICATE": "",
+    "ACCESS_TEAM": "silicon.example", "ACCESS_AUDIENCE": ""
+  },
+  "durable_objects": { "bindings": [{ "name": "PLAYER", "class_name": "Player" }] },
+  "d1_databases": [{ "binding": "DB", "database_name": "silicon-development", "database_id": "development-not-created", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "silicon-development" }],
+  "queues": {
+    "producers": [{ "binding": "WORK", "queue": "silicon-development-work" }],
+    "consumers": [{ "queue": "silicon-development-work", "max_batch_size": 10, "max_batch_timeout": 1 }]
+  }
+}

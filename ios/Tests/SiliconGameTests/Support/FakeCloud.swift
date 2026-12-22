@@ -1,0 +1,242 @@
+import CryptoKit
+import Foundation
+@testable import SiliconGame
+
+typealias JSON = [String: Any]
+func json(_ v: some Encodable) -> Any { try! JSONSerialization.jsonObject(with: canonical(v)) }
+func decode<T: Decodable>(_ type: T.Type, _ v: Any) -> T { try! JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: v)) }
+func iso(_ d: Date) -> String { d.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
+func date(_ s: Any?) -> Date? { (s as? String).flatMap { t in (try? Date(t, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) ?? (try? Date(t, strategy: .iso8601)) } }
+/// Valid JSON in an unusual order and spacing. An app that decodes and writes it again would change the bytes.
+func odd(_ v: Any) -> String {
+    if let o = v as? JSON { return "{ " + o.keys.sorted(by: >).map { "\"\($0)\" : \(odd(o[$0]!))" }.joined(separator: " , ") + " }" }
+    if let a = v as? [Any] { return "[ " + a.map(odd).joined(separator: " , ") + " ]" }
+    return String(decoding: try! JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed, .withoutEscapingSlashes]), as: UTF8.self)
+}
+func digest(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+
+struct Sent: @unchecked Sendable {
+    let method: String, path: String, key: String?, token: String?, bytes: Data?, at: Double
+    var route: String { "\(method) \(path)" }
+    var body: JSON { bytes.flatMap { try? JSONSerialization.jsonObject(with: $0) as? JSON } ?? [:] }
+    var events: [JSON] { body["events"] as? [JSON] ?? [] }
+    var actions: [JSON] { events.compactMap { $0["action"] as? JSON }.filter { $0["kind"] as? String != "wait" } }
+    var position: Int? { (body["base"] as? JSON)?["revision"] as? Int }
+}
+struct Offline: Error {}
+
+/// A small stand-in for the Worker. It keeps saves, confirms uploads with the test engine and checks each request
+/// against the API contract. Tests change `saves` or answer a route themselves to create rarer situations.
+final class FakeCloud: Transport, @unchecked Sendable {
+    struct Save {
+        var id: String, state: MachineState, linked: String?
+        var generation = 1, revision = 0, anchor: Date? = nil, catalog = foundation
+        var next: [String: Int] = [:], conflicts: [String] = [], recoveredFrom: JSON? = nil
+        var history: [Int: MachineState] = [:], log: [(revision: Int, device: String, event: TestEngine.Event)] = [], archives: [JSON] = []
+        var checkpointId: String { "cp-\(id)-\(generation)-\(revision)" }
+        var position: JSON { ["generation": generation, "revision": revision, "checkpointId": checkpointId] }
+    }
+    enum Answer { case normal, status(Int, String?, JSON, [String: String]), offline, loseReply, json(Int, Any), bytes(Int, Data) }
+
+    private let lock = NSRecursiveLock()
+    let clock: TestClock
+    private(set) var sent: [Sent] = [], wrong: [String] = []
+    var saves: [String: Save] = [:], people: [String: String] = [:], conflicts: [String: JSON] = [:], catalogs: [String: Catalog] = ["foundation.1": foundation]
+    var bootstrap: JSON = [:], recovery: JSON = ["status": "none"], evidence: [JSON] = [], outcomes: [String: Data] = [:], known: Set<String> = []
+    /// How far the server's clock differs from true time.
+    var offset = 0.0
+    /// The save is damaged: sync and uploads are refused until proof arrives, then uploads are held.
+    var onHold = false
+    /// Seconds the next confirmation says it removed.
+    var removed = 0
+    /// Changes the state that uploads are confirmed with, for one upload.
+    var adjust: ((inout MachineState) -> Void)?
+    private var sessions: [String: (save: String, device: String)] = [:], refreshes: [String: (save: String, device: String)] = [:], uploads: [String: [[JSON]]] = [:]
+    private var answers: [String: [Answer]] = [:], gates: [String: [CheckedContinuation<Void, Never>]] = [:], held: Set<String> = [], counter = 0
+
+    init(clock: TestClock) { self.clock = clock }
+    func locked<T>(_ work: () throws -> T) rethrows -> T { lock.lock(); defer { lock.unlock() }; return try work() }
+    var now: Date { clock.truth.addingTimeInterval(offset) }
+
+    /// Answers the next requests to a route, such as "POST /v1/replays", in order. A prefix matches too.
+    func answer(_ route: String, _ list: Answer...) { locked { answers[route, default: []] += list } }
+    static func problem(_ status: Int, _ code: String, _ more: JSON = [:], retry: Int? = nil) -> Answer { .status(status, code, more, retry.map { ["Retry-After": String($0)] } ?? [:]) }
+    /// Requests to this route arrive but get no reply until `release`.
+    func hold(_ route: String) { locked { _ = held.insert(route) } }
+    func release(_ route: String) { locked { held.remove(route); for g in gates.removeValue(forKey: route) ?? [] { g.resume() } } }
+    /// Ends every session of a save, or of all saves.
+    func revoke(_ save: String? = nil) { locked { sessions = sessions.filter { save != nil && $0.value.save != save }; refreshes = refreshes.filter { save != nil && $0.value.save != save } } }
+    func forget() { locked { sent = [] } }
+    func requests(_ route: String) -> [Sent] { locked { sent.filter { $0.route.hasPrefix(route) } } }
+    var uploadsSent: [Sent] { requests("POST /v1/replays") }
+
+    func send(_ r: Request) async throws -> Response {
+        let route = "\(r.method) \(r.path)"
+        let header = { (n: String) in r.headers.first { $0.key.lowercased() == n.lowercased() }?.value }
+        let s = Sent(method: r.method, path: r.path, key: header("Idempotency-Key"), token: header("Authorization").map { String($0.dropFirst(7)) }, bytes: r.body, at: clock.continuous)
+        let answer: Answer = locked {
+            sent.append(s)
+            let before = wrong.count; inspect(s)
+            if wrong.count > before { return .status(400, "badInput", ["detail": wrong.last!], [:]) }
+            guard let match = answers.first(where: { route.hasPrefix($0.key) && !$0.value.isEmpty })?.key else { return .normal }
+            return answers[match]!.removeFirst()
+        }
+        if case .offline = answer { throw Offline() }
+        var response: Response = locked {
+            switch answer {
+            case .status(let status, let code, let more, let headers): return reply(status, body(status, code, more), headers)
+            case .json(let status, let value): return reply(status, value)
+            case .bytes(let status, let data): return Response(status: status, headers: headers(), body: data)
+            default: return handle(s)
+            }
+        }
+        if let gate = locked({ held.first { route.hasPrefix($0) } }) {
+            await withCheckedContinuation { c in locked { if held.contains(gate) { gates[gate, default: []].append(c) } else { c.resume() } } }
+        }
+        if response.headers["X-Server-Time"] != nil { response.headers["X-Server-Time"] = locked { iso(now) } }
+        if case .loseReply = answer { throw Offline() }
+        return response
+    }
+    private func inspect(_ s: Sent) {
+        guard let o = Contract.operation(s.method, s.path) else { wrong.append("\(s.route) is not in the contract"); return }
+        if let name = o["body"] as? String { wrong += Contract.problems(name, s.body).map { "\(s.route): \($0)" } }
+        if s.method == "POST", s.key == nil { wrong.append("\(s.route) has no Idempotency-Key") }
+    }
+    private func headers() -> [String: String] { ["Content-Type": "application/json", "X-Request-Id": "r\(sent.count)", "X-Server-Time": iso(now)] }
+    private func reply(_ status: Int, _ value: Any, _ more: [String: String] = [:]) -> Response {
+        Response(status: status, headers: headers().merging(more) { $1 }, body: Data(odd(value).utf8))
+    }
+    private func body(_ status: Int, _ code: String?, _ more: JSON) -> JSON {
+        ["type": "https://silicon.example/problems/\(code ?? "none")", "title": code ?? "Problem", "status": status, "requestId": "r\(sent.count)", "code": code ?? "internalFault"].merging(more) { $1 }
+    }
+    private func fail(_ status: Int, _ code: String, _ more: JSON = [:]) -> Response { reply(status, body(status, code, more)) }
+    private func fresh(_ prefix: String) -> String { counter += 1; return "\(prefix)-\(counter)" + String(repeating: "x", count: 40) }
+
+    func create(_ id: String, linked: String? = nil) { locked { saves[id] = Save(id: id, state: { var s = MachineState(); s.cycles = foundation.startCycles; return s }(), linked: linked); if let linked { people[linked] = id } } }
+    func reference(_ c: Catalog) -> JSON { ["catalogId": c.catalogId, "digest": digest(try! canonical(c))] }
+    func checkpoint(_ id: String, device: String = "elsewhere", state: MachineState? = nil) -> JSON {
+        let s = saves[id]!
+        var c: JSON = ["position": s.position, "catalog": reference(s.catalog), "state": json(state ?? s.state), "nextSequence": s.next[device] ?? 1, "streamId": "stream-\(id)-\(device)-\(s.generation)", "proof": "k1.\(s.checkpointId)-signature-\(String(repeating: "p", count: 24))"]
+        if let a = s.anchor { c["anchor"] = iso(a) }
+        return c
+    }
+    private func session(_ save: String, _ device: String, _ status: Int) -> Response {
+        let access = fresh("access"), refresh = fresh("refresh")
+        sessions = sessions.filter { $0.value.device != device }; sessions[access] = (save, device); refreshes[refresh] = (save, device)
+        return reply(status, ["profileId": save, "deviceId": device, "sessionId": "session-\(device)", "linked": saves[save]!.linked != nil, "accessToken": access, "accessExpiresAt": iso(now + 900), "refreshToken": refresh, "refreshExpiresAt": iso(now + 2_592_000)] as JSON)
+    }
+    /// Another device plays and is confirmed.
+    func playElsewhere(_ id: String, _ events: [TestEngine.Event]) {
+        locked {
+            var s = saves[id]!
+            s.history[s.revision] = s.state
+            s.state = try! TestEngine.run(events, from: s.state, catalog: s.catalog).0
+            s.revision += 1; s.anchor = min(now, (s.anchor ?? now) + Double(events.map(\.deltaSeconds).reduce(0, +))); saves[id] = s
+        }
+    }
+    func branch(_ id: String, _ device: String, _ state: MachineState, purchases: Int) -> JSON {
+        ["branchId": id, "deviceName": device, "state": json(state), "catalog": reference(foundation), "purchaseCount": purchases, "eligible": true]
+    }
+    func conflict(_ save: String, _ n: Int, proposed: MachineState, purchases: Int, more: JSON = [:]) -> JSON {
+        let s = saves[save]!
+        return ["conflictId": "conflict-\(save)", "comparisonId": "comparison-\(n)", "comparedAt": iso(now), "rechecking": false, "expected": s.position, "common": ["generation": s.generation, "revision": max(0, s.revision - 1), "checkpointId": "cp-common"],
+         "cloud": branch("cloud", "Other iPad", s.state, purchases: 1), "proposed": branch("proposed", "Test iPhone", proposed, purchases: purchases),
+         "choices": ["cloud", "proposed"], "claimedSeconds": 0, "lastSyncAt": iso(s.anchor ?? now), "reason": "divergence"].merging(more) { $1 }
+    }
+
+    private func handle(_ s: Sent) -> Response {
+        let path = s.path.split(separator: "?")[0], parts = path.split(separator: "/").map(String.init)
+        switch "\(s.method) \(path)" {
+        case "GET /v1/bootstrap":
+            return reply(200, (["serverTime": iso(now), "active": reference(foundation), "migratesFrom": [String](), "minimumBuild": 1, "policyRevision": 1, "ranked": false, "commerce": false] as JSON).merging(bootstrap) { $1 })
+        case "POST /v1/guests": let id = "guest-\(saves.count + 1)"; create(id); return session(id, fresh("device").prefix(12) + id, 201)
+        case "POST /v1/apple/challenges": return reply(201, ["challengeId": fresh("challenge"), "nonce": fresh("nonce"), "expiresAt": iso(now + 300)])
+        case "POST /v1/apple/sign-in":
+            let person = s.body["identityToken"] as! String
+            if people[person] == nil { create("apple-\(person)", linked: person) }
+            return session(people[person]!, "device-\(person)-\(s.body["installationId"]!)", 200)
+        case "POST /v1/sessions/refresh":
+            guard let r = refreshes.removeValue(forKey: s.body["refreshToken"] as! String) else { return fail(401, "unauthorized") }
+            return session(r.save, r.device, 200)
+        case let x where x.hasPrefix("GET /v1/catalogs/"):
+            guard let c = catalogs[parts[2]] else { return fail(404, "notFound") }
+            return Response(status: 200, headers: headers(), body: try! canonical(c))
+        case "POST /v1/account/deletion" where outcomes[s.key!] != nil: return reply(202, ["deletionId": "deletion-1", "acceptedAt": iso(now)])
+        case let x where x.hasPrefix("GET /v1/deletions/"): return reply(200, ["status": "purging", "updatedAt": iso(now)])
+        default: break
+        }
+        guard let me = s.token.flatMap({ sessions[$0] }), var save = saves[me.save] else { return fail(401, "unauthorized") }
+        defer { saves[me.save] = save }
+        switch "\(s.method) \(path)" {
+        case "POST /v1/apple/link":
+            let person = s.body["identityToken"] as! String
+            if people[person] != nil { return fail(409, "accountExists") }
+            save.linked = person; people[person] = save.id; saves[save.id] = save
+            return session(save.id, me.device, 200)
+        case "POST /v1/apple/reauthenticate": return reply(200, ["deletionProof": fresh("proof"), "expiresAt": iso(now + 300)])
+        case "POST /v1/account/deletion": outcomes[s.key!] = s.bytes; revoke(save.id); return reply(202, ["deletionId": "deletion-1", "acceptedAt": iso(now)])
+        case "GET /v1/sync" where onHold: return fail(409, "recoveryHold")
+        case "GET /v1/sync":
+            var r: JSON = ["head": checkpoint(save.id, device: me.device), "serverTime": iso(now), "benefits": [Any](), "conflicts": save.conflicts, "uploads": [String]()]
+            if let f = save.recoveredFrom { r["recoveredFrom"] = f }
+            return reply(200, r)
+        case "GET /v1/recovery": return reply(200, (["updatedAt": iso(now)] as JSON).merging(recovery) { $1 })
+        case "POST /v1/recovery/evidence": evidence.append(s.body); return reply(202, ["jobId": "job-evidence", "status": "queued"])
+        case "POST /v1/recovery/restore": recovery = ["status": "published"]; onHold = false; save.generation += 1; save.revision = 1; save.anchor = now; return reply(200, ["jobId": "job-restore", "status": "succeeded", "position": save.position])
+        case "POST /v1/saves/import":
+            let c = s.body["checkpoint"] as! JSON
+            save.state = decode(MachineState.self, c["state"]!); save.revision = 1; save.anchor = date(c["anchor"]); saves[save.id] = save
+            return reply(200, checkpoint(save.id, device: me.device))
+        case "POST /v1/migrations":
+            save.history[save.revision] = save.state
+            save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil; save.revision += 1; saves[save.id] = save
+            return reply(200, checkpoint(save.id, device: me.device))
+        case "GET /v1/archives": return reply(200, ["items": save.archives])
+        case let x where x.hasPrefix("POST /v1/archives/"): save.generation += 1; return reply(200, ["jobId": "job-archive", "status": "succeeded", "position": save.position])
+        case "GET /v1/conflicts/\(save.conflicts.first ?? "none")": return reply(200, conflicts[save.conflicts[0]]!)
+        case let x where x.hasPrefix("POST /v1/conflicts/"):
+            guard save.conflicts.contains(parts[2]) else { return fail(409, "staleComparison") }
+            if s.body["choice"] as? String == "proposed" { save.state = decode(MachineState.self, (conflicts[parts[2]]!["proposed"] as! JSON)["state"]!) }
+            save.conflicts = []; save.generation += 1; save.revision = 0
+            return reply(200, ["jobId": "job-choice", "status": "succeeded", "position": save.position])
+        case let x where x.hasPrefix("GET /v1/replays/"):
+            guard let r = outcomes[parts[2]] else { return fail(404, "notFound") }
+            return Response(status: 200, headers: headers(), body: r)
+        case let x where x.hasPrefix("GET /v1/jobs/"): return reply(200, ["jobId": parts[2], "status": "succeeded", "position": save.position])
+        case "POST /v1/replays": return replay(s, &save, me.device)
+        default: return fail(404, "notFound")
+        }
+    }
+    private func replay(_ s: Sent, _ save: inout Save, _ device: String) -> Response {
+        let b = s.body, id = b["uploadId"] as! String, index = b["chunkIndex"] as! Int
+        if let done = outcomes[id] { return Response(status: 200, headers: headers(), body: done) }
+        if save.revision == 0, (b["base"] as! JSON)["revision"] as! Int == 0, index == 0, b["appTransaction"] == nil || b["startedAt"] == nil || b["deviceVerificationId"] == nil { return fail(409, "downloadProofRequired") }
+        if onHold { return evidence.isEmpty ? fail(409, "recoveryHold") : reply(202, ["uploadId": id, "nextChunk": index + 1, "status": "held"]) }
+        var chunks = uploads[id] ?? []
+        if index == chunks.count { chunks.append(b["events"] as! [JSON]) }
+        uploads[id] = chunks
+        guard b["final"] as! Bool else { return reply(202, ["uploadId": id, "nextChunk": chunks.count, "status": "receiving"]) }
+        let raw = chunks.flatMap { $0 }, events = raw.map { decode(TestEngine.Event.self, $0) }, base = b["base"] as! JSON
+        var expected = save.next[device] ?? 1
+        for e in raw { if e["sequence"] as! Int != expected { return fail(409, "gap", ["expectedSequence": expected]) }; expected += 1 }
+        let from = base["revision"] as! Int == save.revision ? save.state : save.history[base["revision"] as! Int]
+        guard base["generation"] as! Int == save.generation, let from else { return reply(200, ["uploadId": id, "nextChunk": chunks.count, "status": "held", "retryReason": "unknownBase"]) }
+        // From an older base, this device's own confirmed events since then come first.
+        let earlier = save.log.filter { $0.device == device && $0.revision > base["revision"] as! Int }.map(\.event)
+        guard let after = try? TestEngine.run(earlier + events, from: from, catalog: save.catalog).0 else { return fail(422, "illegalAction", ["eventIndex": 0, "uploadId": id]) }
+        save.next[device] = expected
+        let result: JSON
+        if base["revision"] as! Int == save.revision {
+            save.history[save.revision] = save.state
+            save.state = after; adjust?(&save.state); adjust = nil; save.revision += 1; save.anchor = (save.anchor ?? date(b["startedAt"]) ?? now) + Double(events.map(\.deltaSeconds).reduce(0, +) - removed); save.log += events.map { (save.revision, device, $0) }; saves[save.id] = save
+            known.formUnion(events.map(\.eventId))
+            result = ["uploadId": id, "nextChunk": chunks.count, "status": "committed", "head": checkpoint(save.id, device: device), "trimmedSeconds": removed]; removed = 0
+        } else {
+            save.conflicts = ["conflict-\(save.id)"]
+            conflicts["conflict-\(save.id)"] = conflict(save.id, conflicts.count + 1, proposed: after, purchases: events.filter { $0.action.kind == "buy" }.count)
+            result = ["uploadId": id, "nextChunk": chunks.count, "status": "review", "conflictId": "conflict-\(save.id)"]
+        }
+        outcomes[id] = Data(odd(result).utf8)
+        return Response(status: 200, headers: headers(), body: outcomes[id]!)
+    }
+}

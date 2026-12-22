@@ -1,0 +1,199 @@
+import { applyD1Migrations, createExecutionContext, createScheduledController, env, reset, runDurableObjectAlarm, runInDurableObject, waitOnExecutionContext } from 'cloudflare:test'
+import { afterEach, beforeEach, vi } from 'vitest'
+import type { Event, State } from '../../../engine/src/contract'
+import { foundation, inputFor, parse, bytes } from '../../../engine/test/support'
+import { referenceEngine } from '../../../engine/test/reference'
+import worker, { type Env } from '../../src/index'
+import { api, eventually, got, secret, uid, type Options, type Reply } from './api'
+import { download, identityToken, installProviders, outside, staffToken, type Download } from './providers'
+
+export { active, away, buy, event, foundation, overclock, repeatOff, repeatOn, research, canonical } from '../../../engine/test/support'
+export * from './api'
+export * from './providers'
+export const bindings = env as unknown as Env
+
+export const START = '2027-01-01T00:00:00.000Z'
+export const clock = {
+  set: (iso: string) => vi.setSystemTime(new Date(iso)),
+  advance: (s: number) => vi.setSystemTime(Date.now() + s * 1000),
+  iso: (offset = 0) => new Date(Date.now() + offset * 1000).toISOString()
+}
+/** Every test starts with empty storage, the current database schema and a fixed time. */
+beforeEach(async () => {
+  await reset()
+  await applyD1Migrations(bindings.DB, (env as any).MIGRATIONS)
+  vi.useFakeTimers({ toFake: ['Date'] }); clock.set(START); installProviders()
+})
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
+
+/** What the independent calculator says a history is worth. */
+export function expected(events: Event[], state?: State, catalog = foundation): State {
+  const r = parse<any>(referenceEngine.evaluate(bytes(inputFor(events, { catalog, ...(state ? { state } : {}) }))))
+  if (r.result !== 'complete') throw new Error(`The expected history is not legal: ${JSON.stringify(r)}`)
+  return r.state
+}
+export const seconds = (events: Event[]) => events.reduce((n, e) => n + e.deltaSeconds, 0)
+export const player = (profileId: string) => bindings.PLAYER.get(bindings.PLAYER.idFromName(profileId))
+export const alarm = (profileId: string) => runDurableObjectAlarm(player(profileId))
+export async function repairScan() {
+  const context = createExecutionContext()
+  await (worker as ExportedHandler<Env>).scheduled!(createScheduledController({ scheduledTime: new Date(Date.now()), cron: '* * * * *' }), bindings, context)
+  await waitOnExecutionContext(context)
+}
+/** Everything stored for a player or in shared tables, as text. Used to prove what is not stored. */
+export async function stored(profileId?: string) {
+  const dump: string[] = []
+  const tables = await bindings.DB.prepare(`select name from sqlite_master where type='table' and name not like '\\_cf%' escape '\\' and name not like 'sqlite%'`).all<{ name: string }>()
+  for (const { name } of tables.results) dump.push(`${name} ${JSON.stringify((await bindings.DB.prepare(`select * from "${name}"`).all()).results)}`)
+  if (profileId) dump.push(await runInDurableObject(player(profileId), (_object, state) => {
+    const names = [...state.storage.sql.exec<{ name: string }>(`select name from sqlite_master where type='table' and name not like '\\_cf%' escape '\\' and name not like 'sqlite%'`)]
+    return names.map(({ name }) => `${name} ${JSON.stringify([...state.storage.sql.exec(`select * from "${name}"`)], (_k, v) => v instanceof ArrayBuffer ? new TextDecoder().decode(v) : v)}`).join('\n')
+  }))
+  return dump.join('\n')
+}
+/** Destroys a player object's storage, as a platform failure would. */
+export const damage = (profileId: string) => runInDurableObject(player(profileId), async (_object, state) => { await state.storage.deleteAlarm(); await state.storage.deleteAll() })
+
+export interface Session { profileId: string; deviceId: string; sessionId: string; linked: boolean; accessToken: string; refreshToken: string; accessExpiresAt: string; refreshExpiresAt: string }
+export interface Position { generation: number; revision: number; checkpointId: string }
+export interface Checkpoint { position: Position; catalog: { catalogId: string; digest: string }; state: State; anchor?: string; nextSequence: number; streamId: string; proof: string }
+export interface SendOptions { base?: Position; uploadId?: string; chunkIndex?: number; final?: boolean; sequence?: number; catalogId?: string; startedAt?: string | null; evidence?: Download | null; key?: string; first?: boolean }
+
+export class Device {
+  head!: Checkpoint; next = 1; subject?: string; installationId = uid('install'); downloaded = '2026-12-01T00:00:00Z'
+  constructor(public session: Session, public name = 'Test iPhone') {}
+  get profileId() { return this.session.profileId }
+
+  static async guest(o: { name?: string; downloaded?: string; ip?: string } = {}) {
+    const name = o.name ?? 'Test iPhone'
+    const session = got(await api<Session>('POST', '/v1/guests', { ip: o.ip ?? uid('ip'), body: { deviceName: name, registrationSecret: secret(), catalogId: 'foundation.1' } }), 201)
+    const d = new Device(session, name)
+    d.downloaded = o.downloaded ?? d.downloaded
+    await d.sync()
+    return d
+  }
+  static async signIn(subject: string, name = 'Test iPad') {
+    const installationId = uid('install'), session = got(await api<Session>('POST', '/v1/apple/sign-in', { ip: uid('ip'), body: await appleProof(subject, 'signIn', { installationId, name }) }), 200)
+    const d = new Device(session, name)
+    d.installationId = installationId; d.subject = subject
+    await d.sync()
+    return d
+  }
+  call<T = any>(method: string, path: string, body?: unknown, o: Options = {}) {
+    return api<T>(method, path, { token: this.session.accessToken, ip: this.installationId, ...(body === undefined ? {} : { body }), ...o })
+  }
+  async sync() {
+    const s = got(await this.call('GET', '/v1/sync'), 200)
+    this.head = s.head; this.next = s.head.nextSequence
+    return s
+  }
+  async link(subject: string) {
+    this.session = got(await this.call<Session>('POST', '/v1/apple/link', await appleProof(subject, 'link', this)), 200)
+    this.subject = subject
+    return this
+  }
+  async chunk(events: Event[], o: SendOptions = {}) {
+    const first = o.first ?? (this.head.position.revision === 0 && this.head.position.generation === 1 && !this.head.anchor && !o.chunkIndex)
+    const from = o.sequence ?? this.next
+    return {
+      uploadId: o.uploadId ?? uid('upload'), base: o.base ?? this.head.position, catalogId: o.catalogId ?? this.head.catalog.catalogId, chunkIndex: o.chunkIndex ?? 0, final: o.final ?? true,
+      events: events.map((e, i) => ({ ...e, sequence: from + i })),
+      ...(first && o.evidence !== null ? await download(o.evidence ?? { downloaded: this.downloaded }) : {}),
+      ...(first && o.startedAt !== null ? { startedAt: o.startedAt ?? clock.iso(-seconds(events)) } : {})
+    }
+  }
+  async send(events: Event[], o: SendOptions = {}) { return this.call('POST', '/v1/replays', await this.chunk(events, o), o.key ? { key: o.key } : {}) }
+  /** Waits for an accepted upload to be confirmed, held, sent to review or refused. */
+  async settle(r: Reply) {
+    if (r.status !== 200 && r.status !== 202) got(r, 200)
+    const done = (b: any) => !['receiving', 'replaying'].includes(b.status)
+    if (r.status === 200 || done(r.body)) return r.body
+    return eventually(async () => { await alarm(this.profileId); return got(await this.call('GET', `/v1/replays/${r.body.uploadId}`), 200) }, done, 'the replay finishing', 200)
+  }
+  async upload(events: Event[], o: SendOptions = {}) {
+    const outcome = await this.settle(await this.send(events, o))
+    if (outcome.status === 'committed') { this.head = outcome.head; this.next = outcome.head.nextSequence }
+    return outcome
+  }
+  /** Plays for real: the clock moves by the length of the history, and the server must confirm all of it. */
+  async play(...events: Event[]) {
+    clock.advance(seconds(events))
+    const o = await this.upload(events)
+    if (o.status !== 'committed') throw new Error(`expected a confirmed upload, got ${JSON.stringify(o).slice(0, 300)}`)
+    return this.head
+  }
+  async conflict(id: string) {
+    return eventually(async () => { await alarm(this.profileId); return got(await this.call('GET', `/v1/conflicts/${id}`), 200) }, c => !c.rechecking && c.choices.length > 0, 'a comparison to choose from', 100)
+  }
+  resolve(c: any, choice: string, changes: object = {}) { return this.call('POST', `/v1/conflicts/${c.conflictId}/resolve`, { comparisonId: c.comparisonId, expected: c.expected, choice, ...changes }) }
+  async finish(r: Reply) {
+    if (r.status !== 200 && r.status !== 202) got(r, 200)
+    return eventually(async () => { await alarm(this.profileId); return got(await this.call('GET', `/v1/jobs/${r.body.jobId}`), 200) }, j => ['succeeded', 'failed', 'held'].includes(j.status), 'the job finishing', 200)
+  }
+}
+export async function appleProof(subject: string, purpose: 'signIn' | 'link' | 'delete', o: { installationId?: string; name?: string; session?: Session; token?: Record<string, unknown>; signer?: 'apple' | 'stranger' } = {}) {
+  const installationId = o.installationId ?? uid('install'), code = uid('code')
+  const c = got(await api('POST', '/v1/apple/challenges', { ip: uid('ip'), body: { purpose, installationId }, ...(purpose === 'signIn' ? {} : { token: o.session?.accessToken }) }), 201)
+  outside.codes.set(code, subject)
+  return { challengeId: c.challengeId as string, identityToken: await identityToken(subject, c.nonce, o.token, o.signer), authorizationCode: code, installationId, deviceName: o.name ?? 'Test iPhone' }
+}
+/** Two devices on one linked account, both starting from the same confirmed save. */
+export async function pair(o: { play?: Event[] } = {}) {
+  const subject = uid('apple'), phone = await Device.guest({ name: 'Phone' })
+  await phone.play(...(o.play ?? [{ eventId: uid('start'), deltaSeconds: 10, activity: 'active', action: { kind: 'wait' } }]))
+  await phone.link(subject)
+  const ipad = await Device.signIn(subject, 'iPad')
+  return { phone, ipad, subject }
+}
+
+export const staff = {
+  async call<T = any>(method: string, path: string, body?: unknown, o: Options & { claims?: Record<string, unknown> } = {}) {
+    return api<T>(method, path, { ...(body === undefined ? {} : { body }), ...o, headers: { 'Cf-Access-Jwt-Assertion': await staffToken(o.claims), ...o.headers } })
+  },
+  confirm(p: { proposalId: string; digest: string; targetId: string }, changes: object = {}, o: Options & { claims?: Record<string, unknown> } = {}) {
+    return staff.call('POST', `/ops/v1/proposals/${p.proposalId}/decision`, { digest: p.digest, confirmTargetId: p.targetId, decision: 'approve', reason: 'Approved in a test', ...changes }, o)
+  },
+  async apply(path: string, body: unknown) {
+    const p = got(await staff.call('POST', path, body), 201), r = await staff.confirm(p)
+    if (r.status !== 200 && r.status !== 202) got(r, 200)
+    return p
+  },
+  async digest(catalog: unknown) {
+    const { canonical } = await import('../../../engine/test/support')
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(catalog)))), b => b.toString(16).padStart(2, '0')).join('')
+  },
+  async stage(catalog: any) { return staff.apply('/ops/v1/catalogs', { catalog, digest: await staff.digest(catalog), reason: 'Staged in a test' }) },
+  async policy(operation: string, catalogId: string, expectedRevision?: number) {
+    const revision = expectedRevision ?? got(await api('GET', '/v1/bootstrap?build=1'), 200).policyRevision
+    return { catalogId, expectedRevision: revision, operation, reason: 'Changed in a test' }
+  },
+  async publish(catalog: any) { await staff.stage(catalog); return staff.apply('/ops/v1/policies', await staff.policy('activate', catalog.catalogId)) }
+}
+/** A second catalog that existing saves can move to. */
+export const second = (changes: object = {}) => ({ ...foundation, catalogId: 'foundation.2', coreBase: '50', ...changes })
+
+/** Alerts are single-line JSON written to console.error with an "alert" name. */
+export function alerts() {
+  const seen: any[] = []
+  vi.spyOn(console, 'error').mockImplementation((...args) => { for (const a of args) try { const o = JSON.parse(String(a)); if (o.alert) seen.push(o) } catch { /* not an alert */ } })
+  return seen
+}
+/** Makes one binding fail until the returned function is called. */
+export function outage(binding: 'ARCHIVE' | 'WORK' | 'DB' | 'PLAYER', ...methods: string[]) {
+  const prototype = Object.getPrototypeOf(bindings[binding])
+  const spies = methods.map(m => vi.spyOn(prototype, m).mockImplementation(() => { throw new Error(`${binding} is unavailable`) }))
+  return () => spies.forEach(s => s.mockRestore())
+}
+const settings = { ...bindings }
+afterEach(() => { Object.assign(bindings, settings) })
+export const backups = async () => (await bindings.ARCHIVE.list()).objects
+/** Lets queued work, alarms and the repair scan run until a condition holds, moving time forward a little each round. */
+export async function workUntil<T>(profileId: string | undefined, read: () => Promise<T>, done: (value: T) => boolean, what: string, step = 30) {
+  return eventually(async () => { if (profileId) await alarm(profileId).catch(() => false); await repairScan(); clock.advance(step); return read() }, done, what, 60)
+}
+export async function backedUp(d: Device, play: () => Promise<unknown>) {
+  const before = (await backups()).length
+  await play()
+  await workUntil(d.profileId, backups, all => all.length > before, 'the backup copy', 5)
+}
+export const audit = async () => (await bindings.DB.prepare('select * from audit order by at').all<any>()).results

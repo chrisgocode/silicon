@@ -1,0 +1,154 @@
+import Foundation
+import Testing
+@testable import SiliconGame
+
+/// Time under test control. `truth` is real time. The device's wall clock can be wrong.
+final class TestClock: DeviceClock, @unchecked Sendable {
+    private let lock = NSLock()
+    private var elapsed = 0.0, bootedAt = 0.0, boot = 1, wallError = 0.0, verified = true
+    private var sleepers: [(until: Double, wake: CheckedContinuation<Void, any Error>)] = []
+    static let start = Date(timeIntervalSince1970: 1_798_000_000)
+    private func locked<T>(_ f: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return f() }
+    var truth: Date { locked { Self.start.addingTimeInterval(elapsed) } }
+    var continuous: Double { locked { elapsed - bootedAt } }
+    var wall: Date { locked { Self.start.addingTimeInterval(elapsed + wallError) } }
+    var bootSession: String? { locked { verified ? "boot-\(boot)" : nil } }
+    func sleep(seconds: Double) async throws {
+        try await withCheckedThrowingContinuation { c in
+            let now = locked { () -> Bool in if seconds <= 0 { return true }; sleepers.append((elapsed + seconds, c)); return false }
+            if now { c.resume() }
+        }
+    }
+    func advance(_ seconds: Double) {
+        let due = locked { () -> [CheckedContinuation<Void, any Error>] in
+            elapsed += seconds
+            let ready = sleepers.filter { $0.until <= elapsed }.map(\.wake)
+            sleepers.removeAll { $0.until <= elapsed }
+            return ready
+        }
+        due.forEach { $0.resume() }
+    }
+    /// Moves the device's wall clock without any time passing.
+    func moveWall(_ seconds: Double) { locked { wallError += seconds } }
+    /// The phone is off for some time. Pending sleeps die with the app.
+    func reboot(after seconds: Double = 0, verified: Bool = true) {
+        let old = locked { () -> [CheckedContinuation<Void, any Error>] in elapsed += seconds; bootedAt = elapsed; boot += 1; self.verified = verified; defer { sleepers = [] }; return sleepers.map(\.wake) }
+        old.forEach { $0.resume(throwing: CancellationError()) }
+    }
+    func loseBootIdentity() { locked { verified = false } }
+}
+final class Secrets: SecretStore, @unchecked Sendable {
+    private let lock = NSLock(); private(set) var items: [String: Data] = [:]
+    func read(_ n: String) throws -> Data? { lock.lock(); defer { lock.unlock() }; return items[n] }
+    func write(_ n: String, _ v: Data) throws { lock.lock(); defer { lock.unlock() }; items[n] = v }
+    func delete(_ n: String) throws { lock.lock(); defer { lock.unlock() }; items[n] = nil }
+    func eraseAll() { lock.lock(); defer { lock.unlock() }; items = [:] }
+}
+final class AppStore: AppStoreEvidence, @unchecked Sendable {
+    let device = UUID(); private(set) var asked: [Bool] = []; var available = true, availableAfterRefresh = true
+    func evidence(refresh: Bool) async throws -> AppEvidence {
+        asked.append(refresh)
+        guard available || (refresh && availableAfterRefresh) else { throw Offline() }
+        return AppEvidence(appTransaction: "signed.app.transaction", deviceVerificationId: device)
+    }
+}
+final class Apple: AppleAuthorizer, @unchecked Sendable {
+    var person = "ada"; private(set) var nonces: [String] = []
+    func authorize(nonce: String) async throws -> AppleCredential { nonces.append(nonce); return .init(identityToken: person, authorizationCode: "code-\(nonces.count)") }
+}
+/// Passes calls to the test engine and can change its answers, so a test can see that the app shows the engine's values.
+final class ScriptedEngine: SimulationEngine, @unchecked Sendable {
+    let inner = TestEngine(); var changeQuote: ((inout JSON) -> Void)?, yields = 0; private(set) var continued = 0
+    func describe() throws -> Data { try inner.describe() }
+    func evaluate(_ input: Data) throws -> Data {
+        var v = try JSONSerialization.jsonObject(with: input) as! JSON
+        if let c = v.removeValue(forKey: "continuation") as? JSON { #expect(c["ticket"] as? String == "keep-me"); continued += 1 }
+        else if yields > 0 { yields -= 1; return Data(#"{"continuation":{"ticket":"keep-me"},"effects":[],"result":"yield"}"#.utf8) }
+        return try inner.evaluate(JSONSerialization.data(withJSONObject: v))
+    }
+    func quote(_ input: Data) throws -> Data {
+        var q = try JSONSerialization.jsonObject(with: inner.quote(input)) as! JSON
+        changeQuote?(&q)
+        return try JSONSerialization.data(withJSONObject: q, options: [.sortedKeys])
+    }
+}
+struct DiskFull: Error {}
+struct Crash: Error {}
+
+/// One phone with its own storage and Keychain. Several phones can share a cloud.
+@MainActor final class Phone {
+    let clock: TestClock, cloud: FakeCloud, secrets = Secrets(), store = AppStore(), apple = Apple(), engine = ScriptedEngine()
+    private(set) var directory = FileManager.default.temporaryDirectory.appendingPathComponent("silicon-tests-\(UUID().uuidString)")
+    private(set) var build = 1
+    private let box = Box()
+    private final class Box: @unchecked Sendable { var connection = Connection.wifi, commit: (@Sendable () throws -> Void)?, random = 0.5 }
+    var connection: Connection { get { box.connection } set { box.connection = newValue } }
+    var beforeCommit: (@Sendable () throws -> Void)? { get { box.commit } set { box.commit = newValue } }
+    var random: Double { get { box.random } set { box.random = newValue } }
+
+    init(online: Bool = true, cloud: FakeCloud? = nil) {
+        clock = cloud?.clock ?? TestClock(); self.cloud = cloud ?? FakeCloud(clock: clock)
+        box.connection = online ? .wifi : .none
+        try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+    /// Opens the app. Dropping the previous `Game` without going to the background is a crash.
+    func launch(build: Int? = nil) async throws -> Game {
+        if let build { self.build = build }
+        let box = box
+        let game = try await Game.launch(Environment(engine: engine, transport: Gate(cloud: cloud, connected: { box.connection != .none }), clock: clock, secrets: secrets, appStore: store, apple: apple,
+            connection: { box.connection }, directory: directory, build: self.build, deviceName: "Test iPhone", beforeCommit: { try box.commit?() }, random: { box.random }))
+        return game
+    }
+    /// Opens the app and lets its first sync finish.
+    func launchSynced() async throws -> Game { let g = try await launch(); await sync(g); return g }
+    /// Active play with the app open, refreshing like a display would.
+    func play(_ g: Game, _ seconds: Int, step: Int = 10) async {
+        var left = seconds
+        while left > 0 { let n = min(step, left); clock.advance(Double(n)); await g.refresh(); left -= n }
+    }
+    /// Passes the 250 ms sync window, then waits until sync has nothing left to do.
+    func sync(_ g: Game) async { clock.advance(0.5); await g.idle() }
+    func connect(_ g: Game, _ c: Connection = .wifi) async { connection = c; await g.connectionChanged(); await sync(g) }
+    func reinstall() { directory = directory.deletingLastPathComponent().appendingPathComponent("silicon-tests-\(UUID().uuidString)"); try! FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
+    var files: [URL] { (FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isRegularFileKey])?.allObjects as? [URL] ?? []).filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true } }
+    var stored: Data { files.reduce(into: Data()) { $0 += (try? Data(contentsOf: $1)) ?? Data() } }
+
+    private struct Gate: Transport { let cloud: FakeCloud, connected: @Sendable () -> Bool; func send(_ r: Request) async throws -> Response { guard connected() else { throw Offline() }; return try await cloud.send(r) } }
+}
+extension Phone {
+    /// A phone that has bought one core and synced it. Position 1, 100 Cycles, 2 cores.
+    static func synced(apple: Bool = false, forget: Bool = true) async throws -> (Phone, Game) {
+        let p = Phone(), g = try await p.launch()
+        await p.play(g, 5)
+        #expect(await g.tap(core) == .saved)
+        await p.sync(g)
+        if apple { try await g.signInWithApple(); await p.sync(g) }
+        #expect(p.save.revision == 1)
+        #expect(g.screen.status == .synced)
+        if forget { p.cloud.forget() }
+        return (p, g)
+    }
+    /// A phone whose save disagrees with a purchase made on another device.
+    static func inConflict() async throws -> (Phone, Game) {
+        let (p, g) = try await synced()
+        p.connection = .none
+        p.cloud.playElsewhere(p.save.id, [event(5, "buy", item: "memory", quoted: "30")])
+        await p.play(g, 10)
+        #expect(await g.tap(.buy(.core, quoted: "160")) == .saved)
+        await p.connect(g)
+        #expect(g.screen.status == .review)
+        return (p, g)
+    }
+    /// Whole seconds since this phone was first used, when it was used from the start.
+    var lived: Int { Int(clock.truth.timeIntervalSince(TestClock.start)) }
+    var contractProblems: [String] { cloud.wrong }
+    /// The one save of this test's player in the cloud.
+    var save: FakeCloud.Save { cloud.saves.values.sorted { $0.id < $1.id }.last! }
+}
+let core = Tap.buy(.core, quoted: "40"), memory = Tap.buy(.memory, quoted: "30")
+func event(_ seconds: Int, _ kind: String = "wait", item: String? = nil, quoted: String? = nil, away: Bool = false) -> TestEngine.Event {
+    .init(eventId: UUID().uuidString, deltaSeconds: seconds, activity: away ? "away" : "active", action: .init(kind: kind, item: item, quotedCost: quoted, ceiling: nil))
+}
+/// What the rules say a history leads to.
+func expected(_ events: [TestEngine.Event], from: MachineState? = nil) throws -> MachineState { try TestEngine.run(events, from: from, catalog: foundation).0 }
+extension Data { func contains(_ text: String) -> Bool { range(of: Data(text.utf8)) != nil } }

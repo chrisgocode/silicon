@@ -1,0 +1,23 @@
+{
+  "name": "silicon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:engine": "vitest run --project engine",
+    "test:worker": "vitest run --project worker",
+    "typecheck": "tsc --noEmit",
+    "fixtures": "node scripts/fixtures.mjs",
+    "trace": "node scripts/fixtures.mjs --check && node scripts/trace.mjs"
+  },
+  "devDependencies": {
+    "@cfworker/json-schema": "^4.1.9",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.2",
+    "yaml": "^2.9.1"
+  }
+}
