@@ -4,7 +4,7 @@
 
 ## Status
 
-**All six phases are approved. Next is a staging server and a real iPhone.** Start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. Nothing is deployed.
+**All six phases are approved. Next is a staging server and a real iPhone.** Start with the [Phase 6 review](docs/phase-6-review.md) or the [offline reader](docs/Phase-6.html), which contains every design, requirement and API operation. Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline. The staging server is being set up.
 
 | Folder | What it holds |
 |---|---|
@@ -21,7 +21,7 @@
 1. Run `sh scripts/build-engine-apple.sh` once, and again whenever `engine/rust` changes.
 2. Open `ios/App/Silicon.xcodeproj`, choose an iPhone simulator and press Run.
 
-The app has no server address yet, so it plays offline. To run it on an iPhone, choose your own Apple team and app ID in Xcode first.
+A Debug build uses the staging server, `silicon-staging.chrisgo.dev`. A Release build has no server address yet, so it plays offline. To run it on an iPhone, sign in to Xcode with an account in the team that the project names.
 
 **Server.** You need Node 24. Run `npm ci` once.
 

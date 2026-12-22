@@ -7,7 +7,7 @@ prefix: OPS
 
 ## Context and design philosophy
 
-Use separate Cloudflare environments for development, staging and production, with separate secrets, D1, object namespaces, queues, R2 buckets, Apple audiences and operator access. No production data in fixtures. One TypeScript deployment can serve separate routes with different authorization policies. Use service bindings for internal capabilities. No public endpoint may write arbitrary machine fields.
+Use separate Cloudflare environments for development, staging and production, with separate secrets, D1, object namespaces, queues, R2 buckets and operator access. Staging and production share one Apple app ID, because TestFlight and the App Store distribute the same app. A sign-in made for one cannot be used in the other, since each server accepts only a nonce it issued itself. No production data in fixtures. One TypeScript deployment can serve separate routes with different authorization policies. Use service bindings for internal capabilities. No public endpoint may write arbitrary machine fields.
 
 ## Storage map
 
