@@ -1,0 +1,176 @@
+import Foundation
+import Testing
+@testable import SiliconGame
+
+/// The real app code, engine and web requests against the real Worker. `scripts/live-server.mjs` starts it, and `SILICON_SERVER` names it.
+private let server = ProcessInfo.processInfo.environment["SILICON_SERVER"].flatMap(URL.init)
+private let games = Int(ProcessInfo.processInfo.environment["GAMES"] ?? "") ?? 6, firstSeed = Int(ProcessInfo.processInfo.environment["SEED"] ?? "") ?? 1
+
+private let trace = ProcessInfo.processInfo.environment["TRACE"] != nil
+
+/// Repeatable random numbers.
+private struct Dice { var s: UInt64
+    init(_ seed: Int) { s = UInt64(seed) &* 0x9E37_79B9_7F4A_7C15 }
+    mutating func next() -> UInt64 { s &+= 0x9E37_79B9_7F4A_7C15; var z = s; z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9; z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB; return z ^ (z >> 31) }
+    mutating func below(_ n: Int) -> Int { Int(next() % UInt64(n)) }
+    mutating func pick<T>(_ all: [T]) -> T { all[below(all.count)] }
+    mutating func chance(_ percent: Int) -> Bool { below(100) < percent }
+}
+/// The internet between a phone and the server. It can be cut, or lose requests and replies.
+private final class Line: Transport, @unchecked Sendable {
+    let web: WebTransport, clock: TestClock, phone = UUID().uuidString; private let lock = NSLock()
+    private var dice = Dice(7), on = true, bad = 0, problems: [String] = []
+    init(_ clock: TestClock) { web = WebTransport(server: server!); self.clock = clock }
+    var connected: Bool { get { lock.withLock { on } } set { lock.withLock { on = newValue } } }
+    /// How many of 100 requests are lost on the way there, and as many replies on the way back.
+    var loss: Int { get { lock.withLock { bad } } set { lock.withLock { bad = newValue } } }
+    /// Answers the app must never cause.
+    var wrong: [String] { lock.withLock { problems } }
+    func send(_ r: Request) async throws -> Response {
+        let (there, back) = lock.withLock { (on && !dice.chance(bad), !dice.chance(bad)) }
+        guard there else { throw Offline() }
+        var r = r; r.headers["X-Test-Time"] = String(Int(clock.truth.timeIntervalSince1970 * 1000)); r.headers["X-Test-Phone"] = phone
+        let a = try await web.send(r), text = String(decoding: a.body, as: UTF8.self)
+        if a.status >= 500 || a.status == 400 || a.status == 413 || a.status == 415 || a.status == 429 || text.contains("\"keyReuse\"") { lock.withLock { problems.append("\(r.method) \(r.path) \(a.status) \(text)") } }
+        if trace { print("TRACE", phone.prefix(4), r.method, r.path, a.status, text.prefix(700)) }
+        guard back else { throw Offline() }
+        return a
+    }
+    @discardableResult func test(_ path: String, _ query: [String: String] = [:]) async throws -> Data {
+        var c = URLComponents(); c.path = "/test/\(path)"; c.queryItems = query.map { URLQueryItem(name: $0, value: $1) }
+        return try await web.send(Request(method: "GET", path: c.string!, headers: ["X-Test-Time": String(Int(clock.truth.timeIntervalSince1970 * 1000))])).body
+    }
+}
+private struct LiveAppStore: AppStoreEvidence { let line: Line, device = UUID()
+    func evidence(refresh: Bool) async throws -> AppEvidence {
+        struct A: Decodable { var appTransaction: String }
+        return AppEvidence(appTransaction: try JSONDecoder().decode(A.self, from: await line.test("evidence", ["device": device.uuidString.lowercased(), "downloaded": "2026-12-01T00:00:00Z"])).appTransaction, deviceVerificationId: device)
+    }
+}
+private struct LiveApple: AppleAuthorizer { let line: Line, person: String
+    func authorize(nonce: String) async throws -> AppleCredential {
+        struct A: Decodable { var identityToken: String, authorizationCode: String }
+        let a = try JSONDecoder().decode(A.self, from: await line.test("apple", ["person": person, "nonce": nonce])); return AppleCredential(identityToken: a.identityToken, authorizationCode: a.authorizationCode)
+    }
+}
+@MainActor private final class Handset {
+    let clock: TestClock, line: Line, secrets = Secrets(), name: String, person: String, engine = try! shippedEngine()
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("silicon-live-\(UUID().uuidString)")
+    var game: Game!
+    init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
+    /// Opening it again without closing it first is a crash.
+    @discardableResult func open() async throws -> Game {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let line = line
+        game = try await Game.launch(Environment(engine: engine, transport: line, clock: clock, secrets: secrets, appStore: LiveAppStore(line: line), apple: LiveApple(line: line, person: person), connection: { line.connected ? .wifi : .none }, directory: directory, build: 1, deviceName: name))
+        return game
+    }
+    func play(_ seconds: Int) async { var left = seconds; while left > 0 { let n = min(left, 20); clock.advance(Double(n)); await game.refresh(); left -= n } }
+    /// Buys at the price on the button.
+    @discardableResult func buy(_ item: Item) async -> TapOutcome { await game.tap(.buy(item, quoted: game.screen.panel.upgrades.first { $0.item == item }!.price.exact)) }
+    /// Lets a few seconds pass until sync has nothing left to do.
+    func settle(_ rounds: Int = 12) async throws {
+        await game.connectionChanged()
+        for _ in 0..<rounds { clock.advance(1); await game.idle(); try await line.test("work"); try await Task.sleep(for: .milliseconds(15)) }
+        await game.refresh()
+    }
+    var state: MachineState { game.screen.state }
+}
+
+@Suite(.enabled(if: server != nil), .serialized) @MainActor struct LiveServerTests {
+    @Test func aGuestPlaysOfflineThenSyncs() async throws {
+        let p = Handset("Phone"); p.line.connected = false
+        try await p.open(); await p.play(30)
+        #expect(await p.buy(.core) == .saved); #expect(await p.buy(.memory) == .saved)
+        await p.play(120); #expect(p.game.screen.status == .onDevice)
+        p.line.connected = true; try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        #expect(p.state.cores == 2 && p.state.memory == 2)
+        // The same save opens on a second phone after both sign in.
+        try await p.game.signInWithApple(); try await p.settle()
+        let q = Handset("iPad", person: p.person, clock: p.clock)
+        try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+        await p.game.refresh()
+        #expect(q.game.screen.status == .synced)
+        #expect(q.state.cores == 2 && q.state.memory == 2)
+        #expect(same(p, q))
+        #expect(p.line.wrong == [] && q.line.wrong == [])
+    }
+    @Test func twoSavesAreReviewedAndTheOtherStaysRecoverable() async throws {
+        let (p, q) = try await pair()
+        p.line.connected = false; q.line.connected = false
+        await p.play(20); await q.game.refresh()
+        #expect(await p.buy(.core) == .saved)
+        // Together these cost more than the machine ever had, so they cannot be merged.
+        #expect(await q.buy(.memory) == .saved); #expect(await q.buy(.memory) == .saved)
+        q.line.connected = true; try await q.settle()
+        p.line.connected = true; try await p.settle()
+        #expect(q.game.screen.status == .synced)
+        #expect(p.game.screen.status == .review)
+        let r = try await p.game.openReview()
+        #expect(r.versions.count >= 2 && r.choices.contains(.proposed))
+        #expect(try await p.game.choose(.proposed) == .accepted)
+        try await p.settle(); try await q.settle()
+        #expect(p.game.screen.status == .synced)
+        #expect(p.state.cores == 3 && q.state.cores == 3)
+        let kept = try await p.game.recoverableSaves()
+        #expect(kept.contains { $0.deviceName == "iPad" })
+        #expect(try await p.game.restore(kept.first { !$0.onThisDevice }!.id, confirmed: true) == .done)
+        try await p.settle()
+        #expect(p.state.memory == 3 && p.state.cores == 2)
+        #expect(p.line.wrong == [] && q.line.wrong == [])
+    }
+    @Test func aLongAbsenceAndAnExpiredSignInStillSync() async throws {
+        let p = Handset("Phone"); try await p.open(); await p.play(5); await p.buy(.core); try await p.settle()
+        await p.game.enterBackground(); p.clock.advance(3 * 86_400); await p.game.enterForeground()
+        #expect(p.game.screen.summary?.awaySeconds ?? 0 > 250_000)
+        try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        try await p.game.signInWithApple(); try await p.settle()
+        #expect(try await p.game.deleteAccount(confirmed: true) == .done)
+        #expect(p.game.screen.offers.contains(.eraseLocalSave))
+        #expect(p.line.wrong == [])
+    }
+    /// Two phones share a save while the network loses requests and replies and the app is sometimes killed.
+    @Test(arguments: firstSeed..<(firstSeed + games)) func randomPlayOverABadNetwork(seed: Int) async throws {
+        var dice = Dice(seed)
+        let (p, q) = try await pair(), phones = [p, q]
+        for x in phones { x.line.loss = 15 }
+        for _ in 0..<16 {
+            let x = dice.pick(phones)
+            switch dice.below(12) {
+            case 0...3: await x.play(dice.pick([3, 40, 200])); await x.buy(dice.pick([.core, .memory]))
+            case 4: _ = await x.game.tap(.overclock)
+            case 5: if let price = x.game.screen.panel.research?.price { _ = await x.game.tap(.research(quoted: price.exact)) }
+            case 6: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
+            case 7: x.line.connected.toggle()
+            case 8: try await x.open() // The app was killed.
+            case 9: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            default: try await x.settle(2)
+            }
+        }
+        for x in phones { x.line.connected = true; x.line.loss = 0 }
+        for _ in 0..<6 {
+            for x in phones { try await x.settle(6) }
+            if phones.allSatisfy({ $0.game.screen.status == .synced }) { break }
+            for x in phones where x.game.screen.status == .review { _ = try await x.game.openReview(); _ = try? await x.game.choose(.cloud) }
+        }
+        for x in phones { try await x.settle(3) }
+        for x in phones { await x.game.refresh() }
+        #expect(phones.map(\.game.screen.status) == [.synced, .synced], "seed \(seed)")
+        #expect(same(p, q), "seed \(seed): \(p.state) \(q.state)")
+        #expect(p.state.tick <= Int(p.clock.truth.timeIntervalSince(TestClock.start)), "time is never invented, seed \(seed)")
+        #expect(p.line.wrong == [] && q.line.wrong == [], "seed \(seed)")
+    }
+    /// Phones round to whole seconds on their own, so one can be a second ahead. With equal time everything is equal.
+    private func same(_ p: Handset, _ q: Handset) -> Bool {
+        let a = p.state, b = q.state
+        return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && (a.cores, a.memory, a.researchLevel) == (b.cores, b.memory, b.researchLevel)
+    }
+    private func pair() async throws -> (Handset, Handset) {
+        let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+        let q = Handset("iPad", person: p.person, clock: p.clock); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+        try #require([p, q].map(\.game.screen.status) == [.synced, .synced])
+        return (p, q)
+    }
+}

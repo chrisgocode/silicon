@@ -290,7 +290,8 @@ actor Store {
             if base?.position != head { try commit { r in try keep(raw, s.head); r.next = s.head.nextSequence }; base = s.head; newest = s.head }
             return .waiting
         }
-        let time = try rows("where upload is null").contains { $0.entry.activity == "active" }
+        // While the cloud save is still being loaded nothing can be played here, so time that passes meanwhile is not play.
+        let time = try !record.awaiting && rows("where upload is null").contains { $0.entry.activity == "active" }
         if decisions() > 0 || time {
             // The cloud was restored to exactly the save this history continues from.
             if let from = s.recoveredFrom, from.checkpointId == base?.position.checkpointId, base?.position != head, held == 0 { _ = try adopt(raw, heard: heard, through: 0) }
