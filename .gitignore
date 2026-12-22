@@ -9,3 +9,4 @@ xcuserdata/
 .silicon-local/
 node_modules/
 .wrangler/
+target/

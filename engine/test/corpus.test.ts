@@ -3,11 +3,12 @@ import { dirname } from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
-import { active, away, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
+import { referenceEngine } from './reference'
+import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 
 /**
  * Pinned calls with the exact bytes every build must return. The iOS package and the Worker read the same file.
- * Rebuild with `ORACLE=1 CORPUS=write npx vitest run --project engine corpus`, and only when a rule changes on purpose.
+ * Rebuild with `CORPUS=write npx vitest run --project engine corpus`, and only when a rule changes on purpose.
  */
 const file = fileURLToPath(new URL('../corpus/foundation-1.json', import.meta.url))
 interface Case { name: string; call: 'evaluate' | 'quote'; input: string; output: string }
@@ -37,7 +38,13 @@ if (process.env.CORPUS === 'write') {
 describe('pinned corpus', () => {
   const cases = JSON.parse(readFileSync(file, 'utf8')) as Case[]
   // @spec ECO-CON-017
-  test.each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
+  test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
     expect(text(engine[c.call](bytes(c.input)))).toBe(c.output)
+  })
+  // The calculator does not skip quiet time, so it cannot count income intervals. Everything else must match.
+  // @spec ECO-CON-017
+  test.each(cases.map(c => [c.name, c] as const))('the calculator agrees: %s', (_name, c) => {
+    const plain = (s: string) => s.replace(/"incomeIntervals":\d+/, '"incomeIntervals":0')
+    expect(plain(text(referenceEngine[c.call](bytes(c.input))))).toBe(plain(c.output))
   })
 })

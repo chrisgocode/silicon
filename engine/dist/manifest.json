@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "target": "wasm32-unknown-unknown",
+  "compiler": "rustc 1.92.0 (ded5c06cf 2025-12-08)",
+  "profile": [
+    "opt-level = 3",
+    "lto = \"fat\"",
+    "codegen-units = 1",
+    "strip = true"
+  ],
+  "lock": "8815c3de4c092b4e3567a0c233bfdb9a580228406d4ac799830cd79f647318e3",
+  "sha256": "5bd382bec68526db40369258ad5e89310807ed54b0fae789004be7b93a6127c9"
+}
