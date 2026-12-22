@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Item: String, Sendable, CaseIterable { case core, clock, vector, memory, bandwidth, cache, supply, regulator, cooler, capacitor }
+public enum Item: String, Codable, Sendable, CaseIterable { case core, clock, vector, memory, bandwidth, cache, supply, regulator, cooler, capacitor }
 /// What the player taps, with the price shown on the button at that moment.
 public enum Tap: Sendable, Equatable {
     case buy(Item, levels: Int = 1, quoted: String), overclock, research(_ project: String = "parallelism", quoted: String), repeatOn(ceiling: String), repeatOff
@@ -40,7 +40,7 @@ public struct SectionPanel: Sendable, Equatable { public var section: PartGroup,
 public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", hundred = "100", max = "Max" }
 /// The way to the next stage. `share` goes from 0 to 1.
 public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String }
-/// One line of the circuit. The narrowest one is the limit.
+/// One line of the circuit. The widest one is 1 and the narrowest one is the limit. Only for drawing.
 public struct CircuitLine: Sendable, Equatable { public var item: Item, width: Double }
 /// `seconds` counts down the boost while it is active and the cooldown afterwards.
 public struct Overclock: Sendable, Equatable { public var active: Bool, ready: Bool, seconds: Int, text: String }
@@ -61,11 +61,6 @@ public struct PlanPanel: Sendable, Equatable {
 public struct PlanDraft: Sendable, Equatable {
     public var order: [String], ceiling: String
     public init(order: [String], ceiling: String) { self.order = order; self.ceiling = ceiling }
-    public mutating func add(_ project: String) {}
-    public mutating func remove(_ project: String) {}
-    public mutating func moveUp(_ project: String) {}
-    public mutating func moveDown(_ project: String) {}
-    public var tap: Tap { .stopPlan }
 }
 /// Stages that were reached, or a move to new rules. It stays beside the controls until the player closes it.
 public struct Card: Sendable, Equatable {
@@ -78,8 +73,6 @@ public struct UnlockRow: Sendable, Equatable { public var feature: String, sourc
 public struct Panel: Sendable, Equatable {
     public var cycles: Amount, operations: Amount, rate: Amount
     public var limiting: Item, limitingText: String, limitingShape: String
-    /// Core capacity divided by memory capacity. Only for drawing.
-    public var balance: Double
     public var nextMilestone: String?, upgrades: [Upgrade], unlocks: [UnlockRow], overclock: Overclock, research: Research?
     public var progress: Progress? = nil, circuit: [CircuitLine] = []
     /// Empty until a stage divides the machine into sections. The rows are then in `sections` and not in `upgrades`.
@@ -100,7 +93,7 @@ public struct Screen: Sendable, Equatable {
 extension Screen {
     /// Before the first save is read. The app never draws it.
     init(saveId: String) {
-        self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: .core, limitingText: "", limitingShape: "", balance: 1, nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
+        self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: .core, limitingText: "", limitingShape: "", nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
     }
 }
 public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }

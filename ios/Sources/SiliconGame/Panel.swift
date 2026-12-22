@@ -3,8 +3,18 @@ import Foundation
 /// Names and sentences for the player.
 enum Words {
     static func name(_ feature: String) -> String {
-        ["core": "Core", "memory": "Memory", "overclock": "Overclock", "parallelism": "Parallelism", "logicGate": "Logic Gate", "register": "Register"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
+        ["logicGate": "Logic Gate", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
     }
+    /// How a stage announces what it opens.
+    static func several(_ feature: String) -> String { ["supply": "Power supplies", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
+    static func list(_ words: [String]) -> String { words.count < 2 ? words.joined() : words.dropLast().joined(separator: ", ") + " and " + words.last! }
+    static func levels(_ n: Int) -> String { n == 1 ? "1 level" : "\(grouped(String(n))) levels" }
+    /// Every part that holds production back. Nil if there is none to name.
+    // @spec CLI-UI-014
+    static func limit(_ parts: [Item]) -> String? {
+        parts.isEmpty ? nil : list(parts.map { $0 == .supply ? "Power" : name($0.rawValue) }) + (parts.count == 1 ? " is the limit" : " are the limit")
+    }
+    static func limit(_ parts: [Item], balanced: Bool) -> String { balanced ? list(parts.map { $0 == .supply ? "Power" : name($0.rawValue) }) + " are balanced" : limit(parts)! }
     static func refusal(_ reason: String) -> String {
         ["locked": "This is not unlocked yet.", "maxLevel": "This is at its highest level.", "slotBusy": "Research is already running.", "cooling": "Overclock is still cooling down.", "insufficientCycles": "You need more Cycles."][reason] ?? "This is not possible right now."
     }
@@ -19,7 +29,8 @@ enum Words {
     }
     /// Prices and limits that differ, in one short line each.
     // @spec CAT-MIG-011
-    static func changes(from a: Catalog, to b: Catalog) -> [String] {
+    static func changes(from: Rulebook, to: Rulebook) -> [String] {
+        guard case .foundation(let a) = from, case .foundation(let b) = to else { return [] }
         let pairs: [(String, String, String)] = [
             ("Core base price", a.coreBase, b.coreBase), ("Memory base price", a.memoryBase, b.memoryBase), ("Core rate", String(a.coreRate), String(b.coreRate)), ("Memory rate", String(a.memoryRate), String(b.memoryRate)),
             ("Highest level", String(a.maxLevel), String(b.maxLevel)), ("Paid time away, in seconds", String(a.awaySeconds), String(b.awaySeconds)),
@@ -55,40 +66,80 @@ extension Amount {
 }
 
 extension Panel {
-    // @spec CLI-UI-001, CLI-UI-002, CLI-UI-004, CLI-UI-005, CLI-UI-007, CLI-PLAY-006
-    init(_ s: MachineState, _ rules: Rules, _ status: SaveStatus) throws {
-        let c = rules.catalog, now = try rules.rate(s), rate = Amount(milli: now), cycles = Amount(s.cycles), operations = Amount(s.operations)
-        var helps: Set<Item> = []
-        let upgrades: [Upgrade] = try [Item.core, .memory].map { item in
-            let q = try rules.offer(s, Move(kind: "buy", item: item.rawValue)), level = item == .core ? s.cores : s.memory
-            guard let price = q.price, let after = q.rates?.operationsMilli else { return Upgrade(item: item, level: level, price: nil, rateAfter: rate, change: Amount("0"), available: false, spoken: "\(Words.name(item.rawValue)), level \(level). Highest level reached.") }
-            let more = Digits.subtract(after, now), change = Amount(milli: more), canPay = Digits.atLeast(s.cycles, price)
-            if more != "0" { helps.insert(item) }
-            return Upgrade(item: item, level: level, price: Amount(price), rateAfter: Amount(milli: after), change: change, available: canPay,
-                spoken: "\(Words.name(item.rawValue)), level \(level). Costs \(price) Cycles. " + (more == "0" ? "Adds nothing until the other part grows." : "Adds \(change.spoken) Operations per second.") + (canPay ? "" : " You need more Cycles."))
+    // @spec CLI-UI-001, CLI-UI-004, CLI-UI-005, CLI-UI-007, CLI-PLAY-006
+    init(_ s: MachineState, _ rules: Rules, _ status: SaveStatus, batch: Batch = .one) throws {
+        switch rules.catalog {
+        case .foundation(let c): try self.init(s, c, rules, status)
+        case .machines(let c): try self.init(s, c, rules, status, batch)
         }
-        // The part that raises production when it grows is the one holding it back. If neither does, both are.
-        let limiting: Item = helps == [.memory] ? .memory : .core, balanced = helps.isEmpty
-        let limitingText = balanced ? "Core and Memory are balanced" : limiting == .core ? "Core is the limit" : "Memory is the limit"
-        let goals = ([(c.research.feature, c.research.unlock)] + c.milestones.map { ($0.feature, $0.operations) }).filter { g in !s.unlocks.contains { $0.feature == g.0 } }
-        let next = goals.min { !Digits.atLeast($0.1, $1.1) }.map { "\(Words.name($0.0)) at \(Words.grouped($0.1)) Operations" }
+    }
+    /// The parts of the screen that look the same under every rule version. `limits` are the parts that hold production back.
+    init(_ s: MachineState, _ rules: Rules, _ status: SaveStatus, rate now: String, limits: [Item], circuit: [CircuitLine], boost: (Catalog.Boost, seconds: Int), finished: String) {
+        let rate = Amount(milli: now), cycles = Amount(s.cycles), operations = Amount(s.operations)
+        let goal = rules.catalog.goals.filter { !s.has($0.feature) }.min { !Digits.atLeast($0.operations, $1.operations) }, progress = goal.map { Progress($0, s.operations) }
         let unlocks = s.unlocks.map { UnlockRow(feature: $0.feature, source: $0.source == $0.feature ? "Reached in this machine" : "From \($0.source.split(separator: ".").joined(separator: " "))") }
-
-        let boosted = s.boost.map { s.tick < $0.endTick } ?? false, ready = s.tick >= s.cooldownUntil
-        let overclock = Overclock(active: boosted, ready: ready, seconds: boosted ? s.boost!.endTick - s.tick : max(0, s.cooldownUntil - s.tick), text: "\(c.boost.opsFactor)× Operations and \(c.boost.cyclesFactor)× Cycles for \(c.boost.duration) s")
-        var research: Research?
-        if s.unlocks.contains(where: { $0.feature == c.research.feature }) {
-            let q = try rules.offer(s, Move(kind: "startResearch", item: c.research.feature)), name = Words.name(c.research.feature)
-            // While one level runs the engine refuses another, so ask for the price without it.
-            var idle = s; if let j = s.job { idle.researchLevel = j.level; idle.job = nil }
-            let price = try q.price ?? rules.offer(idle, Move(kind: "startResearch", item: c.research.feature)).price
-            research = Research(name: name, level: s.researchLevel, price: price.map { Amount($0) }, running: s.job.map { $0.dueTick - s.tick }, bonus: "+\(Words.percent(c.research.bonusBps)) production", available: q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: s.repeatCeiling)
-        }
-        self.init(cycles: cycles, operations: operations, rate: rate, limiting: limiting, limitingText: limitingText, limitingShape: balanced ? "equal.circle" : limiting == .core ? "cpu" : "memorychip", balance: Double(s.cores * c.coreRate) / Double(s.memory * c.memoryRate), nextMilestone: next, upgrades: upgrades, unlocks: unlocks, overclock: overclock, research: research, spoken: [
-            "cycles": "\(cycles.spoken) Cycles", "operations": "\(operations.spoken) Operations", "rate": "\(rate.spoken) Operations per second", "limiting": limitingText, "nextMilestone": next.map { "Next: \($0)" } ?? "Every goal is reached",
-            "overclock": boosted ? "Overclock is running, \(overclock.seconds) seconds left" : ready ? "Overclock is ready. \(overclock.text)" : "Overclock is ready in \(overclock.seconds) seconds", "status": "Save status: \(status.rawValue)"
+        let overclock = Overclock(s, boost.0, boost.seconds), limitingText = Words.limit(limits, balanced: limits.count == circuit.count)
+        self.init(cycles: cycles, operations: operations, rate: rate, limiting: limits[0], limitingText: limitingText, limitingShape: limits.count > 1 ? "equal.circle" : limits == [.core] ? "cpu" : limits == [.memory] ? "memorychip" : "bolt",
+            nextMilestone: progress?.text, upgrades: [], unlocks: unlocks, overclock: overclock, research: nil, progress: progress, circuit: circuit, spoken: [
+            "cycles": "\(cycles.spoken) Cycles", "operations": "\(operations.spoken) Operations", "rate": "\(rate.spoken) Operations per second", "limiting": limitingText, "nextMilestone": progress.map { "Next: \($0.text)" } ?? finished,
+            "overclock": overclock.active ? "Overclock is running, \(overclock.seconds) seconds left." + (overclock.ready ? " You can start it again now." : "") : overclock.ready ? "Overclock is ready. \(overclock.text)" : "Overclock is ready in \(overclock.seconds) seconds", "status": "Save status: \(status.rawValue)"
         ])
     }
+    /// The first rules: two parts, one project and a price limit for repeating it.
+    private init(_ s: MachineState, _ c: Catalog, _ rules: Rules, _ status: SaveStatus) throws {
+        let now = try rules.rate(s), parts: [(Item, Rules.Quote)] = try [Item.core, .memory].map { ($0, try rules.offer(s, Move(kind: "buy", item: $0.rawValue))) }
+        // The part that raises production when it grows is the one holding it back. If neither does, both are.
+        let helps = parts.filter { ($0.1.rates?.operationsMilli ?? now) != now }.map(\.0), limits = helps.isEmpty ? [.core, .memory] : helps
+        let capacity = [Double(s.cores * c.coreRate), Double(s.memory * c.memoryRate)], most = capacity.max()!
+        self.init(s, rules, status, rate: now, limits: limits, circuit: [CircuitLine(item: .core, width: capacity[0] / most), CircuitLine(item: .memory, width: capacity[1] / most)], boost: (c.boost, c.boost.duration), finished: "Every goal is reached")
+        upgrades = parts.map { item, q in Upgrade(item, s, q, now: .init(operationsMilli: now, cyclesMilli: "0"), limits) }
+        guard s.has(c.research.feature) else { return }
+        let q = try rules.offer(s, Move(kind: "startResearch", item: c.research.feature))
+        // While one level runs the engine refuses another, so ask for the price without it.
+        var idle = s; if let j = s.job { idle.researchLevel = j.level; idle.job = nil }
+        let price = try q.price ?? rules.offer(idle, Move(kind: "startResearch", item: c.research.feature)).price
+        research = Research(name: Words.name(c.research.feature), level: s.researchLevel, price: price.map { Amount($0) }, running: s.job.map { $0.dueTick - s.tick }, bonus: "+\(Words.percent(c.research.bonusBps)) production", available: q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: s.repeatCeiling)
+    }
+}
+extension Progress {
+    // @spec CLI-UI-013
+    init(_ goal: Catalog.Milestone, _ operations: String) {
+        let share = min(1, (Double(operations) ?? 0) / (Double(goal.operations) ?? 1)), threshold = Amount(goal.operations)
+        // Every digit of a small goal, and the short form once nobody would count the zeros.
+        self.init(stage: goal.feature, threshold: threshold, share: share, text: "\(Words.name(goal.feature)) at \(goal.operations.count < 10 ? threshold.spoken : threshold.short) Operations, \(Int(share * 100))% reached")
+    }
+}
+extension Overclock {
+    // @spec CLI-UI-043
+    init(_ s: MachineState, _ b: Catalog.Boost, _ duration: Int) {
+        let active = s.boost.map { s.tick < $0.endTick } ?? false
+        self.init(active: active, ready: s.tick >= s.cooldownUntil, seconds: active ? s.boost!.endTick - s.tick : max(0, s.cooldownUntil - s.tick), text: "\(b.opsFactor)× Operations and \(b.cyclesFactor)× Cycles for \(duration < 120 ? "\(duration) s" : Words.span(duration))")
+    }
+}
+extension Upgrade {
+    /// `q` is the price of `levels` levels, or a refusal at the last level. `gain` is left out where production is what changes.
+    // @spec CLI-UI-002, CLI-UI-016, CLI-UI-018, CLI-UI-040, CLI-UI-041, CLI-UI-042
+    init(_ item: Item, _ s: MachineState, _ q: Rules.Quote, levels: Int = 1, sayLevels: Bool = false, now: Rules.Quote.Rates, _ limits: [Item], cycles: Bool = false, gain time: Gain? = nil) {
+        let level = s.level(item), name = Words.name(item.rawValue), current = Amount(milli: now.operationsMilli)
+        guard let price = q.price, let after = q.rates else {
+            self.init(item: item, level: level, price: nil, rateAfter: current, change: Amount("0"), available: false, spoken: "\(name), level \(level). This is the highest level."); return
+        }
+        let change = Amount(milli: Digits.subtract(after.operationsMilli, now.operationsMilli)), canPay = Digits.atLeast(s.cycles, price)
+        let gain = time ?? (cycles ? .cycles(Amount(milli: Digits.subtract(after.cyclesMilli, now.cyclesMilli))) : .operations(change))
+        let blockedBy: String? = if case .operations(let a) = gain, a.exact == "0" { Words.limit(limits.filter { $0 != item.capacity }) } else { nil }
+        let effect = switch gain {
+        case .operations(let a): a.exact == "0" ? "Adds nothing yet. \(blockedBy ?? "")" : "Adds \(a.spoken) Operations per second."
+        case .cycles(let a): "Adds \(a.spoken) Cycles per second."
+        case .away(let added, let total): "Runs \(Words.span(added)) longer while you are away, \(Words.span(total)) in total."
+        case .overclock(let added, let total): "Overclock lasts \(Words.span(added)) longer, \(Words.span(total)) in total."
+        }
+        self.init(item: item, level: level, levels: levels, price: Amount(price), rateAfter: Amount(milli: after.operationsMilli), change: change, gain: gain, available: canPay, blockedBy: blockedBy,
+            spoken: "\(name), level \(level). Costs \(price) Cycles\(sayLevels ? " for \(Words.levels(levels))" : ""). \(effect)\(canPay ? "" : " You need more Cycles.")")
+    }
+}
+extension Item {
+    /// The limit that this part or upgrade raises.
+    var capacity: Item? { switch self { case .core, .clock: .core; case .memory, .bandwidth: .memory; case .supply, .regulator: .supply; default: nil } }
 }
 
 extension CircuitMotion {

@@ -23,8 +23,9 @@ const wanted = new Set(), visit = n => { if (wanted.has(n)) return; wanted.add(n
 routes.forEach(r => r.body && visit(r.body))
 files['worker/src/contract.json'] = JSON.stringify({ routes, schemas: Object.fromEntries([...wanted].sort().map(n => [n, strip(api.components.schemas[n])])) }).replaceAll('#/components/schemas/', '#/$defs/') + '\n'
 
-// The app ships the foundation rules exactly as the engine's shared cases use them.
+// The app ships both rule sets exactly as they are published.
 files['ios/Sources/SiliconGame/Resources/foundation.1.json'] = JSON.stringify(JSON.parse(JSON.parse(readFileSync('engine/corpus/foundation-1.json', 'utf8'))[0].input).catalog)
+files['ios/Sources/SiliconGame/Resources/machines.1.json'] = readFileSync('engine/catalogs/machines.1.json', 'utf8')
 
 for (const [target, text] of Object.entries(files)) {
   if (!process.argv.includes('--check')) writeFileSync(target, text)

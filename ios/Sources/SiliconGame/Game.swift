@@ -24,6 +24,11 @@ import Observation
     @ObservationIgnored private var seen: ConflictAnswer?
     @ObservationIgnored private var shown: Review?
     @ObservationIgnored private var previous: Review?
+    /// What the player looks at. None of it is saved or sent.
+    @ObservationIgnored private var section: PartGroup?
+    @ObservationIgnored private var batch = Batch.one
+    @ObservationIgnored private var closed: Card?
+    @ObservationIgnored private var rules: Rules?
 
     /// Read by sync work on other threads.
     private final class Settings: Sendable {
@@ -86,7 +91,7 @@ import Observation
         let id = device.selected!, environment = environment, settings = settings
         courier.life.end()
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
-        dismissed = []; seen = nil; shown = nil; previous = nil
+        dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
         try await display()
@@ -98,11 +103,20 @@ import Observation
         return try vault.sessions().keys.filter { try !here.contains($0) && !device.ignored.contains($0) && !vault.unplayed().contains($0) }.sorted().first
     }
     private func display() async throws {
-        var next = try await store.screen()
+        var (next, rules) = try await store.screen(batch)
+        self.rules = rules
+        if next.batch != batch { next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch) } // Chosen while the store was busy.
+        if next.card == closed { next.card = nil }
+        let sections = next.panel.sections
+        // The first look goes to what holds the machine back. After that only the player switches.
+        if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.limits } ?? sections.first)?.section }
+        next.section = section
         next.offers = next.offers.union(extra).subtracting(dismissed)
         let r = await store.record, confirmed = await store.confirmed
         let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && confirmed ? [.linkApple] : [.signInWithApple]
+        let news = next.card.flatMap { card in card.stages.count > (screen.card?.stages.count ?? -1) ? card.spoken : nil }
         if next != screen { screen = next }
+        if let news { environment.announce(news) }
         if account != accountOffers { accountOffers = account }
     }
     private func show() async { try? await display() }
@@ -115,12 +129,13 @@ import Observation
     public func tap(_ tap: Tap) async -> TapOutcome {
         guard damaged == nil else { return .refused("This save is damaged. Choose what to do with it first.") }
         let move: Move = switch tap {
-        case .buy(let item, _, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted)
+        case .buy(let item, let levels, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: screen.state.stateVersion > 1 ? levels : nil)
         case .overclock: Move(kind: "overclock")
         case .research(let project, let quoted): Move(kind: "startResearch", item: project, quotedCost: quoted)
         case .repeatOn(let ceiling): Move(kind: "repeatOn", ceiling: ceiling)
         case .repeatOff: Move(kind: "repeatOff")
-        case .plan, .stopPlan: Move(kind: "planOff")
+        case .plan(let order, let ceiling): Move(kind: "planOn", ceiling: ceiling, order: order)
+        case .stopPlan: Move(kind: "planOff")
         }
         let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
         if outcome == .saved { await courier.sync(everything: false) }
@@ -128,9 +143,20 @@ import Observation
         return outcome
     }
     /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
-    public func show(_ section: PartGroup) {}
-    public func buy(_ batch: Batch) {}
-    public func closeCard() {}
+    // @spec CLI-UI-038, CLI-UI-039
+    public func show(_ section: PartGroup) { self.section = section; screen.section = section }
+    // @spec CLI-UI-017, CLI-UI-020
+    public func buy(_ batch: Batch) {
+        self.batch = batch
+        guard let rules, let panel = try? Panel(screen.state, rules, screen.status, batch: batch) else { return }
+        screen.batch = batch; screen.panel = panel
+    }
+    // @spec CLI-UI-029
+    public func closeCard() {
+        guard let card = screen.card else { return }
+        closed = card; screen.card = nil
+        Task { try? await store.close(card); if closed == card { closed = nil } }
+    }
     // @spec CLI-SYNC-025
     public func enterBackground() async { await store.enterBackground(); await courier.hurry(); await show() }
     /// Syncs because the player asked for it. If the App Store has to be asked first, the screen offers that instead.
@@ -206,13 +232,15 @@ import Observation
     // MARK: Two saves
 
     /// Loads the current comparison. Fields that differ from the one shown before are named in `changed`.
-    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007
+    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007, CLI-REV-016
     public func openReview() async throws -> Review {
         let c = try await courier.alone { try await $0.comparison() }
         if c.comparisonId != seen?.comparisonId { previous = shown }
         let sides = [(Choice.cloud, c.cloud as BranchAnswer?), (.proposed, c.proposed), (.bounded, c.bounded)]
+        let newest = sides.compactMap { $0.1?.state.stateVersion }.max()!
         let versions = sides.compactMap { choice, b in b.map { b in
-            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.job.map { ["Parallelism level \($0.level)"] } ?? [])
+            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.job.map { ["\(Words.name($0.feature ?? "parallelism")) level \($0.level)"] } ?? [],
+                olderRules: b.state.stateVersion < newest ? "This save is on older rules. Its production and Cycles will be raised when it moves to the new ones." : nil)
         } }
         let clock = c.reason == "clock"
         var r = Review(comparisonId: c.comparisonId, versions: versions, choices: Set(c.choices.compactMap(Choice.init)), lastSharedSync: instant(c.lastSyncAt), timeAdjustment: max(0, c.claimedSeconds - (c.availableSeconds ?? c.claimedSeconds)),

@@ -23,7 +23,7 @@ private struct RustEngine: SimulationEngine {
 
 /// A decision or a stretch of time, as the engine and the server read it.
 struct Move: Codable, Sendable, Equatable {
-    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil
+    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Int? = nil, order: [String]? = nil
     static let wait = Move(kind: "wait")
     var decides: Bool { kind != "wait" }
 }
@@ -33,13 +33,18 @@ struct Entry: Codable, Sendable, Equatable { var eventId: String, deltaSeconds: 
 // @spec CLI-PLAY-006
 struct Rules: Sendable {
     enum Run { case complete(MachineState), refused(String) }
-    struct Quote: Decodable { var reason: String? = nil, price: String? = nil, rates: Rates? = nil; struct Rates: Decodable { var operationsMilli: String } }
+    /// `limiting` belongs to the machine after the action and `present` to the machine before it. Rule 1 leaves out `present` and `most`.
+    struct Quote: Decodable {
+        struct Rates: Decodable { var operationsMilli: String, cyclesMilli: String }
+        struct Output: Decodable { var rates: Rates, limiting: [Item] }
+        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil
+    }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
     private struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String? }
-    let engine: any SimulationEngine, catalog: Catalog, text: String
+    let engine: any SimulationEngine, catalog: Rulebook, text: String
 
     init(engine: any SimulationEngine, catalog data: Data) throws {
-        self.engine = engine; catalog = try JSONDecoder().decode(Catalog.self, from: data); text = String(decoding: data, as: UTF8.self)
+        self.engine = engine; catalog = try JSONDecoder().decode(Rulebook.self, from: data); text = String(decoding: data, as: UTF8.self)
     }
     /// The machine after a history and what happened in it, without when. The server compares two histories in the same way. Nil if one decision is refused.
     // @spec CLI-SYNC-028
@@ -83,6 +88,12 @@ struct Rules: Sendable {
         }
         return answer
     }
+    /// What a rule 2 machine makes now and what holds it back. A quote answers that only for an allowed action, and starting a cooled Overclock always is one.
+    func present(_ state: MachineState) throws -> Quote.Output {
+        var cool = state; cool.cooldownUntil = 0
+        guard let now = try quote(cool, Move(kind: "overclock")).present else { throw EngineFailure(cause: "no present rates") }
+        return now
+    }
     /// Production in one second from now, in thousandths.
     func rate(_ state: MachineState) throws -> String {
         guard case .complete(let next) = try run(state, [Entry(eventId: "rate", deltaSeconds: 1, activity: "active", action: .wait)]) else { return "0" }
@@ -102,6 +113,12 @@ enum Digits {
         small = Array(repeating: 48, count: out.count - small.count) + small
         for i in out.indices.reversed() { var d = Int(out[i]) - Int(small[i]) - borrow; borrow = d < 0 ? 1 : 0; d += borrow * 10; out[i] = UInt8(48 + d) }
         return trim(String(decoding: out, as: UTF8.self))
+    }
+    static func times(_ a: String, _ n: Int) -> String {
+        var out: [UInt8] = [], carry = 0
+        for d in a.utf8.reversed() { let v = (Int(d) - 48) * n + carry; out.append(UInt8(48 + v % 10)); carry = v / 10 }
+        while carry > 0 { out.append(UInt8(48 + carry % 10)); carry /= 10 }
+        return trim(String(decoding: out.reversed(), as: UTF8.self))
     }
 }
 

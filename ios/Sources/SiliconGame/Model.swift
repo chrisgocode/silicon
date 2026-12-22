@@ -64,7 +64,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -75,4 +75,43 @@ public struct MachinesCatalog: Codable, Sendable, Equatable {
     public struct Stage: Codable, Sendable, Equatable { public var feature: String, operations: String, speed: Int, prices: Int }
     public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, awaySeconds: Int, boost: Catalog.Boost
     public var parts: [Part], cooler: Cooler, upgrades: [Upgrade], research: [Project], planFrom: String, stages: [Stage]
+}
+
+/// One published catalog under either rule version. The rest of the app asks it what a machine has open and what comes next.
+enum Rulebook: Decodable, Sendable, Equatable {
+    case foundation(Catalog), machines(MachinesCatalog)
+    private enum Key: String, CodingKey { case ruleVersion }
+    init(from decoder: any Decoder) throws {
+        self = try decoder.container(keyedBy: Key.self).decode(Int.self, forKey: .ruleVersion) < 2 ? .foundation(Catalog(from: decoder)) : .machines(MachinesCatalog(from: decoder))
+    }
+    var catalogId: String { switch self { case .foundation(let c): c.catalogId; case .machines(let c): c.catalogId } }
+    var minimumBuild: Int { switch self { case .foundation(let c): c.minimumBuild; case .machines(let c): c.minimumBuild } }
+    var ruleVersion: Int { switch self { case .foundation(let c): c.ruleVersion; case .machines(let c): c.ruleVersion } }
+    /// The stages of these rules that a machine has reached, in their order.
+    func stages(_ s: MachineState) -> [String] { if case .machines(let c) = self { c.stages.map(\.feature).filter { s.has($0) } } else { [] } }
+    /// What the player works toward, in the order of the rules.
+    var goals: [Catalog.Milestone] {
+        switch self {
+        case .foundation(let c): [.init(feature: c.research.feature, operations: c.research.unlock)] + c.milestones
+        case .machines(let c): c.stages.map { .init(feature: $0.feature, operations: $0.operations) }
+        }
+    }
+}
+extension MachinesCatalog {
+    /// What each part, cooler and upgrade needs before it can be bought. Nil means from the start.
+    func opening(_ item: Item) -> String? {
+        if item == .cooler { return cooler.from }
+        return parts.first { $0.item == item.rawValue }?.from ?? upgrades.first { $0.item == item.rawValue }?.from
+    }
+}
+extension MachineState {
+    /// A stage once reached stays reached, whatever its threshold becomes.
+    func has(_ stage: String?) -> Bool { stage == nil || unlocks.contains { $0.feature == stage } }
+    func level(_ item: Item) -> Int {
+        switch item { case .core: cores; case .memory: memory; case .supply: supplies; case .cooler: coolers; default: upgrades.first { $0.item == item.rawValue }?.level ?? 0 }
+    }
+    /// Points or seconds that the bought levels of an upgrade add up to.
+    func bonus(_ item: Item) -> Int { upgrades.first { $0.item == item.rawValue }?.bonus ?? 0 }
+    /// Finished levels of a project under either rule version.
+    func studied(_ project: String) -> Int { stateVersion < 2 ? researchLevel : research.first { $0.feature == project }?.level ?? 0 }
 }

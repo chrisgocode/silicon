@@ -239,14 +239,16 @@ final class FakeCloud: Transport, @unchecked Sendable {
         let raw = chunks.flatMap { $0 }, events = raw.map { decode(TestEngine.Event.self, $0) }, base = b["base"] as! JSON
         var expected = save.next[device] ?? 1
         for e in raw { if e["sequence"] as! Int != expected { return fail(409, "gap", ["expectedSequence": expected]) }; expected += 1 }
-        let from = base["revision"] as! Int == save.revision ? save.state : save.history[base["revision"] as! Int]
+        // Like the server, time without a decision joins whatever another device confirmed meanwhile.
+        let current = base["revision"] as! Int == save.revision || events.allSatisfy { $0.action.kind == "wait" }
+        let from = current ? save.state : save.history[base["revision"] as! Int]
         guard base["generation"] as! Int == save.generation, let from else { return reply(200, ["uploadId": id, "nextChunk": chunks.count, "status": "held", "retryReason": "unknownBase"]) }
         // From an older base, this device's own confirmed events since then come first.
-        let earlier = save.log.filter { $0.device == device && $0.revision > base["revision"] as! Int }.map(\.event)
+        let earlier = current ? [] : save.log.filter { $0.device == device && $0.revision > base["revision"] as! Int }.map(\.event)
         guard let after = try? TestEngine.run(earlier + events, from: from, catalog: save.catalog).0 else { return fail(422, "illegalAction", ["eventIndex": 0, "uploadId": id]) }
         save.next[device] = expected
         let result: JSON
-        if base["revision"] as! Int == save.revision {
+        if current {
             save.history[save.revision] = save.state
             save.state = after; adjust?(&save.state); adjust = nil; save.revision += 1; save.anchor = (save.anchor ?? date(b["startedAt"]) ?? now) + Double(events.map(\.deltaSeconds).reduce(0, +) - removed); save.log += events.map { (save.revision, device, $0) }; saves[save.id] = save
             known.formUnion(events.map(\.eventId))

@@ -47,9 +47,11 @@ private let rich = String(repeating: "9", count: 20)
     // Pins: both catalogs in the app are the published ones (content, distribution).
     // @spec CAT-DIST-007
     @Test func theAppShipsBothCatalogsAsPublished() throws {
-        let shipped = try Catalog.bundled().map(digest)
-        #expect(shipped == [digest(try canonical(foundation)), digest(try canonical(machines))])
-        #expect(shipped.last == digest(try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/machines.1.json"))))
+        let shipped = try Catalog.bundled(), published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/machines.1.json"))
+        #expect(shipped.map(digest) == [digest(try canonical(foundation)), digest(published)])
+        // The shared cases use the same rules, open to every build.
+        var rules = try JSONDecoder().decode(MachinesCatalog.self, from: published); rules.minimumBuild = machines.minimumBuild
+        #expect(rules == machines)
     }
     // @spec CAT-MIG-015
     @Test func aSaveThatNeverSyncedKeepsItsRulesUntilTheServerConfirmsIt() async throws {
@@ -188,7 +190,7 @@ private let rich = String(repeating: "9", count: 20)
     // @spec CLI-UI-028
     @Test func stagesReachedWhileAwayShareOneCard() async throws {
         let (p, g) = try await Phone.machine(at("register") { $0.operations = "999000"; $0.cores = 300; $0.memory = 200 })
-        await g.enterBackground(); p.clock.advance(7000); await g.enterForeground()
+        await g.enterBackground(); p.clock.advance(3000); await g.enterForeground()
         #expect(g.screen.card?.stages.map(\.feature) == ["adder", "processor"])
     }
     // @spec CLI-UI-045
