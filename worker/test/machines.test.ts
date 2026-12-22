@@ -43,6 +43,7 @@ describe('checking a rule 2 catalog', () => {
     refused('an upgrade called overclock', { upgrades: change(upgrades, 0, { item: 'overclock' }) }),
     refused('a clock that raises memory', { upgrades: change(upgrades, 0, { raises: 'memory' }) }),
     refused('a low-power design that raises production', { research: change(projects, 1, { raises: 'production' }) }),
+    refused('a project called supercomputer', { stages: stages.slice(0, 7), research: change(projects, 2, { feature: 'supercomputer' }) }),
     refused('two stages that trade places', { stages: change(change(stages, 6, { feature: 'supercomputer' }), 7, { feature: 'server' }) })
   ])('a known ID keeps its meaning: %s is refused', async (_name, changes, code) => check(changes, code))
   // @spec CAT-PUB-008
@@ -194,6 +195,15 @@ describe('two devices under rule 2', () => {
     expect(worth([alone], base).supplies).toBe(1)
     const both = worth([core, more, bank, wait(993)], base)
     expect(both.supplies).toBe(3)
+    expect(outcome).toMatchObject({ status: 'committed', head: { state: both } })
+  })
+  // @spec MCH-MERGE-002, MCH-MERGE-003
+  test('a stage that only both devices together reach is not a conflict', async () => {
+    const core = take('core', 1, '320', 5), bank = take('memory', 1, '240', 1)
+    const { outcome, base, phone } = await diverge(nearAdder, [core, wait(11)], [bank, wait(15)])
+    expect([phone.head.state.supplies, worth([bank, wait(15)], base).supplies]).toEqual([0, 0]) // Neither reached Adder alone.
+    const both = worth([bank, take('core', 1, '320', 4), wait(11)], base)
+    expect(both.supplies).toBe(2)
     expect(outcome).toMatchObject({ status: 'committed', head: { state: both } })
   })
   // Pins: reaching a stage changes every price at once (economy, Machines rules).
