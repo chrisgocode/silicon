@@ -1,4 +1,5 @@
 {
+  // @spec OPS-ENV-001
   // The top level is development. Staging and production repeat every binding, because Wrangler does not inherit them.
   // Values that end in "not-created", the hosts and the Apple IDs are placeholders until those accounts are set up.
   // Secrets are set for each environment with "wrangler secret put". They never belong in this file.

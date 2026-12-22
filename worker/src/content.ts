@@ -32,7 +32,7 @@ export async function getCatalog({ env, params, query }: Call): Promise<Reply> {
 /** IDs whose meaning never changes. */
 const ITEMS = ['core', 'memory', 'overclock'], FEATURES = ['parallelism'], STAGES = ['logicGate', 'register']
 /** Refuses a catalog that breaks a rule the shape alone cannot express. */
-// @spec CAT-PUB-002, CAT-PUB-003, CAT-PUB-004, CAT-PUB-007
+// @spec CAT-PUB-002, CAT-PUB-003, CAT-PUB-004, CAT-PUB-007, CAT-PUB-001
 export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) {
   const wrong = (reason: string) => new Problem('illegalAction', { reason }), stages = catalog.milestones.map(m => m.feature)
   if (digest(canonical(catalog)) !== claimed) throw wrong('digestMismatch')

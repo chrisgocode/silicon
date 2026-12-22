@@ -30,7 +30,7 @@ for (const [, name] of walk('docs/intent').filter(f => f.endsWith('-design.md'))
 }
 // Code names the requirements it carries out, at the entry point of each behavior. Work in progress may still miss some.
 const built = new Map()
-for (const f of ['engine/rust/src', 'engine/src', 'worker/src', 'worker/migrations', 'ios/Sources', 'ios/App'].filter(existsSync).flatMap(walk).filter(f => /\.(ts|rs|swift|sql)$/.test(f)))
+for (const f of ['worker/wrangler.jsonc', ...['engine/rust/src', 'engine/src', 'worker/src', 'worker/migrations', 'ios/Sources', 'ios/App'].flatMap(walk)].filter(f => /\.(ts|rs|swift|sql|jsonc)$/.test(f)))
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     for (const id of line.match(/^\s*\/\/ @spec (.+)$/)?.[1].split(',').map(s => s.trim()) ?? []) {
       if (!specs.has(id)) bad.push(`${f}:${i + 1} names ${id}, which does not exist`)

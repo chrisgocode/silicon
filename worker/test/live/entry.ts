@@ -25,6 +25,8 @@ export class Player extends RealPlayer {
     s.deleteAlarm = async () => { this.due = null; await remove() }
   }
   override async alarm() { this.due = null; await super.alarm() }
+  /** Loses everything, as a failure of the platform would. */
+  async wipe() { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll() }
   async ring() { if (this.due !== null && this.due <= Date.now()) { await this.ctx.storage.deleteAlarm(); await this.alarm() } }
 }
 
@@ -39,6 +41,7 @@ export default {
       switch (url.pathname) {
         case '/test/evidence': return Response.json(await download({ downloaded: text('downloaded'), device: text('device') }))
         case '/test/apple': { const code = crypto.randomUUID(); outside.codes.set(code, text('person')); return Response.json({ identityToken: await identityToken(text('person'), text('nonce')), authorizationCode: code }) }
+        case '/test/wipe': await (env.PLAYER.get(env.PLAYER.idFromName(players.at(-1)!)) as unknown as Player).wipe(); return Response.json({})
         case '/test/work': for (const p of players) await (env.PLAYER.get(env.PLAYER.idFromName(p)) as unknown as Player).ring(); if (url.searchParams.has('scan')) await scan(env); return Response.json({})
       }
       return new Response(null, { status: 404 })

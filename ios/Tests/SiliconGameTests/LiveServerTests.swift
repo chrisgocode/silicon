@@ -131,6 +131,39 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(p.game.screen.offers.contains(.eraseLocalSave))
         #expect(p.line.wrong == [])
     }
+    @Test func aDamagedCloudSaveIsRestoredFromThePhone() async throws {
+        let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle()
+        try await p.line.test("wipe")
+        await p.play(20); #expect(await p.buy(.memory) == .saved)
+        try await p.settle(90)
+        #expect(p.game.screen.status == .synced)
+        #expect((p.state.cores, p.state.memory) == (2, 2))
+        #expect(p.line.wrong == [])
+    }
+    @Test func newRulesReachASaveWithoutAQuestion() async throws {
+        let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle()
+        var rules = foundation; rules.catalogId = "live.\(UUID().uuidString.lowercased())"; rules.coreBase = "50"
+        func staff(_ path: String, _ body: JSON) async throws -> JSON {
+            let a = try await p.line.send(Request(method: "POST", path: "/ops/v1/\(path)", headers: ["Content-Type": "application/json", "Idempotency-Key": UUID().uuidString], body: JSONSerialization.data(withJSONObject: body)))
+            try #require(a.status < 300, "\(path) \(String(decoding: a.body, as: UTF8.self))")
+            return try JSONSerialization.jsonObject(with: a.body) as! JSON
+        }
+        func confirmed(_ path: String, _ body: JSON) async throws {
+            let r = try await staff(path, body)
+            _ = try await staff("proposals/\(r["proposalId"]!)/decision", ["digest": r["digest"]!, "confirmTargetId": r["targetId"]!, "decision": "approve", "reason": "Approved in a test"])
+        }
+        let bytes = try canonical(rules)
+        try await confirmed("catalogs", ["catalog": JSONSerialization.jsonObject(with: bytes), "digest": digest(bytes), "reason": "Staged in a test"])
+        let now = try JSONSerialization.jsonObject(with: await p.line.send(Request(method: "GET", path: "/v1/bootstrap?build=1")).body) as! JSON
+        try await confirmed("policies", ["catalogId": rules.catalogId, "expectedRevision": now["policyRevision"]!, "operation": "activate", "reason": "Changed in a test"])
+        try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        #expect(p.game.screen.panel.upgrades.first { $0.item == .core }?.price.exact == "200")
+        #expect(p.game.screen.notices.contains { if case .rulesChanged = $0 { true } else { false } })
+        await p.play(30); #expect(await p.buy(.core) == .saved); try await p.settle()
+        #expect(p.game.screen.status == .synced && p.state.cores == 3)
+        #expect(p.line.wrong == [])
+    }
     /// Two phones share a save while the network loses requests and replies and the app is sometimes killed.
     @Test(arguments: firstSeed..<(firstSeed + games)) func randomPlayOverABadNetwork(seed: Int) async throws {
         var dice = Dice(seed)

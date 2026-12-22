@@ -36,7 +36,7 @@ impl Fault {
 
 /// Reads canonical JSON. Writing the value again must give the same bytes, which rules out duplicate and unknown keys,
 /// spacing, other key orders, fractions and exponents.
-// @spec ECO-NUM-001, ECO-NUM-002, ECO-CON-018
+// @spec ECO-NUM-001, ECO-NUM-002, ECO-CON-018, ECO-NUM-003
 fn read<T: DeserializeOwned + Serialize>(input: &[u8]) -> Result<T, Fault> {
     if input.len() > LIMIT_BYTES {
         return Err(Fault::ExhaustedMemory);

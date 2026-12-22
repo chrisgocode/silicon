@@ -20,7 +20,7 @@ export interface Signed { position: Position; catalog: { catalogId: string; dige
 const claims = (env: Env, profile: string, c: Signed) =>
   canonical({ anchor: c.anchor ?? null, catalog: c.catalog.digest, environment: env.ENVIRONMENT, position: c.position, profile, state: digest(canonical(c.state)) })
 /** Shows that this server confirmed exactly this state for this profile. Written as key.profile.signature. */
-// @spec MCH-PROOF-001, OPS-PRIV-005
+// @spec MCH-PROOF-001, OPS-PRIV-005, OPS-PRIV-004
 export const prove = (env: Env, profile: string, c: Signed) => { const key = signingKeys(env).active; return `${key}.${profile}.${sign(env, 'checkpoint', claims(env, profile, c), key)}` }
 /** Returns the profile a checkpoint was signed for, or undefined when anything about it was changed. */
 // @spec MCH-PROOF-002, OPS-PRIV-007

@@ -94,7 +94,7 @@ export function parseStrict(text: string): unknown {
   return at === text.length ? result : fail()
 }
 /** Reads a JSON body without holding more than the limit. */
-// @spec ACC-HTTP-003, ACC-HTTP-004
+// @spec ACC-HTTP-003, ACC-HTTP-004, ACC-HTTP-008
 export async function readBody(request: Request, limit: number): Promise<unknown> {
   if (request.headers.has('Content-Encoding') || !/^application\/json\s*(;\s*charset=utf-8\s*)?$/i.test(request.headers.get('Content-Type') ?? '')) throw new Problem('mediaType')
   const parts: Uint8Array[] = []

@@ -114,7 +114,7 @@ actor Store {
         try commit(settling: n) { r in r.state = next; try append(e) }
     }
     /// Starts measuring after the app was opened. In the same boot the continuous clock ran all along.
-    // @spec CLI-TIME-001, CLI-TIME-006, CLI-TIME-007, CLI-TIME-010
+    // @spec CLI-TIME-001, CLI-TIME-006, CLI-TIME-007, CLI-TIME-010, CLI-TIME-008
     func launch() {
         let now = clock.continuous, boot = clock.bootSession
         if record.boot == nil || record.boot != boot || now < record.continuous {

@@ -111,7 +111,7 @@ actor Courier {
         guard response.status < 400 else { throw Refused(status: response.status, problem: (try? JSONDecoder().decode(ProblemAnswer.self, from: response.body)) ?? ProblemAnswer(code: "unknown")) }
         return Answer(status: response.status, body: response.body, heard: heard, retryAfter: after)
     }
-    // @spec CLI-SYNC-012
+    // @spec CLI-SYNC-012, CLI-PLAY-005
     func authorized(_ method: String, _ path: String, key: String? = nil, body: Data? = nil) async throws -> Answer {
         guard var session = try vault.session(saveId) else { throw Expired() }
         let kind = "refresh.\(saveId)", refreshing = try vault.read("pending.\(kind)", as: Vault.Pending.self) != nil

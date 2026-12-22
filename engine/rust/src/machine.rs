@@ -118,7 +118,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Production per second in milli-units, rounded down once. (Operations, Cycles)
-    // @spec ECO-NUM-007, ECO-RULE-002, ECO-RULE-003
+    // @spec ECO-NUM-007, ECO-RULE-002, ECO-RULE-003, ECO-NUM-004, ECO-RES-002
     fn rates(&self) -> Result<(u128, u128), Fault> {
         let (s, c) = (&self.s, self.rules.catalog);
         let base = (u128::from(s.cores) * u128::from(c.core_rate)).min(u128::from(s.memory) * u128::from(c.memory_rate));
@@ -142,7 +142,7 @@ impl<'a> Machine<'a> {
         }
     }
     /// Why an action is not allowed now. Reasons are checked in the order the contract gives.
-    // @spec ECO-CON-008, ECO-CON-009, ECO-CON-020
+    // @spec ECO-CON-008, ECO-CON-009, ECO-CON-020, ECO-NUM-006, ECO-RES-003, ECO-RES-004, ECO-RES-010, ECO-RULE-007, ECO-RULE-009
     fn refusal(&self, action: &Action) -> Option<&'static str> {
         let (s, c) = (&self.s, self.rules.catalog);
         if matches!(action, Action::StartResearch(_) | Action::RepeatOn(..)) && !self.unlocked(&c.research.feature) {
@@ -182,7 +182,7 @@ impl<'a> Machine<'a> {
         Ok(())
     }
     /// Grants every threshold that is met, once each, in catalog order.
-    // @spec ECO-MILE-001, ECO-MILE-003, ECO-MILE-004, ECO-MILE-005, ECO-MILE-007, ECO-MILE-008
+    // @spec ECO-MILE-001, ECO-MILE-003, ECO-MILE-004, ECO-MILE-005, ECO-MILE-007, ECO-MILE-008, ECO-MILE-002, ECO-MILE-006, ECO-RULE-010, ECO-RULE-011
     fn milestones(&mut self) {
         for i in 0..self.rules.goals.len() {
             let (feature, need) = &self.rules.goals[i];
@@ -202,7 +202,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Settles up to `left` seconds, stopping at the first boundary, and returns the seconds settled.
-    // @spec ECO-TIME-002, ECO-TIME-005, ECO-TIME-007, ECO-NUM-005, ECO-AWAY-001, ECO-AWAY-002, ECO-AWAY-003, ECO-RES-005, ECO-RES-009
+    // @spec ECO-TIME-002, ECO-TIME-005, ECO-TIME-007, ECO-NUM-005, ECO-AWAY-001, ECO-AWAY-002, ECO-AWAY-003, ECO-RES-005, ECO-RES-009, ECO-NUM-008, ECO-TIME-003, ECO-AWAY-004, ECO-AWAY-006, ECO-AWAY-007, ECO-RULE-013, ECO-RES-007, ECO-RES-012, ECO-RULE-012, ECO-PERF-003
     fn advance(&mut self, left: u64, activity: Activity, mode: Mode) -> Result<u64, Fault> {
         let mut span = left;
         let mut stop = |seconds: u64| span = span.min(seconds.max(1));
@@ -271,7 +271,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Applies an allowed decision. It ends any absence.
-    // @spec ECO-TIME-004, ECO-AWAY-005, ECO-RULE-005, ECO-RULE-006, ECO-RULE-008, ECO-RES-001, ECO-RES-006, ECO-RES-008, ECO-RES-011
+    // @spec ECO-TIME-004, ECO-AWAY-005, ECO-RULE-005, ECO-RULE-006, ECO-RULE-008, ECO-RES-001, ECO-RES-006, ECO-RES-008, ECO-RES-011, ECO-CON-004
     fn decide(&mut self, action: Action, id: &str) -> Result<(), Fault> {
         self.s.away = None;
         let price = self.price(&action);
@@ -310,7 +310,7 @@ impl<'a> Machine<'a> {
 /// Runs a history, or the part of it that fits in the allowance.
 ///
 /// One unit of allowance pays for one boundary or one decision, so every call does a bounded amount of work.
-// @spec ECO-CON-002, ECO-CON-003, ECO-CON-005, ECO-CON-006, ECO-CON-007, ECO-TIME-006, ECO-TIME-008
+// @spec ECO-CON-002, ECO-CON-003, ECO-CON-005, ECO-CON-006, ECO-CON-007, ECO-TIME-006, ECO-TIME-008, ECO-TIME-001, ECO-RULE-001
 pub fn evaluate(input: EvaluateInput, digest: String) -> Result<Evaluated, Fault> {
     let EvaluateInput { catalog, context, continuation, events, state } = input;
     let rules = Rules::new(&catalog)?;

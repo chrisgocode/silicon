@@ -4,6 +4,7 @@ import { Problem } from './http'
 
 export interface Route { id: string; method: string; path: string; access: string; keyed: boolean; body?: string; query: string[] }
 /** The routes and request shapes of docs/intent/access/openapi.yaml. `npm run fixtures` copies them. */
+// @spec OPS-ENV-005
 export const routes = contract.routes as Route[]
 
 const validators = new Map<string, Validator>()

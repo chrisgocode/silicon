@@ -337,6 +337,7 @@ export class Replays {
 
   // ---- Outcomes --------------------------------------------------------------------------------------------------
 
+  // @spec ECO-CON-011
   private async finish(run: Run) {
     const { core } = this, p = run.plan!, claimed = p.done.claimed!, lastUpload = run.task.upload ? this.upload(run.task.upload)! : undefined
     if (p.goal === 'verify') {
