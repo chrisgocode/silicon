@@ -4,7 +4,7 @@ import Testing
 
 /// These check the test tools themselves, so they pass before the app exists.
 @Suite struct TestTools {
-    @Test(arguments: corpus.filter { $0.input.range(of: "[0-9]{16}", options: .regularExpression) == nil })
+    @Test(arguments: corpus.filter { $0.input.range(of: "[0-9]{16}", options: .regularExpression) == nil } + machineCorpus)
     func testEngineMatchesTheSharedCorpus(_ c: CorpusCase) throws {
         let out = try c.call == "quote" ? TestEngine().quote(Data(c.input.utf8)) : TestEngine().evaluate(Data(c.input.utf8))
         // It counts every second, so it cannot know how many income intervals the real engine needs.

@@ -3,19 +3,26 @@ import { dirname } from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
-import { referenceEngine } from './reference'
+import * as M from './machines-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
+import { referenceEngine } from './reference'
 
 /**
  * Pinned calls with the exact bytes every build must return. The iOS package and the Worker read the same file.
- * Rebuild with `CORPUS=write npx vitest run --project engine corpus`, and only when a rule changes on purpose.
+ * Rebuild one with `CORPUS=foundation-1 npx vitest run --project engine corpus`, and only when a rule changes on purpose.
  */
-const file = fileURLToPath(new URL('../corpus/foundation-1.json', import.meta.url))
+const file = (name: string) => fileURLToPath(new URL(`../corpus/${name}.json`, import.meta.url))
 interface Case { name: string; call: 'evaluate' | 'quote'; input: string; output: string }
 
-if (process.env.CORPUS === 'write') {
-  let n = 0
-  const cases: Case[] = [], put = (name: string, call: Case['call'], value: unknown) => { const input = canonical(value); cases.push({ name, call, input, output: text(engine[call](bytes(input))) }) }
+let n = 0
+function collect(name: string, fill: (put: (name: string, call: Case['call'], value: unknown) => void) => void) {
+  if (process.env.CORPUS !== name) return
+  const cases: Case[] = []
+  fill((name, call, value) => { const input = canonical(value); cases.push({ name, call, input, output: text(engine[call](bytes(input))) }) })
+  mkdirSync(dirname(file(name)), { recursive: true })
+  writeFileSync(file(name), JSON.stringify(cases, null, 1) + '\n')
+}
+collect('foundation-1', put => {
   const history = (name: string, events: Event[], state?: State, catalog = foundation) => put(name, 'evaluate', inputFor(events.map(e => ({ ...e, eventId: `c${++n}` })), { catalog, ...(state ? { state } : {}) }))
   history('new machine', [])
   history('worked example', [buy('core', '40', 5), overclock(), active(45), active(15)])
@@ -31,12 +38,47 @@ if (process.env.CORPUS === 'write') {
   put('quote a core', 'quote', { catalog: foundation, state: machine(), action: { kind: 'buy', item: 'core' } })
   put('quote research', 'quote', { catalog: foundation, state: researcher(), action: { kind: 'startResearch', item: 'parallelism' } })
   put('quote refused', 'quote', { catalog: foundation, state: machine(), action: { kind: 'startResearch', item: 'parallelism' } })
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify(cases, null, 1) + '\n')
-}
+})
+collect('machines-1', put => {
+  const { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } = M
+  const history = (name: string, events: M.MachinesEvent[], state?: M.Options['state'], catalog = machines) => put(name, 'evaluate', M.inputOf(events.map((e, i) => ({ ...e, eventId: `m${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  /** Fills in the right prices, for histories whose prices are not the point. */
+  const priced = (name: string, events: M.MachinesEvent[], state: ReturnType<typeof at>) => {
+    const done: M.MachinesEvent[] = []
+    for (const e of events) {
+      const before = M.after([...done, { ...e, action: { kind: 'wait' } }], { state }), a = e.action
+      done.push('quotedCost' in a ? { ...e, action: { ...a, quotedCost: M.offered(before, a.kind === 'buy' ? { kind: 'buy', item: a.item, levels: a.levels } : { kind: 'startResearch', item: a.item }).price } } : e)
+    }
+    history(name, done, state)
+  }
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: machines, state, action })
+  history('new machine', [])
+  history('the first stages', [take('core', 1, '40', 5), wait(1300), wait(1000)])
+  history('power arrives with adder', [wait(3)], at('register', { cores: 3, memory: 2, cycles: '500', cyclesRemainder: 250, operations: '999900' }))
+  history('a large machine reaches adder', [wait(1)], at('register', { cores: 900, memory: 700, operations: '999999', cycles: '12' }))
+  priced('every upgrade, several levels at once', [take('clock', 2, ''), take('vector', 1, '', 3), take('bandwidth', 3, '', 3), take('cache', 1, '', 3), take('regulator', 2, '', 3), take('capacitor', 10, '', 3), wait(3)], at('workstation', { cycles: '9'.repeat(18), cores: 9, memory: 9, supplies: 9 }))
+  priced('coolers lengthen the next absence', [gone(8000), take('cooler', 2, '', 1), gone(9100)], at('processor', { cycles: '9'.repeat(12) }))
+  priced('capacitors count from the next start', [boost(), take('capacitor', 2, '', 5), wait(120), boost(), wait(140)], at('processor', { cycles: '9'.repeat(12) }))
+  history('overclock again while it runs', [boost(), boost(120), wait(400)], at('processor', { upgrades: [{ item: 'capacitor', level: 5, bonus: 300 }] }))
+  history('a plan with several projects', [planOn(['lowPower', 'parallelism'], '99999999999999'), wait(700), wait(500), planOff(), wait(10)], at('computer', { cores: 50, memory: 40, supplies: 50, cycles: '9'.repeat(16) }))
+  priced('a project by hand', [begin('pipelining', ''), wait(1200)], at('workstation', { cycles: '9'.repeat(20) }))
+  for (const [name, e, s] of [
+    ['locked part', take('supply', 1, '40'), at('register')], ['old price', take('core', 2, '1599'), at('register', { cycles: '99999' })], ['too few cycles', take('core', 2, '1600'), at('register', { cycles: '1599' })],
+    ['above the last level', take('cooler', 2, '1'), at('processor', { coolers: 23 })], ['cooling', boost(), at('register', { cooldownUntil: 9 })], ['busy', begin('parallelism', '320'), at('register', { job: { startId: 'j', feature: 'parallelism', level: 1, dueTick: 90, paid: '200', bonusBps: 500 } })],
+    ['a plan too early', planOn(['parallelism', 'lowPower'], '9'), at('processor')]
+  ] as [string, M.MachinesEvent, ReturnType<typeof at>][]) history(`refused: ${name}`, [e], s)
+  history('no such item', [act({ kind: 'buy', item: 'wing', levels: 1, quotedCost: '1' })], at('register'))
+  history('entering from foundation.1', [wait(1)], machine({ tick: 50, operations: '999000', cycles: '5000', cores: 30, memory: 20, researchLevel: 1, researchBonusBps: 500, repeatCeiling: '900', unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')].map(u => ({ ...u, catalogId: 'foundation.1' })) }))
+  ask('ten cores', at('adder', { cycles: '10000000', supplies: 1 }), { kind: 'buy', item: 'core', levels: 10 })
+  ask('cache changes only Cycles', at('computer', { cycles: '9'.repeat(15) }), { kind: 'buy', item: 'cache', levels: 1 })
+  ask('a cooler', at('processor', { cycles: '9'.repeat(12) }), { kind: 'buy', item: 'cooler', levels: 1 })
+  ask('low-power design', at('computer', { cores: 9, memory: 9, supplies: 5, cycles: '9'.repeat(20) }), { kind: 'startResearch', item: 'lowPower' })
+  ask('overclock', at('server'), { kind: 'overclock' })
+  ask('refused', at('register'), { kind: 'buy', item: 'cooler', levels: 1 })
+})
 
-describe('pinned corpus', () => {
-  const cases = JSON.parse(readFileSync(file, 'utf8')) as Case[]
+describe.each(['foundation-1', 'machines-1'])('pinned corpus %s', name => {
+  const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
     expect(text(engine[c.call](bytes(c.input)))).toBe(c.output)

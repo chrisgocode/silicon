@@ -66,12 +66,12 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     @discardableResult func open() async throws -> Game {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let line = line
-        game = try await Game.launch(Environment(engine: engine, transport: line, clock: clock, secrets: secrets, appStore: LiveAppStore(line: line), apple: LiveApple(line: line, person: person), connection: { line.connected ? .wifi : .none }, directory: directory, build: 1, deviceName: name))
+        game = try await Game.launch(Environment(engine: engine, transport: line, clock: clock, secrets: secrets, appStore: LiveAppStore(line: line), apple: LiveApple(line: line, person: person), connection: { line.connected ? .wifi : .none }, directory: directory, build: 1, deviceName: name, catalogs: { [try canonical(foundation)] }))
         return game
     }
     func play(_ seconds: Int) async { var left = seconds; while left > 0 { let n = min(left, 20); clock.advance(Double(n)); await game.refresh(); left -= n } }
     /// Buys at the price on the button.
-    @discardableResult func buy(_ item: Item) async -> TapOutcome { await game.tap(.buy(item, quoted: game.screen.panel.upgrades.first { $0.item == item }!.price.exact)) }
+    @discardableResult func buy(_ item: Item) async -> TapOutcome { await game.tap(.buy(item, quoted: game.screen.panel.upgrades.first { $0.item == item }!.price?.exact ?? "0")) }
     /// Lets a few seconds pass until sync has nothing left to do.
     func settle(_ rounds: Int = 12) async throws {
         await game.connectionChanged()
@@ -222,7 +222,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         try await confirmed("policies", ["catalogId": rules.catalogId, "expectedRevision": now["policyRevision"]!, "operation": "activate", "reason": "Changed in a test"])
         try await p.settle()
         #expect(p.game.screen.status == .synced)
-        #expect(p.game.screen.panel.upgrades.first { $0.item == .core }?.price.exact == "200")
+        #expect(p.game.screen.panel.upgrades.first { $0.item == .core }?.price?.exact == "200")
         #expect(p.game.screen.notices.contains { if case .rulesChanged = $0 { true } else { false } })
         await p.play(30); #expect(await p.buy(.core) == .saved); try await p.settle()
         #expect(p.game.screen.status == .synced && p.state.cores == 3)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { Device, active, alarm, away, bindings, buy, clock, eventually, expected, foundation, got, overclock, pair, repeatOff, repeatOn, research, type Checkpoint, type Position } from './support/world'
-import type { Event, State } from '../../engine/src/contract'
+import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, type Checkpoint, type Event, type Position } from './support/world'
+import type { Event as Foundation, MachinesState, State } from '../../engine/src/contract'
 
 /** Repeatable random numbers, so a failure can be run again from its seed. */
 function dice(seed: number) {
@@ -11,45 +11,69 @@ function dice(seed: number) {
 type Dice = ReturnType<typeof dice>
 /** A phone that plays without waiting for the server, as the app does. */
 class Phone {
-  base!: Checkpoint; local: Event[] = []; sent = 0; held = ''; state!: State
+  base!: Checkpoint; local: Event[] = []; sent = 0; held = ''; state!: any
   constructor(readonly d: Device) { this.adopt(d.head) }
   adopt(head: Checkpoint) { this.base = head; this.local = []; this.sent = 0; this.held = ''; this.state = head.state }
   play(r: Dice, time: number) {
-    const price = (base: string, level: number) => String(BigInt(base) * BigInt(level) * BigInt(level)), s = this.state, wait = r.upTo(time + 1), options: Event[] = [
-      active(wait), away(wait), buy('core', price(foundation.coreBase, s.cores), wait), buy('memory', price(foundation.memoryBase, s.memory), wait),
-      overclock(wait), research(String(BigInt(foundation.research.baseCost) * BigInt(s.researchLevel + (s.job ? 2 : 1))), wait), repeatOn('600', wait), repeatOff(wait)
-    ], e = r.pick(options)
-    try { this.state = expected([e], this.state); this.local.push(e) } catch { this.state = expected([active(wait)], this.state); this.local.push(active(wait)) }
+    const span = r.upTo(time + 1), [e, idle] = this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
+    const after = (e: Event) => 'levels' in e.action || this.state.stateVersion === 2 ? worth([e as never], this.state) : expected([e as Foundation], this.state)
+    try { this.state = after(e); this.local.push(e) } catch { this.state = after(idle); this.local.push(idle) }
+  }
+  private foundation(r: Dice, span: number): [Event, Event] {
+    const price = (base: string, level: number) => String(BigInt(base) * BigInt(level) * BigInt(level)), s = this.state as State
+    return [r.pick([
+      active(span), away(span), buy('core', price(foundation.coreBase, s.cores), span), buy('memory', price(foundation.memoryBase, s.memory), span),
+      overclock(span), research(String(BigInt(foundation.research.baseCost) * BigInt(s.researchLevel + (s.job ? 2 : 1))), span), repeatOn('600', span), repeatOff(span)
+    ]), active(span)]
+  }
+  /** Prices are worked out for the moment before the time passes, so a stage in between makes one wrong and the phone only waits. */
+  private machines(r: Dice, span: number): [Event, Event] {
+    const s = this.state as MachinesState, level = BigInt(s.priceLevel), n = 1 + r.upTo(3), price = (base: string, owned: number, power: number) => { let sum = 0n; for (let i = 0; i < n; i++) sum += BigInt(owned + i) ** BigInt(power); return String(sum * BigInt(base) * level) }
+    const owned = { core: s.cores, memory: s.memory, supply: s.supplies }, part = r.pick(machines.parts), upgrade = r.pick(machines.upgrades), project = r.pick(machines.research)
+    const done = s.research.find(p => p.feature === project.feature)?.level ?? 0
+    return [r.pick([
+      wait(span), gone(span), take(part.item, n, price(part.baseCost, owned[part.item], 2), span), take(part.item, n, price(part.baseCost, owned[part.item], 2), span),
+      take(upgrade.item, n, price(upgrade.baseCost, (s.upgrades.find(u => u.item === upgrade.item)?.level ?? 0) + 1, upgrade.costPower), span),
+      boost(span), begin(project.feature, String(BigInt(project.baseCost) * BigInt(done + 1) ** BigInt(project.costPower) * level), span), planOn(['parallelism'], String(500n * level), span), planOff(span)
+    ]), wait(span)]
   }
   get unsent() { return this.local.slice(this.sent) }
 }
 
 /** `GAMES=500 SEED=1` plays more of them. */
 const { GAMES, SEED } = bindings as any
-describe('random play on two devices', () => {
+/** Where a game starts. Under rule 2 it starts close to Register or to Adder, so many games reach a stage while two histories differ. */
+const starts = {
+  'foundation.1': async () => pair(),
+  'machines.1': async (r: Dice) => { await staff.publish(machines); return pair({ catalogId: 'machines.1', play: [wait(r.pick([1000, 13_000]))] }) },
+  'a save that moved': async (r: Dice) => { const p = await pair({ play: [active(r.pick([1300, 124_000]))] }); await staff.publish(machines); await migrate(p.phone, 'machines.1'); await p.ipad.sync(); return p }
+}
+describe.each(Object.keys(starts) as (keyof typeof starts)[])('random play on two devices, %s', rules => {
   // The same purchase is never charged twice, time is never invented, and nothing ends in a server error.
-  // @spec MCH-RUN-011, MCH-TIME-001, MCH-TIME-011, MCH-MERGE-002, MCH-MERGE-006, MCH-CONF-003
+  // @spec MCH-RUN-011, MCH-MERGE-003, MCH-TIME-001, MCH-TIME-011, MCH-MERGE-002, MCH-MERGE-006, MCH-CONF-003
   test.each(Array.from({ length: Number(GAMES || 12) }, (_, i) => i + Number(SEED || 1)))('game %i', async seed => {
-    const r = dice(seed), { phone, ipad } = await pair(), phones = [new Phone(phone), new Phone(ipad)], bought = new Map<string, string>()
+    const r = dice(seed), { phone, ipad } = await starts[rules](r), phones = [new Phone(phone), new Phone(ipad)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
     await phone.sync(); phones[0]!.adopt(phone.head)
     const origin = Date.parse(phone.head.anchor!) - phone.head.state.tick * 1000
+    const owned = (s: any) => s.cores + s.memory + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
     let chosen = false, last: Position = phone.head.position
     const check = async () => {
-      const { head } = await phone.sync(), s = head.state as State
+      const { head } = await phone.sync(), s = head.state
       expect(Date.parse(head.anchor) - s.tick * 1000, 'time is neither invented nor lost').toBe(origin)
       expect(Date.parse(head.anchor)).toBeLessThanOrEqual(Date.now())
       expect(head.position.generation - last.generation || head.position.revision - last.revision, 'the position never goes back').toBeGreaterThanOrEqual(0)
       last = head.position
       if (chosen) return
-      let accepted = 0
-      for (const id of bought.keys()) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { accepted++; expect(o.body.price).toBe(bought.get(id)) } }
-      expect(s.cores + s.memory - 2, 'every accepted purchase counts once').toBe(accepted)
+      let accepted = 0, supplies = 0
+      for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply') supplies += b.levels!; else accepted += b.levels ?? 1; expect(o.body.price).toBe(b.quotedCost) } }
+      expect(owned(s) - begun, 'every accepted purchase counts once').toBe(accepted)
+      expect((s.supplies ?? 0) - power, 'power supplies are bought or come with a stage').toBeGreaterThanOrEqual(supplies)
     }
     for (let turn = 0; turn < 14; turn++) {
       clock.advance(r.pick([0, 5, 60, 600]))
       const p = r.pick(phones), { d } = p
       for (let i = r.upTo(4); i >= 0; i--) p.play(r, r.pick([0, 3, 30, 300]))
-      for (const e of p.local) if (e.action.kind === 'buy') bought.set(e.eventId, e.action.quotedCost)
+      for (const e of p.local) if (e.action.kind === 'buy') bought.set(e.eventId, e.action)
       if (r.chance(0.25)) continue // Still offline.
       await d.sync()
       // The held version was replaced or shortened by a choice, so this phone continues from the chosen save.

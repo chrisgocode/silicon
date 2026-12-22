@@ -1,17 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { Device, active, api, away, bindings, buy, canonical, clock, eventually, event, expected, foundation, got, outage, pair, repeatOff, repeatOn, research, second, staff, uid } from './support/world'
+import { Device, active, api, away, bindings, buy, canonical, clock, eventually, event, expected, foundation, got, migrate, moved, outage, pair, repeatOff, repeatOn, research, second, staff, uid } from './support/world'
 
 const bootstrap = async () => got(await api('GET', '/v1/bootstrap?build=1'), 200)
 const reject = async (path: string, body: unknown, code: number) => { const r = await staff.call('POST', path, body); if (r.status === 201) { const c = await staff.confirm(r.body); expect(c.status).toBe(code) } else expect(r.status).toBe(code) }
-async function moved(d: Device, catalogId = 'foundation.2') {
-  const digest = await staff.digest(got(await api('GET', `/v1/catalogs/${catalogId}`), 200))
-  return d.call('POST', '/v1/migrations', { expected: d.head.position, target: { catalogId, digest } })
-}
-async function migrate(d: Device) {
-  const r = await moved(d)
-  if (r.status === 202) await d.finish(r); else got(r, 200)
-  return (await d.sync()).head
-}
 
 // Pins: the app waits this long before it sends a decision (client, lifecycle).
 // @spec CAT-DIST-008

@@ -79,7 +79,6 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-027**: If the signed app transaction is unavailable and the machine started no more than 120 seconds before the profile was registered, then the app shall send the first upload limited to the registration time without asking.
 - [x] **CLI-SYNC-028**: When the player chooses to sync without the App Store check, the app shall state the play time, Operations and Cycles that would be removed, or that purchases or unlocks need the missing time, and shall send nothing until the player confirms.
 - [x] **CLI-SYNC-029**: When the player taps to sync, the app shall sync at once and shall say when the server cannot be reached.
-- [ ] **CLI-SYNC-030**: When working out under CLI-SYNC-028 what a shorter time changes, the app shall ignore the same differences as the server does under MCH-TIME-004 (bounded replay).
 
 ## Save status and review
 

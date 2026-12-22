@@ -27,4 +27,57 @@ import XCTest
         XCTAssertEqual(app.otherElements["circuit"].value as? String, "still")
         XCTAssertTrue(app.descendants(matching: .any)["status"].exists)
     }
+
+    // MARK: Machines. `-uiTestStage computer` starts a rule 2 machine that reaches that stage a moment after it opens.
+
+    private func reach(_ stage: String, _ more: [String] = []) -> XCUIApplication {
+        let app = launch(["-uiTestStage", stage] + more)
+        XCTAssertTrue(app.descendants(matching: .any)["card"].waitForExistence(timeout: 10), "No card for \(stage)")
+        return app
+    }
+    private func bring(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        let e = app.descendants(matching: .any)[id]
+        for _ in 0..<10 where !e.isHittable { app.swipeUp() }
+        XCTAssertTrue(e.isHittable, "\(id) cannot be reached")
+        return e
+    }
+    // @spec CLI-UI-005
+    func testTheFullMachinePassesAppleAccessibilityAudit() throws {
+        let app = reach("workstation")
+        try app.performAccessibilityAudit()
+        app.buttons["card.close"].tap()
+        for section in ["compute", "memory", "power"] {
+            bring("section.\(section)", in: app).tap()
+            try app.performAccessibilityAudit()
+        }
+    }
+    // @spec CLI-UI-005
+    func testTheFullMachineWorksAtTheLargestTextSize() throws {
+        let app = reach("workstation", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        bring("card.close", in: app).tap()
+        for id in ["section.power", "buy.supply", "buy.regulator", "buy.cooler", "buy.capacitor", "batch.max", "overclock", "research.lowPower", "plan.edit"] {
+            XCTAssertFalse(bring(id, in: app).label.isEmpty, "\(id) says nothing")
+            if id == "section.power" { app.descendants(matching: .any)[id].tap() }
+        }
+        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped])
+    }
+    // @spec CLI-UI-029
+    func testAnOpenCardLeavesTheControlsUsable() {
+        let app = reach("adder")
+        for id in ["buy.core", "overclock"] { XCTAssertTrue(bring(id, in: app).isEnabled) }
+        bring("section.power", in: app).tap()
+        _ = bring("buy.supply", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["card"].exists, "Only the player closes the card")
+    }
+    // @spec CLI-UI-024
+    func testThePlanIsReorderedWithButtons() {
+        let app = reach("computer")
+        bring("plan.edit", in: app).tap()
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        let order = { rows.allElementsBoundByIndex.map(\.identifier) }, before = order()
+        XCTAssertEqual(before, ["plan.row.parallelism", "plan.row.lowPower"])
+        app.buttons["plan.earlier.lowPower"].tap()
+        XCTAssertEqual(order(), before.reversed())
+    }
 }

@@ -20,8 +20,8 @@ import Testing
     @Test func anUpgradeShowsItsPriceAndWhatItReallyAdds() async throws {
         let p = Phone(online: false), g = try await p.launch(), all = g.screen.panel.upgrades
         let c = try #require(all.first { $0.item == .core }), m = try #require(all.first { $0.item == .memory })
-        #expect((c.price.exact, c.change.exact, c.rateAfter.exact) == (foundation.coreBase, "4", "12"))
-        #expect((m.price.exact, m.change.exact, m.rateAfter.exact) == (foundation.memoryBase, "0", "8")) // Cores are the limit.
+        #expect((c.price?.exact, c.change.exact, c.rateAfter.exact) == (foundation.coreBase, "4", "12"))
+        #expect((m.price?.exact, m.change.exact, m.rateAfter.exact) == (foundation.memoryBase, "0", "8")) // Cores are the limit.
     }
     // @spec CLI-UI-012
     @Test func aSlowSignInSaysSoAndRunsOnce() async throws {
@@ -57,7 +57,7 @@ import Testing
         #expect(spoken.values.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
         #expect(spoken["cycles"]!.contains("100"))
         #expect(spoken["status"]!.contains(SaveStatus.onDevice.rawValue))
-        for u in g.screen.panel.upgrades { #expect(u.spoken.contains(u.price.exact)) }
+        for u in g.screen.panel.upgrades { #expect(u.spoken.contains(try #require(u.price).exact)) }
     }
     // @spec CLI-UI-006, CLI-UI-011
     @Test func theCircuitCalmsDownWhenAsked() throws {
@@ -87,13 +87,13 @@ import Testing
     }
     // Pins: every build returns the pinned bytes (economy, engine contract).
     // @spec CLI-PLAY-006
-    @Test(arguments: corpus) func theShippedEngineMatchesTheSharedCorpus(_ c: CorpusCase) throws {
+    @Test(arguments: corpus + machineCorpus) func theShippedEngineMatchesTheSharedCorpus(_ c: CorpusCase) throws {
         let e = try shippedEngine(), out = try c.call == "quote" ? e.quote(Data(c.input.utf8)) : e.evaluate(Data(c.input.utf8))
         #expect(String(decoding: out, as: UTF8.self) == c.output)
     }
     // Pins: the bundled rules are the stored foundation.1 rules (content, distribution).
     // @spec CAT-DIST-007
-    @Test func theAppShipsTheFoundationRules() throws { #expect(digest(try Catalog.bundled()) == digest(try canonical(foundation))) }
+    @Test func theAppShipsTheFoundationRules() throws { #expect(digest(try Catalog.bundled()[0]) == digest(try canonical(foundation))) }
     // Pins: a catalog that fails its digest check is discarded (content, distribution).
     // @spec CAT-DIST-005
     @Test func aDamagedDownloadIsThrownAway() async throws {
@@ -101,7 +101,7 @@ import Testing
         Self.offer(p, good); p.cloud.catalogs["foundation.2"] = Self.newer { $0.coreBase = "1" }
         await p.connect(g)
         #expect(p.cloud.requests("POST /v1/migrations").isEmpty)
-        #expect(g.screen.panel.upgrades.first { $0.item == .core }?.price.exact == "160")
+        #expect(g.screen.panel.upgrades.first { $0.item == .core }?.price?.exact == "160")
         #expect(await g.tap(memory) == .saved)
     }
     // @spec CLI-SYNC-019, CAT-DIST-006
@@ -147,6 +147,6 @@ import Testing
         #expect(notes.count == 1)
         #expect(notes.first?.count == 2)
         #expect(notes.first?.contains { $0.localizedCaseInsensitiveContains("core") } == true)
-        #expect(g.screen.panel.upgrades.first { $0.item == .core }?.price.exact == "200")
+        #expect(g.screen.panel.upgrades.first { $0.item == .core }?.price?.exact == "200")
     }
 }

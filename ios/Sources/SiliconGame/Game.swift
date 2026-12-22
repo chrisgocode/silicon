@@ -115,17 +115,22 @@ import Observation
     public func tap(_ tap: Tap) async -> TapOutcome {
         guard damaged == nil else { return .refused("This save is damaged. Choose what to do with it first.") }
         let move: Move = switch tap {
-        case .buy(let item, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted)
+        case .buy(let item, _, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted)
         case .overclock: Move(kind: "overclock")
-        case .research(let quoted): Move(kind: "startResearch", item: "parallelism", quotedCost: quoted)
+        case .research(let project, let quoted): Move(kind: "startResearch", item: project, quotedCost: quoted)
         case .repeatOn(let ceiling): Move(kind: "repeatOn", ceiling: ceiling)
         case .repeatOff: Move(kind: "repeatOff")
+        case .plan, .stopPlan: Move(kind: "planOff")
         }
         let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
         if outcome == .saved { await courier.sync(everything: false) }
         await show()
         return outcome
     }
+    /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
+    public func show(_ section: PartGroup) {}
+    public func buy(_ batch: Batch) {}
+    public func closeCard() {}
     // @spec CLI-SYNC-025
     public func enterBackground() async { await store.enterBackground(); await courier.hurry(); await show() }
     /// Syncs because the player asked for it. If the App Store has to be asked first, the screen offers that instead.

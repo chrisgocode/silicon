@@ -55,7 +55,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-001**: When confirming a solo upload from an anchored base, the player object shall credit no more elapsed seconds than have passed on the server between the anchor and the upload's acceptance time.
 - [x] **MCH-TIME-002**: When a solo upload claims fewer seconds than are available, the player object shall advance the anchor only by the claimed seconds.
 - [x] **MCH-TIME-003**: When a device connects without submitting events, the player object shall leave the solo anchor unchanged.
-- [ ] **MCH-TIME-004**: When a claim exceeds the available time and the bounded replay has the same decisions, prices, unlocks, completed jobs and boost outcomes, apart from the number of power supplies granted with a stage, the player object shall commit the bounded result and report the removed seconds.
+- [x] **MCH-TIME-004**: When a claim exceeds the available time and the bounded replay has the same decisions, prices, unlocks, completed jobs and boost outcomes, the player object shall commit the bounded result and report the removed seconds.
 - [x] **MCH-TIME-005**: If a claim exceeds the available time and the bounded replay changes an outcome listed in MCH-TIME-004, then the player object shall hold the whole upload as a clock conflict.
 - [x] **MCH-TIME-006**: When a solo upload's claim fits within the available time, the player object shall accept its duration without review regardless of length.
 - [x] **MCH-TIME-007**: When a cloud profile without a confirmed checkpoint receives its first upload, the player object shall use as the anchor the later of the date stored under ACC-APP-003 (the first-upload limit) and the start time stated in the upload.

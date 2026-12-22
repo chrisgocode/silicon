@@ -92,7 +92,7 @@ public struct GameScreen: View {
     private var upgrades: some View {
         let pair = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return pair { ForEach(s.panel.upgrades, id: \.item) { u in
-            UpgradeButton(upgrade: u) { tap(.buy(u.item, quoted: u.price.exact)) }
+            UpgradeButton(upgrade: u) { if let p = u.price { tap(.buy(u.item, quoted: p.exact)) } }
         } }
     }
     private var overclock: some View {
@@ -161,7 +161,7 @@ struct UpgradeButton: View {
         Button(action: buy) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("\(Words.name(upgrade.item.rawValue)), level \(upgrade.level)").font(.headline)
-                Text("\(upgrade.price.short) Cycles").font(.figure(.subheadline))
+                if let p = upgrade.price { Text("\(p.short) Cycles").font(.figure(.subheadline)) } else { Text("Highest level").font(.subheadline) }
                 Text(upgrade.change.exact == "0" ? "Adds nothing yet" : "Adds \(upgrade.change.short) per second").font(.subheadline)
             }
         }

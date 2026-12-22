@@ -1,8 +1,12 @@
 import Foundation
 
-public enum Item: String, Sendable { case core, memory }
+public enum Item: String, Sendable, CaseIterable { case core, clock, vector, memory, bandwidth, cache, supply, regulator, cooler, capacitor }
 /// What the player taps, with the price shown on the button at that moment.
-public enum Tap: Sendable, Equatable { case buy(Item, quoted: String), overclock, research(quoted: String), repeatOn(ceiling: String), repeatOff }
+public enum Tap: Sendable, Equatable {
+    case buy(Item, levels: Int = 1, quoted: String), overclock, research(_ project: String = "parallelism", quoted: String), repeatOn(ceiling: String), repeatOff
+    /// Automatic research under rule 2.
+    case plan(order: [String], ceiling: String), stopPlan
+}
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Review two saves", recovering = "Cloud recovery in progress" }
 /// Something the player can choose. Nothing here happens until `accept` is called.
@@ -10,13 +14,65 @@ public enum Offer: String, Sendable, CaseIterable {
     case linkApple, signInWithApple, loadCloudSave, playSeparately, restoreRecovered, retrySaving, retryAppCheck, syncWithoutAppCheck, replaceDamagedSave, eraseLocalSave, confirmDeletionAgain
 }
 public enum Notice: Sendable, Equatable { case timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int) }
-public struct ReturnSummary: Sendable, Equatable { public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String] }
+public struct ReturnSummary: Sendable, Equatable {
+    public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
+    /// Why the machine stopped earning, when it did.
+    public var limit: String?
+}
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
-public struct Upgrade: Sendable, Equatable { public var item: Item, level: Int, price: Amount, rateAfter: Amount, change: Amount, available: Bool, spoken: String }
+/// What one tap on an upgrade changes.
+public enum Gain: Sendable, Equatable {
+    case operations(Amount), cycles(Amount)
+    /// Seconds added, and the total afterwards.
+    case away(added: Int, total: Int), overclock(added: Int, total: Int)
+}
+/// One row. `price` pays for `levels` and is missing at the last level.
+public struct Upgrade: Sendable, Equatable {
+    public var item: Item, level: Int, levels = 1, price: Amount?, rateAfter: Amount, change: Amount, gain: Gain? = nil, available: Bool
+    /// The limit that keeps this purchase from adding production.
+    public var blockedBy: String?
+    public var spoken: String
+}
+public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power }
+/// One group of rows. `limits` and `affordable` carry a mark and are part of `spoken`.
+public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, limits: Bool, affordable: Bool, rows: [Upgrade], spoken: String }
+/// How many levels one tap buys.
+public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", hundred = "100", max = "Max" }
+/// The way to the next stage. `share` goes from 0 to 1.
+public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String }
+/// One line of the circuit. The narrowest one is the limit.
+public struct CircuitLine: Sendable, Equatable { public var item: Item, width: Double }
 /// `seconds` counts down the boost while it is active and the cooldown afterwards.
 public struct Overclock: Sendable, Equatable { public var active: Bool, ready: Bool, seconds: Int, text: String }
 /// `running` is the time left on the current level. `price` is missing at the highest level.
-public struct Research: Sendable, Equatable { public var name: String, level: Int, price: Amount?, running: Int?, bonus: String, available: Bool, repeating: String? }
+public struct Research: Sendable, Equatable { public var name: String, level: Int, price: Amount?, running: Int?, bonus: String, available: Bool, repeating: String?
+    public var feature = "parallelism", seconds: Int? = nil, busy = false
+}
+/// Automatic research under rule 2. `several` says whether the plan can hold more than one project.
+public struct PlanPanel: Sendable, Equatable {
+    public var order: [String], ceiling: Amount?, several: Bool
+    /// What starts next, or why nothing will.
+    public var text: String
+    public var next: String?
+    /// Open projects that are not in the plan.
+    public var missing: [String]
+}
+/// A plan while the player edits it. Nothing is saved until the tap it makes is sent.
+public struct PlanDraft: Sendable, Equatable {
+    public var order: [String], ceiling: String
+    public init(order: [String], ceiling: String) { self.order = order; self.ceiling = ceiling }
+    public mutating func add(_ project: String) {}
+    public mutating func remove(_ project: String) {}
+    public mutating func moveUp(_ project: String) {}
+    public mutating func moveDown(_ project: String) {}
+    public var tap: Tap { .stopPlan }
+}
+/// Stages that were reached, or a move to new rules. It stays beside the controls until the player closes it.
+public struct Card: Sendable, Equatable {
+    public struct Stage: Sendable, Equatable { public var feature: String, name: String, speed: Int, opens: [String] }
+    public enum Kind: Sendable { case stages, newRules }
+    public var kind: Kind, stages: [Stage], before: Amount?, after: Amount?, text: String, spoken: String
+}
 public struct UnlockRow: Sendable, Equatable { public var feature: String, source: String }
 /// The main screen as data. SwiftUI draws it and VoiceOver reads the spoken text.
 public struct Panel: Sendable, Equatable {
@@ -25,6 +81,13 @@ public struct Panel: Sendable, Equatable {
     /// Core capacity divided by memory capacity. Only for drawing.
     public var balance: Double
     public var nextMilestone: String?, upgrades: [Upgrade], unlocks: [UnlockRow], overclock: Overclock, research: Research?
+    public var progress: Progress? = nil, circuit: [CircuitLine] = []
+    /// Empty until a stage divides the machine into sections. The rows are then in `sections` and not in `upgrades`.
+    public var sections: [SectionPanel] = []
+    /// Empty until several levels can be bought with one tap.
+    public var batches: [Batch] = []
+    /// Open projects under rule 2.
+    public var projects: [Research] = [], plan: PlanPanel? = nil
     /// One spoken description for every control and status on the main screen.
     public var spoken: [String: String]
 }
@@ -32,6 +95,7 @@ public struct Screen: Sendable, Equatable {
     /// Names the local store on screen. Each cloud profile and unlinked guest has its own.
     public var saveId: String, state: MachineState, panel: Panel, status: SaveStatus, summary: ReturnSummary?
     public var notices: [Notice], offers: Set<Offer>, recovery: RecoveredSave?
+    public var card: Card? = nil, section: PartGroup? = nil, batch = Batch.one
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.
@@ -40,7 +104,10 @@ extension Screen {
     }
 }
 public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }
-public struct SaveVersion: Sendable, Equatable { public var choice: Choice, deviceName: String, operations: String, cycles: String, purchases: Int, jobs: [String] }
+public struct SaveVersion: Sendable, Equatable { public var choice: Choice, deviceName: String, operations: String, cycles: String, purchases: Int, jobs: [String]
+    /// Said when this version is on older rules than the other one.
+    public var olderRules: String?
+}
 public struct Review: Sendable, Equatable {
     public var comparisonId: String, versions: [SaveVersion], choices: Set<Choice>, lastSharedSync: Date?, timeAdjustment: Int
     public var recommended: Choice?, why: String?

@@ -30,7 +30,7 @@ struct Offline: Error {}
 final class FakeCloud: Transport, @unchecked Sendable {
     struct Save {
         var id: String, state: MachineState, linked: String?
-        var registered = Date.distantPast, generation = 1, revision = 0, anchor: Date? = nil, catalog = foundation
+        var registered = Date.distantPast, generation = 1, revision = 0, anchor: Date? = nil, catalog: any Published = foundation
         var next: [String: Int] = [:], conflicts: [String] = [], recoveredFrom: JSON? = nil
         var history: [Int: MachineState] = [:], log: [(revision: Int, device: String, event: TestEngine.Event)] = [], archives: [JSON] = []
         var checkpointId: String { "cp-\(id)-\(generation)-\(revision)" }
@@ -41,7 +41,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private let lock = NSRecursiveLock()
     let clock: TestClock
     private(set) var sent: [Sent] = [], wrong: [String] = []
-    var saves: [String: Save] = [:], people: [String: String] = [:], conflicts: [String: JSON] = [:], catalogs: [String: Catalog] = ["foundation.1": foundation]
+    var saves: [String: Save] = [:], people: [String: String] = [:], conflicts: [String: JSON] = [:], catalogs: [String: any Published] = ["foundation.1": foundation]
     var bootstrap: JSON = [:], recovery: JSON = ["status": "none"], evidence: [JSON] = [], outcomes: [String: Data] = [:], known: Set<String> = []
     /// How long the app collects decisions. Most tests send each one alone. Nil means an older server that does not say.
     var syncSeconds: Int? = 0
@@ -123,8 +123,8 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private func fail(_ status: Int, _ code: String, _ more: JSON = [:]) -> Response { reply(status, body(status, code, more)) }
     private func fresh(_ prefix: String) -> String { counter += 1; return "\(prefix)-\(counter)" + String(repeating: "x", count: 40) }
 
-    func create(_ id: String, linked: String? = nil) { locked { saves[id] = Save(id: id, state: { var s = MachineState(); s.cycles = foundation.startCycles; return s }(), linked: linked, registered: now); if let linked { people[linked] = id } } }
-    func reference(_ c: Catalog) -> JSON { ["catalogId": c.catalogId, "digest": digest(try! canonical(c))] }
+    func create(_ id: String, linked: String? = nil, rules: String = "foundation.1") { locked { let c = catalogs[rules]!; saves[id] = Save(id: id, state: try! TestEngine.run([], from: nil, catalog: c).0, linked: linked, registered: now, catalog: c); if let linked { people[linked] = id } } }
+    func reference(_ c: any Published) -> JSON { ["catalogId": c.catalogId, "digest": digest(try! canonical(c))] }
     func checkpoint(_ id: String, device: String = "elsewhere", state: MachineState? = nil) -> JSON {
         let s = saves[id]!
         var c: JSON = ["position": s.position, "catalog": reference(s.catalog), "state": json(state ?? s.state), "nextSequence": s.next[device] ?? 1, "streamId": "stream-\(id)-\(device)-\(s.generation)", "proof": "k1.\(s.checkpointId)-signature-\(String(repeating: "p", count: 24))"]
@@ -145,8 +145,8 @@ final class FakeCloud: Transport, @unchecked Sendable {
             s.revision += 1; s.anchor = min(now, (s.anchor ?? now) + Double(events.map(\.deltaSeconds).reduce(0, +))); saves[id] = s
         }
     }
-    func branch(_ id: String, _ device: String, _ state: MachineState, purchases: Int) -> JSON {
-        ["branchId": id, "deviceName": device, "state": json(state), "catalog": reference(foundation), "purchaseCount": purchases, "eligible": true]
+    func branch(_ id: String, _ device: String, _ state: MachineState, purchases: Int, rules: any Published = foundation) -> JSON {
+        ["branchId": id, "deviceName": device, "state": json(state), "catalog": reference(rules), "purchaseCount": purchases, "eligible": true]
     }
     func conflict(_ save: String, _ n: Int, proposed: MachineState, purchases: Int, more: JSON = [:]) -> JSON {
         let s = saves[save]!
@@ -160,7 +160,9 @@ final class FakeCloud: Transport, @unchecked Sendable {
         switch "\(s.method) \(path)" {
         case "GET /v1/bootstrap":
             return reply(200, (["serverTime": iso(now), "active": reference(foundation), "migratesFrom": [String](), "minimumBuild": 1, "policyRevision": 1, "ranked": false, "commerce": false] as JSON).merging(syncSeconds.map { ["syncSeconds": $0] } ?? [:]) { $1 }.merging(bootstrap) { $1 })
-        case "POST /v1/guests": let id = "guest-\(saves.count + 1)"; create(id); return session(id, fresh("device").prefix(12) + id, 201)
+        case "POST /v1/guests":
+            guard catalogs[s.body["catalogId"] as! String] != nil else { return fail(409, "unsupportedVersion", ["catalogId": "foundation.1"]) }
+            let id = "guest-\(saves.count + 1)"; create(id, rules: s.body["catalogId"] as! String); return session(id, fresh("device").prefix(12) + id, 201)
         case "POST /v1/apple/challenges": return reply(201, ["challengeId": fresh("challenge"), "nonce": fresh("nonce"), "expiresAt": iso(now + 300)])
         case "POST /v1/apple/sign-in":
             let person = s.body["identityToken"] as! String
@@ -203,7 +205,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
             return reply(200, checkpoint(save.id, device: me.device))
         case "POST /v1/migrations":
             save.history[save.revision] = save.state
-            save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil; save.revision += 1; saves[save.id] = save
+            save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil; save.state.plan = nil; save.state = try! TestEngine.run([], from: save.state, catalog: save.catalog).0; save.revision += 1; saves[save.id] = save
             return reply(200, checkpoint(save.id, device: me.device))
         case "GET /v1/archives": return reply(200, ["items": save.archives])
         case let x where x.hasPrefix("POST /v1/archives/"): save.generation += 1; return reply(200, ["jobId": "job-archive", "status": "succeeded", "position": save.position])

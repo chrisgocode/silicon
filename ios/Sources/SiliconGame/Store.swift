@@ -58,7 +58,7 @@ actor Store {
     /// Creates a save. A guest starts with a new machine. A cloud profile waits for its save.
     // @spec CLI-PLAY-001, CLI-PLAY-004, CLI-SAVE-006
     init(creating url: URL, saveId: String, session: Vault.Session?, offset: Double?, environment e: Environment) throws {
-        environment = e; let file = try SaveStore.open(url), data = try Catalog.bundled(), rules = try Rules(engine: e.engine, catalog: data)
+        environment = e; let file = try SaveStore.open(url), data = try e.catalogs().last!, rules = try Rules(engine: e.engine, catalog: data)
         guard case .complete(let state) = try rules.run(nil) else { throw EngineFailure(cause: "no first machine") }
         var r = Record(saveId: saveId, catalogId: rules.catalog.catalogId, state: state, mark: e.clock.wall.addingTimeInterval(offset ?? 0), continuous: e.clock.continuous, boot: e.clock.bootSession, offset: offset, since: .init(tick: 0, operations: "0"))
         if let session { r.profileId = session.profileId; r.deviceId = session.deviceId; r.linked = session.linked; r.awaiting = true }

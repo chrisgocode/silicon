@@ -61,7 +61,7 @@ extension Panel {
         var helps: Set<Item> = []
         let upgrades: [Upgrade] = try [Item.core, .memory].map { item in
             let q = try rules.offer(s, Move(kind: "buy", item: item.rawValue)), level = item == .core ? s.cores : s.memory
-            guard let price = q.price, let after = q.rates?.operationsMilli else { return Upgrade(item: item, level: level, price: Amount("0"), rateAfter: rate, change: Amount("0"), available: false, spoken: "\(Words.name(item.rawValue)), level \(level). 0 Cycles. Highest level reached.") }
+            guard let price = q.price, let after = q.rates?.operationsMilli else { return Upgrade(item: item, level: level, price: nil, rateAfter: rate, change: Amount("0"), available: false, spoken: "\(Words.name(item.rawValue)), level \(level). Highest level reached.") }
             let more = Digits.subtract(after, now), change = Amount(milli: more), canPay = Digits.atLeast(s.cycles, price)
             if more != "0" { helps.insert(item) }
             return Upgrade(item: item, level: level, price: Amount(price), rateAfter: Amount(milli: after), change: change, available: canPay,

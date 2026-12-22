@@ -16,6 +16,6 @@ These active requirements cannot be proved by an automated test on a computer. E
 | OPS-PERF-002 | 1.24 s for 95% of uploads, close to Cloudflare. Still to measure at an 80 ms round trip ([report](staging-load-test.md)) | Before release |
 | OPS-PERF-003 | **Shown.** [Report](staging-load-test.md) | 22 December 2026 |
 
-The three tests in `ios/UITests` cover CLI-UI-005 and CLI-UI-006 on a simulator and pass.
+The first three tests in `ios/UITests` cover CLI-UI-005 and CLI-UI-006 on a simulator and pass. Four more cover the Machines era (CLI-UI-005, CLI-UI-024, CLI-UI-029) and wait for the app to be built.
 
 `LiveServerTests.swift` plays the real app against the real Worker on a computer. It proves that both sides agree. It proves nothing about speed, Apple's own servers or Cloudflare's network.

@@ -12,15 +12,19 @@ public struct Environment: Sendable {
     public var directory: URL
     public var build: Int
     public var deviceName: String
+    /// The catalogs this build ships, oldest first. A new machine starts on the last one.
+    public var catalogs: @Sendable () throws -> [Data]
+    /// Speaks to VoiceOver.
+    public var announce: @Sendable (String) -> Void
     /// Called inside every local transaction, just before it commits. Tests use it to fill the disk or crash.
     public var beforeCommit: @Sendable () throws -> Void
     /// A random number from 0 to 1 for retry delays.
     public var random: @Sendable () -> Double
 
-    public init(engine: any SimulationEngine, transport: any Transport, clock: any DeviceClock, secrets: any SecretStore, appStore: any AppStoreEvidence, apple: any AppleAuthorizer, connection: @escaping @Sendable () -> Connection, directory: URL, build: Int, deviceName: String, beforeCommit: @escaping @Sendable () throws -> Void = {}, random: @escaping @Sendable () -> Double = { .random(in: 0...1) }) {
+    public init(engine: any SimulationEngine, transport: any Transport, clock: any DeviceClock, secrets: any SecretStore, appStore: any AppStoreEvidence, apple: any AppleAuthorizer, connection: @escaping @Sendable () -> Connection, directory: URL, build: Int, deviceName: String, catalogs: @escaping @Sendable () throws -> [Data] = Catalog.bundled, announce: @escaping @Sendable (String) -> Void = { _ in }, beforeCommit: @escaping @Sendable () throws -> Void = {}, random: @escaping @Sendable () -> Double = { .random(in: 0...1) }) {
         self.engine = engine; self.transport = transport; self.clock = clock; self.secrets = secrets
         self.appStore = appStore; self.apple = apple; self.connection = connection; self.directory = directory
-        self.build = build; self.deviceName = deviceName; self.beforeCommit = beforeCommit; self.random = random
+        self.build = build; self.deviceName = deviceName; self.catalogs = catalogs; self.announce = announce; self.beforeCommit = beforeCommit; self.random = random
     }
 }
 

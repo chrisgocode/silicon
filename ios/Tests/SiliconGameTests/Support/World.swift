@@ -78,6 +78,7 @@ final class ScriptedEngine: SimulationEngine, @unchecked Sendable {
     }
 }
 final class Flag: @unchecked Sendable { private let lock = NSLock(); private var on = false; func set() { lock.withLock { on = true } }; var isSet: Bool { lock.withLock { on } } }
+final class Voice: @unchecked Sendable { private let lock = NSLock(); private var all: [String] = []; func say(_ s: String) { lock.withLock { all.append(s) } }; var said: [String] { lock.withLock { all } } }
 struct DiskFull: Error {}
 struct Crash: Error {}
 
@@ -86,6 +87,9 @@ struct Crash: Error {}
     let clock: TestClock, cloud: FakeCloud, secrets = Secrets(), store = AppStore(), apple = Apple(), engine = ScriptedEngine()
     private(set) var directory = FileManager.default.temporaryDirectory.appendingPathComponent("silicon-tests-\(UUID().uuidString)")
     private(set) var build = 1
+    /// The rules this build ships. Most tests are about an app that knows only the first ones.
+    var ships: [any Published] = [foundation]
+    let voice = Voice()
     private let box = Box()
     private final class Box: @unchecked Sendable { var connection = Connection.wifi, commit: (@Sendable () throws -> Void)?, random = 0.5 }
     var connection: Connection { get { box.connection } set { box.connection = newValue } }
@@ -100,9 +104,9 @@ struct Crash: Error {}
     /// Opens the app. Dropping the previous `Game` without going to the background is a crash.
     func launch(build: Int? = nil) async throws -> Game {
         if let build { self.build = build }
-        let box = box
+        let box = box, voice = voice, shipped = try ships.map { try canonical($0) }
         let game = try await Game.launch(Environment(engine: engine, transport: Gate(cloud: cloud, connected: { box.connection != .none }), clock: clock, secrets: secrets, appStore: store, apple: apple,
-            connection: { box.connection }, directory: directory, build: self.build, deviceName: "Test iPhone", beforeCommit: { try box.commit?() }, random: { box.random }))
+            connection: { box.connection }, directory: directory, build: self.build, deviceName: "Test iPhone", catalogs: { shipped }, announce: { voice.say($0) }, beforeCommit: { try box.commit?() }, random: { box.random }))
         return game
     }
     /// Opens the app and lets its first sync finish.
@@ -177,8 +181,8 @@ extension Phone {
     var save: FakeCloud.Save { cloud.saves.values.sorted { $0.id < $1.id }.last! }
 }
 let core = Tap.buy(.core, quoted: "40"), memory = Tap.buy(.memory, quoted: "30")
-func event(_ seconds: Int, _ kind: String = "wait", item: String? = nil, quoted: String? = nil, away: Bool = false) -> TestEngine.Event {
-    .init(eventId: UUID().uuidString, deltaSeconds: seconds, activity: away ? "away" : "active", action: .init(kind: kind, item: item, quotedCost: quoted, ceiling: nil))
+func event(_ seconds: Int, _ kind: String = "wait", item: String? = nil, quoted: String? = nil, levels: Int? = nil, away: Bool = false) -> TestEngine.Event {
+    .init(eventId: UUID().uuidString, deltaSeconds: seconds, activity: away ? "away" : "active", action: .init(kind: kind, item: item, quotedCost: quoted, ceiling: nil, levels: levels))
 }
 /// What the rules say a history leads to.
 func expected(_ events: [TestEngine.Event], from: MachineState? = nil) throws -> MachineState { try TestEngine.run(events, from: from, catalog: foundation).0 }

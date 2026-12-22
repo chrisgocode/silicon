@@ -16,6 +16,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [ ] **CAT-PUB-010**: If a rule 2 catalog does not contain core, memory and supply exactly once each, then the release service shall reject it.
 - [ ] **CAT-PUB-011**: If a stage of a rule 2 catalog has a speed or price factor that is not a whole number of at least 1, then the release service shall reject it.
 - [ ] **CAT-PUB-012**: If a rule 2 catalog lowers the rate of a part, the seconds of a cooler, the away seconds or a boost factor of the catalog it would replace, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-013**: If a rule 2 catalog lacks a part, cooler, upgrade, project or stage of the rule 2 catalog it would replace, then the release service shall refuse to activate it.
 
 ## Activation
 

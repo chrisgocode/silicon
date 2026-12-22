@@ -53,7 +53,7 @@ import Testing
         let p = Phone(online: false)
         p.engine.changeQuote = { q in guard q["allowed"] as? Bool == true else { return }; q["price"] = "77"; q["rates"] = ["operationsMilli": "55000", "cyclesMilli": "55000"]; q["limiting"] = ["core"] }
         let g = try await p.launch()
-        #expect(g.screen.panel.upgrades.map(\.price.exact) == ["77", "77"])
+        #expect(g.screen.panel.upgrades.map(\.price?.exact) == ["77", "77"])
         #expect(g.screen.panel.upgrades.allSatisfy { $0.rateAfter.exact == "55" })
     }
     // Pins: evaluate returns exactly one of complete, yield, reject or fault (economy, engine contract).

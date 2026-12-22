@@ -1,6 +1,7 @@
 import { applyD1Migrations, createExecutionContext, createScheduledController, env, reset, runDurableObjectAlarm, runInDurableObject, waitOnExecutionContext } from 'cloudflare:test'
 import { afterEach, beforeEach, vi } from 'vitest'
-import type { Event, State } from '../../../engine/src/contract'
+import type { Event as Foundation, MachinesCatalog, MachinesState, State } from '../../../engine/src/contract'
+import { inputOf, machines, type MachinesEvent } from '../../../engine/test/machines-support'
 import { foundation, inputFor, parse, bytes } from '../../../engine/test/support'
 import { referenceEngine } from '../../../engine/test/reference'
 import worker, { type Env } from '../../src/index'
@@ -8,8 +9,11 @@ import { api, eventually, got, secret, uid, type Options, type Reply } from './a
 import { download, identityToken, installProviders, outside, staffToken, type Download } from './providers'
 
 export { active, away, buy, event, foundation, overclock, repeatOff, repeatOn, research, canonical } from '../../../engine/test/support'
+export { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } from '../../../engine/test/machines-support'
 export * from './api'
 export * from './providers'
+/** A decision under any rules. */
+export type Event = Foundation | MachinesEvent
 export const bindings = env as unknown as Env
 
 export const START = '2037-01-01T00:00:00.000Z'
@@ -27,8 +31,14 @@ beforeEach(async () => {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 /** What the independent calculator says a history is worth. */
-export function expected(events: Event[], state?: State, catalog = foundation): State {
+export function expected(events: Foundation[], state?: State, catalog = foundation): State {
   const r = parse<any>(referenceEngine.evaluate(bytes(inputFor(events, { catalog, ...(state ? { state } : {}) }))))
+  if (r.result !== 'complete') throw new Error(`The expected history is not legal: ${JSON.stringify(r)}`)
+  return r.state
+}
+/** The same under rule 2. A version 1 state moves first. */
+export function worth(events: MachinesEvent[], state?: MachinesState | State, catalog: MachinesCatalog = machines): MachinesState {
+  const r = parse<any>(referenceEngine.evaluate(bytes(inputOf(events, { catalog, ...(state ? { state } : {}) }))))
   if (r.result !== 'complete') throw new Error(`The expected history is not legal: ${JSON.stringify(r)}`)
   return r.state
 }
@@ -56,7 +66,7 @@ export const damage = (profileId: string) => runInDurableObject(player(profileId
 
 export interface Session { profileId: string; deviceId: string; sessionId: string; linked: boolean; accessToken: string; refreshToken: string; accessExpiresAt: string; refreshExpiresAt: string }
 export interface Position { generation: number; revision: number; checkpointId: string }
-export interface Checkpoint { position: Position; catalog: { catalogId: string; digest: string }; state: State; anchor?: string; nextSequence: number; streamId: string; proof: string }
+export interface Checkpoint { position: Position; catalog: { catalogId: string; digest: string }; state: any; anchor?: string; nextSequence: number; streamId: string; proof: string }
 export interface SendOptions { base?: Position; uploadId?: string; chunkIndex?: number; final?: boolean; sequence?: number; catalogId?: string; startedAt?: string | null; evidence?: Download | null; key?: string; first?: boolean }
 
 export class Device {
@@ -64,9 +74,9 @@ export class Device {
   constructor(public session: Session, public name = 'Test iPhone') {}
   get profileId() { return this.session.profileId }
 
-  static async guest(o: { name?: string; downloaded?: string; ip?: string } = {}) {
+  static async guest(o: { name?: string; downloaded?: string; ip?: string; catalogId?: string } = {}) {
     const name = o.name ?? 'Test iPhone'
-    const session = got(await api<Session>('POST', '/v1/guests', { ip: o.ip ?? uid('ip'), body: { deviceName: name, registrationSecret: secret(), catalogId: 'foundation.1' } }), 201)
+    const session = got(await api<Session>('POST', '/v1/guests', { ip: o.ip ?? uid('ip'), body: { deviceName: name, registrationSecret: secret(), catalogId: o.catalogId ?? 'foundation.1' } }), 201)
     const d = new Device(session, name)
     d.downloaded = o.downloaded ?? d.downloaded
     await d.sync()
@@ -149,8 +159,8 @@ export async function appleProof(subject: string, purpose: 'signIn' | 'link' | '
   return { challengeId: c.challengeId as string, identityToken: await identityToken(subject, c.nonce, o.token, o.signer), authorizationCode: code, installationId, deviceName: o.name ?? 'Test iPhone' }
 }
 /** Two devices on one linked account, both starting from the same confirmed save. */
-export async function pair(o: { play?: Event[] } = {}) {
-  const subject = uid('apple'), phone = await Device.guest({ name: 'Phone' })
+export async function pair(o: { play?: Event[]; catalogId?: string } = {}) {
+  const subject = uid('apple'), phone = await Device.guest({ name: 'Phone', ...(o.catalogId ? { catalogId: o.catalogId } : {}) })
   await phone.play(...(o.play ?? [{ eventId: uid('start'), deltaSeconds: 10, activity: 'active', action: { kind: 'wait' } }]))
   await phone.link(subject)
   const ipad = await Device.signIn(subject, 'iPad')
@@ -179,6 +189,16 @@ export const staff = {
     return { catalogId, expectedRevision: revision, operation, reason: 'Changed in a test' }
   },
   async publish(catalog: any) { await staff.stage(catalog); return staff.apply('/ops/v1/policies', await staff.policy('activate', catalog.catalogId)) }
+}
+/** Asks for the active rules, as the app does without unsent decisions. */
+export async function moved(d: Device, catalogId = 'foundation.2') {
+  const digest = await staff.digest(got(await api('GET', `/v1/catalogs/${catalogId}`), 200))
+  return d.call('POST', '/v1/migrations', { expected: d.head.position, target: { catalogId, digest } })
+}
+export async function migrate(d: Device, catalogId?: string) {
+  const r = await moved(d, catalogId)
+  if (r.status === 202) await d.finish(r); else got(r, 200)
+  return (await d.sync()).head
 }
 /** A second catalog that existing saves can move to. */
 export const second = (changes: object = {}) => ({ ...foundation, catalogId: 'foundation.2', coreBase: '50', ...changes })

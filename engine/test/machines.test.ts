@@ -507,6 +507,23 @@ describe('moving from rule 1', () => {
   })
 })
 
+describe('moving between two rule 2 catalogs', () => {
+  const faster: MachinesCatalog = { ...machines, catalogId: 'machines.2', upgrades: machines.upgrades.map(u => ({ ...u, bonus: 100 })), stages: machines.stages.map(s => s.feature === 'register' || s.feature === 'adder' ? { ...s, speed: 500, prices: 300 } : s) }
+  // @spec CAT-MIG-013, CAT-MIG-014
+  test('a save keeps the factors and points it has, and a later stage brings the new ones', () => {
+    const before = at('register', { cycles: '700', operations: '999990', upgrades: [{ item: 'clock', level: 2, bonus: 1000 }] })
+    expect(after([], { state: before, catalog: faster })).toEqual(before)
+    const next = after([wait(1)], { state: before, catalog: faster })
+    expect(next).toMatchObject({ speed: '5000', priceLevel: '2400', cycles: String((700 + 80) * 300), upgrades: before.upgrades })
+    expect(next.unlocks.at(-1)).toEqual(reached('adder', 1, 'machines.2'))
+  })
+  // @spec CAT-MIG-013
+  test('a new stage whose goal is already passed is reached at once', () => {
+    const longer = { ...faster, stages: [...faster.stages.slice(0, 2), { feature: 'extra', operations: '20000', speed: 5, prices: 4 }, ...faster.stages.slice(2)] }
+    expect(after([], { state: at('register', { cycles: '10', operations: '50000' }), catalog: longer })).toMatchObject({ tick: 0, speed: '50', priceLevel: '32', cycles: '40' })
+  })
+})
+
 // The engine's general promises hold for rule 2 as well.
 describe('calls under rule 2', () => {
   // @spec ECO-CON-006, ECO-NUM-008

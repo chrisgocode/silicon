@@ -1,12 +1,17 @@
 import Foundation
 @testable import SiliconGame
 
+/// Any published rules. The test engine picks the calculation from the rule version, as the real one does.
+protocol Published: Codable, Sendable { var catalogId: String { get }; var minimumBuild: Int { get } }
+extension Catalog: Published {}
+extension MachinesCatalog: Published {}
+
 /// A slow, simple engine for app tests. It counts one second at a time and is checked against the shared corpus.
 /// Amounts are plain integers, so it is only for the small balances these tests use.
 struct TestEngine: SimulationEngine {
     struct Refused: Error { let index: Int, reason: String }
     struct Event: Codable, Sendable { var eventId: String, deltaSeconds: Int, activity: String, action: Move }
-    struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String? }
+    struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String?, levels: Int? = nil, order: [String]? = nil }
     struct Context: Codable { var mode = "solo", initialTick = 0, targetTick = 0, eventAllowance = 1_000_000 }
     struct Input: Codable { var context = Context(); var catalog: Catalog, state: MachineState?, events: [Event] }
     struct QuoteInput: Codable { var catalog: Catalog, state: MachineState, action: Move }
@@ -16,13 +21,30 @@ struct TestEngine: SimulationEngine {
     struct Rates: Codable { var operationsMilli: String, cyclesMilli: String }
     struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [String]? = nil }
 
-    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1],"stateVersions":[1]}"#.utf8) }
+    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2],"stateVersions":[1,2]}"#.utf8) }
+    private struct Which: Decodable { struct Rules: Decodable { var ruleVersion: Int }; var catalog: Rules }
+    private struct Machines: Decodable { var catalog: MachinesCatalog, state: MachineState?, events: [Event]?, action: Move? }
+    private struct Failed: Codable { var result = "fault"; var cause: String }
+    private static func machines(_ input: Data) throws -> Data {
+        let i = try JSONDecoder().decode(Machines.self, from: input)
+        do {
+            if let action = i.action { return try canonical(MachinesEngine.quote(i.state!, i.catalog, action)) }
+            let r = try MachinesEngine.run(i.events!, from: i.state, catalog: i.catalog); return try canonical(Complete(state: r.0, effects: r.1))
+        } catch let r as Refused { return try canonical(Rejected(index: r.index, reason: r.reason)) } catch let f as MachinesEngine.Fault { return try canonical(Failed(cause: f.cause)) }
+    }
+    private static func isNew(_ input: Data) throws -> Bool { try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion >= 2 }
+    static func run(_ events: [Event], from start: MachineState?, catalog: any Published) throws -> (MachineState, [Effect]) {
+        if let m = catalog as? MachinesCatalog { return try MachinesEngine.run(events, from: start, catalog: m) }
+        return try run(events, from: start, catalog: catalog as! Catalog)
+    }
     func evaluate(_ input: Data) throws -> Data {
+        if try Self.isNew(input) { return try Self.machines(input) }
         let i = try JSONDecoder().decode(Input.self, from: input)
         do { let r = try Self.run(i.events, from: i.state, catalog: i.catalog); return try canonical(Complete(state: r.0, effects: r.1)) }
         catch let r as Refused { return try canonical(Rejected(index: r.index, reason: r.reason)) }
     }
     func quote(_ input: Data) throws -> Data {
+        if try Self.isNew(input) { return try Self.machines(input) }
         let i = try JSONDecoder().decode(QuoteInput.self, from: input), c = i.catalog
         if let reason = Self.refusal(i.state, c, i.action, quoted: false) { return try canonical(Quote(allowed: false, reason: reason)) }
         var after = i.state
