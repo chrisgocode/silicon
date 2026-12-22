@@ -237,6 +237,20 @@ import Testing
         #expect(p.store.asked.last == true)
         #expect(g.screen.status == .synced)
     }
+    // Closing an App Store prompt brings the app to the front again, which must not bring the prompt back.
+    // @spec CLI-SYNC-022
+    @Test func comingBackDoesNotAskTheAppStoreAgain() async throws {
+        let p = Phone(); p.store.available = false; p.store.availableAfterRefresh = false
+        let g = try await p.launch()
+        await p.play(g, 5); #expect(await g.tap(core) == .saved); await p.sync(g)
+        for _ in 0..<5 { p.clock.advance(5); await g.enterForeground(); await g.idle() }
+        #expect(p.store.asked == [false])
+        await #expect(throws: NotNow.self) { try await g.accept(.retryAppCheck) }
+        #expect(g.screen.offers.contains(.retryAppCheck))
+        p.store.available = true; p.clock.advance(3600); await g.enterForeground(); await g.idle()
+        #expect(p.store.asked == [false, true, false])
+        #expect(g.screen.status == .synced)
+    }
     // @spec CLI-SYNC-015
     @Test func unknownFieldsAreIgnored() async throws {
         let (p, g) = try await Phone.synced()

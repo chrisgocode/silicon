@@ -146,7 +146,9 @@ import Observation
         case .linkApple: try await link()
         case .signInWithApple: try await signIn()
         case .retrySaving: guard try await store.retrySaving() == .saved else { throw NotNow(errorDescription: "This could not be saved. Free some space and try again.") }; await courier.sync(everything: false)
-        case .retryAppCheck: try? await courier.alone { try await $0.checkApp(refresh: true) }; await courier.sync(everything: true)
+        case .retryAppCheck:
+            do { try await courier.alone { try await $0.checkApp(refresh: true) } } catch { throw NotNow(errorDescription: "The App Store did not confirm this app. Your play is safe on this device. Please try again.") }
+            await courier.sync(everything: true)
         case .restoreRecovered: try await courier.alone { try await $0.restoreRecovered() }
         case .loadCloudSave:
             if extra.contains(.loadCloudSave), let id = try orphan(), let session = try vault.session(id) { extra = []; try await create(id, session) }

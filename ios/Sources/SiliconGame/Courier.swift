@@ -26,7 +26,7 @@ actor Courier {
     let store: Store, vault: Vault, environment: Environment, saveId: String, life = Lifetime()
     private let allowed: @Sendable () -> Bool, changed: @Sendable () async -> Void
     private var running: Task<Void, Never>?, everything = false, wakeAt: Double?, notBefore = 0.0, serverWait = 0.0, failures = 0, pollAgain = false
-    private var evidence: AppEvidence?
+    private var evidence: AppEvidence?, askAppStoreAt = 0.0
 
     init(store: Store, saveId: String, environment: Environment, allowed: @escaping @Sendable () -> Bool, changed: @escaping @Sendable () async -> Void) {
         self.store = store; self.saveId = saveId; self.environment = environment; vault = Vault(store: environment.secrets); self.allowed = allowed; self.changed = changed
@@ -239,7 +239,7 @@ actor Courier {
                 switch r.problem.code {
                 case "gap" where r.problem.expectedSequence != nil && gaps < 3: gaps += 1; try await store.takeBack(u.id, next: r.problem.expectedSequence); continue
                 case "gap", "busy": try await store.takeBack(u.id); throw Stop.retry(after: nil)
-                case "downloadProofRequired": evidence = nil; try await store.takeBack(u.id); await store.askForAppCheck(true); throw Stop.wait
+                case "downloadProofRequired": evidence = nil; askAppStoreAt = environment.clock.continuous + 3600; try await store.takeBack(u.id); await store.askForAppCheck(true); throw Stop.wait
                 case "unsupportedVersion", "disabled", "retired": try await store.takeBack(u.id); throw r
                 default: try await store.takeBack(u.id, refused: true); return
                 }
@@ -260,9 +260,11 @@ actor Courier {
             if onlyWaiting { return }
         }
     }
-    // @spec CLI-SYNC-013, CLI-SYNC-014
+    /// Without a tap it asks at most once an hour, because the App Store may answer with a sign-in prompt.
+    // @spec CLI-SYNC-013, CLI-SYNC-014, CLI-SYNC-022
     func checkApp(refresh: Bool) async throws {
-        do { evidence = try await environment.appStore.evidence(refresh: refresh); await store.askForAppCheck(false) } catch { await store.askForAppCheck(true); throw Stop.wait }
+        guard refresh || environment.clock.continuous >= askAppStoreAt else { throw Stop.wait }
+        do { evidence = try await environment.appStore.evidence(refresh: refresh); await store.askForAppCheck(false) } catch { askAppStoreAt = environment.clock.continuous + 3600; await store.askForAppCheck(true); throw Stop.wait }
     }
     // @spec CAT-MIG-002, CAT-MIG-010
     private func migrate(_ b: BootstrapAnswer) async throws {
