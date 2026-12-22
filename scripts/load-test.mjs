@@ -42,7 +42,7 @@ if (command === 'create') {
       let r, text
       try { r = await fetch(host + path, { method, headers: { ...(p?.accessToken ? { Authorization: `Bearer ${p.accessToken}` } : {}), ...(body ? { 'Content-Type': 'application/json', 'Idempotency-Key': key } : {}) }, body: body && JSON.stringify(body) }); text = await r.text() } catch (e) { statuses[`network ${e.cause?.code}`] = (statuses[`network ${e.cause?.code}`] ?? 0) + 1; if (attempt > 5) throw e; await sleep(500); continue }
       statuses[r.status] = (statuses[r.status] ?? 0) + 1
-      if (r.status === 401 && p.refreshToken && attempt < 2) { const { accessToken: _, ...bare } = p; Object.assign(p, await send(bare, 'POST', '/v1/sessions/refresh', { refreshToken: p.refreshToken })); continue }
+      if (r.status === 401 && p?.accessToken && attempt < 2) { Object.assign(p, await send(undefined, 'POST', '/v1/sessions/refresh', { refreshToken: p.refreshToken })); if (players.includes(p)) save(); continue } // Each refresh token works once, so the new one is saved at once.
       if ((r.status === 429 || r.status >= 500) && attempt < 40) { await sleep(1000 * Number(r.headers.get('retry-after') ?? 1)); continue }
       if (r.status >= 400) throw new Error(`${method} ${path} ${r.status} ${text.slice(0, 300)}`)
       return JSON.parse(text)
@@ -65,17 +65,17 @@ if (command === 'create') {
   }
   const report = () => { for (const [name, all] of Object.entries(times)) { const s = all.sort((a, b) => a - b), at = q => Math.round(s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)]); console.log(`${name.padEnd(34)} n=${String(s.length).padEnd(6)} p50=${at(.5)} p95=${at(.95)} p99=${at(.99)} max=${at(1)} ms`) }; console.log('Answers', statuses) }
 
-  const players = existsSync(PLAYERS) ? JSON.parse(readFileSync(PLAYERS, 'utf8')) : []
+  const players = existsSync(PLAYERS) ? JSON.parse(readFileSync(PLAYERS, 'utf8')) : [], save = () => writeFileSync(PLAYERS, JSON.stringify(players))
   while (players.length < count) { // The server allows ten new guests a minute from one address.
     const p = { ...await send(undefined, 'POST', '/v1/guests', { deviceName: 'Load', registrationSecret: randomBytes(32).toString('hex'), catalogId: 'foundation.1' }), cores: 1, memory: 1, next: 1 }
     p.position = (await send(p, 'GET', '/v1/sync')).head.position
     await play(p, 'first upload, 12 decisions', buys(p, 12, 86_400), { ...await evidence(), startedAt: new Date(Date.now() - 29 * 86_400_000).toISOString() })
-    players.push(p); writeFileSync(PLAYERS, JSON.stringify(players))
+    players.push(p); save()
   }
   // An earlier run may have stopped halfway, so the server's save is the truth.
   for (const p of players) { const { head } = await send(p, 'GET', '/v1/sync'); Object.assign(p, { position: head.position, next: head.nextSequence, cores: head.state.cores, memory: head.state.memory }) }
   console.log(`${count} players are ready`, new Date().toISOString())
-  const save = () => writeFileSync(PLAYERS, JSON.stringify(players)), all = players.slice(0, count)
+  const all = players.slice(0, count)
   const cold = async () => { await sleep(180_000); for (const p of all.slice(0, 30)) await play(p, 'one purchase after 3 idle minutes', buys(p, 1, 60)) }
   await cold()
   const end = Date.now() + minutes * 60_000
