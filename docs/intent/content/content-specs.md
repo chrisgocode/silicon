@@ -7,14 +7,15 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-001**: The release service shall never change the bytes of a stored catalog.
 - [x] **CAT-PUB-002**: If a catalog ID is submitted again with different content, then the release service shall reject it.
 - [x] **CAT-PUB-003**: If a submitted digest does not match the catalog's canonical content, then the release service shall reject it.
-- [ ] **CAT-PUB-004**: If a catalog contains repeated IDs, unordered thresholds, unknown effects, invalid numbers, zero durations or a cooldown shorter than its boost, then the release service shall reject it.
+- [ ] **CAT-PUB-004**: If a catalog contains repeated IDs, unordered thresholds, unknown effects, invalid numbers, zero durations or a cooldown shorter than its boost without upgrades, then the release service shall reject it.
 - [x] **CAT-PUB-005**: If a catalog has no tested migration from every supported source catalog, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-006**: If no compatible app build and server engine are available for a catalog, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-007**: The release service shall use each stable ID listed in the content design under Catalog lifecycle for the same part, boost, project or stage in every catalog.
-- [ ] **CAT-PUB-008**: If a rule 2 catalog names an opening stage for a part, the cooler, a project or plans that is not among its stages, then the release service shall reject it.
+- [ ] **CAT-PUB-007**: The release service shall use each stable ID listed in the content design under Catalog lifecycle for the same part, upgrade, boost, project or stage in every catalog.
+- [ ] **CAT-PUB-008**: If a rule 2 catalog names an opening stage for a part, the cooler, an upgrade, a project or plans that is not among its stages, then the release service shall reject it.
 - [ ] **CAT-PUB-009**: If a stage of a rule 2 catalog has a price factor larger than its speed factor, then the release service shall reject it.
 - [ ] **CAT-PUB-010**: If a rule 2 catalog does not contain core, memory and supply exactly once each, then the release service shall reject it.
 - [ ] **CAT-PUB-011**: If a stage of a rule 2 catalog has a speed or price factor that is not a whole number of at least 1, then the release service shall reject it.
+- [ ] **CAT-PUB-012**: If a rule 2 catalog lowers the rate of a part, the seconds of a cooler, the away seconds or a boost factor of the catalog it would replace, then the release service shall refuse to activate it.
 
 ## Activation
 
@@ -54,6 +55,6 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-010**: When bootstrap lists a save's catalog as able to migrate and the device has no unconfirmed history or open upload, the app shall request migration to the active catalog without asking the player.
 - [x] **CAT-MIG-011**: When a migration between two catalogs of the same rule version commits, the app shall show a short notice of the prices and limits that changed.
 - [x] **CAT-MIG-012**: If a migration names a pair of catalogs without a tested migration, as after a rollback, then the player object shall return 409 unsupportedVersion and make no change.
-- [ ] **CAT-MIG-013**: When a solo state migrates between two rule 2 catalogs, the migration shall keep its speed, price level and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
+- [ ] **CAT-MIG-013**: When a solo state migrates between two rule 2 catalogs, the migration shall keep its speed, price level, upgrade points and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
 - [ ] **CAT-MIG-014**: When a new rule 2 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
 - [ ] **CAT-MIG-015**: While a save has never been confirmed by the server, the app shall keep it on the catalog it started with.

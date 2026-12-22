@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.14
+  version: 1.0.0-draft.15
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -3444,6 +3444,47 @@ components:
       - seconds
       - limit
       - from
+    Upgrade:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        raises:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - operations
+          - cycles
+          - overclock
+        from:
+          $ref: '#/components/schemas/Id'
+        baseCost:
+          $ref: '#/components/schemas/Amount'
+        costPower:
+          description: The price of level n is baseCost times n to this power, times the price level.
+          type: integer
+          minimum: 1
+          maximum: 3
+        bonus:
+          description: What one level adds, in seconds for overclock and in basis points for everything else.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - item
+      - raises
+      - from
+      - baseCost
+      - costPower
+      - bonus
+      - limit
     Project:
       type: object
       additionalProperties: false
@@ -3565,6 +3606,12 @@ components:
             $ref: '#/components/schemas/Part'
         cooler:
           $ref: '#/components/schemas/Cooler'
+        upgrades:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/Upgrade'
         research:
           type: array
           minItems: 1
@@ -3590,6 +3637,7 @@ components:
       - boost
       - parts
       - cooler
+      - upgrades
       - research
       - planFrom
       - stages
@@ -3994,6 +4042,25 @@ components:
       - researchLevel
       - researchBonusBps
       - unlocks
+    UpgradeLevel:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        level:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        bonus:
+          description: The sum of what its levels added when they were bought.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - item
+      - level
+      - bonus
     ResearchLevel:
       type: object
       additionalProperties: false
@@ -4092,6 +4159,12 @@ components:
           $ref: '#/components/schemas/Count'
         coolers:
           $ref: '#/components/schemas/Count'
+        upgrades:
+          description: One entry for each upgrade with at least one level, in catalog order.
+          type: array
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/UpgradeLevel'
         away:
           $ref: '#/components/schemas/Absence'
         cooldownUntil:
@@ -4125,6 +4198,7 @@ components:
       - memory
       - supplies
       - coolers
+      - upgrades
       - cooldownUntil
       - research
       - unlocks
@@ -4229,6 +4303,12 @@ components:
           - memory
           - supply
           - cooler
+          - clock
+          - vector
+          - bandwidth
+          - cache
+          - regulator
+          - capacitor
         levels:
           description: How many levels to buy at once. Required under rule 2 and absent under rule 1.
           type: integer

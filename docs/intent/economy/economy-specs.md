@@ -105,8 +105,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-VER-002**: When given any published foundation.1 case, an engine that supports rule 2 shall return the same bytes as the engine that supported only rule 1.
 - [ ] **ECO-VER-003**: If a version 2 state is evaluated with a rule 1 catalog, then the engine shall return a versionMismatch fault.
 - [ ] **ECO-VER-004**: If an event has an action, item or field that its catalog's rule version does not define, then the engine shall return a malformed fault.
-- [ ] **ECO-VER-005**: The machines.1 catalog shall contain the start values, stages, parts, projects, boost and plan stage given in the economy design under Machines rules.
-- [ ] **ECO-VER-006**: When creating a machine from machines.1, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no coolers, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
+- [ ] **ECO-VER-005**: The machines.1 catalog shall contain the start values, stages, parts, upgrades, projects, boost and plan stage given in the economy design under Machines rules.
+- [ ] **ECO-VER-006**: When creating a machine from machines.1, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no coolers, no upgrades, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
 
 ## Stages under rule 2
 
@@ -116,31 +116,45 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-STAGE-004**: When a rule 2 machine with a research plan reaches a stage, the engine shall multiply the plan's ceiling by the stage's price factor.
 - [ ] **ECO-STAGE-005**: When a rule 2 machine reaches a stage, the engine shall credit all time through that tick at the rate that held before the stage.
 - [ ] **ECO-STAGE-006**: When a rule 2 machine reaches several stages on one tick, the engine shall apply every change of one stage before the next, in catalog order.
-- [ ] **ECO-STAGE-007**: When a rule 2 machine reaches the stage that opens power, the engine shall raise its power supplies to the smallest number whose capacity is not below the core or memory capacity that limits it, and shall leave a larger number unchanged.
+- [ ] **ECO-STAGE-007**: When a rule 2 machine reaches the stage that opens power, the engine shall raise its power supplies to the smallest number whose capacity is not below the lesser of its core and memory capacity, and shall leave a larger number unchanged.
 - [ ] **ECO-STAGE-008**: When a stage raises the number of power supplies, the engine shall emit an effect of kind grant with the stage as its source, supply as its target and the new number of supplies as its level.
 - [ ] **ECO-STAGE-009**: When a rule 2 machine reaches a stage, the engine shall leave the paid price, due tick and bonus of a running project and the end and cooldown of Overclock unchanged.
 - [ ] **ECO-STAGE-010**: The engine shall apply the factors of each stage at most once in a machine's history.
 - [ ] **ECO-STAGE-011**: When the factors of a rule 2 stage are applied, the engine shall emit that stage's unlock or advance effect without a Cycles amount.
+- [ ] **ECO-STAGE-012**: When reaching a stage would need more power supplies than the catalog limit under ECO-STAGE-007, the engine shall grant them all.
 
 ## Parts under rule 2
 
 - [ ] **ECO-PART-001**: While a rule 2 machine runs, the engine shall set base throughput to the least of its core capacity, its memory capacity and, once the stage that opens power is reached, its power capacity.
-- [ ] **ECO-PART-002**: The engine shall calculate the power capacity of a rule 2 machine as supplies times the catalog's supply rate times 10,000 plus its efficiency points, divided by 10,000, without rounding.
+- [ ] **ECO-PART-002**: The engine shall calculate the power capacity of a rule 2 machine as supplies times the catalog's supply rate times 10,000 plus its efficiency points, divided by 10,000, without rounding, before the upgrades of ECO-UP-003 (capacity upgrades).
 - [ ] **ECO-PART-003**: When calculating the Operations or Cycle rate of a rule 2 machine, the engine shall multiply base throughput by 10,000 plus the production points, divide by 10,000, multiply by speed and by that resource's Overclock factor, and round down only once, to a whole milli-unit.
 - [ ] **ECO-PART-004**: When a host calls quote for an allowed action under rule 2, the engine shall also return the machine's present rates and present limiting resources.
 - [ ] **ECO-PART-005**: When a player buys levels of core, memory or power supply under rule 2, the engine shall charge for each level the part's base price times the square of the level before it times the price level.
 - [ ] **ECO-PART-006**: When a player buys coolers under rule 2, the engine shall charge for each cooler the base price times the square of the new cooler level times the price level.
 - [ ] **ECO-PART-007**: If the balance cannot pay for every level of a rule 2 purchase, then the engine shall reject the whole purchase with insufficientCycles.
 - [ ] **ECO-PART-008**: When a rule 2 purchase succeeds, the engine shall emit one purchase effect with the total price and the final level.
-- [ ] **ECO-PART-009**: If a rule 2 purchase would raise a part above its catalog limit, then the engine shall reject the whole purchase with maxLevel.
-- [ ] **ECO-PART-010**: If a player buys a part whose opening stage a rule 2 machine has not reached, then the engine shall reject the purchase with locked.
+- [ ] **ECO-PART-009**: If a rule 2 purchase would raise a part, cooler or upgrade above its catalog limit, then the engine shall reject the whole purchase with maxLevel.
+- [ ] **ECO-PART-010**: If a player buys a part, cooler or upgrade whose opening stage a rule 2 machine has not reached, then the engine shall reject the purchase with locked.
 - [ ] **ECO-PART-011**: If a rule 2 purchase names fewer than 1 or more than 1,000 levels, then the engine shall return a malformed fault.
-- [ ] **ECO-PART-012**: When a host calls quote for an allowed rule 2 purchase, the engine shall return the largest number of levels of that part that the balance can pay for, up to 1,000 and the part's limit.
+- [ ] **ECO-PART-012**: When a host calls quote for an allowed rule 2 purchase, the engine shall return the largest number of levels of that part, cooler or upgrade that the balance can pay for, up to 1,000 and up to its limit.
 - [ ] **ECO-PART-013**: When a solo absence opens under rule 2, the engine shall set its allowance to the catalog's away seconds plus the owned coolers times the catalog's cooler seconds.
 - [ ] **ECO-PART-014**: When the worked example under Entering from foundation.1 in the economy design is evaluated, the engine shall return every balance, rate, price and supply count that the example states.
 - [ ] **ECO-PART-015**: When reporting the limiting resources of a rule 2 machine, the engine shall name every capacity that is equal to its base throughput and shall name power only once the stage that opens it is reached.
-- [ ] **ECO-PART-016**: When a player starts a ready Overclock under rule 2, the engine shall multiply Operations and Cycle production by the catalog's boost factors for the catalog's boost seconds at no cost.
+- [ ] **ECO-PART-016**: When a player starts a ready Overclock under rule 2, the engine shall multiply Operations and Cycle production by the catalog's boost factors for the time that ECO-UP-006 sets, at no cost.
 - [ ] **ECO-PART-017**: If a player starts Overclock under rule 2 before the catalog's cooldown has passed since the previous start, then the engine shall reject it with cooling.
+
+## Upgrades under rule 2
+
+- [ ] **ECO-UP-001**: When a player buys levels of an upgrade under rule 2, the engine shall charge for each level n the upgrade's base price times n raised to its price power times the price level.
+- [ ] **ECO-UP-002**: When a player buys levels of an upgrade under rule 2, the engine shall add the bonus that the catalog in force states for each level to the points banked for that upgrade.
+- [ ] **ECO-UP-003**: While a rule 2 machine runs, the engine shall multiply the capacity of cores, memory and power supplies each by 10,000 plus the points of the upgrades that raise that capacity, divided by 10,000, without rounding.
+- [ ] **ECO-UP-004**: While a rule 2 machine runs, the engine shall multiply its Operations rate by 10,000 plus its Operations points, divided by 10,000, before the rounding of ECO-PART-003 (one rounding per rate).
+- [ ] **ECO-UP-005**: While a rule 2 machine runs, the engine shall multiply its Cycle rate by 10,000 plus its Cycle points, divided by 10,000, before the rounding of ECO-PART-003 (one rounding per rate).
+- [ ] **ECO-UP-006**: When a player starts Overclock under rule 2, the engine shall make it last the catalog's boost seconds plus the seconds banked by upgrades that raise Overclock.
+- [ ] **ECO-UP-007**: When a player buys an upgrade that raises Overclock while Overclock runs, the engine shall leave the end of the running Overclock unchanged.
+- [ ] **ECO-UP-008**: When a player starts Overclock under rule 2 while it still runs, the engine shall accept the start once the cooldown has passed and set the end to the later of the present end and the end of the new start.
+- [ ] **ECO-UP-009**: When Overclock is started again while it still runs, the engine shall emit one end effect, at the final end and with the latest start as its source.
+- [ ] **ECO-UP-010**: When the example under Upgrades in the economy design is evaluated, the engine shall return the prices and rates that the example states.
 
 ## Research under rule 2
 
@@ -153,7 +167,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 ## Research plans under rule 2
 
-- [ ] **ECO-PLAN-001**: While a research plan is set and the slot is free, the engine shall select the first project in the plan that is open, below its last level and priced within the plan's ceiling.
+- [ ] **ECO-PLAN-001**: While a research plan is set and the slot is free, the engine shall select the first project in the plan that is open, below its last level and not priced above the plan's ceiling.
 - [ ] **ECO-PLAN-002**: When a project is selected under ECO-PLAN-001, the engine shall start its next level on the first tick with enough Cycles.
 - [ ] **ECO-PLAN-003**: While the project selected under ECO-PLAN-001 lacks funds, the engine shall start no other project from the plan.
 - [ ] **ECO-PLAN-004**: When a player sets a research plan, the engine shall make its first automatic check on the next tick.
@@ -165,6 +179,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-PLAN-010**: When a player sets a plan after the stage that opens plans with several projects, the engine shall accept projects that are in the catalog but not open yet.
 - [ ] **ECO-PLAN-011**: If a plan is empty, repeats a project or names one that the catalog does not have, then the engine shall return a malformed fault.
 - [ ] **ECO-PLAN-012**: When no project in a plan can start, the engine shall keep the plan set.
+- [ ] **ECO-PLAN-013**: When a stage opens a project while the engine waits for funds for a later project of the plan, the engine shall select again under ECO-PLAN-001 (first possible project).
 
 ## Moving a save from rule 1 to rule 2
 
@@ -174,14 +189,14 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-ENTER-004**: When converting a version 1 state, the engine shall start from speed 1 and price level 1 and apply each stage the state had already unlocked, in catalog order, as when a machine reaches it.
 - [ ] **ECO-ENTER-005**: When applying an already unlocked stage under ECO-ENTER-004, the engine shall emit an effect of kind advance and add no second unlock record.
 - [ ] **ECO-ENTER-006**: When the stages of ECO-ENTER-004 are applied, the engine shall unlock every further stage whose threshold the machine already meets, at the same tick.
-- [ ] **ECO-ENTER-007**: When converting a version 1 state, the engine shall set no research plan.
+- [ ] **ECO-ENTER-007**: When converting a version 1 state, the engine shall set no research plan, no coolers and no upgrades.
 - [ ] **ECO-ENTER-008**: When a version 1 state is converted, the engine shall give the machine production rates no lower than before.
 
 ## Pace
 
 - [ ] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
 - [ ] **ECO-PACE-002**: When the balance simulator plays a catalog that is ready for publication, the regular player defined in the economy design shall reach new stages at the times required by the Pace metric in the high-level design.
-- [ ] **ECO-PACE-003**: When the balance simulator leaves out any one of coolers, low-power design, pipelining or plans with several projects, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
+- [ ] **ECO-PACE-003**: When the balance simulator leaves out any one upgrade, coolers, low-power design, pipelining or plans with several projects, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
 
 ## Engine selection
 

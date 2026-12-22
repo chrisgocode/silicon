@@ -2,6 +2,8 @@
 
 **Status: approved on 22 December 2026.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No rule, requirement, server or app code has changed.
 
+Upgrades in three sections, and larger goals for Server and Supercomputer, came later: see the [phase 4 review](machines-phase-4-review.md).
+
 ## The stages
 
 Someone who buys sensibly reaches the last goal of the game today, Register, in about 3 minutes. With this era there are eight goals after Transistor, and a regular player needs about seven days for all of them.

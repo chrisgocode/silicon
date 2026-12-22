@@ -16,21 +16,23 @@ The long arc moves from circuits through machines, networks, machine intelligenc
 
 ### Eras and stages
 
-An era is a group of stages, each reached at a published total of Operations. A stage adds at most one new idea, so a short session is enough to understand it. Later eras need their own design, balance data and approval.
+An era is a group of stages, each reached at a published total of Operations. A stage adds at most one new idea, so a short session is enough to understand it. It can also open another upgrade of a kind that the player already knows. Later eras need their own design, balance data and approval.
 
 | Era | Stage | Operations | Production | What it adds |
 |---|---|---|---|---|
 | **Circuits** | Transistor | 0 | | The starting machine |
 | | Logic Gate | 1 thousand | | Parallelism research |
-| | Register | 10 thousand | × 10 | The first faster machine |
-| **Machines** | Adder | 1 million | × 100 | **Power.** Production is also bounded by the power supply |
-| | Processor | 1 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer |
-| | Computer | 1 trillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design as the second project to put in it |
-| | Workstation | 1 quadrillion | × 100 | Research into pipelining, which raises all production |
-| | Server | 1 quintillion | × 250 | The largest jump of the era |
-| | Supercomputer | 1 sextillion | × 100 | The end of the era |
+| | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
+| **Machines** | Adder | 1 million | × 100 | **Power.** Production is also bounded by the power supply. Voltage regulators improve every supply |
+| | Processor | 1 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer |
+| | Computer | 1 trillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design as the second project to put in it. Cache earns more Cycles |
+| | Workstation | 1 quadrillion | × 100 | Research into pipelining, which raises all production. Vector units earn more Operations |
+| | Server | 10 quintillion | × 250 | The largest jump of the era |
+| | Supercomputer | 100 sextillion | × 100 | The end of the era |
 
-**Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts alone grow production slowly, so without this step the totals would stay in the billions. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Hardware levels stay in the hundreds while Operations gain a new unit at each stage of the Machines era.
+**Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts alone grow production slowly, so without this step the totals would stay in the billions. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Hardware levels stay in the hundreds or low thousands while Operations gain at least one new unit at each stage of the Machines era.
+
+**Upgrades come in three sections: Compute, Memory and Power.** They are the three limits of the machine, so the section that holds it back is the first place to look. Each has a part to buy more of, an upgrade that improves every such part, and upgrades with an effect of their own. The player chooses between more parts and better ones.
 
 Heat explains the limit on income while away: two hours at first, up to eight with every cooler. It never limits a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 

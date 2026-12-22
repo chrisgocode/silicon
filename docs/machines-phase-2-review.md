@@ -2,6 +2,8 @@
 
 **Status: approved on 22 December 2026.** This phase writes the detailed design and the API shapes. There are no new requirements, and no game, server or app code has changed.
 
+Upgrades in three sections, and larger goals for Server and Supercomputer, came later: see the [phase 4 review](machines-phase-4-review.md).
+
 ## What changed
 
 | Design | Content |

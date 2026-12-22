@@ -1218,6 +1218,58 @@
     "from"
    ]
   },
+  "Upgrade": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "raises": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "operations",
+      "cycles",
+      "overclock"
+     ]
+    },
+    "from": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "baseCost": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "costPower": {
+     "description": "The price of level n is baseCost times n to this power, times the price level.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "bonus": {
+     "description": "What one level adds, in seconds for overclock and in basis points for everything else.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "item",
+    "raises",
+    "from",
+    "baseCost",
+    "costPower",
+    "bonus",
+    "limit"
+   ]
+  },
   "Project": {
    "type": "object",
    "additionalProperties": false,
@@ -1374,6 +1426,14 @@
     "cooler": {
      "$ref": "#/components/schemas/Cooler"
     },
+    "upgrades": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/Upgrade"
+     }
+    },
     "research": {
      "type": "array",
      "minItems": 1,
@@ -1405,6 +1465,7 @@
     "boost",
     "parts",
     "cooler",
+    "upgrades",
     "research",
     "planFrom",
     "stages"
@@ -1972,6 +2033,31 @@
     "unlocks"
    ]
   },
+  "UpgradeLevel": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "bonus": {
+     "description": "The sum of what its levels added when they were bought.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "item",
+    "level",
+    "bonus"
+   ]
+  },
   "ResearchLevel": {
    "type": "object",
    "additionalProperties": false,
@@ -2103,6 +2189,14 @@
     "coolers": {
      "$ref": "#/components/schemas/Count"
     },
+    "upgrades": {
+     "description": "One entry for each upgrade with at least one level, in catalog order.",
+     "type": "array",
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/UpgradeLevel"
+     }
+    },
     "away": {
      "$ref": "#/components/schemas/Absence"
     },
@@ -2146,6 +2240,7 @@
     "memory",
     "supplies",
     "coolers",
+    "upgrades",
     "cooldownUntil",
     "research",
     "unlocks"
@@ -2285,7 +2380,13 @@
       "core",
       "memory",
       "supply",
-      "cooler"
+      "cooler",
+      "clock",
+      "vector",
+      "bandwidth",
+      "cache",
+      "regulator",
+      "capacitor"
      ]
     },
     "levels": {

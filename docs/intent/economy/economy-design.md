@@ -47,57 +47,76 @@ The foundation catalog introduces one research slot. Parallelism unlocks at 1,00
 
 ## Machines rules
 
-Catalog machines.1 uses rule 2 and state 2. It keeps the start, the core and memory rates and prices, the two-hour base allowance, Overclock and the Parallelism project of foundation.1. It adds stage multipliers, a third production limit, coolers, more research, a research plan and purchases of several levels. Every number below is catalog data.
+Catalog machines.1 uses rule 2 and state 2. It keeps the start, the core and memory rates and prices, the two-hour base allowance, Overclock and the Parallelism project of foundation.1. It adds stage multipliers, a third production limit, coolers, six upgrades, more research, a research plan and purchases of several levels. Every number below is catalog data.
 
 ### Stages
 
 | Stage | Operations | Speed × | Prices × | Opens |
 |---|---|---|---|---|
 | Logic Gate | 10^3 | 1 | 1 | Parallelism |
-| Register | 10^4 | 10 | 8 | |
-| Adder | 10^6 | 100 | 80 | Power as a limit, and power supplies |
-| Processor | 10^9 | 100 | 80 | Coolers |
-| Computer | 10^12 | 100 | 80 | Low-power design, and plans with several projects |
-| Workstation | 10^15 | 100 | 80 | Pipelining |
-| Server | 10^18 | 250 | 200 | |
-| Supercomputer | 10^21 | 100 | 80 | |
+| Register | 10^4 | 10 | 8 | Clock speed and bandwidth |
+| Adder | 10^6 | 100 | 80 | Power as a limit, power supplies and voltage regulators |
+| Processor | 10^9 | 100 | 80 | Coolers and capacitors |
+| Computer | 10^12 | 100 | 80 | Low-power design, plans with several projects, and cache |
+| Workstation | 10^15 | 100 | 80 | Pipelining and vector units |
+| Server | 10^19 | 250 | 200 | |
+| Supercomputer | 10^23 | 100 | 80 | |
 
 The state holds two whole numbers that start at 1. **Speed** multiplies production. **Price level** multiplies every price, for hardware and research. Reaching a stage takes effect in this order, at the tick on which the threshold is met:
 
 1. Record the unlock.
 2. Multiply speed and price level by the stage's factors. Multiply the Cycle balance, its residue and the ceiling of a research plan by the price factor. Balances are milli-units, so this is exact.
-3. If the stage opens power, raise the number of power supplies to the smallest number that does not limit the machine. Never lower it.
+3. If the stage opens power, raise the number of power supplies to the smallest number that does not limit the machine, even above the limit for purchases. Never lower it.
 
 Income up to that tick uses the old speed. Several stages on one tick follow catalog order, each seeing the result of the one before. A running project keeps its paid price and its due tick, and Overclock keeps its end. The unlock effect is the record of the stage. Its factors follow from the catalog named in the unlock, so the effect carries no amounts. A grant of power supplies is an effect of its own, with kind grant, the stage as its source and the new number of supplies as its level.
 
-### Production and hardware
+### Parts
 
 | Part | Price of the next level, before the price level | Effect of a level |
 |---|---|---|
 | Core | 40 × current level squared | 8 Operations per second of capacity |
 | Memory | 30 × current level squared | 12 of capacity |
-| Power supply | 40 × current level squared | 8 of capacity, more with low-power design |
+| Power supply | 40 × current level squared | 8 of capacity |
 | Cooler | 20,000 × the new level squared | 900 seconds of paid time away |
 
-Base throughput is the least of the capacities. Power counts only once Adder is reached. The capacity of power is supplies × 8 × (10,000 + efficiency points) / 10,000. The rate is base throughput × (10,000 + production points) / 10,000 × speed × the Overclock factor. Evaluate the whole product before one floor to a milli-unit. Production points and efficiency points are the sums of the bonuses that finished projects have banked. A quote names every capacity that is equal to the least one as limiting.
+A capacity is the number of parts × the effect of one × (10,000 + the points of the upgrade for that part) / 10,000. The capacity of power is also multiplied by (10,000 + efficiency points) / 10,000. Base throughput is the least of the capacities, and power counts only once Adder is reached. The Operations rate is base throughput × (10,000 + production points) / 10,000 × (10,000 + Operations points) / 10,000 × speed × the Overclock factor for Operations. The Cycle rate uses Cycle points and the Overclock factor for Cycles in their place. Evaluate each whole product before one floor to a milli-unit. Finished projects bank production points and efficiency points. A quote names every capacity that is equal to the least one as limiting.
 
-Cores, memory and power supplies stop at 10,000 levels and coolers at 24, which makes eight hours. One purchase buys from 1 to 1,000 levels of one part. Its price is the sum of the prices of those levels, and its effect names the total price and the final level. It succeeds as a whole or not at all. A part that no reached stage has opened is locked.
+Cores, memory and power supplies stop at 10,000 levels and coolers at 24, which makes eight hours. One purchase buys from 1 to 1,000 levels of one part or upgrade. Its price is the sum of the prices of those levels, and its effect names the total price and the final level. It succeeds as a whole or not at all. A part or upgrade that no reached stage has opened is locked.
+
+### Upgrades
+
+An upgrade improves the whole machine and is bought with Cycles like a part. The app shows parts and upgrades together in three sections.
+
+| Section | Upgrade | From | Level n costs, before the price level | Each level adds | Levels |
+|---|---|---|---|---|---|
+| Compute | Clock speed | Register | 800 × n³ | 500 points to the capacity of cores | 50 |
+| Compute | Vector units | Workstation | 4,000 × n³ | 500 Operations points | 50 |
+| Memory | Bandwidth | Register | 600 × n³ | 500 points to the capacity of memory | 50 |
+| Memory | Cache | Computer | 4,000 × n³ | 500 Cycle points | 50 |
+| Power | Voltage regulators | Adder | 800 × n³ | 500 points to the capacity of power supplies | 50 |
+| Power | Capacitors | Processor | 2,000 × n² | 60 seconds of Overclock | 60 |
+
+Cores belong to Compute, memory banks to Memory, and power supplies and coolers to Power. The state keeps the level and the banked points of each upgrade. A later catalog that changes the points of a level therefore changes only levels bought afterwards.
+
+**Overclock** lasts 10 seconds plus the seconds of the capacitors owned when it starts, so up to 61 minutes. It continues while the player is away, and earns within the paid time away. Capacitors bought while it runs count from the next start. The cooldown stays 120 seconds from the start. When Overclock is started again while it still runs, it ends at the later of the old and the new end. It is one boost that goes on, so only the final end is recorded as an end.
+
+**Example.** A machine has 30 cores, 20 memory banks, 30 power supplies, speed 1,000 and price level 640. All three capacities are 240 and it makes 240,000 a second. One level of clock speed costs 512,000 Cycles and changes nothing alone, because memory and power still allow only 240. Bandwidth for 384,000 and regulators for 512,000 raise the others too, and the machine makes 252,000 a second.
 
 ### Research and the plan
 
 | Project | From | Level n costs, before the price level | Level n takes | Each level adds | Levels |
 |---|---|---|---|---|---|
 | Parallelism | Logic Gate | 200 × n | 180 × n seconds | 500 production points | 10 |
-| Low-power design | Computer | 20,000 × n² | 600 × n seconds | 500 efficiency points | 20 |
+| Low-power design | Computer | 20,000 × n² | 600 × n seconds | 1,000 efficiency points | 20 |
 | Pipelining | Workstation | 500,000 × n² | 1,200 × n seconds | 500 production points | 20 |
 
-There is one research slot. The player can start any open project by hand. A **research plan** is an ordered list of different projects and a ceiling for the price of one level. Whenever the slot is free, the engine takes the first project in the list that is open, below its last level and within the ceiling. It starts that project on the first tick with enough Cycles and does not start a later one meanwhile, so the order on screen is the order that happens. Projects that are not open yet are passed over until they are. The first check comes one tick after the player sets the plan.
+There is one research slot. The player can start any open project by hand. A **research plan** is an ordered list of different projects and a ceiling for the price of one level. Whenever the slot is free, the engine takes the first project in the list that is open, below its last level and not priced above the ceiling. It starts that project on the first tick with enough Cycles and does not start a later one meanwhile, so the order on screen is the order that happens. If a stage opens an earlier project during the wait, that project comes first. Projects that are not open yet are passed over until they are. The first check comes one tick after the player sets the plan.
 
 The catalog names the stage that opens plans with several projects, here Computer. Before it a plan holds one open project, and any other plan is locked. This is the automatic repeat of rule 1. From that stage on it can hold every project in the catalog. Setting a plan replaces the previous one. Turning it off leaves the running project alone. A plan stays set when nothing in it can start. Projects that a later catalog adds do not join a plan by themselves.
 
 ### Entering from foundation.1
 
-A state of version 1 enters rule 2 at zero elapsed time. Copy every balance, level, timer and unlock record. Parallelism keeps its level and banked points, and a running job becomes a Parallelism job. Speed and price level start at 1. Then apply the factors of each stage that the machine had already unlocked, in catalog order, with an effect of kind advance and no second unlock record. After that, unlock every stage whose threshold is met. The rate afterwards is never lower than before. A rule 2 state cannot return to rule 1.
+A state of version 1 enters rule 2 at zero elapsed time. Copy every balance, level, timer and unlock record. Parallelism keeps its level and banked points, and a running job becomes a Parallelism job. The machine starts without coolers and upgrades. Speed and price level start at 1. Then apply the factors of each stage that the machine had already unlocked, in catalog order, with an effect of kind advance and no second unlock record. After that, unlock every stage whose threshold is met. The rate afterwards is never lower than before. A rule 2 state cannot return to rule 1.
 
 **Worked example.** A foundation machine has 30 cores, 20 memory banks, 999,000 Operations, 5,000 Cycles, no research and the Register stage. It makes 240 a second, and the next core costs 36,000 Cycles. On entering rule 2, Register applies: 2,400 a second, 40,000 Cycles and 288,000 for the next core. One second later it has 1,001,400 Operations and 42,400 Cycles, and Adder unlocks. The machine receives 30 power supplies. It now has 3,392,000 Cycles and makes 240,000 a second. The next core costs 23,040,000. The wait for that core has gone from 150 seconds of income to 96. Ten cores at once cost 306,816,000.
 
@@ -124,6 +143,9 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Saved Cycles at a stage | Multiplied with prices | Leave the balance alone, or grant a fixed amount | Saving up just before a stage costs the player nothing. |
 | Factors in the state | Banked when a stage is reached | Recalculate from the unlocks and the present catalog | A later catalog cannot take back a multiplier that a player already has. |
 | Power on arrival | Grant enough supplies for the machine as it is | Start everyone at one supply | A new limit never lowers production. |
+| Three sections | One for each production limit, each with parts and upgrades | One long list, or sections by kind of effect | The limit named on screen is also the place to act. |
+| Upgrade prices | Level cubed, with a last level | A percentage more for each level, or no last level | Whole numbers stay exact, the first levels are cheap, and an upgrade stays worth comparing with one more part. |
+| Longer Overclock | A level adds a minute, also while away | A stronger Overclock, or a shorter wait for the next | Starting it before leaving becomes a habit worth having. The other two hardly change a day with short visits. |
 | Heat | Limits paid time away | A fourth production limit, or a limit on Overclock | It creates a choice between nights and speed instead of one more bar to fill. |
 | Research plan | The player's order, waiting for the first project | Start whichever project is affordable, or let the engine choose | The player can predict what will happen while away. |
 | Rule versions | One engine for both | Freeze the old engine as a second library | Old histories need one build that is tested against the published cases of both. |
