@@ -4,47 +4,47 @@ Requirements for the [content design](content-design.md). “The release service
 
 ## Published rules
 
-- [ ] **CAT-PUB-001**: The release service shall never change the bytes of a stored catalog.
-- [ ] **CAT-PUB-002**: If a catalog ID is submitted again with different content, then the release service shall reject it.
-- [ ] **CAT-PUB-003**: If a submitted digest does not match the catalog's canonical content, then the release service shall reject it.
-- [ ] **CAT-PUB-004**: If a catalog contains repeated IDs, unordered thresholds, unknown effects, invalid numbers, zero durations or a cooldown shorter than its boost, then the release service shall reject it.
-- [ ] **CAT-PUB-005**: If a catalog has no tested migration from every supported source catalog, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-006**: If no compatible app build and server engine are available for a catalog, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-007**: The release service shall use each of the IDs core, memory, overclock, parallelism, logicGate and register for the same item or stage in every catalog.
+- [x] **CAT-PUB-001**: The release service shall never change the bytes of a stored catalog.
+- [x] **CAT-PUB-002**: If a catalog ID is submitted again with different content, then the release service shall reject it.
+- [x] **CAT-PUB-003**: If a submitted digest does not match the catalog's canonical content, then the release service shall reject it.
+- [x] **CAT-PUB-004**: If a catalog contains repeated IDs, unordered thresholds, unknown effects, invalid numbers, zero durations or a cooldown shorter than its boost, then the release service shall reject it.
+- [x] **CAT-PUB-005**: If a catalog has no tested migration from every supported source catalog, then the release service shall refuse to activate it.
+- [x] **CAT-PUB-006**: If no compatible app build and server engine are available for a catalog, then the release service shall refuse to activate it.
+- [x] **CAT-PUB-007**: The release service shall use each of the IDs core, memory, overclock, parallelism, logicGate and register for the same item or stage in every catalog.
 
 ## Activation
 
-- [ ] **CAT-ACT-001**: When a publication is confirmed under OPS-STAFF-004 (the staff confirmation step), the release service shall change the active catalog and policy revision in one operation.
-- [ ] **CAT-ACT-002**: If a publication names a policy revision that is no longer current, then the release service shall return 409 and leave the active catalog unchanged.
-- [ ] **CAT-ACT-003**: When a catalog is replaced, the release service shall keep it available for replaying existing histories.
-- [ ] **CAT-ACT-004**: When a catalog is rolled back, the release service shall create a new policy revision and leave migrated player states unchanged.
-- [ ] **CAT-ACT-005**: When a catalog is disabled, the release service shall stop new confirmations that use it while local solo play continues.
+- [x] **CAT-ACT-001**: When a publication is confirmed under OPS-STAFF-004 (the staff confirmation step), the release service shall change the active catalog and policy revision in one operation.
+- [x] **CAT-ACT-002**: If a publication names a policy revision that is no longer current, then the release service shall return 409 and leave the active catalog unchanged.
+- [x] **CAT-ACT-003**: When a catalog is replaced, the release service shall keep it available for replaying existing histories.
+- [x] **CAT-ACT-004**: When a catalog is rolled back, the release service shall create a new policy revision and leave migrated player states unchanged.
+- [x] **CAT-ACT-005**: When a catalog is disabled, the release service shall stop new confirmations that use it while local solo play continues.
 - [D] **CAT-ACT-006**: If a disabled catalog affects a season awaiting final results, then the release service shall hold that season's finalization.
-- [ ] **CAT-ACT-007**: While a catalog is being disabled, the release service shall report the change as pending until every already accepted replay that uses the catalog has committed or been held.
-- [ ] **CAT-ACT-008**: When an upload names a disabled catalog, the player object shall store and hold it until that catalog is enabled again or a compatible importer is available.
-- [ ] **CAT-ACT-009**: If a request disables the active catalog without activating another in the same operation, then the release service shall return 409 and change nothing.
+- [x] **CAT-ACT-007**: While a catalog is being disabled, the release service shall report the change as pending until every already accepted replay that uses the catalog has committed or been held.
+- [x] **CAT-ACT-008**: When an upload names a disabled catalog, the player object shall store and hold it until that catalog is enabled again or a compatible importer is available.
+- [x] **CAT-ACT-009**: If a request disables the active catalog without activating another in the same operation, then the release service shall return 409 and change nothing.
 
 ## Distribution
 
-- [ ] **CAT-DIST-001**: When a client calls GET /v1/bootstrap, the release service shall return the server time, active catalog, catalogs that can migrate to it, minimum build, policy revision and feature availability from a primary read.
-- [ ] **CAT-DIST-002**: If the release service cannot establish a current policy, then it shall return 503 for bootstrap.
-- [ ] **CAT-DIST-003**: When a client requests a stored catalog by exact ID, the release service shall return it even after another catalog becomes active.
-- [ ] **CAT-DIST-004**: When a client supplies a matching ETag for a catalog, the release service shall return 304.
-- [ ] **CAT-DIST-005**: When a downloaded catalog fails its digest check, the app shall discard it and keep its previous catalog.
-- [ ] **CAT-DIST-006**: If an app build cannot use the active rules, then the release service shall identify the required build and the app shall keep its local save playable.
-- [ ] **CAT-DIST-007**: The app's bundled foundation catalog shall have the same digest as the stored foundation.1 catalog.
+- [x] **CAT-DIST-001**: When a client calls GET /v1/bootstrap, the release service shall return the server time, active catalog, catalogs that can migrate to it, minimum build, policy revision and feature availability from a primary read.
+- [x] **CAT-DIST-002**: If the release service cannot establish a current policy, then it shall return 503 for bootstrap.
+- [x] **CAT-DIST-003**: When a client requests a stored catalog by exact ID, the release service shall return it even after another catalog becomes active.
+- [x] **CAT-DIST-004**: When a client supplies a matching ETag for a catalog, the release service shall return 304.
+- [x] **CAT-DIST-005**: When a downloaded catalog fails its digest check, the app shall discard it and keep its previous catalog.
+- [x] **CAT-DIST-006**: If an app build cannot use the active rules, then the release service shall identify the required build and the app shall keep its local save playable.
+- [x] **CAT-DIST-007**: The app's bundled foundation catalog shall have the same digest as the stored foundation.1 catalog.
 
 ## Existing saves
 
-- [ ] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence.
-- [ ] **CAT-MIG-002**: While a device has pending events or an open upload, the app shall not request a catalog migration.
-- [ ] **CAT-MIG-003**: While a solo conflict is unresolved, the release service shall allow migration of the confirmed state.
-- [ ] **CAT-MIG-004**: When a solo state migrates, the migration shall turn off research repeat until the player accepts the new prices.
-- [ ] **CAT-MIG-005**: When a new catalog lowers a level limit, the migration shall keep levels already owned and prevent purchases above the new limit.
-- [ ] **CAT-MIG-006**: When a new catalog changes research bonuses, the migration shall keep bonuses already earned and promised by the current job.
-- [ ] **CAT-MIG-007**: When an old-catalog history arrives after migration, the player object shall evaluate it with its original catalog before comparing it.
-- [ ] **CAT-MIG-008**: The release service shall keep a catalog's replay support for at least 180 days after replacement and for as long as a known save, archive, active season or backup references it.
-- [ ] **CAT-MIG-009**: If a history names a catalog whose replay support is unavailable, then the player object shall hold that history without discarding it.
-- [ ] **CAT-MIG-010**: When bootstrap lists a save's catalog as able to migrate and the device has no unconfirmed history or open upload, the app shall request migration to the active catalog without asking the player.
-- [ ] **CAT-MIG-011**: When a migration commits, the app shall show a short notice of the prices and limits that changed.
-- [ ] **CAT-MIG-012**: If a migration names a pair of catalogs without a tested migration, as after a rollback, then the player object shall return 409 unsupportedVersion and make no change.
+- [x] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence.
+- [x] **CAT-MIG-002**: While a device has pending events or an open upload, the app shall not request a catalog migration.
+- [x] **CAT-MIG-003**: While a solo conflict is unresolved, the release service shall allow migration of the confirmed state.
+- [x] **CAT-MIG-004**: When a solo state migrates, the migration shall turn off research repeat until the player accepts the new prices.
+- [x] **CAT-MIG-005**: When a new catalog lowers a level limit, the migration shall keep levels already owned and prevent purchases above the new limit.
+- [x] **CAT-MIG-006**: When a new catalog changes research bonuses, the migration shall keep bonuses already earned and promised by the current job.
+- [x] **CAT-MIG-007**: When an old-catalog history arrives after migration, the player object shall evaluate it with its original catalog before comparing it.
+- [x] **CAT-MIG-008**: The release service shall keep a catalog's replay support for at least 180 days after replacement and for as long as a known save, archive, active season or backup references it.
+- [x] **CAT-MIG-009**: If a history names a catalog whose replay support is unavailable, then the player object shall hold that history without discarding it.
+- [x] **CAT-MIG-010**: When bootstrap lists a save's catalog as able to migrate and the device has no unconfirmed history or open upload, the app shall request migration to the active catalog without asking the player.
+- [x] **CAT-MIG-011**: When a migration commits, the app shall show a short notice of the prices and limits that changed.
+- [x] **CAT-MIG-012**: If a migration names a pair of catalogs without a tested migration, as after a rollback, then the player object shall return 409 unsupportedVersion and make no change.

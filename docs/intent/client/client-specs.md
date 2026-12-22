@@ -4,130 +4,130 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Playing offline
 
-- [ ] **CLI-PLAY-001**: When the app is opened for the first time without a connection, the app shall create a playable machine from its bundled catalog.
-- [ ] **CLI-PLAY-002**: When the app is opened, the app shall show the selected local machine before contacting a server.
-- [ ] **CLI-PLAY-003**: While the device has no connection, the app shall allow solo production, purchases, Overclock, research and automation without a time limit.
-- [ ] **CLI-PLAY-004**: The app shall not require sign-in, cloud registration or a network response to continue solo play.
-- [ ] **CLI-PLAY-005**: When a session expires or is revoked, the app shall keep its local solo machine playable.
-- [ ] **CLI-PLAY-006**: The app shall calculate every displayed spendable balance, price and rate through the engine.
-- [ ] **CLI-PLAY-007**: When animation frames are dropped or animation is disabled, the app shall leave production unchanged.
+- [x] **CLI-PLAY-001**: When the app is opened for the first time without a connection, the app shall create a playable machine from its bundled catalog.
+- [x] **CLI-PLAY-002**: When the app is opened, the app shall show the selected local machine before contacting a server.
+- [x] **CLI-PLAY-003**: While the device has no connection, the app shall allow solo production, purchases, Overclock, research and automation without a time limit.
+- [x] **CLI-PLAY-004**: The app shall not require sign-in, cloud registration or a network response to continue solo play.
+- [x] **CLI-PLAY-005**: When a session expires or is revoked, the app shall keep its local solo machine playable.
+- [x] **CLI-PLAY-006**: The app shall calculate every displayed spendable balance, price and rate through the engine.
+- [x] **CLI-PLAY-007**: When animation frames are dropped or animation is disabled, the app shall leave production unchanged.
 
 ## Saving
 
-- [ ] **CLI-SAVE-001**: When a player makes a solo decision, the app shall store the event, resulting state and time marker in one local transaction before showing it as saved.
-- [ ] **CLI-SAVE-002**: If the price changes between quote and tap, then the app shall reject the tap and show the new price before charging it.
-- [ ] **CLI-SAVE-003**: If local storage is full, then the app shall keep the last saved state, state that the new action was not saved and offer a retry.
-- [ ] **CLI-SAVE-004**: When the app restarts after a crash, the app shall restore every decision it had shown as saved.
-- [ ] **CLI-SAVE-005**: If the local database is damaged, then the app shall isolate the damaged data and ask before replacing a save.
-- [ ] **CLI-SAVE-006**: The app shall keep each cloud profile and each unlinked guest in a separate local store.
-- [ ] **CLI-SAVE-007**: The app shall store credentials and secrets only in the device-only Keychain and exclude them from game data backups.
-- [ ] **CLI-SAVE-008**: When changing the local database format, the app shall keep a recoverable copy until it has rebuilt the save successfully.
-- [ ] **CLI-SAVE-009**: When a checkpoint is confirmed, the app shall store it and its signature byte for byte until a newer confirmed checkpoint replaces it.
-- [ ] **CLI-SAVE-010**: The app shall store its installation ID only in the device-only Keychain.
-- [ ] **CLI-SAVE-011**: When the app holds a cloud credential but no local save for that profile, the app shall offer both the cloud save and separate new play.
+- [x] **CLI-SAVE-001**: When a player makes a solo decision, the app shall store the event, resulting state and time marker in one local transaction before showing it as saved.
+- [x] **CLI-SAVE-002**: If the price changes between quote and tap, then the app shall reject the tap and show the new price before charging it.
+- [x] **CLI-SAVE-003**: If local storage is full, then the app shall keep the last saved state, state that the new action was not saved and offer a retry.
+- [x] **CLI-SAVE-004**: When the app restarts after a crash, the app shall restore every decision it had shown as saved.
+- [x] **CLI-SAVE-005**: If the local database is damaged, then the app shall isolate the damaged data and ask before replacing a save.
+- [x] **CLI-SAVE-006**: The app shall keep each cloud profile and each unlinked guest in a separate local store.
+- [x] **CLI-SAVE-007**: The app shall store credentials and secrets only in the device-only Keychain and exclude them from game data backups.
+- [x] **CLI-SAVE-008**: When changing the local database format, the app shall keep a recoverable copy until it has rebuilt the save successfully.
+- [x] **CLI-SAVE-009**: When a checkpoint is confirmed, the app shall store it and its signature byte for byte until a newer confirmed checkpoint replaces it.
+- [x] **CLI-SAVE-010**: The app shall store its installation ID only in the device-only Keychain.
+- [x] **CLI-SAVE-011**: When the app holds a cloud credential but no local save for that profile, the app shall offer both the cloud save and separate new play.
 
 ## Time on the device
 
-- [ ] **CLI-TIME-001**: While the device remains in one verified boot session, the app shall measure elapsed solo time with the system's continuous clock, including sleep and app termination.
-- [ ] **CLI-TIME-002**: While the app is active, the app shall save a time marker at least every 30 seconds.
-- [ ] **CLI-TIME-003**: When the app moves to the background, the app shall end the active interval and save a time marker.
-- [ ] **CLI-TIME-004**: When the app restarts after unexpected termination, the app shall treat time since the last saved marker as away.
-- [ ] **CLI-TIME-005**: When the app settles elapsed solo time, the app shall advance the credited-time mark by the same amount in the same local transaction.
-- [ ] **CLI-TIME-006**: When the app starts after a reboot or without a verified boot session, the app shall settle only the time by which the corrected wall clock is later than the credited-time mark.
-- [ ] **CLI-TIME-007**: If the corrected wall clock is earlier than the credited-time mark after a reboot, then the app shall settle zero elapsed time and leave the mark unchanged.
-- [ ] **CLI-TIME-008**: While the app is running, the app shall leave the credited-time mark unchanged when the wall clock is changed.
-- [ ] **CLI-TIME-009**: When a confirmed checkpoint is adopted, the app shall set the credited-time mark to its server anchor plus the elapsed time of the remaining local history.
-- [ ] **CLI-TIME-010**: While the credited-time mark is ahead of the corrected wall clock after a reboot, the app shall keep active play available and explain that a sync restores time away.
-- [ ] **CLI-TIME-011**: When the player returns from an absence, the app shall show active income, away income, any capped time and completed work separately.
-- [ ] **CLI-TIME-012**: When adopting a checkpoint, the app shall settle its measured time first and then settle as away any time by which the credited-time mark is still earlier than that response's server time.
-- [ ] **CLI-TIME-013**: When a response contains the server time, the app shall save the difference between it and the device's clock.
-- [ ] **CLI-TIME-014**: When a machine without a confirmed checkpoint first receives the server time, the app shall settle its measured time and then set its credited-time mark to that server time.
-- [ ] **CLI-TIME-015**: When the app has settled time under CLI-TIME-012 or CLI-TIME-014, the app shall measure later elapsed time from that moment.
-- [ ] **CLI-TIME-016**: If a local tail claims over 120 seconds more than the time between an adopted checkpoint's anchor and that response's server time, then the app shall limit the tail to that available time.
-- [ ] **CLI-TIME-017**: When a confirmation reports more than 120 removed seconds, the app shall tell the player how much time was removed.
+- [x] **CLI-TIME-001**: While the device remains in one verified boot session, the app shall measure elapsed solo time with the system's continuous clock, including sleep and app termination.
+- [x] **CLI-TIME-002**: While the app is active, the app shall save a time marker at least every 30 seconds.
+- [x] **CLI-TIME-003**: When the app moves to the background, the app shall end the active interval and save a time marker.
+- [x] **CLI-TIME-004**: When the app restarts after unexpected termination, the app shall treat time since the last saved marker as away.
+- [x] **CLI-TIME-005**: When the app settles elapsed solo time, the app shall advance the credited-time mark by the same amount in the same local transaction.
+- [x] **CLI-TIME-006**: When the app starts after a reboot or without a verified boot session, the app shall settle only the time by which the corrected wall clock is later than the credited-time mark.
+- [x] **CLI-TIME-007**: If the corrected wall clock is earlier than the credited-time mark after a reboot, then the app shall settle zero elapsed time and leave the mark unchanged.
+- [x] **CLI-TIME-008**: While the app is running, the app shall leave the credited-time mark unchanged when the wall clock is changed.
+- [x] **CLI-TIME-009**: When a confirmed checkpoint is adopted, the app shall set the credited-time mark to its server anchor plus the elapsed time of the remaining local history.
+- [x] **CLI-TIME-010**: While the credited-time mark is ahead of the corrected wall clock after a reboot, the app shall keep active play available and explain that a sync restores time away.
+- [x] **CLI-TIME-011**: When the player returns from an absence, the app shall show active income, away income, any capped time and completed work separately.
+- [x] **CLI-TIME-012**: When adopting a checkpoint, the app shall settle its measured time first and then settle as away any time by which the credited-time mark is still earlier than that response's server time.
+- [x] **CLI-TIME-013**: When a response contains the server time, the app shall save the difference between it and the device's clock.
+- [x] **CLI-TIME-014**: When a machine without a confirmed checkpoint first receives the server time, the app shall settle its measured time and then set its credited-time mark to that server time.
+- [x] **CLI-TIME-015**: When the app has settled time under CLI-TIME-012 or CLI-TIME-014, the app shall measure later elapsed time from that moment.
+- [x] **CLI-TIME-016**: If a local tail claims over 120 seconds more than the time between an adopted checkpoint's anchor and that response's server time, then the app shall limit the tail to that available time.
+- [x] **CLI-TIME-017**: When a confirmation reports more than 120 removed seconds, the app shall tell the player how much time was removed.
 
 ## Syncing
 
-- [ ] **CLI-SYNC-001**: When the app launches, returns to the foreground, regains a permitted connection or saves a decision, the app shall attempt to sync pending solo history.
-- [ ] **CLI-SYNC-002**: When several decisions occur within 250 milliseconds, the app shall combine them into one sync attempt.
-- [ ] **CLI-SYNC-003**: Where the player has chosen Wi-Fi only, the app shall not sync over mobile data.
-- [ ] **CLI-SYNC-004**: When sending a mutation, the app shall first save its exact request bytes and idempotency key.
-- [ ] **CLI-SYNC-005**: When the result of a sent mutation is unknown, the app shall query or repeat that same request before sending a replacement.
-- [ ] **CLI-SYNC-006**: While an upload is in progress, the app shall save new decisions in a separate local tail.
-- [ ] **CLI-SYNC-007**: When an uploaded prefix is confirmed, the app shall apply the local tail to the confirmed state and replace the stored checkpoint, tail and working state in one local transaction.
-- [ ] **CLI-SYNC-008**: If a tail decision is no longer allowed on the confirmed state, then the app shall keep both versions and mark the save for review.
-- [ ] **CLI-SYNC-009**: If a server response belongs to an older upload, generation or profile, then the app shall not apply it to the current save.
-- [ ] **CLI-SYNC-010**: When another device has newer confirmed progress and this device has no unconfirmed decisions or active time, the app shall adopt the newer progress without asking.
-- [ ] **CLI-SYNC-011**: When a request receives 429, 500, 503 or an uncertain network failure, the app shall retry after the greater of Retry-After and a random exponential delay of 1 to 60 seconds.
-- [ ] **CLI-SYNC-012**: When a request receives 401, the app shall refresh the session once and treat its credential as expired only if that refresh also returns 401.
-- [ ] **CLI-SYNC-013**: When preparing the first upload of a profile without a confirmed checkpoint, the app shall obtain the signed app transaction and device verification ID from StoreKit.
-- [ ] **CLI-SYNC-014**: If the signed app transaction is unavailable, then the app shall keep the history on the device and show a retry that the player can tap.
-- [ ] **CLI-SYNC-015**: When a response contains a field the app does not recognize, the app shall ignore that field and process the rest.
-- [ ] **CLI-SYNC-016**: When preparing the first upload of a profile without a confirmed checkpoint, the app shall state a start time equal to the current server time minus all time settled on that machine.
-- [ ] **CLI-SYNC-017**: When unconfirmed history moves to a new generation or profile, the app shall number its events from the new stream's next sequence and keep their event IDs.
-- [ ] **CLI-SYNC-018**: If an upload is rejected as illegal, then the app shall keep the local save playable and send no history containing the rejected event until CLI-SYNC-019 applies.
-- [ ] **CLI-SYNC-019**: When a new app version runs after an upload was rejected as illegal, the app shall submit the retained history under a new upload ID.
-- [ ] **CLI-SYNC-020**: When a save is marked for review under CLI-SYNC-008, the app shall upload the tail from the base that its decisions were made on.
-- [ ] **CLI-SYNC-021**: When the cloud save has moved to a new generation and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
+- [x] **CLI-SYNC-001**: When the app launches, returns to the foreground, regains a permitted connection or saves a decision, the app shall attempt to sync pending solo history.
+- [x] **CLI-SYNC-002**: When several decisions occur within 250 milliseconds, the app shall combine them into one sync attempt.
+- [x] **CLI-SYNC-003**: Where the player has chosen Wi-Fi only, the app shall not sync over mobile data.
+- [x] **CLI-SYNC-004**: When sending a mutation, the app shall first save its exact request bytes and idempotency key.
+- [x] **CLI-SYNC-005**: When the result of a sent mutation is unknown, the app shall query or repeat that same request before sending a replacement.
+- [x] **CLI-SYNC-006**: While an upload is in progress, the app shall save new decisions in a separate local tail.
+- [x] **CLI-SYNC-007**: When an uploaded prefix is confirmed, the app shall apply the local tail to the confirmed state and replace the stored checkpoint, tail and working state in one local transaction.
+- [x] **CLI-SYNC-008**: If a tail decision is no longer allowed on the confirmed state, then the app shall keep both versions and mark the save for review.
+- [x] **CLI-SYNC-009**: If a server response belongs to an older upload, generation or profile, then the app shall not apply it to the current save.
+- [x] **CLI-SYNC-010**: When another device has newer confirmed progress and this device has no unconfirmed decisions or active time, the app shall adopt the newer progress without asking.
+- [x] **CLI-SYNC-011**: When a request receives 429, 500, 503 or an uncertain network failure, the app shall retry after the greater of Retry-After and a random exponential delay of 1 to 60 seconds.
+- [x] **CLI-SYNC-012**: When a request receives 401, the app shall refresh the session once and treat its credential as expired only if that refresh also returns 401.
+- [x] **CLI-SYNC-013**: When preparing the first upload of a profile without a confirmed checkpoint, the app shall obtain the signed app transaction and device verification ID from StoreKit.
+- [x] **CLI-SYNC-014**: If the signed app transaction is unavailable, then the app shall keep the history on the device and show a retry that the player can tap.
+- [x] **CLI-SYNC-015**: When a response contains a field the app does not recognize, the app shall ignore that field and process the rest.
+- [x] **CLI-SYNC-016**: When preparing the first upload of a profile without a confirmed checkpoint, the app shall state a start time equal to the current server time minus all time settled on that machine.
+- [x] **CLI-SYNC-017**: When unconfirmed history moves to a new generation or profile, the app shall number its events from the new stream's next sequence and keep their event IDs.
+- [x] **CLI-SYNC-018**: If an upload is rejected as illegal, then the app shall keep the local save playable and send no history containing the rejected event until CLI-SYNC-019 applies.
+- [x] **CLI-SYNC-019**: When a new app version runs after an upload was rejected as illegal, the app shall submit the retained history under a new upload ID.
+- [x] **CLI-SYNC-020**: When a save is marked for review under CLI-SYNC-008, the app shall upload the tail from the base that its decisions were made on.
+- [x] **CLI-SYNC-021**: When the cloud save has moved to a new generation and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
 
 ## Save status and review
 
-- [ ] **CLI-REV-001**: While a solo save has unconfirmed decisions or has never been confirmed, and has no unresolved conflict, the app shall show “Saved on this device”.
-- [ ] **CLI-REV-002**: While a solo save has been confirmed and has no unconfirmed decisions and no unresolved conflict, the app shall show “Synced”, including while offline.
-- [ ] **CLI-REV-003**: While a solo save has an unresolved conflict, the app shall show “Review two saves” without blocking play.
-- [ ] **CLI-REV-004**: When the player opens a save comparison, the app shall show each version's device name, Operations, Cycles, purchases, jobs, last shared sync and time adjustment.
-- [ ] **CLI-REV-005**: When showing two versions with incompatible purchases, the app shall recommend the current cloud version and state why.
-- [ ] **CLI-REV-006**: When the player chooses a version, the app shall submit the comparison ID shown on screen.
-- [ ] **CLI-REV-007**: If a choice returns staleComparison or stalePosition, then the app shall show the new comparison, mark what changed and require a new choice.
-- [ ] **CLI-REV-008**: When the player postpones a save comparison, the app shall keep the local version playable.
-- [ ] **CLI-REV-009**: If the player made a decision after a comparison was created, then the app shall upload the added history and refresh the comparison before replacing the local version.
-- [ ] **CLI-REV-010**: When the player opens recoverable saves, the app shall show each expiry time and require confirmation before restoring one.
-- [ ] **CLI-REV-011**: While cloud recovery is in progress, the app shall show its status in place of any other save status.
-- [ ] **CLI-REV-012**: While the app has unconfirmed decisions, the app shall upload them before requesting an archive restore.
-- [ ] **CLI-REV-013**: While an upload is rejected as illegal, the app shall offer to load the cloud save and keep the local one recoverable.
-- [ ] **CLI-REV-014**: When a conflict was resolved on another device in favor of a version other than this device's, the app shall adopt the chosen save and keep any local play that was not uploaded as a recoverable save.
-- [ ] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall close the comparison and show the current save.
+- [x] **CLI-REV-001**: While a solo save has unconfirmed decisions or has never been confirmed, and has no unresolved conflict, the app shall show “Saved on this device”.
+- [x] **CLI-REV-002**: While a solo save has been confirmed and has no unconfirmed decisions and no unresolved conflict, the app shall show “Synced”, including while offline.
+- [x] **CLI-REV-003**: While a solo save has an unresolved conflict, the app shall show “Review two saves” without blocking play.
+- [x] **CLI-REV-004**: When the player opens a save comparison, the app shall show each version's device name, Operations, Cycles, purchases, jobs, last shared sync and time adjustment.
+- [x] **CLI-REV-005**: When showing two versions with incompatible purchases, the app shall recommend the current cloud version and state why.
+- [x] **CLI-REV-006**: When the player chooses a version, the app shall submit the comparison ID shown on screen.
+- [x] **CLI-REV-007**: If a choice returns staleComparison or stalePosition, then the app shall show the new comparison, mark what changed and require a new choice.
+- [x] **CLI-REV-008**: When the player postpones a save comparison, the app shall keep the local version playable.
+- [x] **CLI-REV-009**: If the player made a decision after a comparison was created, then the app shall upload the added history and refresh the comparison before replacing the local version.
+- [x] **CLI-REV-010**: When the player opens recoverable saves, the app shall show each expiry time and require confirmation before restoring one.
+- [x] **CLI-REV-011**: While cloud recovery is in progress, the app shall show its status in place of any other save status.
+- [x] **CLI-REV-012**: While the app has unconfirmed decisions, the app shall upload them before requesting an archive restore.
+- [x] **CLI-REV-013**: While an upload is rejected as illegal, the app shall offer to load the cloud save and keep the local one recoverable.
+- [x] **CLI-REV-014**: When a conflict was resolved on another device in favor of a version other than this device's, the app shall adopt the chosen save and keep any local play that was not uploaded as a recoverable save.
+- [x] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall close the comparison and show the current save.
 
 ## Cloud recovery
 
-- [ ] **CLI-REC-001**: When a request returns recoveryHold, the app shall submit its newest signed checkpoint, then upload its pending history.
-- [ ] **CLI-REC-002**: While cloud recovery is in progress, the app shall show “Cloud recovery in progress” and keep local play available.
-- [ ] **CLI-REC-003**: When cloud recovery offers a save, the app shall show its date, Operations, Cycles and upgrades, state that later progress may be missing and suggest opening the game on another device first.
-- [ ] **CLI-REC-004**: When cloud recovery offers a save, the app shall restore it only after the player chooses “Restore this save”.
-- [ ] **CLI-REC-005**: When a player signs in on a device without a local save while cloud recovery awaits a choice, the app shall offer both the recovered save and separate new play.
-- [ ] **CLI-REC-006**: When sync shows a recovery and the app's signed checkpoint is from an earlier generation but above the recovered save's original position, the app shall submit that checkpoint before adopting the recovered save.
-- [ ] **CLI-REC-007**: If an upload is held because its base is unknown, then the app shall submit the signed checkpoint for that base.
+- [x] **CLI-REC-001**: When a request returns recoveryHold, the app shall submit its newest signed checkpoint, then upload its pending history.
+- [x] **CLI-REC-002**: While cloud recovery is in progress, the app shall show “Cloud recovery in progress” and keep local play available.
+- [x] **CLI-REC-003**: When cloud recovery offers a save, the app shall show its date, Operations, Cycles and upgrades, state that later progress may be missing and suggest opening the game on another device first.
+- [x] **CLI-REC-004**: When cloud recovery offers a save, the app shall restore it only after the player chooses “Restore this save”.
+- [x] **CLI-REC-005**: When a player signs in on a device without a local save while cloud recovery awaits a choice, the app shall offer both the recovered save and separate new play.
+- [x] **CLI-REC-006**: When sync shows a recovery and the app's signed checkpoint is from an earlier generation but above the recovered save's original position, the app shall submit that checkpoint before adopting the recovered save.
+- [x] **CLI-REC-007**: If an upload is held because its base is unknown, then the app shall submit the signed checkpoint for that base.
 
 ## Accounts
 
-- [ ] **CLI-ACCT-001**: While a player is an unlinked guest with cloud progress, the app shall offer Apple linking from account settings and before sign-out.
-- [ ] **CLI-ACCT-002**: When a player switches accounts, the app shall keep each account's unsynced local history.
-- [ ] **CLI-ACCT-003**: If an action would erase an unsynced local save, then the app shall state what will be lost and require confirmation.
-- [ ] **CLI-ACCT-004**: When a player requests account deletion, the app shall save the status secret, request key and exact request in Keychain before sending it.
-- [ ] **CLI-ACCT-005**: When the reply to a deletion request is lost, the app shall repeat the identical request.
-- [ ] **CLI-ACCT-006**: When account deletion is accepted, the app shall offer to erase the local save and shall not upload it again.
-- [ ] **CLI-ACCT-007**: When an unlinked guest with a signed checkpoint has an expired, revoked or missing credential, the app shall register a new guest and import that checkpoint without interrupting play.
-- [ ] **CLI-ACCT-008**: When an import of a guest's signed checkpoint succeeds, the app shall upload the later local history on the imported checkpoint.
-- [ ] **CLI-ACCT-009**: If an import returns accountExists, then the app shall keep the local save and offer Sign in with Apple.
-- [ ] **CLI-ACCT-010**: When an unlinked guest without a signed checkpoint loses its credential, the app shall register a new guest and upload the complete local history as a first upload.
-- [ ] **CLI-ACCT-011**: When an unlinked guest with local progress chooses Sign in with Apple, the app shall request linking before it offers a separate sign-in.
-- [ ] **CLI-ACCT-012**: When the app signs in to a different profile from the one a local save belongs to, the app shall keep that save separate and shall not upload it.
-- [ ] **CLI-ACCT-013**: When registering a guest in order to import a checkpoint, the app shall save the pending import first and finish it before any upload to that profile.
-- [ ] **CLI-ACCT-014**: If a repeated deletion request returns 403, then the app shall ask the player to confirm the deletion again.
-- [ ] **CLI-ACCT-015**: When the credential of a profile linked to Apple has expired, been revoked or is missing, the app shall offer Sign in with Apple.
-- [ ] **CLI-ACCT-016**: If an import returns 403 or 422, then the app shall keep the local save playable, stop retrying that import and state that this save cannot sync.
-- [ ] **CLI-ACCT-017**: While the app is loading the cloud save of a new sign-in, the app shall not count the time that passes as play.
+- [x] **CLI-ACCT-001**: While a player is an unlinked guest with cloud progress, the app shall offer Apple linking from account settings and before sign-out.
+- [x] **CLI-ACCT-002**: When a player switches accounts, the app shall keep each account's unsynced local history.
+- [x] **CLI-ACCT-003**: If an action would erase an unsynced local save, then the app shall state what will be lost and require confirmation.
+- [x] **CLI-ACCT-004**: When a player requests account deletion, the app shall save the status secret, request key and exact request in Keychain before sending it.
+- [x] **CLI-ACCT-005**: When the reply to a deletion request is lost, the app shall repeat the identical request.
+- [x] **CLI-ACCT-006**: When account deletion is accepted, the app shall offer to erase the local save and shall not upload it again.
+- [x] **CLI-ACCT-007**: When an unlinked guest with a signed checkpoint has an expired, revoked or missing credential, the app shall register a new guest and import that checkpoint without interrupting play.
+- [x] **CLI-ACCT-008**: When an import of a guest's signed checkpoint succeeds, the app shall upload the later local history on the imported checkpoint.
+- [x] **CLI-ACCT-009**: If an import returns accountExists, then the app shall keep the local save and offer Sign in with Apple.
+- [x] **CLI-ACCT-010**: When an unlinked guest without a signed checkpoint loses its credential, the app shall register a new guest and upload the complete local history as a first upload.
+- [x] **CLI-ACCT-011**: When an unlinked guest with local progress chooses Sign in with Apple, the app shall request linking before it offers a separate sign-in.
+- [x] **CLI-ACCT-012**: When the app signs in to a different profile from the one a local save belongs to, the app shall keep that save separate and shall not upload it.
+- [x] **CLI-ACCT-013**: When registering a guest in order to import a checkpoint, the app shall save the pending import first and finish it before any upload to that profile.
+- [x] **CLI-ACCT-014**: If a repeated deletion request returns 403, then the app shall ask the player to confirm the deletion again.
+- [x] **CLI-ACCT-015**: When the credential of a profile linked to Apple has expired, been revoked or is missing, the app shall offer Sign in with Apple.
+- [x] **CLI-ACCT-016**: If an import returns 403 or 422, then the app shall keep the local save playable, stop retrying that import and state that this save cannot sync.
+- [x] **CLI-ACCT-017**: While the app is loading the cloud save of a new sign-in, the app shall not count the time that passes as play.
 
 ## Main screen
 
-- [ ] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate, limiting resource and next milestone.
-- [ ] **CLI-UI-002**: When showing an upgrade, the app shall show its exact price and its resulting change in useful production.
-- [ ] **CLI-UI-003**: When showing an abbreviated amount, the app shall provide access to the exact amount.
-- [ ] **CLI-UI-004**: The app shall identify the limiting resource by text or shape as well as color.
-- [ ] **CLI-UI-005**: The app shall support Dynamic Type and VoiceOver for every control and status on the main screen.
-- [ ] **CLI-UI-006**: Where Reduce Motion is enabled, the app shall remove nonessential circuit motion while preserving status information.
-- [ ] **CLI-UI-007**: When showing a retained unlock, the app shall show its source, including when the current threshold is higher.
+- [x] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate, limiting resource and next milestone.
+- [x] **CLI-UI-002**: When showing an upgrade, the app shall show its exact price and its resulting change in useful production.
+- [x] **CLI-UI-003**: When showing an abbreviated amount, the app shall provide access to the exact amount.
+- [x] **CLI-UI-004**: The app shall identify the limiting resource by text or shape as well as color.
+- [x] **CLI-UI-005**: The app shall support Dynamic Type and VoiceOver for every control and status on the main screen.
+- [x] **CLI-UI-006**: Where Reduce Motion is enabled, the app shall remove nonessential circuit motion while preserving status information.
+- [x] **CLI-UI-007**: When showing a retained unlock, the app shall show its source, including when the current threshold is higher.
 - [ ] **CLI-UI-008**: When a player taps an available action on the oldest supported test device, the app shall show feedback within 100 milliseconds at the 95th percentile.
 - [D] **CLI-UI-009**: While the device has no connection, the app shall disable ranked actions and show when their data was last updated.
 - [D] **CLI-UI-010**: While a store benefit is pending, the app shall not show it as owned.
-- [ ] **CLI-UI-011**: Where Low Power Mode is enabled, the app shall reduce the circuit's frame rate.
+- [x] **CLI-UI-011**: Where Low Power Mode is enabled, the app shall reduce the circuit's frame rate.

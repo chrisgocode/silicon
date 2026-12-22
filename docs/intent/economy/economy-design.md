@@ -63,7 +63,7 @@ Future power, heat, recursive simulations and stochastic drops require a new rul
 
 ## Open Questions & Future Decisions
 
-Engine selection remains conditional on the feasibility measurements. Deeper eras require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Deeper eras require new data and approval before their mechanics become active.
 
 ## Relies on
 

@@ -4,7 +4,7 @@ Requirements for the [commerce design](commerce-design.md). “The commerce serv
 
 ## Availability
 
-- [ ] **COM-OFF-001**: While store commerce is disabled, the commerce service shall reject purchase evidence with the disabled code and grant nothing.
+- [x] **COM-OFF-001**: While store commerce is disabled, the commerce service shall reject purchase evidence with the disabled code and grant nothing.
 - [D] **COM-OFF-002**: Where store commerce is enabled, the commerce service shall sell only products on its verified allowlist to linked accounts.
 - [D] **COM-OFF-003**: Where store commerce is enabled, the commerce service shall grant no Cycles, Operations, production bonus or ranked advantage.
 

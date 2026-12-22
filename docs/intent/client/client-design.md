@@ -54,9 +54,13 @@ The main panel exposes rate, limiting capacity, cost, exact benefit and the next
 | Time after a reboot | High-water mark of credited time | Save the latest wall clock even when it moves backward, or refuse credit until online | Correcting a backward clock cannot pay the same interval twice. Offline play continues. |
 | Rendering | Read-only interpolation | Frame-driven income | Thermal load and frame drops cannot change production. |
 
+## Where the code lives
+
+The Swift package in `ios` holds the game: rules through the engine, saving, sync and screens. `ios/App` is the thin app around it, and the Xcode project there is the only one for this architecture. Everything outside the package comes in through `Ports.swift`, so tests replace each part. `scripts/live-server.mjs` runs the real Worker on a computer, and `LiveServerTests.swift` plays the real app against it over a bad network.
+
 ## Open Questions & Future Decisions
 
-Choose the rendering backend after profiling a real device. Confirm which boot-session identity iOS exposes to apps. Without one, use the credited-time mark after every termination. Low-storage recovery copy sizing depends on replay measurements.
+Choose the rendering backend after profiling a real device. The app identifies the boot by `kern.bootsessionuuid`, which works on a simulator and still has to be confirmed on an iPhone. Where it cannot be read, the credited-time mark applies after every termination.
 
 ## Relies on
 
