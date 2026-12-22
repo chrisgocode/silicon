@@ -95,7 +95,7 @@ import Observation
     /// A sign-in this device still has for a save whose file is gone, as after a reinstall.
     private func orphan() throws -> String? {
         let here = try Set(Self.saves(environment))
-        return try vault.sessions().keys.filter { !here.contains($0) && !device.ignored.contains($0) }.sorted().first
+        return try vault.sessions().keys.filter { try !here.contains($0) && !device.ignored.contains($0) && !vault.unplayed().contains($0) }.sorted().first
     }
     private func display() async throws {
         var next = try await store.screen()
@@ -179,7 +179,7 @@ import Observation
         guard let r = try await store.limitedToRegistration() else { throw NotNow.gone }
         if !confirmed {
             let time = Words.span(r.seconds), show = { Words.grouped($0) }
-            guard let after = r.after else { return .needsConfirmation(losing: "Some purchases need the \(time) this machine ran before it first connected. Nothing is lost now. The server keeps both saves and you can compare them. It confirms this machine by itself once that much time has passed.") }
+            guard let after = r.after else { return .needsConfirmation(losing: "Some purchases or unlocks need the \(time) this machine ran before it first connected. Nothing is lost now. The server keeps both saves and you can compare them. It confirms this machine by itself once that much time has passed.") }
             return .needsConfirmation(losing: "The \(time) this machine ran before it first connected would not count. Operations go from \(show(r.before.operations)) to \(show(after.operations)), and Cycles from \(show(r.before.cycles)) to \(show(after.cycles)). You keep every purchase.")
         }
         try await store.change { $0.limited = true }; await store.askForAppCheck(false)

@@ -34,25 +34,35 @@ struct Entry: Codable, Sendable, Equatable { var eventId: String, deltaSeconds: 
 struct Rules: Sendable {
     enum Run { case complete(MachineState), refused(String) }
     struct Quote: Decodable { var reason: String? = nil, price: String? = nil, rates: Rates? = nil; struct Rates: Decodable { var operationsMilli: String } }
-    private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String? }
+    private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
+    private struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String? }
     let engine: any SimulationEngine, catalog: Catalog, text: String
 
     init(engine: any SimulationEngine, catalog data: Data) throws {
         self.engine = engine; catalog = try JSONDecoder().decode(Catalog.self, from: data); text = String(decoding: data, as: UTF8.self)
     }
+    /// The machine after a history and what happened in it, without when. The server compares two histories in the same way. Nil if one decision is refused.
+    // @spec CLI-SYNC-028
+    func outcomes(_ state: MachineState, _ entries: [Entry]) throws -> (state: MachineState, events: [String])? {
+        var events: [String] = []
+        guard case .complete(let end) = try run(state, entries, { events.append("\($0.kind) \($0.sourceId) \($0.targetId) \($0.level ?? 0) \($0.cyclesDelta ?? "")") }) else { return nil }
+        return (end, events)
+    }
     /// Leave out `state` to create a new machine.
-    func run(_ state: MachineState?, _ entries: [Entry] = []) throws -> Run {
+    func run(_ state: MachineState?, _ entries: [Entry] = []) throws -> Run { try run(state, entries, { _ in }) }
+    private func run(_ state: MachineState?, _ entries: [Entry], _ happened: (Effect) -> Void) throws -> Run {
         // A very long history is split, because one engine input has a size limit.
         if entries.count > 2000 {
-            let first = try run(state, Array(entries.prefix(2000)))
+            let first = try run(state, Array(entries.prefix(2000)), happened)
             guard case .complete(let half) = first else { return first }
-            return try run(half, Array(entries.dropFirst(2000)))
+            return try run(half, Array(entries.dropFirst(2000)), happened)
         }
         let start = state?.tick ?? 0, end = start + entries.reduce(0) { $0 + $1.deltaSeconds }, events = try compact(entries), machine = try state.map { ",\"state\":\(try compact($0))" } ?? ""
         var continuation = ""
         while true {
             let input = "{\"catalog\":\(text),\"context\":{\"eventAllowance\":100000,\"initialTick\":\(start),\"mode\":\"solo\",\"targetTick\":\(end)}\(continuation),\"events\":\(events)\(machine)}"
             let output = try engine.evaluate(Data(input.utf8)), answer = try JSONDecoder().decode(Answer.self, from: output)
+            answer.effects?.forEach(happened)
             switch answer.result {
             case "complete": return .complete(answer.state!)
             case "reject": return .refused(answer.reason!)

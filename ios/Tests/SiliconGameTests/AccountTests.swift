@@ -130,6 +130,13 @@ import Testing
         #expect(p.cloud.requests("POST /v1/apple/sign-in").isEmpty)
         #expect(g.screen.state.cores == 2)
     }
+    // @spec CLI-ACCT-019, CLI-ACCT-021
+    @Test(arguments: [false, true]) func onlyAPlayedSaveIsOfferedAfterAReinstall(_ played: Bool) async throws {
+        let p = Phone(); var g = try await p.launch(); await g.idle()
+        if played { await p.play(g, 5); #expect(await g.tap(core) == .saved); await p.sync(g) }
+        p.reinstall(); g = try await p.launch(); await g.idle()
+        #expect(g.screen.offers.contains(.loadCloudSave) == played)
+    }
     // @spec CLI-ACCT-011, CLI-ACCT-012
     @Test func whenTheAppleIdHasAProfileTheGuestIsKeptApart() async throws {
         let (p, g) = try await Phone.synced(), guest = g.screen.saveId, guestCloud = p.save.id

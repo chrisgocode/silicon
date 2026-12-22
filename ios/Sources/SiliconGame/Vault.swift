@@ -22,6 +22,16 @@ struct Vault: Sendable {
     func session(_ save: String) throws -> Session? { try sessions()[save] }
     func keep(_ session: Session?, for save: String) throws { var all = try sessions(); all[save] = session; try write("sessions", all) }
 
+    /// Saves that were registered before the player did anything. After a reinstall there is nothing in them to come back to.
+    // @spec CLI-ACCT-021
+    func unplayed() throws -> Set<String> { try read("unplayed") ?? [] }
+    func mark(_ save: String, unplayed yes: Bool) throws {
+        var all = try unplayed()
+        guard all.contains(save) != yes else { return }
+        if yes { all.insert(save) } else { all.remove(save) }
+        try write("unplayed", all.isEmpty ? nil : all)
+    }
+
     func leaving() throws -> [Leaving] { try read("leaving") ?? [] }
     func keep(leaving l: Leaving?, for sessionId: String) throws {
         let others = try leaving().filter { $0.session.sessionId != sessionId }, all = others + (l.map { [$0] } ?? [])

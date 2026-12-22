@@ -269,15 +269,16 @@ actor Store {
     /// How to start without Apple's proof, or nil when that would take more than a moment of play and the player has not agreed.
     // @spec CLI-SYNC-014, CLI-SYNC-027
     var startWithoutProof: Start? { early.map { $0 <= 120 || record.limited == true ? .registration : nil } ?? .unproven }
-    /// The machine as it would be if time counted from registration. `after` is nil when a purchase needs the missing time.
+    /// The machine as it would be if time counted from registration. `after` is nil when a purchase, an unlock or anything else needs the missing time.
     // @spec CLI-SYNC-028
     func limitedToRegistration() throws -> (seconds: Int, before: MachineState, after: MachineState?)? {
         try settle()
         guard let base, !confirmed, let early else { return nil }
-        var entries = try rows("order by n").map(\.entry), left = max(0, entries.reduce(0) { $0 + $1.deltaSeconds } - early)
+        let whole = try rows("order by n").map(\.entry)
+        var entries = whole, left = max(0, entries.reduce(0) { $0 + $1.deltaSeconds } - early)
         for i in entries.indices { entries[i].deltaSeconds = min(left, entries[i].deltaSeconds); left -= entries[i].deltaSeconds }
-        guard case .complete(let state) = try rules.run(base.state, entries) else { return (early, record.state, nil) }
-        return (early, record.state, state)
+        let limited = try rules.outcomes(base.state, entries), full = try rules.outcomes(base.state, whole)
+        return (early, record.state, limited?.events == full?.events ? limited?.state : nil)
     }
     func received(_ id: String, next: Int) throws { try commit { _ in try db.rows("update upload set next = ? where id = ?", next, id) } }
     func hold(_ id: String) throws { try commit { _ in try db.rows("update upload set status = 'held' where id = ?", id) } }

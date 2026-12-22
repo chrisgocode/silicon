@@ -270,6 +270,7 @@ actor Courier {
             case .send(let next): u = next
             }
             time = false
+            try vault.mark(saveId, unplayed: false)
             let a: Answer
             do { a = try await authorized("POST", "/v1/replays", key: u.key, body: u.body) } catch let r as Refused where r.problem.code != "recoveryHold" {
                 switch r.problem.code {
@@ -288,7 +289,10 @@ actor Courier {
             switch o.status {
             case "receiving": try await store.received(u.id, next: o.nextChunk)
             case "committed": try await store.keepReceipt(o); evidence = nil; _ = try await store.adopt(rawField("head", in: a.body)!, heard: a.heard, through: u.last, trimmed: o.trimmedSeconds ?? 0)
-            case "review": try await store.review(u.id, conflict: o.conflictId!)
+            case "review":
+                try await store.review(u.id, conflict: o.conflictId!)
+                // Only a moment is missing, so the server confirms it by itself. Ask again soon.
+                if case .registration = start, await store.record.limited != true { pollAgain = true }
             case "held":
                 try await store.hold(u.id); pollAgain = true
                 if o.retryReason == "unknownBase" { try await prove(store.baseProof()) }
@@ -445,6 +449,7 @@ actor Courier {
         else if r.profileId != nil { try await store.startOver() }
         struct Body: Encodable { var catalogId: String, deviceName: String, registrationSecret: String }
         let s = try keep(await secret("guest.\(saveId)", "/v1/guests", Body(catalogId: r.catalogId, deviceName: environment.deviceName, registrationSecret: Vault.secret())).read())
+        if await store.untouched { try vault.mark(saveId, unplayed: true) }
         if await !store.record.importing { try await store.signedIn(s) }
         return true
     }

@@ -327,12 +327,14 @@ import Testing
     }
     // @spec CLI-SYNC-014, CLI-SYNC-028
     @Test func syncingWithoutTheAppCheckFirstShowsWhatWouldGo() async throws {
-        let (p, g) = try await Phone.unproven(), before = g.screen.state
+        let (p, g) = try await Phone.unproven(); await p.play(g, 3600)
+        let before = g.screen.state
         guard case .needsConfirmation(let losing) = try await g.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
         await p.sync(g)
         #expect(p.save.revision == 0)
         #expect(losing.contains("5 minutes"))
         #expect(losing.contains(Words.grouped(before.operations)))
+        #expect(losing.contains(Words.grouped(String(Int(before.operations)! - 300 * 12))), "\(losing)")
         #expect(try await g.syncWithoutAppCheck(confirmed: true) == .done); await p.sync(g)
         #expect(p.cloud.limited)
         #expect(p.save.revision == 1)
@@ -345,6 +347,26 @@ import Testing
         guard case .needsConfirmation(let losing) = try await g.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
         #expect(losing.contains("compare"))
         #expect(losing.contains("Nothing is lost"))
+    }
+    // Pins: an unlock or finished research that the shorter time does not reach is a changed outcome (machine, long histories and skew).
+    // @spec CLI-SYNC-028
+    @Test func anUnlockThatNeedsTheMissingTimeIsNamedToo() async throws {
+        let (_, g) = try await Phone.unproven()
+        #expect(!g.screen.state.unlocks.isEmpty)
+        guard case .needsConfirmation(let losing) = try await g.syncWithoutAppCheck(confirmed: false) else { Issue.record("it did not ask"); return }
+        #expect(losing.contains("compare"))
+    }
+    // The server confirms such a history by itself a moment later.
+    // @spec CLI-SYNC-027
+    @Test func aMomentsReviewOfAFirstUploadEndsByItself() async throws {
+        let p = Phone(); p.store.available = false
+        let g = try await p.launch(); await g.idle(); await p.play(g, 60)
+        p.cloud.answer("POST /v1/replays", FakeCloud.problem(409, "downloadProofRequired", ["registeredAt": iso(TestClock.start)]), .json(200, ["uploadId": "any", "nextChunk": 1, "status": "review", "conflictId": "conflict-1"] as JSON))
+        #expect(await g.tap(core) == .saved); await p.sync(g)
+        #expect(g.screen.status == .review)
+        for _ in 0..<3 { p.clock.advance(61); await g.idle() }
+        #expect(g.screen.status == .synced)
+        #expect(p.save.state.cores == 2)
     }
     // A server that does not name the registration time yet.
     // @spec CLI-SYNC-014
