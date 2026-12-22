@@ -63,7 +63,7 @@ final class ScriptedEngine: SimulationEngine, @unchecked Sendable {
     func evaluate(_ input: Data) throws -> Data {
         var v = try JSONSerialization.jsonObject(with: input) as! JSON
         if let c = v.removeValue(forKey: "continuation") as? JSON { #expect(c["ticket"] as? String == "keep-me"); continued += 1 }
-        else if yields > 0 { yields -= 1; return Data(#"{"continuation":{"ticket":"keep-me"},"effects":[],"result":"yield"}"#.utf8) }
+        if yields > 0 { yields -= 1; return Data(#"{"continuation":{"ticket":"keep-me"},"effects":[],"result":"yield"}"#.utf8) }
         return try inner.evaluate(JSONSerialization.data(withJSONObject: v))
     }
     func quote(_ input: Data) throws -> Data {

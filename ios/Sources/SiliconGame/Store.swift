@@ -1,0 +1,468 @@
+import Foundation
+
+/// Everything about one save except its history, kept as one row.
+struct Record: Codable, Sendable {
+    struct Moment: Codable, Sendable { var tick: Int, operations: String }
+    struct Left: Codable, Sendable { var state: MachineState, activeSeconds: Int, activeOperations: String }
+    var saveId: String, catalogId: String
+    /// The machine after the whole journal.
+    var state: MachineState
+    var profileId: String?, deviceId: String?, linked = false
+    /// `awaiting` means the cloud save was not loaded yet. `closed` means the account was deleted.
+    var awaiting = false, signedOut = false, closed = false, importing = false, cannotSync = false, needsApple = false, askDeletion = false
+    /// The sequence number of the next event sent.
+    var next = 1
+    /// The instant through which this device has settled time, and the continuous clock and boot at that instant.
+    var mark: Date, continuous: Double, boot: String?
+    /// Server time minus this device's clock at the last answer.
+    var offset: Double?, timed = false, behind = false
+    var since: Moment, left: Left? = nil
+    var reviewing = false, conflict: String?, refusedBuild: Int?, requiredBuild: Int?
+    var recovering = false, candidate: Candidate?, proved: String?
+}
+
+/// One save on this device. It owns the save file, settles time and runs every decision through the engine.
+actor Store {
+    struct Row { var n: Int, entry: Entry, upload: String?, frozen: Bool }
+    /// Local play that was put aside. It keeps the save it was built on, so it can be sent again.
+    struct Aside: Codable, Sendable { var id: String, deviceName: String, state: MachineState, catalogId: String, base: String?, entries: [Entry], refusedBuild: Int? }
+    struct Outgoing: Sendable { var id: String, ordinal: Int, last: Int, key: String, body: Data }
+    enum Ready: Sendable { case nothing, needsEvidence, send(Outgoing) }
+    enum Step: Sendable { case ignored, adopted, waiting, sendProof, checkHeld, needsCatalog(CatalogRef) }
+    /// What an answer said and when it arrived, by the server's clock and this device's clocks.
+    struct Heard: Sendable { var server: Date, continuous: Double, wall: Date }
+
+    let environment: Environment
+    private let db: Database
+    private(set) var record: Record
+    private var rules: Rules
+    /// The confirmed save that the journal continues from, and the newest confirmed one. Usually the same.
+    private var base: Checkpoint?, newest: Checkpoint?
+    private var visible = false, active = false, unsaved: Move?, saveFailed = false, needsAppCheck = false
+    private var notices: [Notice] = [], summary: ReturnSummary?
+
+    // MARK: Opening
+
+    init(url: URL, environment: Environment) throws {
+        self.environment = environment
+        db = try SaveStore.open(url)
+        guard let body = try db.rows("select body from record").first?["body"] as? String else { throw Database.Failure(code: 0, message: "empty") }
+        record = try JSONDecoder().decode(Record.self, from: Data(body.utf8))
+        rules = try Self.rules(record.catalogId, db, environment)
+        base = try Self.checkpoint("base", db); newest = try Self.checkpoint("newest", db)
+    }
+    /// Creates a save. A guest starts with a new machine. A cloud profile waits for its save.
+    // @spec CLI-PLAY-001, CLI-PLAY-004, CLI-SAVE-006
+    init(creating url: URL, saveId: String, session: Vault.Session?, offset: Double?, environment e: Environment) throws {
+        environment = e; let file = try SaveStore.open(url), data = try Catalog.bundled(), rules = try Rules(engine: e.engine, catalog: data)
+        guard case .complete(let state) = try rules.run(nil) else { throw EngineFailure(cause: "no first machine") }
+        var r = Record(saveId: saveId, catalogId: rules.catalog.catalogId, state: state, mark: e.clock.wall.addingTimeInterval(offset ?? 0), continuous: e.clock.continuous, boot: e.clock.bootSession, offset: offset, since: .init(tick: 0, operations: "0"))
+        if let session { r.profileId = session.profileId; r.deviceId = session.deviceId; r.linked = session.linked; r.awaiting = true }
+        try file.transaction {
+            try file.rows("insert into catalog(id, body) values (?, ?)", r.catalogId, data)
+            try file.rows("insert into record(id, body) values (1, ?)", compact(r))
+            try e.beforeCommit()
+        }
+        db = file; record = r; self.rules = rules
+    }
+    private static func rules(_ id: String, _ db: Database, _ e: Environment) throws -> Rules {
+        guard let body = try db.rows("select body from catalog where id = ?", id).first?["body"] as? Data else { throw Database.Failure(code: 0, message: "no catalog \(id)") }
+        return try Rules(engine: e.engine, catalog: body)
+    }
+    private static func checkpoint(_ name: String, _ db: Database) throws -> Checkpoint? { try raw(name, db).map { try JSONDecoder().decode(Checkpoint.self, from: $0) } }
+    private static func raw(_ name: String, _ db: Database) throws -> Data? { try db.rows("select body from checkpoint where name = ?", name).first?["body"] as? Data }
+
+    // MARK: Time
+
+    private var clock: any DeviceClock { environment.clock }
+    /// Whole seconds since time was last settled.
+    private var measured: Int { max(0, Int((clock.continuous - record.continuous + 1e-6).rounded(.down))) }
+    private func wait(_ seconds: Int, away: Bool) -> Entry { Entry(eventId: newId(), deltaSeconds: seconds, activity: away ? "away" : "active", action: .wait) }
+
+    /// Saves changes, the time they took and the clock marker together, or nothing at all.
+    // @spec CLI-SAVE-001, CLI-TIME-005
+    private func commit(settling seconds: Int = 0, _ change: (inout Record) throws -> Void) throws {
+        var r = record
+        r.mark += Double(seconds); r.continuous += Double(seconds); r.boot = clock.bootSession
+        do {
+            try db.transaction {
+                try change(&r)
+                try db.rows("update record set body = ? where id = 1", compact(r))
+                try environment.beforeCommit()
+            }
+        } catch { saveFailed = true; throw error }
+        record = r; saveFailed = false
+    }
+    /// Time joins the last wait if no server has seen that one, so long play stays a short history.
+    private func append(_ e: Entry, frozen: Bool = false) throws {
+        var e = e
+        if !frozen, let last = try rows("order by n desc limit 1").first, !last.frozen, !last.entry.action.decides, last.entry.activity == e.activity {
+            e.deltaSeconds += last.entry.deltaSeconds
+            try db.rows("delete from journal where n = ?", last.n)
+        }
+        if e.deltaSeconds == 0 && !e.action.decides { return }
+        try db.rows("insert into journal(id, seconds, away, action, frozen) values (?, ?, ?, ?, ?)", e.eventId, e.deltaSeconds, e.activity == "away" ? 1 : 0, compact(e.action), frozen ? 1 : 0)
+    }
+    private func after(_ state: MachineState, _ entries: [Entry], _ rules: Rules) throws -> MachineState {
+        guard case .complete(let next) = try rules.run(state, entries) else { throw EngineFailure(cause: "waiting was refused") }
+        return next
+    }
+    private func settle() throws {
+        let n = measured
+        guard n > 0 else { return }
+        let e = wait(n, away: !active), next = try after(record.state, [e], rules)
+        try commit(settling: n) { r in r.state = next; try append(e) }
+    }
+    /// Starts measuring after the app was opened. In the same boot the continuous clock ran all along.
+    // @spec CLI-TIME-001, CLI-TIME-006, CLI-TIME-007, CLI-TIME-010
+    func launch() {
+        let now = clock.continuous, boot = clock.bootSession
+        if record.boot == nil || record.boot != boot || now < record.continuous {
+            let gap = clock.wall.addingTimeInterval(record.offset ?? 0).timeIntervalSince(record.mark)
+            record.behind = gap < -1
+            record.continuous = now - max(0, gap); record.boot = boot
+        }
+        if record.left == nil { record.left = .init(state: record.state, activeSeconds: 0, activeOperations: "0") } // The app ended without warning.
+        enterForeground()
+    }
+    /// Settles the absence. If it cannot be saved, the next refresh tries again and nothing counts as active until then.
+    // @spec CLI-TIME-004
+    func enterForeground() {
+        visible = true
+        guard !active else { return }
+        notices.removeAll()
+        do {
+            try settle()
+            let left = record.left
+            try commit { r in r.left = nil; r.since = .init(tick: r.state.tick, operations: r.state.operations) }
+            active = true
+            if let left { summary = Self.summary(left, record.state, rules.catalog) }
+        } catch {}
+    }
+    // @spec CLI-TIME-003
+    func enterBackground() {
+        visible = false; summary = nil
+        if active {
+            let n = measured, e = wait(n, away: false)
+            _ = try? commit(settling: n) { r in
+                r.state = try after(r.state, [e], rules); try append(e)
+                r.left = .init(state: r.state, activeSeconds: r.state.tick - r.since.tick, activeOperations: Digits.subtract(r.state.operations, r.since.operations))
+            }
+        }
+        active = false
+    }
+    /// Saves a marker every few seconds, so a crash turns only those into time away.
+    // @spec CLI-TIME-002
+    func refresh() {
+        if visible && !active { enterForeground() } else if measured >= 5 { _ = try? settle() }
+    }
+    /// Puts measured time into the history, so the coming sync includes it.
+    func refreshForSync() { _ = try? settle() }
+    // @spec CLI-TIME-011
+    private static func summary(_ left: Record.Left, _ now: MachineState, _ c: Catalog) -> ReturnSummary? {
+        let away = now.tick - left.state.tick, paid = (now.away?.used ?? 0) - (left.state.away?.used ?? 0)
+        guard away > 0 else { return nil }
+        let levels = now.researchLevel > left.state.researchLevel ? Array(left.state.researchLevel + 1...now.researchLevel) : []
+        return ReturnSummary(activeSeconds: left.activeSeconds, activeOperations: left.activeOperations, awaySeconds: away, awayOperations: Digits.subtract(now.operations, left.state.operations),
+            cappedSeconds: max(0, away - max(0, paid)), completed: levels.map { "\(Words.name(c.research.feature)) level \($0) finished" })
+    }
+    /// Learns the server's time from any answer. A machine that was never confirmed starts trusting it from here.
+    // @spec CLI-TIME-013, CLI-TIME-014, CLI-TIME-015
+    func hear(_ h: Heard) throws {
+        let offset = h.server.timeIntervalSince(h.wall), first = !record.timed && base?.anchor == nil && !record.awaiting
+        guard first || abs(offset - (record.offset ?? .infinity)) > 1 else { return }
+        if first { try settle() }
+        let now = clock.continuous
+        try commit { r in
+            r.offset = offset
+            if first { r.timed = true; r.behind = false; r.mark = h.server + (now - h.continuous) - (now - r.continuous) }
+        }
+    }
+    private var serverNow: Date { clock.wall.addingTimeInterval(record.offset ?? 0) }
+
+    // MARK: Decisions
+
+    // @spec CLI-SAVE-001, CLI-SAVE-002, CLI-SAVE-003, CLI-PLAY-003
+    func tap(_ move: Move) throws -> TapOutcome {
+        if record.awaiting { return .refused("Load your cloud save or start playing separately first.") }
+        if !active { enterForeground() }
+        guard active else { unsaved = move; return .notSaved }
+        let n = measured, e = Entry(eventId: newId(), deltaSeconds: n, activity: "active", action: move)
+        switch try rules.run(record.state, [e]) {
+        case .refused("priceChanged"):
+            return .priceChanged(to: try rules.offer(project(), Move(kind: move.kind, item: move.item)).price ?? "0")
+        case .refused(let reason): return .refused(Words.refusal(reason))
+        case .complete(let next):
+            do { try commit(settling: n) { r in r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { unsaved = move; return .notSaved }
+            unsaved = nil; summary = nil
+            return .saved
+        }
+    }
+    func retrySaving() throws -> TapOutcome {
+        if let unsaved { return try tap(unsaved) }
+        try settle(); try commit { _ in }
+        return .saved
+    }
+    /// The machine at this moment, without saving anything.
+    private func project() -> MachineState { measured == 0 ? record.state : (try? after(record.state, [wait(measured, away: !active)], rules)) ?? record.state }
+
+    // MARK: History
+
+    private func rows(_ rest: String, _ values: (any Sendable)?...) throws -> [Row] {
+        try db.rows("select * from journal \(rest)", values.first ?? nil).map {
+            Row(n: $0["n"] as! Int, entry: Entry(eventId: $0["id"] as! String, deltaSeconds: $0["seconds"] as! Int, activity: $0["away"] as! Int == 1 ? "away" : "active", action: try JSONDecoder().decode(Move.self, from: Data(($0["action"] as! String).utf8))),
+                upload: $0["upload"] as? String, frozen: $0["frozen"] as! Int == 1)
+        }
+    }
+    private func count(_ sql: String) -> Int { ((try? db.rows("select count(*) as c from \(sql)").first?["c"]) as? Int) ?? 0 }
+    /// Decisions the server has not confirmed. `unsent` counts only those it has not received.
+    func decisions(unsent: Bool = false) -> Int { count("journal where action <> '{\"kind\":\"wait\"}'\(unsent ? " and upload is null" : "")") }
+    var uploading: Bool { count("upload where status = 'sending'") > 0 }
+    private var held: Int { count("upload where status <> 'sending'") }
+    var confirmed: Bool { base?.anchor != nil }
+    var needsCloudSave: Bool { base == nil || record.awaiting }
+    var untouched: Bool { !confirmed && decisions() == 0 }
+    func lastRow() throws -> Int { try db.rows("select max(n) as n from journal").first?["n"] as? Int ?? 0 }
+    func heldUploads() throws -> [(id: String, last: Int)] { try db.rows("select id, last from upload where status <> 'sending' order by last").map { ($0["id"] as! String, $0["last"] as! Int) } }
+
+    /// Freezes unsent history into one upload and saves its exact requests before anything is sent.
+    // @spec CLI-SYNC-004, CLI-SYNC-006, CLI-SYNC-016, CLI-SYNC-018, CLI-SYNC-019, CLI-SYNC-020, CLI-SYNC-013
+    func nextUpload(evidence: AppEvidence?, includingTime: Bool) throws -> Ready {
+        if let u = try db.rows("select c.*, u.last from upload u join chunk c on c.upload = u.id and c.ordinal = u.next where u.status = 'sending'").first {
+            return .send(.init(id: u["upload"] as! String, ordinal: u["ordinal"] as! Int, last: u["last"] as! Int, key: u["key"] as! String, body: u["body"] as! Data))
+        }
+        if let b = record.refusedBuild { if b == environment.build { return .nothing }; try commit { r in r.refusedBuild = nil } }
+        guard let base, !record.closed, !record.awaiting, !record.importing, !record.cannotSync else { return .nothing }
+        let unsent = try rows("where upload is null order by n")
+        guard unsent.contains(where: { $0.entry.action.decides || includingTime && confirmed && !record.reviewing && $0.entry.activity == "active" }) else { return .nothing }
+        let first = !confirmed && !record.reviewing
+        if first && evidence == nil { return .needsEvidence }
+        struct Numbered: Encodable { var action: Move, activity: String, deltaSeconds: Int, eventId: String, sequence: Int }
+        struct Body: Encodable { var appTransaction: String?, base: Position, catalogId: String, chunkIndex: Int, deviceVerificationId: String?, events: [Numbered], final: Bool, startedAt: String?, uploadId: String }
+        let id = newId(), start = serverNow - Double(record.state.tick + measured), size = 128
+        try commit { r in
+            try db.rows("insert into upload(id, base, status, last) values (?, ?, 'sending', ?)", id, compact(base.position), unsent.last!.n)
+            for (ordinal, from) in stride(from: 0, to: unsent.count, by: size).enumerated() {
+                let part = unsent[from..<min(from + size, unsent.count)], proof = first && ordinal == 0
+                let events = part.enumerated().map { Numbered(action: $1.entry.action, activity: $1.entry.activity, deltaSeconds: $1.entry.deltaSeconds, eventId: $1.entry.eventId, sequence: r.next + from + $0) }
+                let body = Body(appTransaction: proof ? evidence!.appTransaction : nil, base: base.position, catalogId: base.catalog.catalogId, chunkIndex: ordinal, deviceVerificationId: proof ? evidence!.deviceVerificationId.uuidString.lowercased() : nil,
+                    events: events, final: from + size >= unsent.count, startedAt: proof ? stamp(start) : nil, uploadId: id)
+                try db.rows("insert into chunk(upload, ordinal, key, body) values (?, ?, ?, ?)", id, ordinal, newId(), Data(compact(body).utf8))
+            }
+            try db.rows("update journal set upload = ?, frozen = 1 where upload is null", id)
+            r.next += unsent.count
+        }
+        return try nextUpload(evidence: nil, includingTime: false)
+    }
+    func received(_ id: String, next: Int) throws { try commit { _ in try db.rows("update upload set next = ? where id = ?", next, id) } }
+    func hold(_ id: String) throws { try commit { _ in try db.rows("update upload set status = 'held' where id = ?", id) } }
+    // @spec CLI-REV-003
+    func review(_ id: String, conflict: String) throws {
+        try commit { r in try db.rows("update upload set status = 'review' where id = ?", id); r.reviewing = true; r.conflict = conflict }
+    }
+    /// Takes history back that the server will not confirm, so it can be sent again under a new upload ID.
+    // @spec CLI-SYNC-017
+    func takeBack(_ id: String?, next: Int? = nil, refused: Bool = false) throws {
+        try commit { r in
+            if let id { try db.rows("update journal set upload = null where upload = ?", id); try db.rows("delete from upload where id = ?", id) }
+            else { try db.rows("update journal set upload = null"); try db.rows("delete from upload") }
+            if let next { r.next = next }
+            if refused { r.refusedBuild = environment.build }
+        }
+    }
+
+    // MARK: Confirmed saves
+
+    func newestProof() throws -> (id: String, raw: Data)? { try newest.flatMap { n in try n.anchor == nil ? nil : Self.raw("newest", db).map { (n.position.checkpointId, $0) } } }
+    func baseProof() throws -> (id: String, raw: Data)? { try base.flatMap { b in try b.anchor == nil ? nil : Self.raw("base", db).map { (b.position.checkpointId, $0) } } }
+    func proved(_ id: String) throws { try commit { r in r.proved = id } }
+
+    /// Decides what a newer cloud save means for this one.
+    // @spec CLI-SYNC-009, CLI-SYNC-010, CLI-REC-006, CLI-REV-014
+    func consider(_ s: SyncAnswer, raw: Data, heard: Heard) throws -> Step {
+        let head = s.head.position
+        if let newest, head.isOlder(than: newest.position) { return .ignored }
+        guard try db.rows("select 1 from catalog where id = ?", s.head.catalog.catalogId).first != nil else { return .needsCatalog(s.head.catalog) }
+        if held > 0, record.conflict.map({ !s.conflicts.contains($0) }) ?? true { return .checkHeld }
+        defer { if record.conflict != s.conflicts.first { _ = try? commit { r in r.conflict = s.conflicts.first; r.reviewing = !s.conflicts.isEmpty } } }
+        if let from = s.recoveredFrom, let newest, newest.anchor != nil, newest.position.generation < head.generation, from.isOlder(than: newest.position), record.proved != newest.position.checkpointId { return .sendProof }
+        if !confirmed && s.head.anchor == nil && !record.awaiting { // A new profile. Its first upload starts here.
+            if base?.position != head { try commit { r in try keep(raw, s.head); r.next = s.head.nextSequence }; base = s.head; newest = s.head }
+            return .waiting
+        }
+        let time = try rows("where upload is null").contains { $0.entry.activity == "active" }
+        if decisions() > 0 || time {
+            // The cloud was restored to exactly the save this history continues from.
+            if let from = s.recoveredFrom, from.checkpointId == base?.position.checkpointId, base?.position != head, held == 0 { _ = try adopt(raw, heard: heard, through: 0) }
+            else if !uploading { try commit { r in r.next = s.head.nextSequence } }
+            return .waiting
+        }
+        _ = try adopt(raw, heard: heard, through: nil)
+        return .adopted
+    }
+    private func keep(_ raw: Data, _ head: Checkpoint, base: Bool = true) throws {
+        for name in base ? ["base", "newest"] : ["newest"] { try db.rows("insert or replace into checkpoint(name, body) values (?, ?)", name, raw) }
+    }
+    /// Replaces the confirmed save. History after row `through` is kept and applied again. Without `through` nothing is kept.
+    /// Returns false when a later decision no longer fits. Then both versions stay and the save needs a review.
+    // @spec CLI-SYNC-007, CLI-SYNC-008, CLI-SAVE-009, CLI-TIME-009, CLI-TIME-012, CLI-TIME-015, CLI-TIME-016, CLI-TIME-017
+    func adopt(_ raw: Data, heard: Heard, through: Int?, trimmed: Int = 0, puttingAside: Bool = false) throws -> Bool {
+        try settle()
+        let head = try JSONDecoder().decode(Checkpoint.self, from: raw), rules = try Self.rules(head.catalog.catalogId, db, environment), now = clock.continuous, server = heard.server + (now - heard.continuous)
+        var tail = try through.map { try rows("where n > ? order by n", $0) } ?? [], mark = record.mark, continuous = record.continuous, gap = 0
+        let anchor = instant(head.anchor)
+        if let anchor {
+            let available = max(0, Int(server.timeIntervalSince(anchor).rounded(.down)))
+            if tail.reduce(0, { $0 + $1.entry.deltaSeconds }) > available + 120 {
+                var left = available
+                for i in tail.indices { tail[i].entry.deltaSeconds = min(left, tail[i].entry.deltaSeconds); left -= tail[i].entry.deltaSeconds }
+            }
+            mark = anchor + Double(tail.reduce(0) { $0 + $1.entry.deltaSeconds })
+            gap = max(0, Int((server.timeIntervalSince(mark) + 1e-3).rounded(.down)))
+            mark += Double(gap); continuous = now - max(0, server.timeIntervalSince(mark))
+        } else if record.awaiting { mark = server; continuous = now }
+        guard case .complete(var state) = try rules.run(head.state, tail.map(\.entry)) else {
+            try commit { r in
+                try keep(raw, head, base: false)
+                try db.rows("update journal set upload = 'confirmed' where n <= ?", through!); try db.rows("delete from upload where last <= ?", through!)
+                r.reviewing = true; r.next = head.nextSequence
+            }
+            newest = head
+            return false
+        }
+        let rest = wait(gap, away: true)
+        if gap > 0 { state = try after(state, [rest], rules) }
+        try commit { r in
+            if puttingAside { try putAside() }
+            if let through { try db.rows("delete from journal where n <= ?", through); try db.rows("delete from upload where last <= ?", through) } else { try db.rows("delete from journal"); try db.rows("delete from upload") }
+            for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n) }
+            if gap > 0 { try append(rest) }
+            try keep(raw, head)
+            if r.state.operations != state.operations { r.since = .init(tick: state.tick, operations: state.operations) }
+            r.state = state; r.catalogId = head.catalog.catalogId; r.mark = mark; r.continuous = continuous
+            if !uploading { r.next = head.nextSequence }
+            if held == 0 && r.conflict == nil { r.reviewing = false }
+            if through == nil { r.reviewing = false; r.conflict = nil; r.refusedBuild = nil }
+            r.timed = r.timed || anchor != nil; r.behind = false; r.awaiting = false; r.proved = nil
+        }
+        base = head; newest = head
+        if trimmed > 120 { notices.append(.timeRemoved(seconds: trimmed)) }
+        if rules.catalog != self.rules.catalog { notices.append(.rulesChanged(Words.changes(from: self.rules.catalog, to: rules.catalog))) }
+        self.rules = rules
+        return true
+    }
+    func adoptRestored(_ raw: Data, heard: Heard) throws { _ = try adopt(raw, heard: heard, through: nil, puttingAside: decisions(unsent: true) > 0) }
+
+    /// Keeps a downloaded catalog only if it is exactly the one the server named and this app can run it.
+    // @spec CAT-DIST-005, CAT-DIST-006
+    func install(_ ref: CatalogRef, _ body: Data) throws -> Bool {
+        struct Description: Decodable { var ruleVersions: [Int] }
+        guard sha256(body) == ref.digest, let c = try? JSONDecoder().decode(Catalog.self, from: body), c.catalogId == ref.catalogId else { return false }
+        guard c.minimumBuild <= environment.build, try JSONDecoder().decode(Description.self, from: environment.engine.describe()).ruleVersions.contains(c.ruleVersion) else { try require(build: max(c.minimumBuild, environment.build + 1)); return false }
+        try commit { _ in try db.rows("insert or ignore into catalog(id, body) values (?, ?)", ref.catalogId, body) }
+        return true
+    }
+    func has(catalog id: String) throws -> Bool { try db.rows("select 1 from catalog where id = ?", id).first != nil }
+    func require(build: Int?) throws { if record.requiredBuild != build { try commit { r in r.requiredBuild = build } } }
+    /// The position new rules can start from, once nothing is waiting to be confirmed.
+    // @spec CAT-MIG-002, CAT-MIG-010
+    func migrationBase(to target: CatalogRef, from sources: [String]) throws -> Position? {
+        guard confirmed, record.catalogId != target.catalogId, sources.contains(record.catalogId), decisions() == 0, count("upload") == 0, !record.closed else { return nil }
+        return base!.position
+    }
+
+    // MARK: Requests
+
+    /// Saves a request before it is sent. An earlier one of this kind without a known result is returned instead.
+    // @spec CLI-SYNC-004, CLI-SYNC-005
+    func request(_ kind: String, path: String, body: Data) throws -> (path: String, key: String, body: Data, isNew: Bool) {
+        if let r = try saved(kind) { return (r.path, r.key, r.body, false) }
+        let key = newId()
+        try commit { _ in try db.rows("insert into request(kind, path, key, body) values (?, ?, ?, ?)", kind, path, key, body) }
+        return (path, key, body, true)
+    }
+    func saved(_ kind: String) throws -> (path: String, key: String, body: Data)? { try db.rows("select * from request where kind = ?", kind).first.map { ($0["path"] as! String, $0["key"] as! String, $0["body"] as! Data) } }
+    func finish(_ kind: String) throws { try commit { _ in try db.rows("delete from request where kind = ?", kind) } }
+    func keepReceipt(_ a: UploadAnswer) throws { try commit { _ in try db.rows("insert or replace into receipt(upload, status, position) values (?, ?, ?)", a.uploadId, a.status, a.head.map { try compact($0.position) }) } }
+
+    // MARK: Recoverable saves
+
+    private func putAside() throws {
+        let a = Aside(id: "local-" + newId(), deviceName: environment.deviceName, state: record.state, catalogId: record.catalogId, base: try Self.raw("base", db).map { String(decoding: $0, as: UTF8.self) }, entries: try rows("order by n").map(\.entry), refusedBuild: record.refusedBuild)
+        try db.rows("insert into aside(id, body) values (?, ?)", a.id, Data(compact(a).utf8))
+    }
+    func asides() throws -> [Aside] { try db.rows("select body from aside order by rowid").map { try JSONDecoder().decode(Aside.self, from: $0["body"] as! Data) } }
+    /// Plays on from a save that was put aside. Unsent play takes its place. The server compares both when it arrives.
+    func bringBack(_ id: String) throws -> Bool {
+        guard let a = try asides().first(where: { $0.id == id }) else { return false }
+        try settle()
+        try commit { r in
+            if decisions(unsent: true) > 0 { try putAside() }
+            for table in ["journal", "upload"] { try db.rows("delete from \(table)") }
+            try db.rows("delete from aside where id = ?", id)
+            for e in a.entries { try append(e, frozen: true) }
+            if let raw = a.base { try db.rows("insert or replace into checkpoint(name, body) values ('base', ?)", Data(raw.utf8)) } else { try db.rows("delete from checkpoint where name = 'base'") }
+            r.state = a.state; r.catalogId = a.catalogId; r.refusedBuild = a.refusedBuild; r.reviewing = false; r.conflict = nil
+            r.since = .init(tick: a.state.tick, operations: a.state.operations)
+        }
+        base = try Self.checkpoint("base", db); rules = try Self.rules(record.catalogId, db, environment)
+        return true
+    }
+
+    // MARK: Accounts and recovery
+
+    func change(_ work: @Sendable (inout Record) -> Void) throws { try commit { work(&$0) } }
+    /// A sign-in for this save. A different installation numbers its events from its own start.
+    func signedIn(_ s: Vault.Session) throws {
+        if let old = record.deviceId, old != s.deviceId, let u = try db.rows("select id from upload where status = 'sending'").first { try takeBack(u["id"] as? String) }
+        try commit { r in r.profileId = s.profileId; r.deviceId = s.deviceId; r.linked = s.linked; r.signedOut = false; r.needsApple = false }
+    }
+    /// The guest's profile is gone and nothing was ever confirmed. The whole history becomes a first upload again.
+    // @spec CLI-ACCT-010
+    func startOver() throws {
+        try takeBack(nil, next: 1)
+        try commit { r in try db.rows("delete from checkpoint"); r.profileId = nil; r.deviceId = nil; r.reviewing = false; r.conflict = nil }
+        base = nil; newest = nil
+    }
+    /// A new guest profile now starts at this save's confirmed state. Everything after it is sent there.
+    // @spec CLI-ACCT-008, CLI-SYNC-017
+    func imported(_ raw: Data, _ s: Vault.Session) throws {
+        let head = try JSONDecoder().decode(Checkpoint.self, from: raw)
+        try takeBack(nil, next: head.nextSequence)
+        try commit { r in try keep(raw, head); r.importing = false; r.profileId = s.profileId; r.deviceId = s.deviceId; r.linked = false; r.reviewing = false; r.conflict = nil }
+        base = head; newest = head
+    }
+    func recovery(_ a: RecoveryAnswer) throws {
+        let holds = a.status == "rebuilding" || a.status == "choice"
+        try commit { r in r.candidate = a.candidate; if !holds { r.recovering = false } }
+    }
+    func askForAppCheck(_ needed: Bool) { needsAppCheck = needed }
+
+    // MARK: What the player sees
+
+    // @spec CLI-REV-001, CLI-REV-002, CLI-REV-011, CLI-REC-002
+    private var status: SaveStatus { record.recovering ? .recovering : record.reviewing ? .review : confirmed && decisions() == 0 ? .synced : .onDevice }
+    // @spec CLI-SYNC-014, CLI-REV-013, CLI-REC-003, CLI-REC-005, CLI-ACCT-006, CLI-ACCT-014, CLI-ACCT-015
+    private var offers: Set<Offer> {
+        let r = record; var all: Set<Offer> = []
+        if unsaved != nil || saveFailed { all.insert(.retrySaving) }
+        if needsAppCheck { all.insert(.retryAppCheck) }
+        if r.refusedBuild == environment.build { all.insert(.loadCloudSave) }
+        if r.needsApple || r.signedOut { all.insert(.signInWithApple) }
+        if r.candidate != nil { all.insert(.restoreRecovered) }
+        if r.awaiting { all.insert(.playSeparately); if !r.recovering { all.insert(.loadCloudSave) } }
+        if r.signedOut { all.insert(.playSeparately) }
+        if r.closed { all.insert(.eraseLocalSave) }
+        if r.askDeletion { all.insert(.confirmDeletionAgain) }
+        return all
+    }
+    func screen() throws -> Screen {
+        let state = project(), status = status
+        var shown = notices
+        if record.behind { shown.append(.connectToRestoreAwayTime) }
+        if record.cannotSync { shown.append(.cannotSync) }
+        if let b = record.requiredBuild, b > environment.build { shown.append(.updateRequired(build: b)) }
+        let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.cores + $0.state.memory - 2, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
+        return Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status), status: status, summary: summary, notices: shown, offers: offers, recovery: found)
+    }
+}

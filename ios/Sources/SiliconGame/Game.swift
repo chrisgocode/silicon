@@ -1,88 +1,314 @@
 import Foundation
+import Observation
 
-public enum Item: String, Sendable { case core, memory }
-/// What the player taps, with the price shown on the button at that moment.
-public enum Tap: Sendable, Equatable { case buy(Item, quoted: String), overclock, research(quoted: String), repeatOn(ceiling: String), repeatOff }
-public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
-public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Review two saves", recovering = "Cloud recovery in progress" }
-/// Something the player can choose. Nothing here happens until `accept` is called.
-public enum Offer: String, Sendable, CaseIterable {
-    case linkApple, signInWithApple, loadCloudSave, playSeparately, restoreRecovered, retrySaving, retryAppCheck, replaceDamagedSave, eraseLocalSave, confirmDeletionAgain
-}
-public enum Notice: Sendable, Equatable { case timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int) }
-public struct ReturnSummary: Sendable, Equatable { public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String] }
-public struct Amount: Sendable, Equatable { public var short: String, exact: String }
-public struct Upgrade: Sendable, Equatable { public var item: Item, price: Amount, rateAfter: Amount, change: Amount, available: Bool, spoken: String }
-public struct UnlockRow: Sendable, Equatable { public var feature: String, source: String }
-/// The main screen as data. SwiftUI draws it and VoiceOver reads the spoken text.
-public struct Panel: Sendable, Equatable {
-    public var cycles: Amount, operations: Amount, rate: Amount
-    public var limiting: Item, limitingText: String, limitingShape: String
-    public var nextMilestone: String?, upgrades: [Upgrade], unlocks: [UnlockRow]
-    /// One spoken description for every control and status on the main screen.
-    public var spoken: [String: String]
-}
-public struct Screen: Sendable, Equatable {
-    /// Names the local store on screen. Each cloud profile and unlinked guest has its own.
-    public var saveId: String, state: MachineState, panel: Panel, status: SaveStatus, summary: ReturnSummary?
-    public var notices: [Notice], offers: Set<Offer>, recovery: RecoveredSave?
-}
-public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }
-public struct SaveVersion: Sendable, Equatable { public var choice: Choice, deviceName: String, operations: String, cycles: String, purchases: Int, jobs: [String] }
-public struct Review: Sendable, Equatable {
-    public var comparisonId: String, versions: [SaveVersion], choices: Set<Choice>, lastSharedSync: Date?, timeAdjustment: Int
-    public var recommended: Choice?, why: String?
-    /// Fields that differ from the comparison the player saw before.
-    public var changed: Set<String>
-}
-public enum ChoiceOutcome: Sendable, Equatable { case accepted, chooseAgain, alreadyResolved }
-public struct RecoveredSave: Sendable, Equatable { public var date: Date, operations: String, cycles: String, upgrades: Int, warning: String }
-public struct RecoverableSave: Sendable, Equatable { public var id: String, deviceName: String, operations: String, cycles: String, expires: Date?, onThisDevice: Bool }
-public enum Guarded: Sendable, Equatable { case done, needsConfirmation(losing: String) }
+/// The game the screens talk to. It shows one save at a time and passes work to that save's store and sync.
+@MainActor @Observable public final class Game {
+    /// Choices about this device rather than about one save.
+    private struct Device: Codable { var selected: String?, wifiOnly = false, ignored: [String] = [] }
 
-@MainActor public final class Game {
-    /// Opens the selected save. It never waits for a server.
-    public static func launch(_ environment: Environment) async throws -> Game { throw NotBuilt() }
-    private init() {}
-    public var screen: Screen { fatalError("not built") }
-    /// Settles elapsed time. The app calls it while visible, at any rate.
-    public func refresh() async {}
-    public func tap(_ tap: Tap) async -> TapOutcome { .notSaved }
-    public func enterBackground() async {}
-    public func enterForeground() async {}
-    public func connectionChanged() async {}
-    public var wifiOnly: Bool { get { false } set {} }
-    /// Returns when all sync work has finished or waits for the clock, the network or the player.
-    public func idle() async {}
-
-    public func accept(_ offer: Offer) async throws { throw NotBuilt() }
-    public func dismiss(_ offer: Offer) {}
-    public func openReview() async throws -> Review { throw NotBuilt() }
-    public func choose(_ choice: Choice) async throws -> ChoiceOutcome { throw NotBuilt() }
-    public func postponeReview() {}
-    public func recoverableSaves() async throws -> [RecoverableSave] { throw NotBuilt() }
-    public func restore(_ id: String, confirmed: Bool) async throws -> Guarded { throw NotBuilt() }
-
-    public func signInWithApple() async throws { throw NotBuilt() }
+    public private(set) var screen: Screen
     /// What account settings offers this player.
-    public var accountOffers: Set<Offer> { [] }
+    public private(set) var accountOffers: Set<Offer> = []
+
+    @ObservationIgnored private let environment: Environment
+    @ObservationIgnored private let vault: Vault
+    @ObservationIgnored private let settings: Settings
+    @ObservationIgnored private var store: Store
+    @ObservationIgnored private var courier: Courier
+    @ObservationIgnored private var device: Device
+    /// Offers that are not about the open save, such as a cloud save this device can load.
+    @ObservationIgnored private var extra: Set<Offer> = []
+    @ObservationIgnored private var dismissed: Set<Offer> = []
+    @ObservationIgnored private var damaged: String?
+    /// The comparison on screen, how it was shown, and the one before it.
+    @ObservationIgnored private var seen: ConflictAnswer?
+    @ObservationIgnored private var shown: Review?
+    @ObservationIgnored private var previous: Review?
+
+    /// Read by sync work on other threads.
+    private final class Settings: Sendable {
+        private let lock = NSLock(); nonisolated(unsafe) private var value = false
+        var wifiOnly: Bool { get { lock.withLock { value } } set { lock.withLock { value = newValue } } }
+    }
+
+    // MARK: Opening
+
+    /// Opens the selected save. It never waits for a server.
+    // @spec CLI-PLAY-001, CLI-PLAY-002, CLI-SAVE-004, CLI-SAVE-005, CLI-SAVE-011
+    public static func launch(_ environment: Environment) async throws -> Game {
+        try FileManager.default.createDirectory(at: folder(environment), withIntermediateDirectories: true)
+        var device = (try? JSONDecoder().decode(Device.self, from: Data(contentsOf: environment.directory.appendingPathComponent("device.json")))) ?? Device()
+        let saves = try saves(environment)
+        var id = device.selected.flatMap { saves.contains($0) ? $0 : nil } ?? saves.first, damaged: String?, store: Store?
+        if let known = id {
+            do { store = try Store(url: url(known, environment), environment: environment) } catch let e where isDamage(e) { damaged = known }
+        }
+        if store == nil {
+            // A damaged save stays where it is until the player decides. Meanwhile a temporary machine fills the screen.
+            id = damaged ?? newId()
+            let file = damaged == nil ? url(id!, environment) : FileManager.default.temporaryDirectory.appendingPathComponent(newId() + ".sqlite")
+            store = try await fresh(file, id!, nil, environment)
+        }
+        device.selected = id
+        let game = Game(environment, device, store!, id!, damaged)
+        try? game.keepDevice()
+        await store!.launch()
+        try await game.begin()
+        return game
+    }
+    private init(_ e: Environment, _ d: Device, _ s: Store, _ id: String, _ damaged: String?) {
+        environment = e; device = d; store = s; self.damaged = damaged; vault = Vault(store: e.secrets); settings = Settings(); settings.wifiOnly = d.wifiOnly
+        screen = Screen(saveId: id)
+        courier = Courier(store: s, saveId: id, environment: e, allowed: { false }, changed: {})
+    }
+    deinit { courier.life.end() }
+
+    private static func folder(_ e: Environment) -> URL { e.directory.appendingPathComponent("saves", isDirectory: true) }
+    private static func url(_ id: String, _ e: Environment) -> URL { folder(e).appendingPathComponent(id + ".sqlite") }
+    /// Newest first.
+    private static func saves(_ e: Environment) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(at: folder(e), includingPropertiesForKeys: [.contentModificationDateKey]).filter { $0.pathExtension == "sqlite" }
+            .sorted { (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast > (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
+            .map { $0.deletingPathExtension().lastPathComponent }
+    }
+    /// A full disk, a locked phone or a busy file is not damage. Nothing is deleted either way.
+    private static func isDamage(_ e: any Error) -> Bool { if let f = e as? Database.Failure { return ![5, 6, 13, 14, 23].contains(f.code & 0xff) } else { return e is DecodingError } }
+    private static func fresh(_ file: URL, _ id: String, _ session: Vault.Session?, _ e: Environment, offset: Double? = nil) async throws -> Store {
+        let store = try Store(creating: file, saveId: id, session: session, offset: offset, environment: e)
+        #if os(iOS)
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: file.path)
+        #endif
+        return store
+    }
+    private func keepDevice() throws { try Data(compact(device).utf8).write(to: environment.directory.appendingPathComponent("device.json"), options: .atomic) }
+    /// Starts the sync for the open save and shows it.
+    private func begin() async throws {
+        let id = device.selected!, environment = environment, settings = settings
+        courier.life.end()
+        courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
+        dismissed = []; seen = nil; shown = nil; previous = nil
+        extra = damaged == nil ? [] : [.replaceDamagedSave]
+        if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
+        try await display()
+        if damaged == nil { await courier.sync(everything: true) }
+    }
+    /// A sign-in this device still has for a save whose file is gone, as after a reinstall.
+    private func orphan() throws -> String? {
+        let here = try Set(Self.saves(environment))
+        return try vault.sessions().keys.filter { !here.contains($0) && !device.ignored.contains($0) }.sorted().first
+    }
+    private func display() async throws {
+        var next = try await store.screen()
+        next.offers = next.offers.union(extra).subtracting(dismissed)
+        let r = await store.record, confirmed = await store.confirmed
+        let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && confirmed ? [.linkApple] : [.signInWithApple]
+        if next != screen { screen = next }
+        if account != accountOffers { accountOffers = account }
+    }
+    private func show() async { try? await display() }
+
+    // MARK: Playing
+
+    /// Settles elapsed time. The app calls it while visible, at any rate.
+    // @spec CLI-PLAY-007
+    public func refresh() async { await store.refresh(); await show() }
+    public func tap(_ tap: Tap) async -> TapOutcome {
+        guard damaged == nil else { return .refused("This save is damaged. Choose what to do with it first.") }
+        let move: Move = switch tap {
+        case .buy(let item, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted)
+        case .overclock: Move(kind: "overclock")
+        case .research(let quoted): Move(kind: "startResearch", item: "parallelism", quotedCost: quoted)
+        case .repeatOn(let ceiling): Move(kind: "repeatOn", ceiling: ceiling)
+        case .repeatOff: Move(kind: "repeatOff")
+        }
+        let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
+        if outcome == .saved { await courier.sync(everything: false) }
+        await show()
+        return outcome
+    }
+    public func enterBackground() async { await store.enterBackground(); await show() }
+    public func enterForeground() async { await store.enterForeground(); await show(); await courier.sync(everything: true) }
+    public func connectionChanged() async { await courier.sync(everything: true) }
+    // @spec CLI-SYNC-003
+    public var wifiOnly: Bool {
+        get { device.wifiOnly }
+        set { device.wifiOnly = newValue; settings.wifiOnly = newValue; try? keepDevice() }
+    }
+    /// Returns when all sync work has finished or waits for the clock, the network or the player.
+    public func idle() async { await courier.idle() }
+
+    // MARK: Offers
+
+    // @spec CLI-SAVE-003, CLI-SAVE-005, CLI-SAVE-011, CLI-SYNC-014, CLI-REC-004, CLI-REC-005
+    public func accept(_ offer: Offer) async throws {
+        defer { extra.remove(offer) }
+        switch offer {
+        case .linkApple: try await link()
+        case .signInWithApple: try await signIn()
+        case .retrySaving: guard try await store.retrySaving() == .saved else { throw NotNow(errorDescription: "This could not be saved. Free some space and try again.") }; await courier.sync(everything: false)
+        case .retryAppCheck: try? await courier.alone { try await $0.checkApp(refresh: true) }; await courier.sync(everything: true)
+        case .restoreRecovered: try await courier.alone { try await $0.restoreRecovered() }
+        case .loadCloudSave:
+            if extra.contains(.loadCloudSave), let id = try orphan(), let session = try vault.session(id) { extra = []; try await create(id, session) }
+            else { try await courier.alone { try await $0.loadCloudSave() } }
+        case .playSeparately:
+            if extra.contains(.playSeparately) {
+                device.ignored += try vault.sessions().keys.filter { id in !(try Self.saves(environment)).contains(id) }
+                extra.subtract([.loadCloudSave, .playSeparately]); try keepDevice()
+            } else { try await create(newId(), nil) }
+        case .replaceDamagedSave: try await replaceDamaged()
+        case .eraseLocalSave: _ = try await eraseLocalSave(confirmed: true)
+        case .confirmDeletionAgain: _ = try await deleteAccount(confirmed: true)
+        }
+        extra.remove(offer)
+        try await display()
+    }
+    public func dismiss(_ offer: Offer) { dismissed.insert(offer); screen.offers.remove(offer) }
+    /// Keeps the damaged files next to the saves and starts a new machine.
+    private func replaceDamaged() async throws {
+        guard let id = damaged else { return }
+        let aside = environment.directory.appendingPathComponent("damaged/\(newId())", isDirectory: true), files = FileManager.default
+        try files.createDirectory(at: aside, withIntermediateDirectories: true)
+        for f in try files.contentsOfDirectory(at: Self.folder(environment), includingPropertiesForKeys: nil) where f.lastPathComponent.hasPrefix(id) { try files.moveItem(at: f, to: aside.appendingPathComponent(f.lastPathComponent)) }
+        damaged = nil
+        try await create(newId(), nil)
+    }
+
+    // MARK: Two saves
+
+    /// Loads the current comparison. Fields that differ from the one shown before are named in `changed`.
+    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007
+    public func openReview() async throws -> Review {
+        let c = try await courier.alone { try await $0.comparison() }
+        if c.comparisonId != seen?.comparisonId { previous = shown }
+        let sides = [(Choice.cloud, c.cloud as BranchAnswer?), (.proposed, c.proposed), (.bounded, c.bounded)]
+        let versions = sides.compactMap { choice, b in b.map { b in
+            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.job.map { ["Parallelism level \($0.level)"] } ?? [])
+        } }
+        let clock = c.reason == "clock"
+        var r = Review(comparisonId: c.comparisonId, versions: versions, choices: Set(c.choices.compactMap(Choice.init)), lastSharedSync: instant(c.lastSyncAt), timeAdjustment: max(0, c.claimedSeconds - (c.availableSeconds ?? c.claimedSeconds)),
+            recommended: clock ? nil : .cloud, why: clock ? "This device counted more time than has really passed. You can wait, or keep what fits." : "The cloud save is already shared with your other devices. The purchases in the two saves cannot both be kept.", changed: [])
+        if let old = previous {
+            let fields: [(String, (Review) -> [String])] = [("deviceName", { $0.versions.map(\.deviceName) }), ("operations", { $0.versions.map(\.operations) }), ("cycles", { $0.versions.map(\.cycles) }), ("purchases", { $0.versions.map { String($0.purchases) } }), ("jobs", { $0.versions.map { $0.jobs.joined() } }), ("timeAdjustment", { [String($0.timeAdjustment)] }), ("choices", { $0.choices.map(\.rawValue).sorted() })]
+            r.changed = Set(fields.filter { $0.1(old) != $0.1(r) }.map(\.0))
+        }
+        seen = c; shown = r
+        return r
+    }
+    // @spec CLI-REV-006
+    public func choose(_ choice: Choice) async throws -> ChoiceOutcome {
+        guard let seen else { return .chooseAgain }
+        let outcome = try await courier.alone { try await $0.choose(choice, shown: seen) }
+        if outcome != .chooseAgain { self.seen = nil; shown = nil; previous = nil }
+        try await display()
+        return outcome
+    }
+    // @spec CLI-REV-008
+    public func postponeReview() {}
+
+    // @spec CLI-REV-010
+    public func recoverableSaves() async throws -> [RecoverableSave] {
+        let local = try await store.asides().map { RecoverableSave(id: $0.id, deviceName: $0.deviceName, operations: $0.state.operations, cycles: $0.state.cycles, expires: nil, onThisDevice: true) }
+        guard try vault.session(device.selected!) != nil, let cloud = try? await courier.alone({ try await $0.archives() }) else { return local }
+        return local + cloud.map { RecoverableSave(id: $0.archiveId, deviceName: $0.branch.deviceName, operations: $0.branch.state.operations, cycles: $0.branch.state.cycles, expires: instant($0.expiresAt), onThisDevice: false) }
+    }
+    // @spec CLI-REV-010, CLI-REV-012
+    public func restore(_ id: String, confirmed: Bool) async throws -> Guarded {
+        guard confirmed else { return .needsConfirmation(losing: "This save replaces the current one. The current one stays recoverable for 90 days.") }
+        if id.hasPrefix("local-") {
+            guard try await courier.alone({ try await $0.store.bringBack(id) }) else { throw NotNow.gone }
+            await courier.sync(everything: true)
+        } else { try await courier.alone { try await $0.restore(archive: id) } }
+        try await display()
+        return .done
+    }
+
+    // MARK: Accounts
+
+    /// A guest with progress is linked first, so the machine keeps its history.
+    // @spec CLI-ACCT-011
+    public func signInWithApple() async throws {
+        let r = await store.record
+        if !r.linked, !r.signedOut, damaged == nil, await !store.untouched { try await link() } else { try await signIn() }
+    }
+    private func link() async throws {
+        if try await !courier.alone({ try await $0.link() }) { extra.insert(.signInWithApple) }
+        extra.remove(.linkApple)
+        await courier.sync(everything: true)
+        try await display()
+    }
+    /// Opens the save that belongs to the Apple Account. The save on screen is never sent to another profile.
+    // @spec CLI-ACCT-002, CLI-ACCT-012, CLI-ACCT-015
+    private func signIn() async throws {
+        let a = try await courier.alone { try await $0.signIn() }, session = Vault.Session(profileId: a.profileId, deviceId: a.deviceId, linked: a.linked, accessToken: a.accessToken, refreshToken: a.refreshToken)
+        for id in try Self.saves(environment) {
+            guard let other = id == device.selected ? store : try? Store(url: Self.url(id, environment), environment: environment), await other.record.profileId == a.profileId, await !other.record.closed else { continue }
+            try vault.keep(session, for: id); try await other.signedIn(session)
+            if id == device.selected { try await begin() } else { try await open(save: id) }
+            return
+        }
+        try await create(try vault.sessions().first { $0.value.profileId == a.profileId }?.key ?? newId(), session)
+    }
     /// Local saves on this device, by `saveId`.
-    public func savesOnDevice() throws -> [String] { throw NotBuilt() }
-    public func open(save: String) async throws { throw NotBuilt() }
-    public func signOut(confirmed: Bool) async throws -> Guarded { throw NotBuilt() }
-    public func eraseLocalSave(confirmed: Bool) async throws -> Guarded { throw NotBuilt() }
-    public func deleteAccount(confirmed: Bool) async throws -> Guarded { throw NotBuilt() }
+    // @spec CLI-SAVE-006
+    public func savesOnDevice() throws -> [String] { try Self.saves(environment) }
+    public func open(save: String) async throws {
+        let next = try Store(url: Self.url(save, environment), environment: environment)
+        await store.enterBackground()
+        try await use(next, save)
+    }
+    private func use(_ next: Store, _ id: String) async throws {
+        courier.life.end()
+        store = next; device.selected = id; try keepDevice()
+        await next.launch()
+        let r = await next.record
+        // Opening a guest's save again continues it. Its lost sign-in is replaced as on a new phone.
+        if r.signedOut, !r.linked { try await next.change { $0.signedOut = false } }
+        try await begin()
+    }
+    private func create(_ id: String, _ session: Vault.Session?) async throws {
+        if damaged == nil { await store.enterBackground() }
+        let next = try await Self.fresh(Self.url(id, environment), id, session, environment, offset: store.record.offset)
+        if let session { try vault.keep(session, for: id) }
+        try await use(next, id)
+    }
+    private func unsent() async -> String? {
+        let n = await store.decisions(), s = screen.state
+        return n == 0 ? nil : "\(n) \(n == 1 ? "decision is" : "decisions are") not in the cloud yet. This machine has \(Words.grouped(s.operations)) Operations and \(Words.grouped(s.cycles)) Cycles."
+    }
+    // @spec CLI-ACCT-001, CLI-ACCT-002
+    public func signOut(confirmed: Bool) async throws -> Guarded {
+        let r = await store.record
+        if !confirmed {
+            if !r.linked { extra.insert(.linkApple); try await display(); return .needsConfirmation(losing: "This guest save has no Apple Account. Without one, only this device can open it. Link it first to keep it safe.") }
+            if let unsent = await unsent() { return .needsConfirmation(losing: "\(unsent) It stays on this device and syncs when you sign in again.") }
+        }
+        courier.life.end()
+        try vault.keep(nil, for: device.selected!)
+        try await store.change { $0.signedOut = true }
+        try await begin()
+        return .done
+    }
+    // @spec CLI-ACCT-003
+    public func eraseLocalSave(confirmed: Bool) async throws -> Guarded {
+        let r = await store.record, unsent = await unsent()
+        if !confirmed, !r.closed, unsent != nil || !r.linked {
+            return .needsConfirmation(losing: unsent ?? "This guest save has no Apple Account, so its cloud copy cannot be opened again.")
+        }
+        let id = device.selected!
+        courier.life.end()
+        try vault.keep(nil, for: id)
+        let next = newId(), new = try await Self.fresh(Self.url(next, environment), next, nil, environment, offset: r.offset)
+        try await use(new, next)
+        for f in try FileManager.default.contentsOfDirectory(at: Self.folder(environment), includingPropertiesForKeys: nil) where f.lastPathComponent.hasPrefix(id) { try FileManager.default.removeItem(at: f) }
+        return .done
+    }
+    // @spec CLI-ACCT-004, CLI-ACCT-006
+    public func deleteAccount(confirmed: Bool) async throws -> Guarded {
+        guard confirmed else { return .needsConfirmation(losing: "Your account, cloud save, rankings and devices are deleted for good. The save on this device stays until you erase it.") }
+        defer { Task { await self.show() } }
+        try await courier.alone { try await $0.deleteAccount() }
+        try await display()
+        return .done
+    }
 }
-/// How the circuit moves. It only draws and never changes production.
-public struct CircuitMotion: Sendable, Equatable {
-    public var movesSignals: Bool, framesPerSecond: Int, showsStatus: Bool
-    public init(reduceMotion: Bool, lowPower: Bool) throws { throw NotBuilt() }
-}
-public enum SaveStore {
-    /// Changes the local format. Keeps a recoverable copy until `rebuild` has succeeded.
-    public static func upgrade(_ save: URL, rebuild: (URL) throws -> Void) throws { throw NotBuilt() }
-    /// Where the recoverable copy of a save is kept during an upgrade.
-    public static func recoverableCopy(of save: URL) -> URL { save.appendingPathExtension("before-upgrade") }
-}
-/// The real Keychain store. Tests check what it asks iOS for, because items can only be verified on a device.
-public enum KeychainItem { public static func attributes(name: String) throws -> [String: String] { throw NotBuilt() } }

@@ -6,7 +6,9 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "SiliconGame", targets: ["SiliconGame"])],
     targets: [
-        .target(name: "SiliconGame"),
+        // Built from engine/rust by scripts/build-engine-apple.sh.
+        .binaryTarget(name: "SiliconEngine", path: "SiliconEngine.xcframework"),
+        .target(name: "SiliconGame", dependencies: ["SiliconEngine"], resources: [.copy("Resources/foundation.1.json"), .copy("Resources/PrivacyInfo.xcprivacy")]),
         .testTarget(name: "SiliconGameTests", dependencies: ["SiliconGame"], exclude: ["Fixtures"])
     ]
 )

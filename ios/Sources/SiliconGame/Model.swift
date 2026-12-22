@@ -26,8 +26,6 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, coreRate: Int, memoryRate: Int
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog file shipped inside the app, byte for byte.
-    public static func bundled() throws -> Data { throw NotBuilt() }
+    // @spec CAT-DIST-007
+    public static func bundled() throws -> Data { try Data(contentsOf: Bundle.module.url(forResource: "foundation.1", withExtension: "json")!) }
 }
-public struct NotBuilt: Error, CustomStringConvertible { public init() {}; public var description: String { "Not built. Phase 6 starts after these tests are approved." } }
-/// The engine built for this device. It must return the same bytes as the Worker's.
-public func shippedEngine() throws -> any SimulationEngine { throw NotBuilt() }

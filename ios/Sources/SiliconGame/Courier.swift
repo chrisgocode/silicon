@@ -1,0 +1,458 @@
+import Foundation
+import os
+
+/// Turned off once, when the player leaves a save or the app closes it. Work that is still running stops at its next step.
+final class Lifetime: Sendable {
+    private let over = OSAllocatedUnfairLock(initialState: false)
+    var ended: Bool { over.withLock { $0 } }
+    func end() { over.withLock { $0 = true } }
+}
+/// Something the player asked for could not finish. Nothing was lost.
+public struct NotNow: Error, LocalizedError, Equatable {
+    public var errorDescription: String?
+    static let offline = NotNow(errorDescription: "The server cannot be reached. Your save is safe on this device. Please try again.")
+    static let gone = NotNow(errorDescription: "This is no longer available.")
+}
+
+/// Exchanges one save with the server. Everything it needs later is in the save file, so it can be stopped at any point.
+actor Courier {
+    enum Stop: Error { case retry(after: Double?), wait }
+    struct Refused: Error { var status: Int, problem: ProblemAnswer }
+    struct Expired: Error {}
+    struct Answer: Sendable {
+        var status: Int, body: Data, heard: Store.Heard, retryAfter: Double?
+        func read<T: Decodable>(_ type: T.Type = T.self) throws -> T { try JSONDecoder().decode(T.self, from: body) }
+    }
+    let store: Store, vault: Vault, environment: Environment, saveId: String, life = Lifetime()
+    private let allowed: @Sendable () -> Bool, changed: @Sendable () async -> Void
+    private var running: Task<Void, Never>?, everything = false, wakeAt: Double?, notBefore = 0.0, serverWait = 0.0, failures = 0, pollAgain = false
+    private var evidence: AppEvidence?
+
+    init(store: Store, saveId: String, environment: Environment, allowed: @escaping @Sendable () -> Bool, changed: @escaping @Sendable () async -> Void) {
+        self.store = store; self.saveId = saveId; self.environment = environment; vault = Vault(store: environment.secrets); self.allowed = allowed; self.changed = changed
+    }
+
+    // MARK: When to sync
+
+    /// After a decision there is a short pause, so quick taps travel together. Opening the app or a new connection syncs at once.
+    // @spec CLI-SYNC-001, CLI-SYNC-002, CLI-SYNC-003
+    func sync(everything all: Bool) {
+        let now = environment.clock.continuous
+        if all { everything = true }
+        schedule(all ? max(now, serverWait) : max(now + 0.25, notBefore))
+    }
+    private func schedule(_ time: Double) {
+        wakeAt = min(wakeAt ?? time, time)
+        if running == nil { arm() }
+    }
+    private func arm() {
+        guard let wakeAt, !life.ended else { return }
+        let left = wakeAt - environment.clock.continuous
+        if left <= 0 { return start() }
+        Task { [clock = environment.clock, life] in try? await clock.sleep(seconds: left); if !life.ended { self.wake() } }
+    }
+    private func wake() { if running == nil, let wakeAt, wakeAt <= environment.clock.continuous { start() } }
+    private func start() { wakeAt = nil; running = Task { await work() } }
+    /// Returns when nothing is running or due.
+    func idle() async {
+        while !life.ended { if let running { await running.value } else { wake(); if running == nil { return } } }
+    }
+    private func work() async {
+        if allowed() && !life.ended {
+            let all = everything; everything = false; pollAgain = false
+            do {
+                try await pass(everything: all)
+                failures = 0; notBefore = 0
+                if pollAgain { everything = true; backOff(nil) }
+            } catch Stop.wait { failures = 0 } catch {
+                if all { everything = true }
+                if case Stop.retry(let after) = error { backOff(after) } else { backOff(nil) }
+            }
+            if !life.ended { await changed() }
+        }
+        running = nil
+        arm()
+    }
+    // @spec CLI-SYNC-011
+    private func backOff(_ after: Double?) {
+        failures += 1
+        let now = environment.clock.continuous, most = min(60, pow(2, Double(min(failures, 6)))), delay = max(after ?? 0, 1 + environment.random() * (most - 1))
+        serverWait = now + (after ?? 0); notBefore = now + delay
+        schedule(notBefore)
+    }
+    /// Runs something the player asked for, while no other sync work runs.
+    func alone<T: Sendable>(_ work: @escaping @Sendable (isolated Courier) async throws -> T) async throws -> T {
+        while let running { await running.value }
+        let task = Task { try await work(self) }
+        running = Task { _ = await task.result }
+        let result = await task.result
+        running = nil
+        if case .failure(Stop.retry(let after)) = result { backOff(after) }
+        arm()
+        do { return try result.get() } catch is Stop { throw NotNow.offline } catch is Expired { throw NotNow.offline } catch is Refused { throw NotNow.gone }
+    }
+
+    // MARK: Talking to the server
+
+    // @spec CLI-SYNC-009
+    private func send(_ method: String, _ path: String, token: String? = nil, key: String? = nil, body: Data? = nil) async throws -> Answer {
+        var headers = ["Accept": "application/json"]
+        if let token { headers["Authorization"] = "Bearer \(token)" }
+        if let key { headers["Idempotency-Key"] = key }
+        if body != nil { headers["Content-Type"] = "application/json" }
+        let response: Response
+        do { response = try await environment.transport.send(Request(method: method, path: path, headers: headers, body: body)) } catch { throw Stop.retry(after: nil) }
+        if life.ended { throw Stop.wait }
+        let header = { (name: String) in response.headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value }, wall = environment.clock.wall
+        let heard = Store.Heard(server: instant(header("X-Server-Time")) ?? wall, continuous: environment.clock.continuous, wall: wall)
+        if header("X-Server-Time") != nil { try await store.hear(heard) }
+        let after = header("Retry-After").flatMap(Double.init)
+        if response.status == 429 || response.status >= 500 { throw Stop.retry(after: after) }
+        guard response.status < 400 else { throw Refused(status: response.status, problem: (try? JSONDecoder().decode(ProblemAnswer.self, from: response.body)) ?? ProblemAnswer(code: "unknown")) }
+        return Answer(status: response.status, body: response.body, heard: heard, retryAfter: after)
+    }
+    // @spec CLI-SYNC-012
+    func authorized(_ method: String, _ path: String, key: String? = nil, body: Data? = nil) async throws -> Answer {
+        guard var session = try vault.session(saveId) else { throw Expired() }
+        let kind = "refresh.\(saveId)", refreshing = try vault.read("pending.\(kind)", as: Vault.Pending.self) != nil
+        if !refreshing { do { return try await send(method, path, token: session.accessToken, key: key, body: body) } catch let r as Refused where r.status == 401 {} }
+        struct Body: Encodable { var refreshToken: String }
+        do {
+            session = try keep(await secret(kind, "/v1/sessions/refresh", Body(refreshToken: session.refreshToken)).read())
+            return try await send(method, path, token: session.accessToken, key: key, body: body)
+        } catch let r as Refused where r.status == 401 { throw Expired() }
+    }
+    private func keep(_ a: SessionAnswer, for save: String? = nil) throws -> Vault.Session {
+        let s = Vault.Session(profileId: a.profileId, deviceId: a.deviceId, linked: a.linked, accessToken: a.accessToken, refreshToken: a.refreshToken)
+        try vault.keep(s, for: save ?? saveId)
+        return s
+    }
+    /// A request that carries secrets. It waits in the Keychain until its result is known.
+    // @spec CLI-SYNC-004, CLI-SYNC-005
+    private func secret(_ kind: String, _ path: String, _ body: some Encodable & Sendable, token: String? = nil) async throws -> Answer {
+        let name = "pending.\(kind)", waiting: Vault.Pending? = try vault.read(name), request = try waiting ?? Vault.Pending(path: path, key: newId(), body: compact(body))
+        if waiting == nil { try vault.write(name, request) }
+        do {
+            let a = try await send("POST", request.path, token: token, key: request.key, body: Data(request.body.utf8))
+            try vault.write(name, nil as Vault.Pending?)
+            return a
+        } catch let r as Refused { try vault.write(name, nil as Vault.Pending?); throw r }
+    }
+    /// A request about the save. It waits in the save file until its result is known. `isNew` is false when an earlier one was finished instead.
+    // @spec CLI-SYNC-004, CLI-SYNC-005
+    private func change(_ kind: String, _ path: String, _ body: Data) async throws -> (answer: Answer, isNew: Bool) {
+        let r = try await store.request(kind, path: path, body: body)
+        do {
+            let a = try await authorized("POST", r.path, key: r.key, body: r.body)
+            try await store.finish(kind)
+            return (a, r.isNew)
+        } catch let refused as Refused { try await store.finish(kind); throw refused }
+    }
+
+    // MARK: One pass
+
+    private func pass(everything all: Bool) async throws {
+        try await finishDeletion(checkStatus: all)
+        let r = await store.record
+        guard !r.closed else { return }
+        let rules = all ? try await bootstrap() : nil
+        guard !r.signedOut, !r.needsApple, !r.cannotSync else { return }
+        if all { await store.refreshForSync() }
+        for attempt in 0... {
+            do {
+                do { try await exchange(everything: all || attempt > 0, rules) } catch let r as Refused where r.problem.code == "recoveryHold" { try await recover() }
+                return
+            } catch is Expired where attempt < 2 { try await replaceCredential() } catch is Expired { throw Stop.retry(after: nil) } catch let r as Refused {
+                if r.problem.code == "unsupportedVersion", let build = r.problem.requiredBuild { try await store.require(build: build) }
+                throw Stop.wait
+            }
+        }
+    }
+    // @spec CLI-REC-001
+    private func exchange(everything all: Bool, _ rules: BootstrapAnswer?) async throws {
+        guard try await account() else { return }
+        if await store.record.importing { try await bringSave() }
+        var all = all
+        if await store.record.recovering {
+            try await askRecovery()
+            if await store.record.recovering { return try await recover() }
+            all = true
+        }
+        for kind in ["recover", "restore", "resolve"] { if let r = try await store.saved(kind) { _ = try? await change(kind, r.path, r.body); all = true } }
+        try await upload(includingTime: false, onlyWaiting: true)
+        if await store.needsCloudSave { all = true }
+        if all { try await fetch() }
+        try await upload(includingTime: all)
+        if let rules { try await migrate(rules) }
+    }
+    // @spec CAT-DIST-006
+    private func bootstrap() async throws -> BootstrapAnswer {
+        let b: BootstrapAnswer = try await send("GET", "/v1/bootstrap?build=\(environment.build)").read()
+        try await store.require(build: b.minimumBuild > environment.build ? b.minimumBuild : nil)
+        return b
+    }
+    private func download(_ ref: CatalogRef) async throws -> Bool { try await store.install(ref, send("GET", "/v1/catalogs/\(ref.catalogId)").body) }
+    private func fetch() async throws {
+        let a = try await authorized("GET", "/v1/sync"), s: SyncAnswer = try a.read(), raw = rawField("head", in: a.body)!
+        for _ in 0..<6 {
+            switch try await store.consider(s, raw: raw, heard: a.heard) {
+            case .ignored, .adopted, .waiting: return
+            case .needsCatalog(let ref): guard try await download(ref) else { return }
+            case .sendProof: try await prove(store.newestProof()); try await askRecovery()
+            case .checkHeld: guard try await checkHeld(s, raw: raw, heard: a.heard) else { return }
+            }
+        }
+    }
+    /// Finds out what became of play that the server kept aside. Returns false while it is still undecided.
+    // @spec CLI-REV-014
+    private func checkHeld(_ s: SyncAnswer, raw: Data, heard: Store.Heard) async throws -> Bool {
+        for u in try await store.heldUploads() {
+            let a: Answer
+            do { a = try await authorized("GET", "/v1/replays/\(u.id)") } catch let r as Refused where r.status == 404 || r.status == 410 { try await store.takeBack(u.id); continue }
+            let o: UploadAnswer = try a.read()
+            switch o.status {
+            case "committed": _ = try await store.adopt(rawField("head", in: a.body)!, heard: a.heard, through: u.last, trimmed: o.trimmedSeconds ?? 0)
+            case "expired": try await store.takeBack(u.id)
+            case "rejected": try await store.takeBack(u.id, refused: true); return false
+            case "review" where s.conflicts.contains(o.conflictId ?? ""): try await store.review(u.id, conflict: o.conflictId!)
+            case "review", "archived": try await store.adoptRestored(raw, heard: heard); return false
+            default: pollAgain = true; return false
+            }
+        }
+        return true
+    }
+    // @spec CLI-SYNC-014, CLI-SYNC-018, CLI-REC-007
+    private func upload(includingTime: Bool, onlyWaiting: Bool = false) async throws {
+        var time = includingTime, gaps = 0
+        if onlyWaiting, await !store.uploading { return }
+        while true {
+            let u: Store.Outgoing
+            switch try await store.nextUpload(evidence: evidence, includingTime: time) {
+            case .nothing: return
+            case .needsEvidence: try await checkApp(refresh: false); continue
+            case .send(let next): u = next
+            }
+            time = false
+            let a: Answer
+            do { a = try await authorized("POST", "/v1/replays", key: u.key, body: u.body) } catch let r as Refused where r.problem.code != "recoveryHold" {
+                switch r.problem.code {
+                case "gap" where r.problem.expectedSequence != nil && gaps < 3: gaps += 1; try await store.takeBack(u.id, next: r.problem.expectedSequence); continue
+                case "gap", "busy": try await store.takeBack(u.id); throw Stop.retry(after: nil)
+                case "downloadProofRequired": evidence = nil; try await store.takeBack(u.id); await store.askForAppCheck(true); throw Stop.wait
+                case "unsupportedVersion", "disabled", "retired": try await store.takeBack(u.id); throw r
+                default: try await store.takeBack(u.id, refused: true); return
+                }
+            }
+            let o: UploadAnswer = try a.read()
+            switch o.status {
+            case "receiving": try await store.received(u.id, next: o.nextChunk)
+            case "committed": try await store.keepReceipt(o); evidence = nil; _ = try await store.adopt(rawField("head", in: a.body)!, heard: a.heard, through: u.last, trimmed: o.trimmedSeconds ?? 0)
+            case "review": try await store.review(u.id, conflict: o.conflictId!)
+            case "held":
+                try await store.hold(u.id); pollAgain = true
+                if o.retryReason == "unknownBase" { try await prove(store.baseProof()) }
+            case "expired": try await store.takeBack(u.id)
+            case "rejected": try await store.takeBack(u.id, refused: true); return
+            case "archived": try await store.hold(u.id); return try await fetch()
+            default: throw Stop.retry(after: a.retryAfter) // Still being replayed. The same request asks again.
+            }
+            if onlyWaiting { return }
+        }
+    }
+    // @spec CLI-SYNC-013, CLI-SYNC-014
+    func checkApp(refresh: Bool) async throws {
+        do { evidence = try await environment.appStore.evidence(refresh: refresh); await store.askForAppCheck(false) } catch { await store.askForAppCheck(true); throw Stop.wait }
+    }
+    // @spec CAT-MIG-002, CAT-MIG-010
+    private func migrate(_ b: BootstrapAnswer) async throws {
+        guard b.minimumBuild <= environment.build, let base = try await store.migrationBase(to: b.active, from: b.migratesFrom) else { return }
+        if try await !store.has(catalog: b.active.catalogId), try await !download(b.active) { return }
+        struct Body: Encodable { var expected: Position, target: CatalogRef }
+        let last = try await store.lastRow()
+        do {
+            let a = try await change("migrate", "/v1/migrations", Data(compact(Body(expected: base, target: b.active)).utf8)).answer
+            if a.status == 200 { _ = try await store.adopt(a.body, heard: a.heard, through: last) } else { pollAgain = true }
+        } catch is Refused {} // Another device was faster, or the rules changed again. The next sync looks once more.
+    }
+
+    // MARK: Recovery
+
+    /// Sends a signed save once. The body carries it exactly as the server sent it.
+    private func prove(_ proof: (id: String, raw: Data)?) async throws {
+        guard let proof, await store.record.proved != proof.id else { return }
+        _ = try await change("evidence", "/v1/recovery/evidence", Self.checkpoint(proof.raw))
+        try await store.proved(proof.id)
+    }
+    private static func checkpoint(_ raw: Data) -> Data { Data("{\"checkpoint\":".utf8) + raw + Data("}".utf8) }
+    private func askRecovery() async throws { try await store.recovery(authorized("GET", "/v1/recovery").read()) }
+    /// The cloud save is damaged. Send the newest signed save, then the play that came after it. The player keeps playing.
+    // @spec CLI-REC-001, CLI-REC-002
+    private func recover() async throws {
+        try await store.change { $0.recovering = true }
+        let proof = try await store.newestProof()
+        try await prove(proof); try await askRecovery()
+        if proof != nil, await store.record.recovering { try await upload(includingTime: false) }
+        pollAgain = true
+    }
+    // @spec CLI-REC-004
+    func restoreRecovered() async throws {
+        guard let id = await store.record.candidate?.candidateId else { throw NotNow.gone }
+        struct Body: Encodable { var candidateId: String }
+        do { try await finished(change("recover", "/v1/recovery/restore", Data(compact(Body(candidateId: id)).utf8)).answer) } catch let r as Refused where r.status == 409 { try await store.change { $0.candidate = nil }; return try await askRecovery() }
+        try await store.change { $0.candidate = nil }
+        try await pass(everything: true)
+    }
+    /// Waits for a server job that did not finish at once.
+    private func finished(_ a: Answer) async throws {
+        guard a.status == 202 else { return }
+        let id = try a.read(WorkAnswer.self).jobId
+        for _ in 0..<20 {
+            let w: WorkAnswer = try await authorized("GET", "/v1/jobs/\(id)").read()
+            if w.status == "succeeded" { return }
+            if w.status == "failed" { throw NotNow.gone }
+            try await environment.clock.sleep(seconds: 1)
+        }
+        throw Stop.retry(after: nil)
+    }
+
+    // MARK: Reviews
+
+    // @spec CLI-REV-004
+    func comparison() async throws -> ConflictAnswer {
+        if await store.record.conflict == nil { try await pass(everything: true) }
+        guard let id = await store.record.conflict else { throw NotNow.gone }
+        return try await authorized("GET", "/v1/conflicts/\(id)").read()
+    }
+    // @spec CLI-REV-006, CLI-REV-007, CLI-REV-009, CLI-REV-015
+    func choose(_ choice: Choice, shown: ConflictAnswer) async throws -> ChoiceOutcome {
+        if await store.decisions(unsent: true) > 0 {
+            try await pass(everything: false)
+            if try await comparison().comparisonId != shown.comparisonId { return .chooseAgain }
+        }
+        struct Body: Encodable { var choice: String, comparisonId: String, expected: Position }
+        do {
+            let r = try await change("resolve", "/v1/conflicts/\(shown.conflictId)/resolve", Data(compact(Body(choice: choice.rawValue, comparisonId: shown.comparisonId, expected: shown.expected)).utf8))
+            try await finished(r.answer); try await fetch()
+            return r.isNew ? .accepted : .alreadyResolved
+        } catch is Refused {
+            try await fetch()
+            return await store.record.conflict == nil ? .alreadyResolved : .chooseAgain
+        }
+    }
+    func archives() async throws -> [ArchivesAnswer.Item] {
+        var all: [ArchivesAnswer.Item] = [], path = "/v1/archives"
+        while true {
+            let page: ArchivesAnswer = try await authorized("GET", path).read(); all += page.items
+            guard let next = page.nextCursor else { return all }
+            path = "/v1/archives?cursor=\(next.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)"
+        }
+    }
+    // @spec CLI-REV-012
+    func restore(archive id: String) async throws {
+        try await pass(everything: true)
+        struct Body: Encodable { var expected: Position }
+        let s: SyncAnswer = try await authorized("GET", "/v1/sync").read()
+        try await finished(change("restore", "/v1/archives/\(id)/restore", Data(compact(Body(expected: s.head.position)).utf8)).answer)
+        try await fetch()
+    }
+    /// Loads the cloud save. Play it does not contain is kept on this device as a recoverable save.
+    // @spec CLI-REV-013
+    func loadCloudSave() async throws {
+        if await store.record.awaiting { return try await pass(everything: true) }
+        let a = try await authorized("GET", "/v1/sync"), s: SyncAnswer = try a.read()
+        if try await !store.has(catalog: s.head.catalog.catalogId), try await !download(s.head.catalog) { throw NotNow.offline }
+        try await store.adoptRestored(rawField("head", in: a.body)!, heard: a.heard)
+    }
+
+    // MARK: Accounts
+
+    /// True when this save has a sign-in. A guest gets one with the first decision, or when its old one is gone.
+    // @spec CLI-ACCT-007, CLI-ACCT-010, CLI-ACCT-013, CLI-ACCT-015
+    private func account() async throws -> Bool {
+        if try vault.session(saveId) != nil { return true }
+        let r = await store.record
+        if r.linked { try await store.change { $0.needsApple = true }; throw Stop.wait }
+        if await store.confirmed { if !r.importing { try await store.change { $0.importing = true } } }
+        else if await store.decisions() == 0 { return false }
+        else if r.profileId != nil { try await store.startOver() }
+        struct Body: Encodable { var catalogId: String, deviceName: String, registrationSecret: String }
+        let s = try keep(await secret("guest.\(saveId)", "/v1/guests", Body(catalogId: r.catalogId, deviceName: environment.deviceName, registrationSecret: Vault.secret())).read())
+        if await !store.record.importing { try await store.signedIn(s) }
+        return true
+    }
+    /// The server no longer accepts this sign-in.
+    private func replaceCredential() async throws { try vault.keep(nil, for: saveId) }
+    /// Continues a guest's signed save on the new guest profile.
+    // @spec CLI-ACCT-007, CLI-ACCT-008, CLI-ACCT-009, CLI-ACCT-013, CLI-ACCT-016
+    private func bringSave() async throws {
+        guard let proof = try await store.baseProof(), let session = try vault.session(saveId) else { return }
+        do {
+            let a = try await change("import", "/v1/saves/import", Self.checkpoint(proof.raw)).answer
+            try await store.imported(a.body, session)
+        } catch let r as Refused {
+            try vault.keep(nil, for: saveId)
+            switch (r.status, r.problem.code) {
+            case (409, "accountExists"): try await store.change { $0.importing = false; $0.linked = true; $0.needsApple = true }
+            case (403, _), (422, _): try await store.change { $0.importing = false; $0.cannotSync = true }
+            default: throw Stop.retry(after: nil)
+            }
+            throw Stop.wait
+        }
+    }
+    private struct Proof: Encodable { var authorizationCode: String, challengeId: String, deviceName: String, identityToken: String, installationId: String }
+    private struct Challenge: Decodable { var challengeId: String, nonce: String }
+    private func appleProof(_ purpose: String) async throws -> Proof {
+        struct Body: Encodable { var installationId: String, purpose: String }
+        let installation = try vault.installation(), body = Data(try compact(Body(installationId: installation, purpose: purpose)).utf8)
+        // A challenge is worthless without the sign-in that follows, so a lost one is simply asked for again.
+        let c: Challenge = try await (purpose == "signIn" ? send("POST", "/v1/apple/challenges", key: newId(), body: body) : authorized("POST", "/v1/apple/challenges", key: newId(), body: body)).read()
+        let apple = try await environment.apple.authorize(nonce: c.nonce)
+        return Proof(authorizationCode: apple.authorizationCode, challengeId: c.challengeId, deviceName: environment.deviceName, identityToken: apple.identityToken, installationId: installation)
+    }
+    /// Links this guest to an Apple Account. False means that account already has its own save.
+    // @spec CLI-ACCT-001, CLI-ACCT-011
+    func link() async throws -> Bool {
+        if try vault.session(saveId) == nil { try await pass(everything: true) }
+        let proof = try await appleProof("link")
+        guard let token = try vault.session(saveId)?.accessToken else { throw NotNow.offline }
+        do { try await store.signedIn(keep(await secret("apple.link", "/v1/apple/link", proof, token: token).read())); return true } catch let r as Refused where r.problem.code == "accountExists" { return false }
+    }
+    func signIn() async throws -> SessionAnswer { try await secret("apple.signIn", "/v1/apple/sign-in", appleProof("signIn")).read() }
+
+    // @spec CLI-ACCT-004
+    func deleteAccount() async throws {
+        let secret = Vault.secret(), body: String
+        if try vault.session(saveId) == nil { try await store.change { $0.closed = true }; return }
+        if await store.record.linked {
+            struct StepUp: Decodable { var deletionProof: String }; struct Body: Encodable { var confirm = true, deletionProof: String, statusSecret: String }
+            let proof = Data(try compact(await appleProof("delete")).utf8), step: StepUp = try await authorized("POST", "/v1/apple/reauthenticate", key: newId(), body: proof).read()
+            body = try compact(Body(deletionProof: step.deletionProof, statusSecret: secret))
+        } else {
+            struct Body: Encodable { var confirm = true, refreshToken: String, statusSecret: String }
+            body = try compact(Body(refreshToken: vault.session(saveId)!.refreshToken, statusSecret: secret))
+        }
+        try vault.write("deletion", Vault.Deletion(saveId: saveId, request: .init(path: "/v1/account/deletion", key: newId(), body: body), statusSecret: secret))
+        try await store.change { $0.askDeletion = false }
+        try await finishDeletion(checkStatus: false)
+        if await store.record.askDeletion { throw NotNow.gone }
+    }
+    // @spec CLI-ACCT-005, CLI-ACCT-006, CLI-ACCT-014
+    private func finishDeletion(checkStatus: Bool) async throws {
+        guard var d: Vault.Deletion = try vault.read("deletion"), d.saveId == saveId else { return }
+        if let id = d.deletionId {
+            struct Status: Decodable { var status: String }
+            guard checkStatus else { return }
+            do { if try await send("GET", "/v1/deletions/\(id)", token: d.statusSecret).read(Status.self).status == "complete" { try vault.write("deletion", nil as Vault.Deletion?) } } catch let r as Refused where r.status == 404 { try vault.write("deletion", nil as Vault.Deletion?) }
+            return
+        }
+        struct Accepted: Decodable { var deletionId: String }
+        do {
+            d.deletionId = try await authorized("POST", d.request.path, key: d.request.key, body: Data(d.request.body.utf8)).read(Accepted.self).deletionId
+            try await store.change { $0.closed = true }
+            try vault.write("deletion", d); try vault.keep(nil, for: saveId)
+        } catch let e where e is Refused || e is Expired {
+            try vault.write("deletion", nil as Vault.Deletion?)
+            try await store.change { $0.askDeletion = true }
+        }
+    }
+}

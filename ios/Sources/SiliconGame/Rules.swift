@@ -1,0 +1,129 @@
+import Foundation
+import SiliconEngine
+
+/// The engine built for this device. It must return the same bytes as the Worker's.
+public func shippedEngine() throws -> any SimulationEngine {
+    guard silicon_abi() == 1 else { throw EngineFailure(cause: "This app does not know engine version \(silicon_abi())") }
+    return RustEngine()
+}
+struct EngineFailure: Error { var cause: String }
+
+/// Copies every answer out of the engine's memory, so nothing outside this type handles its pointers.
+private struct RustEngine: SimulationEngine {
+    func describe() throws -> Data { try take(silicon_describe()) }
+    func evaluate(_ input: Data) throws -> Data { try input.withUnsafeBytes { try take(silicon_evaluate($0.baseAddress!.assumingMemoryBound(to: UInt8.self), $0.count)) } }
+    func quote(_ input: Data) throws -> Data { try input.withUnsafeBytes { try take(silicon_quote($0.baseAddress!.assumingMemoryBound(to: UInt8.self), $0.count)) } }
+    private func take(_ answer: UnsafeMutablePointer<UInt8>?) throws -> Data {
+        guard let answer else { throw EngineFailure(cause: "The engine stopped") }
+        defer { silicon_release_answer(answer) }
+        let length = (0..<4).reduce(0) { $0 | Int(answer[$1]) << (8 * $1) }
+        return Data(bytes: answer + 4, count: length)
+    }
+}
+
+/// A decision or a stretch of time, as the engine and the server read it.
+struct Move: Codable, Sendable, Equatable {
+    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil
+    static let wait = Move(kind: "wait")
+    var decides: Bool { kind != "wait" }
+}
+struct Entry: Codable, Sendable, Equatable { var eventId: String, deltaSeconds: Int, activity: String, action: Move }
+
+/// One catalog and the engine that runs it. Every amount, price and rate in the app comes from here.
+// @spec CLI-PLAY-006
+struct Rules: Sendable {
+    enum Run { case complete(MachineState), refused(String) }
+    struct Quote: Decodable { var reason: String? = nil, price: String? = nil, rates: Rates? = nil; struct Rates: Decodable { var operationsMilli: String } }
+    private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String? }
+    let engine: any SimulationEngine, catalog: Catalog, text: String
+
+    init(engine: any SimulationEngine, catalog data: Data) throws {
+        self.engine = engine; catalog = try JSONDecoder().decode(Catalog.self, from: data); text = String(decoding: data, as: UTF8.self)
+    }
+    /// Leave out `state` to create a new machine.
+    func run(_ state: MachineState?, _ entries: [Entry] = []) throws -> Run {
+        // A very long history is split, because one engine input has a size limit.
+        if entries.count > 2000 {
+            let first = try run(state, Array(entries.prefix(2000)))
+            guard case .complete(let half) = first else { return first }
+            return try run(half, Array(entries.dropFirst(2000)))
+        }
+        let start = state?.tick ?? 0, end = start + entries.reduce(0) { $0 + $1.deltaSeconds }, events = try compact(entries), machine = try state.map { ",\"state\":\(try compact($0))" } ?? ""
+        var continuation = ""
+        while true {
+            let input = "{\"catalog\":\(text),\"context\":{\"eventAllowance\":100000,\"initialTick\":\(start),\"mode\":\"solo\",\"targetTick\":\(end)}\(continuation),\"events\":\(events)\(machine)}"
+            let output = try engine.evaluate(Data(input.utf8)), answer = try JSONDecoder().decode(Answer.self, from: output)
+            switch answer.result {
+            case "complete": return .complete(answer.state!)
+            case "reject": return .refused(answer.reason!)
+            case "yield": continuation = ",\"continuation\":" + String(decoding: rawField("continuation", in: output)!, as: UTF8.self)
+            default: throw EngineFailure(cause: answer.cause ?? answer.result)
+            }
+        }
+    }
+    func quote(_ state: MachineState, _ move: Move) throws -> Quote {
+        try JSONDecoder().decode(Quote.self, from: engine.quote(Data("{\"action\":\(try compact(move)),\"catalog\":\(text),\"state\":\(try compact(state))}".utf8)))
+    }
+    /// The price and the rate afterwards, also when the player cannot pay yet. Neither depends on the balance.
+    func offer(_ state: MachineState, _ move: Move) throws -> Quote {
+        var rich = state, answer = Quote()
+        for digits in [15, 60, 250] {
+            rich.cycles = String(repeating: "9", count: digits); answer = try quote(rich, move)
+            if answer.reason != "insufficientCycles" { break }
+        }
+        return answer
+    }
+    /// Production in one second from now, in thousandths.
+    func rate(_ state: MachineState) throws -> String {
+        guard case .complete(let next) = try run(state, [Entry(eventId: "rate", deltaSeconds: 1, activity: "active", action: .wait)]) else { return "0" }
+        let whole = { (s: MachineState) in Digits.trim(s.operations + String(format: "%03d", s.opsRemainder)) }
+        return Digits.subtract(whole(next), whole(state))
+    }
+}
+
+/// Exact arithmetic on the engine's decimal strings, for showing differences.
+enum Digits {
+    static func trim(_ a: String) -> String { let t = a.drop { $0 == "0" }; return t.isEmpty ? "0" : String(t) }
+    static func atLeast(_ a: String, _ b: String) -> Bool { a.count == b.count ? a >= b : a.count > b.count }
+    /// Zero when `b` is larger.
+    static func subtract(_ a: String, _ b: String) -> String {
+        guard atLeast(a, b) else { return "0" }
+        var out = Array(a.utf8), borrow = 0, small = Array(b.utf8)
+        small = Array(repeating: 48, count: out.count - small.count) + small
+        for i in out.indices.reversed() { var d = Int(out[i]) - Int(small[i]) - borrow; borrow = d < 0 ? 1 : 0; d += borrow * 10; out[i] = UInt8(48 + d) }
+        return trim(String(decoding: out, as: UTF8.self))
+    }
+}
+
+/// JSON with sorted keys and no spaces. The engine requires this form.
+func compact(_ value: some Encodable) throws -> String {
+    let e = JSONEncoder(); e.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return String(decoding: try e.encode(value), as: UTF8.self)
+}
+/// The exact bytes of one field of a valid JSON object, so a signed value can be kept and returned as it was sent.
+func rawField(_ name: String, in data: Data) -> Data? {
+    let b = [UInt8](data); var i = 0
+    func space() { while i < b.count, b[i] <= 32 { i += 1 } }
+    func string() -> String { let start = i + 1; i = start; while i < b.count, b[i] != 34 { i += b[i] == 92 ? 2 : 1 }; i += 1; return String(decoding: b[start..<min(i - 1, b.count)], as: UTF8.self) }
+    func value() {
+        guard i < b.count else { return }
+        if b[i] == 34 { _ = string() } else if b[i] == 123 || b[i] == 91 {
+            var depth = 0
+            repeat {
+                if b[i] == 34 { _ = string(); continue }
+                if b[i] == 123 || b[i] == 91 { depth += 1 } else if b[i] == 125 || b[i] == 93 { depth -= 1 }
+                i += 1
+            } while depth > 0 && i < b.count
+        } else { while i < b.count, b[i] > 32, b[i] != 44, b[i] != 125, b[i] != 93 { i += 1 } }
+    }
+    space(); guard i < b.count, b[i] == 123 else { return nil }
+    i += 1
+    while true {
+        space(); guard i < b.count, b[i] == 34 else { return nil }
+        let key = string(); space(); i += 1; space()
+        let start = i; value()
+        if key == name { return Data(b[start..<i]) }
+        space(); guard i < b.count, b[i] == 44 else { return nil }
+        i += 1
+    }
+}
