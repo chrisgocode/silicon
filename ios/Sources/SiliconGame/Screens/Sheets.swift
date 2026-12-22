@@ -19,6 +19,17 @@ struct ActionButton: View {
         return (e as? NotNow)?.errorDescription ?? "This did not work. Your save is safe. Please try again."
     }
 }
+/// The first choice is filled and the others are outlined, so none looks like the text above it.
+struct ChoiceStyle: ButtonStyle {
+    let main: Bool
+    @SwiftUI.Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).multilineTextAlignment(.leading).foregroundStyle(main ? Color.white : Color.ink)
+            .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 44)
+            .background(main ? Layer.metal.fill : Color.clear).overlay { Rectangle().strokeBorder(main ? Color.clear : Color.ink, lineWidth: 1.5) }
+            .contentShape(Rectangle()).opacity(!enabled ? 0.5 : configuration.isPressed ? 0.75 : 1)
+    }
+}
 /// Apple's own sign-in button.
 struct AppleButton: UIViewRepresentable {
     let action: () -> Void
@@ -51,7 +62,7 @@ struct OfferRows: View {
                 Text("Sign in to sync").font(.headline)
                 Text("This machine stays playable without an account.").font(.subheadline).foregroundStyle(Color.faint)
                 AppleRow { try await game.accept(.signInWithApple) }
-                if has(.playSeparately) && !has(.loadCloudSave) { ActionButton("Start a new machine") { try await game.accept(.playSeparately) } }
+                if has(.playSeparately) && !has(.loadCloudSave) { ActionButton("Start a new machine") { try await game.accept(.playSeparately) }.buttonStyle(ChoiceStyle(main: false)) }
             }
         }
         if has(.retryAppCheck) { row("Your progress is only on this device", "The App Store has to confirm this app once before the first sync. It may ask you to sign in.", [("Confirm now", .retryAppCheck)]) }
@@ -60,16 +71,17 @@ struct OfferRows: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.headline)
             Text(detail).font(.subheadline).foregroundStyle(Color.faint)
-            ForEach(choices, id: \.0) { name, offer in ActionButton(name) { try await game.accept(offer) } }
-            if later { Button("Not now") { for c in choices { game.dismiss(c.1) } }.frame(minHeight: 44) }
+            ForEach(choices, id: \.0) { name, offer in ActionButton(name) { try await game.accept(offer) }.buttonStyle(ChoiceStyle(main: name == choices[0].0)).padding(.top, 4) }
+            if later { Button("Not now") { for c in choices { game.dismiss(c.1) } }.buttonStyle(ChoiceStyle(main: false)).padding(.top, 4) }
         }
     }
 }
 struct AppleRow: View {
     let work: () async throws -> Void
     @State private var problem: String?
+    @SwiftUI.Environment(\.colorScheme) private var scheme
     var body: some View {
-        AppleButton { problem = nil; Task { do { try await work() } catch { problem = ActionButton.words(error) } } }.frame(height: 50).frame(maxWidth: 360)
+        AppleButton { problem = nil; Task { do { try await work() } catch { problem = ActionButton.words(error) } } }.id(scheme).frame(height: 50).frame(maxWidth: 360)
         if let problem { Text(problem).font(.subheadline) }
     }
 }
