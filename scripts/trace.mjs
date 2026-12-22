@@ -28,8 +28,21 @@ for (const [, name] of walk('docs/intent').filter(f => f.endsWith('-design.md'))
   const [file, title] = name.split(' › ')
   if (!existsSync(file) || !readFileSync(file, 'utf8').includes(title)) bad.push(`a design names the test “${name}”, which does not exist`)
 }
+// Code names the requirements it carries out, at the entry point of each behavior. Work in progress may still miss some.
+const built = new Map()
+for (const f of ['engine/rust/src', 'engine/src', 'worker/src', 'worker/migrations', 'ios/Sources', 'ios/App'].filter(existsSync).flatMap(walk).filter(f => /\.(ts|rs|swift|sql)$/.test(f)))
+  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    for (const id of line.match(/^\s*\/\/ @spec (.+)$/)?.[1].split(',').map(s => s.trim()) ?? []) {
+      if (!specs.has(id)) bad.push(`${f}:${i + 1} names ${id}, which does not exist`)
+      else if (specs.get(id) === 'D') bad.push(`${f}:${i + 1} names ${id}, which is deferred`)
+      else built.set(id, [...(built.get(id) ?? []), f])
+    }
+  })
+const unbuilt = active.filter(id => !built.has(id))
+if (process.argv.includes('--unbuilt')) for (const id of unbuilt) console.log('not in code', id)
 if (process.argv.includes('--list')) for (const id of active) console.log(id, (tests.get(id) ?? ['docs/evidence.md']).join(' '))
 console.log(`${active.length} active requirements: ${active.filter(id => tests.has(id)).length} tested, ${active.filter(id => !tests.has(id) && evidence.includes(id)).length} by other evidence, ${missing.length} missing`)
+console.log(`${active.length - unbuilt.length} are named in code, ${unbuilt.length} are not`)
 for (const id of missing) console.log('missing', id)
 for (const b of bad) console.log('wrong', b)
 process.exit(missing.length || bad.length ? 1 : 0)

@@ -58,7 +58,7 @@ export class Replays {
       if (stored || u.status === 'expired') return this.status(u, p, true)
       if (u.base !== canonical(c.base) || u.catalog !== c.catalogId) throw new Problem('keyReuse')
     }
-    const base = core.resolve(c.base), first = !u && !this.recovering && base !== undefined && base.anchor === null && !this.joined(p.device, base.id)
+    const base = this.baseOf(p.device, c.base), first = !u && !this.recovering && base !== undefined && base.anchor === null && !this.joined(p.device, base.id)
     if (!u) {
       const open = core.one<{ id: string }>(`select id from upload where device = ? and status in ('receiving', 'replaying')`, p.device)
       if (open) throw new Problem('busy', { uploadId: open.id })
@@ -116,6 +116,12 @@ export class Replays {
   private drop(where: 'upload' | 'conflict' | 'id', value: string | number) {
     this.core.run(`delete from page where task in (select id from task where ${where} = ?)`, value)
     this.core.run(`delete from task where ${where} = ?`, value)
+  }
+  /** The save an upload continues from. If this device's held version of it was chosen, later play continues from that choice. */
+  // @spec MCH-UP-015
+  private baseOf(device: string, base: Position): Row | undefined {
+    const chosen = this.core.one<{ id: string }>(`select c.id from upload u join checkpoint c on c.id = u.checkpoint where u.device = ? and u.base = ? and u.status = 'committed' and c.kind = 'choice' order by u.number desc limit 1`, device, canonical(base))
+    return chosen ? this.core.row(chosen.id) : this.core.resolve(base)
   }
   /** An open conflict that later play of this device from the same save belongs to. */
   private joined = (device: string, base: string) => this.core.one<Conflict>(`select * from conflict where device = ? and base = ? and status = 'open'`, device, base)
@@ -218,7 +224,7 @@ export class Replays {
   // @spec MCH-UP-012, MCH-UP-015, MCH-UP-019, MCH-TIME-001, MCH-TIME-007, MCH-TIME-012, MCH-CONF-014, MCH-MERGE-005
   private async plan(run: Run): Promise<'confirmed' | undefined> {
     const { core } = this, { task } = run, held = task.conflict ? this.conflict(task.conflict) : undefined, last = task.upload ? this.upload(task.upload)! : undefined
-    const base = held ? core.row(core.row(held.base)?.alias ?? held.base)! : core.resolve(JSON.parse(last!.base))!, join = held ?? (this.recovering ? undefined : this.joined(last!.device, base.id))
+    const base = held ? core.row(core.row(held.base)?.alias ?? held.base)! : this.baseOf(last!.device, JSON.parse(last!.base))!, join = held ?? (this.recovering ? undefined : this.joined(last!.device, base.id))
     const uploads = [...new Set([...(join ? JSON.parse(join.uploads) as string[] : []), ...(last ? [last.id] : [])])].map(id => this.upload(id)!), device = uploads[0]!.device
     const goal = this.recovering ? 'verify' : 'commit', head = goal === 'verify' ? base : core.head()
 

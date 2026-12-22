@@ -17,7 +17,7 @@ export async function project(environment: 'production' | 'development', include
           // Test values only. Real secrets are set per environment and never written to a file.
           SIGNING_KEYS: JSON.stringify({ active: 'k1', keys: { k1: 'dGVzdC1zaWduaW5nLXNlZWQtbm90LWEtcmVhbC1rZXk=' }, retired: {} }),
           ENCRYPTION_KEY: 'dGVzdC1lbmNyeXB0aW9uLWtleS1ub3QtcmVhbC0wMDA=', APPLE_CLIENT_SECRET: 'test-client-secret',
-          MIGRATIONS: await readD1Migrations(fileURLToPath(new URL('./migrations', import.meta.url))), DRY: process.env.DRY ?? ''
+          MIGRATIONS: await readD1Migrations(fileURLToPath(new URL('./migrations', import.meta.url))), DRY: process.env.DRY ?? '', GAMES: process.env.GAMES ?? '', SEED: process.env.SEED ?? ''
         }
       }
     })],

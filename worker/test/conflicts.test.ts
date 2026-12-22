@@ -99,6 +99,17 @@ describe('the comparison', () => {
     expect(archives).toHaveLength(1)
     expect(archives[0]).toMatchObject({ branch: { deviceName: 'Phone', state: c.cloud.state }, expiresAt: clock.iso(90 * 86_400) })
   })
+  // The reply to a choice can be lost, so a device may go on from the save it knew before.
+  // @spec MCH-UP-015
+  test('play sent from the old save continues from the version that was chosen', async () => {
+    const { ipad, outcome } = await sameCore(), base = ipad.head.position, c = await ipad.conflict(outcome.conflictId)
+    await ipad.finish(await ipad.resolve(c, 'proposed'))
+    const next = (await ipad.sync()).head.nextSequence
+    clock.advance(60)
+    // The second core costs 160 only if the first one is part of this history.
+    const o = await ipad.upload([buy('core', '160', 60)], { base, sequence: next })
+    expect(o).toMatchObject({ status: 'committed', head: { position: { generation: 2, revision: 1 }, state: { cores: 3, tick: c.proposed.state.tick + 60 } } })
+  })
   // @spec MCH-CONF-004
   test('an outdated comparison is refused even when the save has not moved', async () => {
     const { ipad, phone, outcome } = await sameCore(), c = await ipad.conflict(outcome.conflictId)
