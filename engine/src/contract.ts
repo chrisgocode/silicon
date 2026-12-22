@@ -109,8 +109,14 @@ export type MachinesAction =
   | { kind: 'startResearch'; item: string; quotedCost: Amount }
   | { kind: 'planOn'; order: string[]; ceiling: Amount }
   | { kind: 'planOff' }
+export interface MachinesEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: MachinesAction | { kind: 'wait' } }
 export type MachinesProposal = { kind: 'buy'; item: string; levels: number } | { kind: 'overclock' } | { kind: 'startResearch'; item: string }
 export interface MachinesEffect extends Omit<Effect, 'kind'> { kind: Effect['kind'] | 'grant' | 'advance' }
+export type MachinesResult =
+  | { result: 'complete'; state: MachinesState; effects: MachinesEffect[]; incomeIntervals: number }
+  | { result: 'yield'; continuation: unknown; effects: MachinesEffect[] }
+  | { result: 'reject'; index: number; reason: Reason }
+  | { result: 'fault'; cause: Cause }
 export interface Output { rates: { operationsMilli: Amount; cyclesMilli: Amount }; limiting: Part[] }
 export type MachinesQuote =
   /** `present` is the machine before the action. `most` is the largest number of levels the balance pays for, given for a purchase only. */

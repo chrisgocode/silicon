@@ -196,7 +196,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 - [ ] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
 - [ ] **ECO-PACE-002**: When the balance simulator plays a catalog that is ready for publication, the regular player defined in the economy design shall reach new stages at the times required by the Pace metric in the high-level design.
-- [ ] **ECO-PACE-003**: When the balance simulator leaves out any one upgrade, coolers, low-power design, pipelining or plans with several projects, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
+- [ ] **ECO-PACE-003**: When the balance simulator leaves out any one upgrade, coolers, low-power design, pipelining or the research plan, so that the player starts every project by hand, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
 
 ## Engine selection
 

@@ -122,7 +122,7 @@ A state of version 1 enters rule 2 at zero elapsed time. Copy every balance, lev
 
 ### Checking the pace
 
-A balance simulator plays the published catalog through the engine with a scripted player who buys the limiting part. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. The [pacing model](../../../scripts/pacing-model.mjs) supplied the first numbers and is replaced by that simulator.
+A balance simulator plays the published catalog through the engine with a scripted player who buys the limiting part. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Leaving out the research plan means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
 
 ## Extension boundaries
 

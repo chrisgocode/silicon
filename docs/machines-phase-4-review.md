@@ -40,7 +40,7 @@ More upgrades make the game faster. With the old goals, Supercomputer would come
 | Before | 14 min | 1.6 h | 12.5 h | 1.4 days | 3.6 days | 7.0 days |
 | Now | 14 min | 1.4 h | 10.9 h | 20 h | 2.5 days | 7.1 days |
 
-Every upgrade matters. Supercomputer comes later by this much without it: clock speed 153%, vector units 81%, bandwidth 69%, capacitors 39%, cache 37%, voltage regulators 22%. Low-power design is the weakest choice, at 10%, exactly at the limit we set. These are estimates from `node scripts/pacing-model.mjs`.
+Every upgrade matters. Supercomputer comes later by this much without it: clock speed 153%, vector units 81%, bandwidth 69%, capacitors 39%, cache 37%, voltage regulators 22%. Low-power design is the weakest choice, at 10%, exactly at the limit we set. These are estimates from a model, since replaced by the simulator in `engine/balance`.
 
 ## Your decisions
 

@@ -60,7 +60,7 @@ Multiplying saved Cycles together with prices means that nobody loses savings wh
 
 ## What the estimates show
 
-They come from `node scripts/pacing-model.mjs`, which is a model of an imagined player. The finished engine has to confirm them.
+They come from a model of an imagined player, since replaced by the simulator in `engine/balance`. The finished engine has to confirm them.
 
 | Without this choice | Supercomputer is reached later by |
 |---|---|
