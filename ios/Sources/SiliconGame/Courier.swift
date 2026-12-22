@@ -116,14 +116,14 @@ actor Courier {
         guard var session = try vault.session(saveId) else { throw Expired() }
         let kind = "refresh.\(saveId)", refreshing = try vault.read("pending.\(kind)", as: Vault.Pending.self) != nil
         if !refreshing { do { return try await send(method, path, token: session.accessToken, key: key, body: body) } catch let r as Refused where r.status == 401 {} }
-        struct Body: Encodable { var refreshToken: String }
         do {
-            session = try keep(await secret(kind, "/v1/sessions/refresh", Body(refreshToken: session.refreshToken)).read())
+            session = try keep(await secret(kind, "/v1/sessions/refresh", RefreshBody(refreshToken: session.refreshToken)).read())
             return try await send(method, path, token: session.accessToken, key: key, body: body)
         } catch let r as Refused where r.status == 401 { throw Expired() }
     }
+    private struct RefreshBody: Encodable { var refreshToken: String }
     private func keep(_ a: SessionAnswer, for save: String? = nil) throws -> Vault.Session {
-        let s = Vault.Session(profileId: a.profileId, deviceId: a.deviceId, linked: a.linked, accessToken: a.accessToken, refreshToken: a.refreshToken)
+        let s = Vault.Session(a)
         try vault.keep(s, for: save ?? saveId)
         return s
     }
@@ -152,6 +152,7 @@ actor Courier {
     // MARK: One pass
 
     private func pass(everything all: Bool) async throws {
+        if all { try await endSessions() }
         try await finishDeletion(checkStatus: all)
         let r = await store.record
         guard !r.closed else { return }
@@ -418,6 +419,26 @@ actor Courier {
         do { try await store.signedIn(keep(await secret("apple.link", "/v1/apple/link", proof, token: token).read())); return true } catch let r as Refused where r.problem.code == "accountExists" { return false }
     }
     func signIn() async throws -> SessionAnswer { try await secret("apple.signIn", "/v1/apple/sign-in", appleProof("signIn")).read() }
+
+    private func end(_ l: Vault.Leaving) async throws { _ = try await send("POST", "/v1/sessions/\(l.session.sessionId)/revoke", token: l.session.accessToken, key: l.key) }
+    /// Ends the sessions of saves that were signed out here. A failure never holds up the open save.
+    // @spec CLI-ACCT-018
+    private func endSessions() async throws {
+        for var l in try vault.leaving() {
+            let id = l.session.sessionId
+            do {
+                if l.refresh == nil {
+                    do { try await end(l); try vault.keep(leaving: nil, for: id); continue } catch let r as Refused where r.status == 401 {
+                        l.refresh = try Vault.Pending(path: "/v1/sessions/refresh", key: newId(), body: compact(RefreshBody(refreshToken: l.session.refreshToken)))
+                        try vault.keep(leaving: l, for: id)
+                    }
+                }
+                l.session = try Vault.Session(await send("POST", l.refresh!.path, key: l.refresh!.key, body: Data(l.refresh!.body.utf8)).read()); l.refresh = nil
+                try vault.keep(leaving: l, for: id)
+                try await end(l); try vault.keep(leaving: nil, for: id)
+            } catch is Refused { try vault.keep(leaving: nil, for: id) } catch is Stop { pollAgain = true }
+        }
+    }
 
     // @spec CLI-ACCT-004
     func deleteAccount() async throws {

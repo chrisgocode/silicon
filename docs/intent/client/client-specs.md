@@ -117,6 +117,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-ACCT-015**: When the credential of a profile linked to Apple has expired, been revoked or is missing, the app shall offer Sign in with Apple.
 - [x] **CLI-ACCT-016**: If an import returns 403 or 422, then the app shall keep the local save playable, stop retrying that import and state that this save cannot sync.
 - [x] **CLI-ACCT-017**: While the app is loading the cloud save of a new sign-in, the app shall not count the time that passes as play.
+- [x] **CLI-ACCT-018**: When a player signs out or erases a signed-in save, the app shall revoke that session on the server, and shall repeat the request on later syncs until the server confirms it or no longer accepts the sign-in.
 
 ## Main screen
 

@@ -175,4 +175,37 @@ import Testing
         #expect(g.screen.notices.contains(.cannotSync))
         #expect(await g.tap(.overclock) == .saved)
     }
+    // Pins: a revoked session is refused from then on (access, identity lifecycle).
+    // @spec CLI-ACCT-018
+    @Test func signingOutEndsTheSessionOnTheServerEvenLater() async throws {
+        let (p, g) = try await Phone.synced(apple: true)
+        p.connection = .none
+        #expect(try await g.signOut(confirmed: true) == .done)
+        #expect(await g.tap(memory) == .saved)
+        #expect(p.cloud.requests("POST /v1/sessions/").isEmpty)
+        let again = try await p.launch(); p.cloud.answer("POST /v1/sessions/session", .loseReply)
+        await p.connect(again); p.clock.advance(61); await again.idle()
+        let sent = p.cloud.requests("POST /v1/sessions/session"), token = try #require(sent.first?.token)
+        #expect(sent.allSatisfy { $0.key == sent[0].key })
+        #expect(try await p.cloud.send(Request(method: "GET", path: "/v1/sync", headers: ["Authorization": "Bearer \(token)"])).status == 401)
+        p.cloud.forget(); p.clock.advance(61); await p.connect(again)
+        #expect(p.cloud.requests("POST /v1/sessions/").isEmpty)
+        #expect(again.screen.state.memory == 2)
+        #expect(again.accountOffers.contains(.signInWithApple))
+        #expect(!again.screen.offers.contains(.loadCloudSave))
+    }
+    // @spec CLI-ACCT-018
+    @Test func anExpiredSignInIsRenewedOnceToEndIt() async throws {
+        let (p, g) = try await Phone.synced(apple: true)
+        p.cloud.answer("POST /v1/sessions/session", FakeCloud.problem(401, "unauthorized"))
+        #expect(try await g.signOut(confirmed: true) == .done); await p.sync(g)
+        #expect(p.cloud.requests("POST /v1/sessions/").map { $0.path.hasSuffix("refresh") } == [false, true, false])
+        #expect(!p.secrets.items.values.contains { String(decoding: $0, as: UTF8.self).contains("access-") })
+    }
+    // @spec CLI-ACCT-018
+    @Test func erasingASaveEndsItsSessionToo() async throws {
+        let (p, g) = try await Phone.synced(apple: true)
+        #expect(try await g.eraseLocalSave(confirmed: true) == .done); await p.sync(g)
+        #expect(p.cloud.requests("POST /v1/sessions/session").count == 1)
+    }
 }

@@ -2,7 +2,7 @@
 
 **Status: approved on 22 December 2026.** The engine, server and app are built. The game is playable offline on an iPhone simulator, and it syncs with the real server code running on this computer. Nothing is online yet.
 
-**513 requirements: 442 built and tested, 11 waiting for a real iPhone or Cloudflare, 60 deferred.** The deferred ones are seasons, the store and a second staff member. The 11 waiting are listed in [Evidence](evidence.md).
+**514 requirements: 443 built and tested, 11 waiting for a real iPhone or Cloudflare, 60 deferred.** The deferred ones are seasons, the store and a second staff member. The 11 waiting are listed in [Evidence](evidence.md).
 
 ## What was built
 
@@ -10,8 +10,8 @@
 |---|---|---|---|
 | Engine: production, prices, research, away time | Rust | 139 | All pass |
 | Server: accounts, sync, conflicts, recovery, staff actions | TypeScript, on Cloudflare's local runtime | 258 | All pass |
-| App: offline play, saving, sync, screens | Swift and SwiftUI | 102 | All pass |
-| App and server together | The real app code against the real server code | 6 | All pass |
+| App: offline play, saving, sync, screens | Swift and SwiftUI | 105 | All pass |
+| App and server together | The real app code against the real server code | 7 | All pass |
 | Accessibility, including Apple's own audit | iPhone simulator | 3 | All pass |
 
 **Random play.** Two phones shared one account on a bad network, with lost requests, lost replies and the app killed at random. All 100 of the last random games ended correctly. Another 700 random games on the server alone also passed.
@@ -52,7 +52,7 @@ You approved the tests in Phase 5, so here is every change to them. No rule of t
 
 ## Good to know
 
-- Signing out removes the sign-in from the phone, but the server does not hear about it. The old sign-in expires within 30 days. I recommend also ending it on the server.
+- Signing out also ends the session on the server. If the phone is offline, that happens at the next sync. You asked for this at approval: `CLI-ACCT-018`.
 - Two devices that automatically start different research can still ask you to choose a save. The approved rules require this.
 - Every confirmed save keeps about 1 KB on the server forever.
 - The app saves the time every 5 seconds. The requirement asks for at least every 30.

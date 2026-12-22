@@ -19,15 +19,16 @@ private struct Dice { var s: UInt64
 /// The internet between a phone and the server. It can be cut, or lose requests and replies.
 private final class Line: Transport, @unchecked Sendable {
     let web: WebTransport, clock: TestClock, phone = UUID().uuidString; private let lock = NSLock()
-    private var dice = Dice(7), on = true, bad = 0, problems: [String] = []
+    private var dice = Dice(7), on = true, bad = 0, deaf = false, problems: [String] = []
     init(_ clock: TestClock) { web = WebTransport(server: server!); self.clock = clock }
     var connected: Bool { get { lock.withLock { on } } set { lock.withLock { on = newValue } } }
     /// How many of 100 requests are lost on the way there, and as many replies on the way back.
     var loss: Int { get { lock.withLock { bad } } set { lock.withLock { bad = newValue } } }
+    var loseReplies: Bool { get { lock.withLock { deaf } } set { lock.withLock { deaf = newValue } } }
     /// Answers the app must never cause.
     var wrong: [String] { lock.withLock { problems } }
     func send(_ r: Request) async throws -> Response {
-        let (there, back) = lock.withLock { (on && !dice.chance(bad), !dice.chance(bad)) }
+        let (there, back) = lock.withLock { (on && !dice.chance(bad), !dice.chance(bad) && !deaf) }
         guard there else { throw Offline() }
         var r = r; r.headers["X-Test-Time"] = String(Int(clock.truth.timeIntervalSince1970 * 1000)); r.headers["X-Test-Phone"] = phone
         let a = try await web.send(r), text = String(decoding: a.body, as: UTF8.self)
@@ -129,6 +130,24 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         try await p.game.signInWithApple(); try await p.settle()
         #expect(try await p.game.deleteAccount(confirmed: true) == .done)
         #expect(p.game.screen.offers.contains(.eraseLocalSave))
+        #expect(p.line.wrong == [])
+    }
+    /// Play whose confirmation was lost before signing out must arrive exactly once after signing in again.
+    // @spec CLI-ACCT-018
+    @Test func signingOutAndInAgainKeepsUnsentPlay() async throws {
+        let p = Handset("Phone"); try await p.open(); await p.play(10); #expect(await p.buy(.core) == .saved); try await p.settle()
+        try await p.game.signInWithApple(); try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        await p.play(20); #expect(await p.buy(.memory) == .saved)
+        p.line.loseReplies = true; p.clock.advance(1); await p.game.idle(); p.line.loseReplies = false
+        #expect(p.game.screen.status == .onDevice)
+        let old = try #require(try Vault(store: p.secrets).session(p.game.screen.saveId)).accessToken
+        #expect(try await p.game.signOut(confirmed: true) == .done); try await p.settle()
+        #expect(try await p.line.send(Request(method: "GET", path: "/v1/sync", headers: ["Authorization": "Bearer \(old)"])).status == 401)
+        await p.play(20); #expect(await p.buy(.core) == .saved)
+        try await p.game.signInWithApple(); try await p.settle(30)
+        #expect(p.game.screen.status == .synced)
+        #expect((p.state.cores, p.state.memory) == (3, 2))
         #expect(p.line.wrong == [])
     }
     @Test func aDamagedCloudSaveIsRestoredFromThePhone() async throws {

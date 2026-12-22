@@ -173,6 +173,9 @@ final class FakeCloud: Transport, @unchecked Sendable {
             if people[person] != nil { return fail(409, "accountExists") }
             save.linked = person; people[person] = save.id; saves[save.id] = save
             return session(save.id, me.device, 200)
+        case "POST /v1/sessions/session-\(me.device)/revoke":
+            sessions = sessions.filter { $0.value.device != me.device }; refreshes = refreshes.filter { $0.value.device != me.device }
+            return reply(200, ["jobId": "job-revoke", "status": "succeeded"])
         case "POST /v1/apple/reauthenticate": return reply(200, ["deletionProof": fresh("proof"), "expiresAt": iso(now + 300)])
         case "POST /v1/account/deletion": outcomes[s.key!] = s.bytes; revoke(save.id); return reply(202, ["deletionId": "deletion-1", "acceptedAt": iso(now)])
         case "GET /v1/sync" where onHold: return fail(409, "recoveryHold")

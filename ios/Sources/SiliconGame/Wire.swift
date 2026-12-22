@@ -13,7 +13,7 @@ struct SyncAnswer: Decodable, Sendable { var head: Checkpoint, recoveredFrom: Po
 struct UploadAnswer: Decodable, Sendable { var uploadId: String, nextChunk: Int, status: String, retryReason: String?, head: Checkpoint?, trimmedSeconds: Int?, conflictId: String?, problem: ProblemAnswer? }
 struct ProblemAnswer: Decodable, Sendable { var code: String, expectedSequence: Int? = nil, requiredBuild: Int? = nil }
 struct BootstrapAnswer: Decodable, Sendable { var active: CatalogRef, migratesFrom: [String], minimumBuild: Int }
-struct SessionAnswer: Decodable, Sendable { var profileId: String, deviceId: String, linked: Bool, accessToken: String, refreshToken: String }
+struct SessionAnswer: Decodable, Sendable { var profileId: String, deviceId: String, sessionId: String, linked: Bool, accessToken: String, refreshToken: String }
 struct WorkAnswer: Decodable, Sendable { var jobId: String, status: String }
 struct Candidate: Codable, Sendable, Equatable { var candidateId: String, savedAt: String, state: MachineState }
 struct RecoveryAnswer: Decodable, Sendable { var status: String, candidate: Candidate? }

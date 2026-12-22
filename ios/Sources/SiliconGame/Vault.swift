@@ -5,7 +5,11 @@ import Foundation
 /// Everything secret: sign-ins, requests that contain secrets, and the installation ID. It never reaches a save file.
 // @spec CLI-SAVE-007, CLI-SAVE-010
 struct Vault: Sendable {
-    struct Session: Codable, Sendable { var profileId: String, deviceId: String, linked: Bool, accessToken: String, refreshToken: String }
+    struct Session: Codable, Sendable { var profileId: String, deviceId: String, sessionId: String, linked: Bool, accessToken: String, refreshToken: String
+        init(_ a: SessionAnswer) { profileId = a.profileId; deviceId = a.deviceId; sessionId = a.sessionId; linked = a.linked; accessToken = a.accessToken; refreshToken = a.refreshToken }
+    }
+    /// A sign-in that this device gave up. It is kept only until the server has ended it.
+    struct Leaving: Codable, Sendable { var session: Session, key: String, refresh: Pending? }
     struct Pending: Codable, Sendable { var path: String, key: String, body: String }
     struct Deletion: Codable, Sendable { var saveId: String, request: Pending, statusSecret: String, deletionId: String? = nil }
     let store: any SecretStore
@@ -17,6 +21,19 @@ struct Vault: Sendable {
     func sessions() throws -> [String: Session] { try read("sessions") ?? [:] }
     func session(_ save: String) throws -> Session? { try sessions()[save] }
     func keep(_ session: Session?, for save: String) throws { var all = try sessions(); all[save] = session; try write("sessions", all) }
+
+    func leaving() throws -> [Leaving] { try read("leaving") ?? [] }
+    func keep(leaving l: Leaving?, for sessionId: String) throws {
+        let others = try leaving().filter { $0.session.sessionId != sessionId }, all = others + (l.map { [$0] } ?? [])
+        try write("leaving", all.isEmpty ? nil : all)
+    }
+    /// Signs a save out on this device. A refresh whose reply was lost moves along, because only repeating it gives the newest tokens.
+    // @spec CLI-ACCT-018
+    func leave(_ save: String) throws {
+        guard let s = try session(save) else { return }
+        try keep(leaving: Leaving(session: s, key: newId(), refresh: read("pending.refresh.\(save)")), for: s.sessionId)
+        try keep(nil, for: save); try write("pending.refresh.\(save)", nil as Pending?)
+    }
 
     func installation() throws -> String {
         if let id: String = try read("installation") { return id }

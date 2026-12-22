@@ -240,7 +240,7 @@ import Observation
     /// Opens the save that belongs to the Apple Account. The save on screen is never sent to another profile.
     // @spec CLI-ACCT-002, CLI-ACCT-012, CLI-ACCT-015
     private func signIn() async throws {
-        let a = try await courier.alone { try await $0.signIn() }, session = Vault.Session(profileId: a.profileId, deviceId: a.deviceId, linked: a.linked, accessToken: a.accessToken, refreshToken: a.refreshToken)
+        let a = try await courier.alone { try await $0.signIn() }, session = Vault.Session(a)
         for id in try Self.saves(environment) {
             guard let other = id == device.selected ? store : try? Store(url: Self.url(id, environment), environment: environment), await other.record.profileId == a.profileId, await !other.record.closed else { continue }
             try vault.keep(session, for: id); try await other.signedIn(session)
@@ -276,7 +276,7 @@ import Observation
         let n = await store.decisions(), s = screen.state
         return n == 0 ? nil : "\(n) \(n == 1 ? "decision is" : "decisions are") not in the cloud yet. This machine has \(Words.grouped(s.operations)) Operations and \(Words.grouped(s.cycles)) Cycles."
     }
-    // @spec CLI-ACCT-001, CLI-ACCT-002
+    // @spec CLI-ACCT-001, CLI-ACCT-002, CLI-ACCT-018
     public func signOut(confirmed: Bool) async throws -> Guarded {
         let r = await store.record
         if !confirmed {
@@ -284,7 +284,7 @@ import Observation
             if let unsent = await unsent() { return .needsConfirmation(losing: "\(unsent) It stays on this device and syncs when you sign in again.") }
         }
         courier.life.end()
-        try vault.keep(nil, for: device.selected!)
+        try vault.leave(device.selected!)
         try await store.change { $0.signedOut = true }
         try await begin()
         return .done
@@ -297,7 +297,7 @@ import Observation
         }
         let id = device.selected!
         courier.life.end()
-        try vault.keep(nil, for: id)
+        try vault.leave(id)
         let next = newId(), new = try await Self.fresh(Self.url(next, environment), next, nil, environment, offset: r.offset)
         try await use(new, next)
         for f in try FileManager.default.contentsOfDirectory(at: Self.folder(environment), includingPropertiesForKeys: nil) where f.lastPathComponent.hasPrefix(id) { try FileManager.default.removeItem(at: f) }
