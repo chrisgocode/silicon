@@ -26,7 +26,7 @@ if (command === 'create') {
   console.log(`Created https://${host}`)
 } else if (command === 'delete') {
   // The bucket must be emptied first, for example in the dashboard. Only things named silicon-load are touched.
-  for (const args of [['delete', '-c', CONFIG, '--force'], ['queues', 'delete', `${NAME}-work`], ['queues', 'delete', `${NAME}-dead`], ['d1', 'delete', NAME, '--skip-confirmation'], ['r2', 'bucket', 'delete', NAME]]) try { wrangler(args); console.log('Deleted', args.join(' ')) } catch { console.log('Not deleted:', args.join(' ')) }
+  for (const args of [['queues', 'consumer', 'remove', `${NAME}-work`, NAME], ['delete', '-c', CONFIG, '--force'], ['queues', 'delete', `${NAME}-work`], ['queues', 'delete', `${NAME}-dead`], ['d1', 'delete', NAME, '--skip-confirmation'], ['r2', 'bucket', 'delete', NAME]]) try { wrangler(args); console.log('Deleted', args.join(' ')) } catch { console.log('Not deleted:', args.join(' ')) }
   rmSync(PLAYERS, { force: true })
 } else if (command === 'run') {
   const count = Number(options[0] ?? 100), minutes = Number(options[1] ?? 15), host = `https://${JSON.parse(readFileSync(CONFIG, 'utf8')).vars.PLAYER_HOST}`, sleep = ms => new Promise(r => setTimeout(r, ms))
