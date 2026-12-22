@@ -12,7 +12,8 @@ globalThis.Date = class extends system {
 } as DateConstructor
 globalThis.fetch = answer as typeof fetch
 
-const players = new Set<string>()
+/** The players of the test that is running now. */
+let players: string[] = []
 /** Alarms ring in real time, so they are moved to match the app's clock. */
 export class Player extends RealPlayer {
   private due: number | null = null
@@ -31,13 +32,14 @@ export default {
   ...worker,
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url), time = Number(request.headers.get('X-Test-Time'))
-    if (time) offset = time - realNow()
+    // Real time also passes between two requests. Such a small step back is not the app's clock moving.
+    if (time && !(time < Date.now() && time > Date.now() - 10_000)) offset = time - realNow()
     if (url.pathname.startsWith('/test/')) {
       const q = url.searchParams, text = (name: string) => q.get(name) ?? ''
       switch (url.pathname) {
         case '/test/evidence': return Response.json(await download({ downloaded: text('downloaded'), device: text('device') }))
         case '/test/apple': { const code = crypto.randomUUID(); outside.codes.set(code, text('person')); return Response.json({ identityToken: await identityToken(text('person'), text('nonce')), authorizationCode: code }) }
-        case '/test/work': for (const p of players) await (env.PLAYER.get(env.PLAYER.idFromName(p)) as unknown as Player).ring(); await scan(env); return Response.json({})
+        case '/test/work': for (const p of players) await (env.PLAYER.get(env.PLAYER.idFromName(p)) as unknown as Player).ring(); if (url.searchParams.has('scan')) await scan(env); return Response.json({})
       }
       return new Response(null, { status: 404 })
     }
@@ -46,7 +48,7 @@ export default {
     if (staff) headers.set('Cf-Access-Jwt-Assertion', await staffToken())
     const reply = await worker.fetch(new Request(`https://${staff ? env.STAFF_HOST : env.PLAYER_HOST}${url.pathname}${url.search}`, { method: request.method, headers, body: request.body }), env, ctx)
     const id = await reply.clone().json<any>().then(b => b?.profileId, () => undefined)
-    if (id) players.add(id)
+    if (id && !players.includes(id)) players = [...players, id].slice(-3)
     return reply
   }
 } satisfies ExportedHandler<Env>
