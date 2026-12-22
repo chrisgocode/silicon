@@ -1,5 +1,5 @@
 import { readPolicy, revokeApple, type Known } from './access'
-import { digest, newId, seal, unseal } from './crypto'
+import { digest, newId, seal, unseal, type Position } from './crypto'
 import type { Env } from './env'
 import { alert } from './http'
 
@@ -31,7 +31,7 @@ const fence = async (env: Env, w: Work, p: { session: string }) => { await playe
 const grant = async (env: Env, w: Work, p: { benefit: Benefit }) => { await playerObject(env, w.player!).grant([p.benefit]); return true }
 export interface Benefit { id: string; kind: string; item: string; version: number; status: string }
 export const benefitsOf = async (env: Env, player: string) => (await env.DB.prepare('select id, kind, item, version, status from benefit where player = ?').bind(player).all<Benefit>()).results
-async function restore(env: Env, w: Work, p: { manifest: string; digest: string; expected: unknown; requestId: string }) {
+async function restore(env: Env, w: Work, p: { manifest: string; digest: string; expected: Position; requestId: string }) {
   const save = await readBackup(env, p.manifest, p.digest)
   const r = save ? await playerObject(env, w.player!).restoreBackup(save, p.expected, p.requestId) : 'unreadableBackup'
   if (r !== 'done') throw Object.assign(new Error(r), { final: r })

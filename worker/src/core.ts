@@ -13,21 +13,22 @@ export const iso = (ms: number) => new Date(ms).toISOString()
 const SCHEMA = `
 create table meta (key text primary key, value text not null) strict;
 create table catalog (id text primary key, digest text not null, body text not null) strict;
-create table checkpoint (id text primary key, generation integer not null, revision integer not null, parent text, kind text not null, catalog text not null, state text not null, anchor integer, at integer not null, deviceName text not null, alias text, origin text) strict;
+create table checkpoint (id text primary key, generation integer not null, revision integer not null, parent text, kind text not null, catalog text not null, state text not null, anchor integer, at integer not null, deviceName text not null, purchases integer not null default 0, alias text, origin text) strict;
 create index checkpoint_position on checkpoint(generation, revision);
 create table edge (checkpoint text not null, page integer not null, body text not null, primary key (checkpoint, page)) strict;
 create table stream (generation integer not null, device text not null, next integer not null, primary key (generation, device)) strict;
-create table device (id text primary key, name text not null) strict;
 create table upload (
-  number integer primary key autoincrement, id text not null unique, device text not null, session text not null, base text not null, catalog text not null, status text not null, reason text,
-  chunks integer not null, next integer not null, started integer, downloaded integer, accepted integer, rollback integer not null default 0, updated integer not null, conflict text, checkpoint text, trimmed integer not null default 0, problem text
+  number integer primary key autoincrement, id text not null unique, device text not null, deviceName text not null, session text not null, base text not null, catalog text not null, status text not null, reason text,
+  generation integer not null, first integer not null, count integer not null default 0, next integer not null default 0, started integer, downloaded integer, accepted integer, rollback integer not null default 0,
+  updated integer not null, conflict text, checkpoint text, trimmed integer not null default 0, problem text
 ) strict;
 create index upload_status on upload(status);
 create table chunk (upload text not null, ordinal integer not null, digest text not null, ids text not null, primary key (upload, ordinal)) strict;
-create table event (id text primary key, upload text not null, body text not null, price text) strict;
-create table packed (id text primary key, segment text not null) strict;
-create table segment (id text primary key, key text not null, digest text not null) strict;
-create table task (id integer primary key autoincrement, upload text, conflict text, job text, at integer not null, failures integer not null default 0, plan text) strict;
+create table event (id text primary key, upload text not null, body text not null) strict;
+create index event_upload on event(upload);
+create table packed (id text primary key, upload integer not null, segment integer not null) strict;
+create table segment (number integer primary key autoincrement, key text not null, digest text not null) strict;
+create table task (id integer primary key autoincrement, upload text, conflict text, job text, created integer not null, at integer not null, failures integer not null default 0, plan text) strict;
 create table page (task integer not null, pass text not null, ordinal integer not null, events text not null, effects text not null default '[]', primary key (task, pass, ordinal)) strict;
 create table conflict (id text primary key, device text not null, base text not null, uploads text not null, status text not null, comparison text, results text, withdrawn integer not null default 0, due integer) strict;
 create table archive (number integer primary key autoincrement, id text not null unique, expires integer not null, branch text) strict;
@@ -37,8 +38,9 @@ create table receipt (key text primary key, digest text not null, reply text not
 create table fence (session text primary key, at integer not null) strict;
 create table job (id text primary key, body text not null, at integer not null) strict;
 create table evidence (id text primary key, device text not null, checkpoint text not null, at integer not null) strict;
+create index evidence_device on evidence(device);
 `
-export interface Row { id: string; generation: number; revision: number; parent: string | null; kind: 'genesis' | 'replay' | 'migration' | 'choice' | 'import' | 'recovery' | 'known'; catalog: string; state: string; anchor: number | null; at: number; deviceName: string; alias: string | null; origin: string | null }
+export interface Row { id: string; generation: number; revision: number; parent: string | null; kind: 'genesis' | 'replay' | 'migration' | 'choice' | 'import' | 'recovery' | 'known'; catalog: string; state: string; anchor: number | null; at: number; deviceName: string; purchases: number; alias: string | null; origin: string | null }
 export type State = { tick: number; [other: string]: unknown }
 export type Evaluated = { incomeIntervals: number; state: State; effects: any[]; result: 'complete' } | { continuation: any; effects: any[]; result: 'yield' } | { index: number; reason: string; result: 'reject' } | { cause: string; result: 'fault' }
 
@@ -62,7 +64,7 @@ export class Core {
   set(key: string, value: unknown) { if (value === undefined) this.run('delete from meta where key = ?', key); else this.run('insert or replace into meta(key, value) values (?, ?)', key, JSON.stringify(value)) }
 
   row = (id: string) => this.one<Row>('select * from checkpoint where id = ?', id)
-  get started() { return this.get<string>('head') !== undefined }
+  get started() { return this.one('select 1 from checkpoint where id = ?', this.get<string>('head') ?? '') !== undefined }
   head(): Row { return this.row(this.get<string>('head')!)! }
   position = (r: Row): Position => ({ generation: r.generation, revision: r.revision, checkpointId: r.id })
   /** Finds a checkpoint that a device names. A recovered save answers for the one it was copied from. */
@@ -109,25 +111,28 @@ export class Core {
 
   /** Makes a save current. Call inside a transaction, after every check. */
   // @spec MCH-POS-001, MCH-POS-002, MCH-POS-003, OPS-DEL-001, OPS-BAK-001
-  publish(o: { kind: Row['kind']; catalog: string; state: unknown; anchor: number | null; deviceName: string; parent?: string; generation: number; revision: number; origin?: Position; items?: Item[]; start?: number }): Row {
-    const id = newId('c'), now = Date.now()
-    this.run('insert into checkpoint(id, generation, revision, parent, kind, catalog, state, anchor, at, deviceName, origin) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id, o.generation, o.revision, o.parent ?? null, o.kind, o.catalog, canonical(o.state), o.anchor, now, o.deviceName, o.origin ? JSON.stringify(o.origin) : null)
+  publish(o: { kind: Row['kind']; catalog: string; state: unknown; anchor: number | null; deviceName: string; parent?: string; generation: number; revision: number; origin?: Position; items?: Item[]; start?: number; purchases?: number; id?: string }): Row {
+    const id = o.id ?? newId('c'), now = Date.now()
+    this.run('insert into checkpoint(id, generation, revision, parent, kind, catalog, state, anchor, at, deviceName, purchases, origin) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, o.generation, o.revision, o.parent ?? null, o.kind, o.catalog, canonical(o.state), o.anchor, now, o.deviceName, o.purchases ?? 0, o.origin ? JSON.stringify(o.origin) : null)
     let tick = o.start ?? 0
     const items = (o.items ?? []).map(i => { const d = i.tick - tick; tick = i.tick; return [i.id, d, i.active ? 1 : 0] })
     for (let i = 0; i < items.length; i += 1024) this.run('insert into edge(checkpoint, page, body) values (?, ?, ?)', id, i / 1024, JSON.stringify(items.slice(i, i + 1024)))
     this.set('head', id)
     if (o.kind !== 'genesis') {
-      this.run(`delete from outbox where type = 'backup'`) // A newer copy replaces one that was not sent yet.
-      this.run('insert into outbox(id, type, body, created, due) values (?, ?, ?, ?, ?)', newId('m'), 'backup', JSON.stringify({ generation: o.generation, revision: o.revision, checkpointId: id }), now, now)
+      // A newer copy replaces one that was not sent yet, but keeps its place in time.
+      const waiting = this.one<{ created: number }>(`select created from outbox where type = 'backup'`)
+      this.run(`delete from outbox where type = 'backup'`)
+      this.send('backup', { generation: o.generation, revision: o.revision, checkpointId: id }, waiting?.created ?? now, 30_000)
     }
     return this.row(id)!
   }
+  send(type: string, body: object, created = Date.now(), wait = 0) { this.run('insert into outbox(id, type, body, created, due) values (?, ?, ?, ?, ?)', newId('m'), type, JSON.stringify(body), created, Math.max(Date.now(), created + wait)) }
   /** Tells D1 the newest position without making the player wait. The outbox repeats it if this fails. */
-  report(r: Row) {
+  async announce(r = this.head()) {
     const at = Date.now()
-    this.ctx.waitUntil(this.env.DB.prepare(`update player set generation = ?1, revision = ?2, checkpoint = ?3, digest = ?4, catalog = ?5, savedAt = ?6, activeAt = max(activeAt, ?6)
-      where id = ?7 and state = 'active' and (generation < ?1 or (generation = ?1 and revision < ?2))`).bind(r.generation, r.revision, r.id, digest(r.state), r.catalog, at, this.player).run().catch(() => undefined))
+    await this.env.DB.prepare(`update player set generation = ?1, revision = ?2, checkpoint = ?3, digest = ?4, catalog = ?5, savedAt = ?6, activeAt = max(activeAt, ?6)
+      where id = ?7 and state = 'active' and (generation < ?1 or (generation = ?1 and revision < ?2))`).bind(r.generation, r.revision, r.id, digest(r.state), r.catalog, at, this.player).run()
   }
 
   finishJob(id: string, body: object = {}) { this.run('insert or replace into job(id, body, at) values (?, ?, ?)', id, JSON.stringify({ jobId: id, status: 'succeeded', ...body }), Date.now()) }

@@ -16,15 +16,16 @@ export const clamp = (items: Item[], last: number): Item[] => items.map(i => i.t
 // @spec MCH-MERGE-001, MCH-MERGE-007, MCH-MERGE-008, MCH-TIME-011
 export function combine(start: number, confirmed: Item[], pending: Item[]): Item[] {
   const known = new Set(confirmed.map(i => i.id)), rest = pending.filter(i => i.id === null || !known.has(i.id))
-  const spans = [confirmed, pending].flatMap(list => { let from = start; return list.map(i => { const s = { from, to: i.tick, active: i.active }; from = i.tick; return s }) }).filter(s => s.active && s.to > s.from)
-  const isActive = (from: number, to: number) => spans.some(s => s.from < to && s.to > from)
+  // Each list covers its time without gaps, so the first item at or after an edge describes the time before it.
+  const cover = [confirmed, pending].map(list => ({ list, at: 0 }))
+  const activeBefore = (edge: number) => cover.map(c => { while (c.at < c.list.length && c.list[c.at]!.tick < edge) c.at++; return c.list[c.at]?.active ?? false }).some(Boolean)
   const edges = [...new Set([confirmed, pending].flatMap(list => list.map(i => i.tick)))].sort((a, b) => a - b), out: Item[] = []
   let tick = start, a = 0, b = 0
   for (const edge of edges) {
     const now: Item[] = []
     while (a < confirmed.length && confirmed[a]!.tick === edge) now.push(confirmed[a++]!)
     while (b < rest.length && rest[b]!.tick === edge) now.push(rest[b++]!)
-    const active = edge > tick ? isActive(tick, edge) : true
+    const active = activeBefore(edge) || edge === tick
     if (!now.length) now.push({ id: null, tick: edge, active, action: { kind: 'wait' } })
     now.forEach((i, n) => out.push({ ...i, tick: edge, active: n === 0 ? active : true }))
     tick = edge
