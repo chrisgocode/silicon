@@ -121,8 +121,9 @@ extension Upgrade {
     // @spec CLI-UI-002, CLI-UI-016, CLI-UI-018, CLI-UI-040, CLI-UI-041, CLI-UI-042
     init(_ item: Item, _ s: MachineState, _ q: Rules.Quote, levels: Int = 1, sayLevels: Bool = false, now: Rules.Quote.Rates, _ limits: [Item], cycles: Bool = false, gain time: Gain? = nil) {
         let level = s.level(item), name = Words.name(item.rawValue), current = Amount(milli: now.operationsMilli)
+        let points = s.bonus(item), so = time == nil && points > 0 ? "+\(Words.percent(points)) now" : nil, start = "\(name), level \(level)." + (so.map { " \($0)." } ?? "")
         guard let price = q.price, let after = q.rates else {
-            self.init(item: item, level: level, price: nil, rateAfter: current, change: Amount("0"), available: false, spoken: "\(name), level \(level). This is the highest level."); return
+            self.init(item: item, level: level, now: so, price: nil, rateAfter: current, change: Amount("0"), available: false, spoken: "\(start) This is the highest level."); return
         }
         let change = Amount(milli: Digits.subtract(after.operationsMilli, now.operationsMilli)), canPay = Digits.atLeast(s.cycles, price)
         let gain = time ?? (cycles ? .cycles(Amount(milli: Digits.subtract(after.cyclesMilli, now.cyclesMilli))) : .operations(change))
@@ -133,8 +134,8 @@ extension Upgrade {
         case .away(let added, let total): "Runs \(Words.span(added)) longer while you are away, \(Words.span(total)) in total."
         case .overclock(let added, let total): "Overclock lasts \(Words.span(added)) longer, \(Words.span(total)) in total."
         }
-        self.init(item: item, level: level, levels: levels, price: Amount(price), rateAfter: Amount(milli: after.operationsMilli), change: change, gain: gain, available: canPay, blockedBy: blockedBy,
-            spoken: "\(name), level \(level). Costs \(price) Cycles\(sayLevels ? " for \(Words.levels(levels))" : ""). \(effect)\(canPay ? "" : " You need more Cycles.")")
+        self.init(item: item, level: level, levels: levels, now: so, price: Amount(price), rateAfter: Amount(milli: after.operationsMilli), change: change, gain: gain, available: canPay, blockedBy: blockedBy,
+            spoken: "\(start) Costs \(price) Cycles\(sayLevels ? " for \(Words.levels(levels))" : ""). \(effect)\(canPay ? "" : " You need more Cycles.")")
     }
 }
 extension Item {

@@ -10,7 +10,8 @@ public struct GameScreen: View {
     @SwiftUI.Environment(\.accessibilityReduceMotion) private var reduceMotion
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    enum Sheet: Identifiable { case review, settings; var id: Self { self } }
+    @State private var pulses = 0
+    enum Sheet: Identifiable { case review, settings, plan; var id: Self { self } }
 
     /// `calm` forces reduced motion on or off for tests.
     public init(game: Game, calm: Bool? = nil) { self.game = game; self.calm = calm }
@@ -21,12 +22,14 @@ public struct GameScreen: View {
             VStack(alignment: .leading, spacing: 20) {
                 messages
                 output
-                CircuitView(panel: s.panel, cores: s.state.cores, memory: s.state.memory, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower)).frame(height: 210)
+                CircuitView(panel: s.panel, state: s.state, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower), pulse: pulses).frame(height: s.panel.circuit.count > 2 ? 240 : 210)
+                    .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { pulses += 1 } }
                 limit
                 wallet
                 upgrades
                 overclock
                 if let r = s.panel.research { ResearchRow(research: r, tap: tap) }
+                if let plan = s.panel.plan { ResearchRows(projects: s.panel.projects, plan: plan, tap: tap) { sheet = .plan } }
                 if !s.panel.unlocks.isEmpty { unlocks }
             }
             .padding(.horizontal, 20).padding(.bottom, 32).frame(maxWidth: 640).frame(maxWidth: .infinity)
@@ -44,7 +47,7 @@ public struct GameScreen: View {
             }
         }
         .foregroundStyle(Color.ink).tint(Layer.metal.fill).background(Color.wafer)
-        .sheet(item: $sheet) { which in switch which { case .review: ReviewSheet(game: game); case .settings: SettingsSheet(game: game) } }
+        .sheet(item: $sheet) { which in switch which { case .review: ReviewSheet(game: game); case .settings: SettingsSheet(game: game); case .plan: PlanSheet(projects: s.panel.projects, plan: s.panel.plan, tap: tap) } }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled }
     }
 
@@ -57,6 +60,7 @@ public struct GameScreen: View {
             .foregroundStyle(Color.ink).accessibilityIdentifier("status").accessibilityLabel(s.panel.spoken["status"]!)
     }
     @ViewBuilder private var messages: some View {
+        if let card = s.card { StageCard(card: card) { game.closeCard() } }
         if let summary = s.summary, summary.awaySeconds >= 60, summary != summaryClosed { ReturnCard(summary: summary) { summaryClosed = summary } }
         ForEach(Array(s.notices.enumerated()), id: \.offset) { _, n in NoticeRow(notice: n) }
         OfferRows(game: game)
@@ -70,10 +74,13 @@ public struct GameScreen: View {
     }
     private var limit: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(s.panel.limitingText, systemImage: s.panel.limitingShape).font(.headline).accessibilityIdentifier("limiting")
-            Text(s.panel.nextMilestone.map { "Next: \($0)" } ?? "Every goal is reached").font(.subheadline).foregroundStyle(Color.faint)
+            Label(s.panel.limitingText, systemImage: s.panel.limitingShape).font(.headline)
+            if let p = s.panel.progress {
+                Rectangle().strokeBorder(Color.ink, lineWidth: 1).overlay(alignment: .leading) { GeometryReader { g in Rectangle().fill(Layer.output.fill).frame(width: g.size.width * p.share) } }.frame(height: 10).padding(.vertical, 4)
+            }
+            Text(s.panel.progress.map { "Next: \($0.text)" } ?? s.panel.spoken["nextMilestone"]!).font(.subheadline).foregroundStyle(Color.faint)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(s.panel.limitingText). \(s.panel.spoken["nextMilestone"]!)").accessibilityIdentifier("limiting")
     }
     private var wallet: some View {
         let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
@@ -89,10 +96,23 @@ public struct GameScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-    private var upgrades: some View {
+    // @spec CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037
+    @ViewBuilder private var upgrades: some View {
+        if s.panel.sections.isEmpty { pair } else {
+            VStack(spacing: 12) {
+                (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                    ForEach(s.panel.sections, id: \.section) { p in SectionTab(panel: p, open: p.section == s.section) { game.show(p.section) } }
+                }
+                if !s.panel.batches.isEmpty { BatchPicker(choices: s.panel.batches, chosen: s.batch) { game.buy($0) } }
+                ForEach(s.panel.sections.first { $0.section == s.section }?.rows ?? [], id: \.item) { u in UpgradeRow(upgrade: u, batch: s.batch) { buy(u) } }
+            }
+        }
+    }
+    private func buy(_ u: Upgrade) { if let p = u.price { tap(.buy(u.item, levels: u.levels, quoted: p.exact)) } else { refusal = "\(Words.name(u.item.rawValue)) is at its highest level." } }
+    private var pair: some View {
         let pair = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return pair { ForEach(s.panel.upgrades, id: \.item) { u in
-            UpgradeButton(upgrade: u) { if let p = u.price { tap(.buy(u.item, quoted: p.exact)) } }
+            UpgradeButton(upgrade: u) { buy(u) }
         } }
     }
     private var overclock: some View {
@@ -102,7 +122,7 @@ public struct GameScreen: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Overclock").font(.headline)
                     Spacer(minLength: 12)
-                    Text(o.active ? "\(o.seconds) s left" : o.ready ? "Start" : "Ready in \(o.seconds) s").font(.figure(.subheadline))
+                    Text(o.active ? "\(fineSpan(o.seconds)) left" + (o.ready ? ", start again" : "") : o.ready ? "Start" : "Ready in \(fineSpan(o.seconds))").font(.figure(.subheadline)).multilineTextAlignment(.trailing)
                 }
                 Text(o.text).font(.subheadline)
             }
@@ -206,7 +226,7 @@ struct ReturnCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("You were away for \(span(summary.awaySeconds))").font(.title3.weight(.semibold))
             line("Earned while away", summary.awayOperations)
-            if summary.cappedSeconds > 0 { Text("The last \(span(summary.cappedSeconds)) earned nothing, because time away has a limit.").font(.subheadline) }
+            if let limit = summary.limit { Text(limit).font(.subheadline) }
             if summary.activeSeconds > 0 { line("Earned in the \(span(summary.activeSeconds)) before", summary.activeOperations) }
             ForEach(summary.completed, id: \.self) { Label($0, systemImage: "checkmark").font(.subheadline) }
             Button("Continue", action: close).buttonStyle(Slab(layer: .metal, enabled: true)).font(.headline).fixedSize().padding(.top, 4)

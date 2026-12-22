@@ -26,9 +26,9 @@ public enum Gain: Sendable, Equatable {
     /// Seconds added, and the total afterwards.
     case away(added: Int, total: Int), overclock(added: Int, total: Int)
 }
-/// One row. `price` pays for `levels` and is missing at the last level.
+/// One row. `price` pays for `levels` and is missing at the last level. `now` is the share that the bought levels of an upgrade add.
 public struct Upgrade: Sendable, Equatable {
-    public var item: Item, level: Int, levels = 1, price: Amount?, rateAfter: Amount, change: Amount, gain: Gain? = nil, available: Bool
+    public var item: Item, level: Int, levels = 1, now: String? = nil, price: Amount?, rateAfter: Amount, change: Amount, gain: Gain? = nil, available: Bool
     /// The limit that keeps this purchase from adding production.
     public var blockedBy: String?
     public var spoken: String

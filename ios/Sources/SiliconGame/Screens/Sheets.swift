@@ -124,6 +124,7 @@ struct ReviewSheet: View {
         ForEach([("Operations", Words.grouped(v.operations), "operations"), ("Cycles", Words.grouped(v.cycles), "cycles"), ("Purchases", String(v.purchases), "purchases"), ("Research running", v.jobs.isEmpty ? "None" : v.jobs.joined(separator: ", "), "jobs")], id: \.0) { name, value, field in
             LabeledContent(name) { HStack { if r.changed.contains(field) { Text("Changed").font(.subheadline.weight(.semibold)) }; Text(value).monospacedDigit() } }
         }
+        if let older = v.olderRules { Text(older) }
         if r.choices.contains(v.choice) { ActionButton("Keep this save") { try await choose(v.choice) } }
     }
     private func load() async { do { review = try await game.openReview(); problem = nil } catch { problem = Attempt.words(error) } }

@@ -26,6 +26,8 @@ import SwiftUI
             if arguments.contains("-uiTest") { // A new offline machine for every test.
                 environment.connection = { .none }
                 environment.directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                // The machine passes every stage up to the named one in its first second. The later ones stay out of reach.
+                if let i = arguments.firstIndex(of: "-uiTestStage"), arguments.indices.contains(i + 1) { environment.catalogs = { [stage = arguments[i + 1]] in try [quick(Catalog.bundled().last!, to: stage)] } }
             }
             let game = try await Game.launch(environment)
             opened = .success(game)
@@ -46,4 +48,12 @@ import SwiftUI
         default: break
         }
     }
+}
+
+/// The published rules with the first thresholds lowered, for tests of the screen only.
+private func quick(_ catalog: Data, to stage: String) throws -> Data {
+    var rules = try JSONSerialization.jsonObject(with: catalog) as! [String: Any], stages = rules["stages"] as! [[String: Any]]
+    for i in stages.indices where i <= stages.firstIndex(where: { $0["feature"] as? String == stage }) ?? -1 { stages[i]["operations"] = String(i + 1) }
+    rules["stages"] = stages
+    return try JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys, .withoutEscapingSlashes])
 }

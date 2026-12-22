@@ -1,4 +1,5 @@
 import AuthenticationServices
+import Accessibility
 import Foundation
 import Network
 import StoreKit
@@ -114,6 +115,6 @@ extension Environment {
     public static func live(server: URL?, network: NetworkWatch, build: Int, deviceName: String) throws -> Environment {
         let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("Silicon", isDirectory: true)
         return Environment(engine: try shippedEngine(), transport: WebTransport(server: server ?? URL(string: "https://localhost")!), clock: SystemClock(), secrets: Keychain(), appStore: StoreKitEvidence(), apple: AppleIdAuthorizer(),
-            connection: { server == nil ? .none : network.connection }, directory: folder, build: build, deviceName: String(deviceName.prefix(60)))
+            connection: { server == nil ? .none : network.connection }, directory: folder, build: build, deviceName: String(deviceName.prefix(60)), announce: { AccessibilityNotification.Announcement($0).post() })
     }
 }
