@@ -62,7 +62,7 @@ enum Action {
     PlanOff,
 }
 /// `quoted` is true for journal events, which must state the price the player saw. `None` only lets time pass.
-// @spec ECO-VER-004
+// @spec ECO-VER-004, ECO-PART-022
 fn parse(asked: &MachinesMove, rules: &Rules, quoted: bool) -> Result<Option<Action>, Fault> {
     let cost = || quoted_price(&asked.quoted_cost, quoted);
     let free = asked.quoted_cost.is_none();
@@ -343,6 +343,7 @@ impl<'a> Designs<'a> {
         let rate = |raises, bps: u64| shared.clone().times(&self.factor(raises)).times(&Ratio(bps.into(), ONE.into())).floor();
         (rate(Effects::Operations, ops), rate(Effects::Cycles, cycles))
     }
+    // @spec ECO-AWAY-008
     fn allowance(&self) -> Result<u64, Fault> {
         small(self.seconds(Effects::AwaySeconds) + self.rules.catalog.away_seconds)
     }
@@ -354,6 +355,7 @@ impl<'a> Designs<'a> {
         let length = Ratio::whole(self.seconds(Effects::OverclockSeconds) + b.duration).times(&self.factor(Effects::OverclockLength));
         Ok(Strength { cycles_bps: bps(b.cycles_factor)?, ops_bps: bps(b.ops_factor)?, seconds: small(length.floor())? })
     }
+    // @spec ECO-CON-021, ECO-CON-023
     fn output(&self) -> Result<DesignsOutput, Fault> {
         let all = self.contributions();
         let base = all.iter().fold(Ratio::whole(0u32), |sum, part| sum.plus(&part.1));
@@ -419,7 +421,7 @@ impl<'a> Designs<'a> {
         })
     }
     /// How many further levels the balance pays for.
-    // @spec ECO-PART-012
+    // @spec ECO-PART-023
     fn most(&self, item: Item) -> u64 {
         let room = self.limit(item).saturating_sub(self.level(item));
         if let Item::Upgrade(i) = item {
@@ -439,7 +441,7 @@ impl<'a> Designs<'a> {
         Next { project, level, price: &self.rules.projects[project] * BigUint::from(level).pow(rule.cost_power) * &self.price_level }
     }
     /// The seconds that a level of a project takes if it starts now.
-    // @spec ECO-LAB-008
+    // @spec ECO-LAB-008, ECO-CON-022
     fn length(&self, next: &Next) -> Result<u64, Fault> {
         small(Ratio::whole(BigUint::from(self.rules.catalog.research[next.project].seconds) * next.level).times(&self.factor(Effects::ResearchTime)).ceil())
     }
@@ -498,6 +500,7 @@ impl<'a> Designs<'a> {
         self.sort();
         Ok(level)
     }
+    // @spec ECO-LAB-007
     fn bank(&mut self, feature: &str, level: u64, bonus: u64) -> Result<(), Fault> {
         match self.s.research.iter_mut().find(|r| r.feature == feature) {
             Some(r) => (r.level, r.bonus_bps) = (level, tick(&[r.bonus_bps, bonus])?),
@@ -515,6 +518,7 @@ impl<'a> Designs<'a> {
         Ok(())
     }
     /// The project the plan is waiting for or can start: the first that is open, not finished and within the ceiling.
+    // @spec ECO-PLAN-014
     fn planned(&self) -> Option<Next> {
         let (plan, ceiling) = (self.s.plan.as_ref()?, self.ceiling.as_ref()?);
         if self.s.job.is_some() {
@@ -547,7 +551,7 @@ impl<'a> Designs<'a> {
         }
         Ok(())
     }
-    // @spec ECO-STAGE-013
+    // @spec ECO-STAGE-013, CAT-MIG-018
     fn arrive(&mut self, stage: &Stage, kind: &str) -> Result<(), Fault> {
         self.emit(&stage.feature, kind, &stage.feature, None, 1);
         self.speed *= stage.speed;
@@ -574,7 +578,7 @@ impl Machine for Designs<'_> {
         &self.books
     }
     /// Reasons are checked in the order the contract gives.
-    // @spec ECO-DES-001, ECO-DES-003, ECO-OC-006
+    // @spec ECO-DES-001, ECO-DES-003, ECO-OC-006, ECO-PART-021, ECO-LAB-007
     fn refusal(&self, action: &Action) -> Option<&'static str> {
         let c = self.rules.catalog;
         let quoted = match action {
@@ -627,6 +631,7 @@ impl Machine for Designs<'_> {
             None
         }
     }
+    // @spec ECO-AWAY-009
     fn advance(&mut self, left: u64, activity: Activity, mode: Mode) -> Result<u64, Fault> {
         let mut span = left;
         let mut stop = |seconds: u64| span = span.min(seconds.max(1));

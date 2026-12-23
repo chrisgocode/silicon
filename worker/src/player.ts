@@ -124,7 +124,7 @@ export class Player extends DurableObject<Env> {
       conflicts: ids(`select id from conflict where status = 'open' order by rowid`), uploads: ids(`select id from upload where status in ('receiving', 'replaying', 'held') order by number`)
     })
   }
-  // @spec MCH-MIG-001, MCH-MIG-002, MCH-MIG-003, MCH-MIG-004, CAT-MIG-001, CAT-MIG-003, CAT-MIG-004, CAT-MIG-005, CAT-MIG-006, CAT-MIG-012
+  // @spec MCH-MIG-001, MCH-MIG-002, MCH-MIG-003, MCH-MIG-004, CAT-MIG-001, CAT-MIG-003, CAT-MIG-004, CAT-MIG-005, CAT-MIG-006, CAT-MIG-012, CAT-MIG-017
   private async migrate(p: Principal, body: { expected: Position; target: { catalogId: string; digest: string } }): Promise<Reply> {
     const { core } = this, head = core.head(), policy = core.get<Policy>('policy')!
     if (canonical(body.expected) !== canonical(core.position(head))) throw new Problem('stalePosition', { position: core.position(head) })

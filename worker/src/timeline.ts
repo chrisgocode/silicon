@@ -43,7 +43,7 @@ export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
   return undefined
 }
 /** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. */
-// @spec MCH-MERGE-002, MCH-MERGE-003
+// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010
 export function keepsAll(combined: Trace[], running: string | undefined, ...branches: Trace[][]): boolean {
   const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().filter(t => t.kind !== 'boostEnded' || t.source !== running).map(t => t.key))
   return [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'grant', 'boostEnded', 'jobFinished'].includes(t.kind))
