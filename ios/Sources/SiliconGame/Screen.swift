@@ -13,7 +13,7 @@ public struct Item: RawRepresentable, Hashable, Codable, Sendable, CustomStringC
 /// What the player taps, with the price shown on the button at that moment.
 public enum Tap: Sendable, Equatable {
     case buy(Item, levels: Int = 1, quoted: String), overclock, research(_ project: String = "parallelism", quoted: String), repeatOn(ceiling: String), repeatOff
-    /// Automatic research under rule 2.
+    /// Automatic research from rule 2 on.
     case plan(order: [String], ceiling: String), stopPlan
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
@@ -56,7 +56,7 @@ public struct Upgrade: Sendable, Equatable {
 }
 public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power, designs }
 /// One group of rows. `share` is what its parts make of production, in whole percent rounded down.
-public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, share: Int, affordable: Bool, rows: [Upgrade], spoken: String
+public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, share: Int, affordable: Bool, rows: [Upgrade]
     /// Only for designs. `open` counts the rows, `closed` holds the next ones, `built` those already owned, and `more` says what is still to come.
     public var open: Int? = nil, closed: [Upgrade] = [], built: [Upgrade] = [], more: String? = nil, isNew = false
 }

@@ -35,10 +35,29 @@ struct Rules: Sendable {
     enum Run { case complete(MachineState), refused(String) }
     /// `present` is the machine before the action and the rest the machine after it. Rule 1 names what limits production, rule 2 what each part makes.
     struct Quote: Decodable {
-        struct Rates: Decodable { var operationsMilli: String, cyclesMilli: String }
+        struct Rates: Decodable, Equatable { var operationsMilli: String, cyclesMilli: String }
         struct Share: Decodable { var item: Item, bps: Int }
         struct Output: Decodable { var rates: Rates, shares: [Share] }
-        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil
+        /// Everything that rule 3 entries can change besides production. Prices and research time are what is left of them, in millionths.
+        struct Extra: Decodable {
+            struct Away: Decodable, Equatable { var rates: Rates, seconds: Int }
+            struct Overclock: Decodable, Equatable { var seconds: Int, cyclesBps: Int, opsBps: Int }
+            struct Grown: Decodable { var item: String, bonus: Int }
+            var away: Away, overclock: Overclock, partPrices: Int, researchTime: Int, growing: [Grown]
+            func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonus ?? 0 }
+        }
+        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil, seconds: Int? = nil
+        /// Only under rule 3: the same values before and after the action.
+        var before: Extra? = nil, after: Extra? = nil
+        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, growing }
+        init() {}
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: Key.self)
+            reason = try c.decodeIfPresent(String.self, forKey: .reason); price = try c.decodeIfPresent(String.self, forKey: .price); rates = try c.decodeIfPresent(Rates.self, forKey: .rates)
+            limiting = try c.decodeIfPresent([Item].self, forKey: .limiting); present = try c.decodeIfPresent(Output.self, forKey: .present)
+            most = try c.decodeIfPresent(Int.self, forKey: .most); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds)
+            if c.contains(.growing) { after = try Extra(from: decoder); before = try c.decode(Extra.self, forKey: .present) }
+        }
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
     private struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String? }
@@ -83,17 +102,18 @@ struct Rules: Sendable {
     /// The price and the rate afterwards, also when the player cannot pay yet. Neither depends on the balance.
     func offer(_ state: MachineState, _ move: Move) throws -> Quote {
         var rich = state, answer = Quote()
-        for digits in [15, 60, 250] {
+        for digits in state.stateVersion < 2 ? [15, 60, 250] : [60, 250] {
             rich.cycles = String(repeating: "9", count: digits); answer = try quote(rich, move)
             if answer.reason != "insufficientCycles" { break }
         }
         return answer
     }
-    /// What a rule 2 machine makes now and what holds it back. A quote answers that only for an allowed action, and starting a cooled Overclock always is one.
-    func present(_ state: MachineState) throws -> Quote.Output {
+    /// What a machine makes now and what each part adds to it, from rule 2 on. A quote answers that only for an allowed action, and starting a cooled Overclock always is one.
+    func present(_ state: MachineState) throws -> (output: Quote.Output, extra: Quote.Extra?) {
         var cool = state; cool.cooldownUntil = 0
-        guard let now = try quote(cool, Move(kind: "overclock")).present else { throw EngineFailure(cause: "no present rates") }
-        return now
+        let q = try quote(cool, Move(kind: "overclock"))
+        guard let now = q.present else { throw EngineFailure(cause: "no present rates") }
+        return (now, q.before)
     }
     /// Production in one second from now, in thousandths.
     func rate(_ state: MachineState) throws -> String {

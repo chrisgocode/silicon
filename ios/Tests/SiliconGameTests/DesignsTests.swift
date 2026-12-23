@@ -86,6 +86,14 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         g.closeCard(); await p.connect(g)
         #expect(g.screen.card == nil)
     }
+    // Pins: from rule 2 on the factor of a stage is already in production, so only a stage that the move itself reaches is news (client, The machine on screen).
+    // @spec CLI-UI-031
+    @Test func theCardOfAMoveListsNoStageThatWasReachedBefore() async throws {
+        let (p, g) = try await older(machines, at("adder")); p.offerDesigns(); await p.connect(g)
+        #expect(try #require(g.screen.card).stages.isEmpty && !says(g.screen.card?.spoken, "times faster"))
+        let (q, h) = try await older(foundation, Self.first); q.offerDesigns(); await q.connect(h)
+        #expect(h.screen.card?.stages.map(\.feature) == ["logicGate", "register"])
+    }
     // Pins: Adder and Processor are further away in machines.2 than in machines.1, Register is not (economy, stages).
     // @spec CLI-UI-069
     @Test(arguments: [("logicGate", nil), ("register", "adder"), ("adder", "processor")] as [(String, String?)]) func aStageThatMovedAwayIsNamed(_ stage: String, _ next: String?) async throws {
@@ -339,6 +347,29 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(await g.tap(.overclock) == .saved); await p.play(g, 10)
         #expect((g.screen.panel.overclock.active, g.screen.panel.overclock.seconds) == (true, 70))
         #expect(g.screen.panel.rate.exact == "90720000000000000") // 28 × 10^15 × 3.24
+    }
+    // Pins: stronger upgrades add to what the bought levels give, and touch those for away and Overclock too (economy, One vocabulary for every bonus).
+    // @spec CLI-UI-051, CLI-UI-062
+    @Test func strongerUpgradesShowInTheRows() async throws {
+        let s = building("workstation") { $0.memory = 60_000; $0.upgrades = [bought("clock", 5)] }, (p, g) = try await Phone.builder(s), process = Item("process")
+        #expect(try g.line(.clock).now == "+50% now" && g.line(process).gain != nil)
+        var refined = s; refined.designs = built("process"); p.become(refined); await p.connect(g)
+        #expect(try g.line(.clock).now == "+55% now")
+        // Only an upgrade for time away is owned, so that is what grows.
+        var away = s; away.upgrades = [bought("standby", 5)]; p.become(away); await p.connect(g)
+        let q = try offer(away, process)
+        #expect(try g.line(process).effect == .awayRate(before: Amount(milli: q.present!.away.rates.operationsMilli), after: Amount(milli: q.after!.away.rates.operationsMilli)))
+        // Nothing is owned yet, and the row still says what the design is for.
+        var bare = s; bare.upgrades = []; p.become(bare); await p.connect(g)
+        #expect(try says(g.line(process).spoken, "Upgrades give 10% more") && !says(g.line(process).spoken, "nothing"))
+    }
+    // Pins: a project that runs has its next level priced as if this one were finished (economy, Research and stages).
+    // @spec CLI-UI-022, CLI-UI-051
+    @Test func aRunningProjectShowsTheTimeLeftAndTheOthersWait() async throws {
+        let s = building("computer") { $0.cycles = rich; $0.job = .init(startId: "job", feature: "lowPower", level: 1, dueTick: 200, paid: "1", bonusBps: 2000) }, (_, g) = try await Phone.builder(s), all = Dictionary(uniqueKeysWithValues: g.screen.panel.projects.map { ($0.feature, $0) })
+        #expect(all["lowPower"]?.running == 200 && all["lowPower"]?.effect == nil && all["lowPower"]?.available == false)
+        #expect(all["lowPower"]?.seconds == 600)
+        #expect(all["parallelism"]?.busy == true && all["parallelism"]?.available == false)
     }
     // @spec CLI-UI-068
     @Test func largeAmountsHaveAUnitForEveryStep() {

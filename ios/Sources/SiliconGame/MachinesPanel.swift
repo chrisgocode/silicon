@@ -8,12 +8,12 @@ extension PartGroup {
 extension Panel {
     // @spec CLI-UI-015, CLI-UI-017, CLI-UI-018, CLI-UI-019, CLI-UI-021, CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037, CLI-UI-047, CLI-UI-048, CLI-UI-050
     init(_ s: MachineState, _ c: MachinesCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
-        let now = try rules.present(s), power = s.has(c.opening(.supply)), batches: [Batch] = power ? Batch.fixed : [], batch = power ? batch : .one
+        let now = try rules.present(s).output, power = s.has(c.opening(.supply)), batches: [Batch] = power ? Batch.fixed : [], batch = power ? batch : .one
         let boostSeconds = c.upgrades.filter { $0.raises == "overclock" }.map { Item($0.item) }.reduce(c.boost.duration) { $0 + s.bonus($1) }
-        self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) }, boost: (c.boost, boostSeconds), finished: "Every stage is reached")
+        self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) }, overclock: Overclock(s, c.boost, boostSeconds), finished: "Every stage is reached")
         self.batches = batches
+        spoken["circuit"] = Words.circuit(now.shares)
         let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
-        spoken["circuit"] = now.shares.enumerated().map { i, share in "\(i == 0 ? Words.part(share.item) : Words.part(share.item).lowercased()) \(percent(share.item))%" }.joined(separator: ", ")
 
         /// The row for one item, and whether one level of it can be paid now.
         func row(_ item: Item) throws -> (Upgrade, Bool) {
@@ -28,12 +28,12 @@ extension Panel {
         if c.upgrades.contains(where: { s.has($0.from) }) {
             sections = try PartGroup.allCases.filter { $0 != .designs }.compactMap { group in
                 let rows = try group.items.filter { s.has(c.opening($0)) }.map(row), share = percent(group.items[0]), affordable = rows.contains { $0.1 }
-                return rows.isEmpty ? nil : SectionPanel(section: group, share: share, affordable: affordable, rows: rows.map(\.0), spoken: "\(group.name). Makes \(share)% of production." + (affordable ? " You can afford something here." : ""))
+                return rows.isEmpty ? nil : SectionPanel(section: group, share: share, affordable: affordable, rows: rows.map(\.0))
             }
         } else { upgrades = try [Item.core, .memory].map { try row($0).0 } }
 
         projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules) }
-        if !projects.isEmpty { plan = PlanPanel(s, c, projects) }
+        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects) }
     }
 }
 extension MachinesCatalog {
@@ -54,8 +54,8 @@ extension Research {
 }
 extension PlanPanel {
     // @spec CLI-UI-023, CLI-UI-026, CLI-UI-027, CLI-UI-044
-    init(_ s: MachineState, _ c: MachinesCatalog, _ open: [Research]) {
-        let several = s.has(c.planFrom)
+    init(_ s: MachineState, planFrom: String, _ open: [Research]) {
+        let several = s.has(planFrom)
         guard let plan = s.plan else { self.init(order: [], ceiling: nil, several: several, text: "Automatic research is off. You start every level yourself.", next: nil, missing: []); return }
         let listed = plan.order.compactMap { name in open.first { $0.feature == name } }, unfinished = listed.filter { $0.price != nil }
         let next = unfinished.first { Digits.atLeast(plan.ceiling, $0.price!.exact) }, ceiling = Amount(plan.ceiling)
@@ -77,19 +77,31 @@ extension PlanDraft {
     public var tap: Tap { order.isEmpty ? .stopPlan : .plan(order: order, ceiling: ceiling) }
 }
 
+extension Rulebook {
+    /// What reaching a stage makes available.
+    // @spec CLI-UI-028, CLI-UI-073
+    func opens(_ stage: String) -> [String] {
+        let several = { (plan: String) in plan == stage ? ["Research plans with several projects"] : [] }
+        switch self {
+        case .foundation: return []
+        case .machines(let c): return Item.fixed.filter { c.opening($0) == stage }.map { Words.several($0.rawValue) } + c.research.filter { $0.from == stage }.map { "\(Words.name($0.feature)) research" } + several(c.planFrom)
+        case .designs(let c):
+            return c.parts.filter { $0.from == stage }.map { Words.several($0.item) } + c.upgrades.filter { $0.from == stage }.map(\.name) + c.research.filter { $0.from == stage }.map { "\($0.name) research" } + several(c.planFrom) + (c.designs.contains { $0.from == stage } ? ["New designs"] : [])
+        }
+    }
+}
 extension Card {
     /// `s` is on the rules in `c`. `before` and `after` are rates in thousandths and only belong to a change of rules.
-    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032
-    init(_ told: Record.Told, _ c: MachinesCatalog) {
-        let stages = c.stages.filter { told.stages.contains($0.feature) }.map { stage in
-            Stage(feature: stage.feature, name: Words.name(stage.feature), speed: stage.speed, opens: Item.fixed.filter { c.opening($0) == stage.feature }.map { Words.several($0.rawValue) }
-                + c.research.filter { $0.from == stage.feature }.map { "\(Words.name($0.feature)) research" } + (c.planFrom == stage.feature ? ["Research plans with several projects"] : []))
-        }
+    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073
+    init(_ told: Record.Told, _ c: Rulebook) {
+        let stages = c.stages.filter { told.stages.contains($0.feature) }.map { Stage(feature: $0.feature, name: Words.name($0.feature), speed: $0.speed, opens: c.opens($0.feature)) }
         let each = stages.map { "\($0.name) reached." + ($0.speed > 1 ? " Production is \($0.speed) times faster." : "") + ($0.opens.isEmpty ? "" : " It opens \(Words.list($0.opens)).") }
         let grew = "Prices and saved Cycles grew together, so your Cycles buy as much as before."
         if let before = told.before, let after = told.after {
             let from = Amount(milli: before), to = Amount(milli: after), again = told.plan ? " Automatic research was turned off, because prices changed. Set it again if you want it." : ""
-            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing was taken away.\(again)" }
+            let news = c.ruleVersion > 2 ? " Every part now doubles when you own certain numbers of it, and there are designs to build." : ""
+            let further = c.stages.first { $0.feature == told.further }.map { " \(Words.name($0.feature)) now needs \(Amount($0.operations).short) Operations." } ?? ""
+            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing was taken away.\(news)\(further)\(again)" }
             self.init(kind: .newRules, stages: stages, before: from, after: to, text: text(from.short, to.short), spoken: (["Your machine has new rules.", text(from.spoken, to.spoken)] + each).joined(separator: " "))
         } else { self.init(kind: .stages, stages: stages, before: nil, after: nil, text: grew, spoken: (each + [grew]).joined(separator: " ")) }
     }

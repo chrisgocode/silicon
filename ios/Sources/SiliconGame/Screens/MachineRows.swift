@@ -1,7 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-// The rows that appear once a machine has stages under rule version 2.
+// The rows that appear once a machine has stages, from rule version 2 on.
 
 /// Stages that were reached, or a move to new rules. It stands above the machine and never covers it.
 // @spec CLI-UI-028, CLI-UI-029, CLI-UI-031, CLI-UI-032
@@ -26,16 +26,20 @@ struct StageCard: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("card").padding(.top, 8)
     }
 }
-/// One of the three sections. What it makes and whether something is affordable stand there as words, so they do not depend on color.
+/// One of the sections. What it makes and whether something is affordable stand there as words, so they do not depend on color.
 // @spec CLI-UI-036, CLI-UI-037
 struct SectionTab: View {
     let panel: SectionPanel, open: Bool, show: () -> Void
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
+        // Designs stand below the parts across the whole width, on one line where the text fits.
+        let wide = panel.section == .designs && !textSize.isAccessibilitySize, layout = wide ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
         Button(action: show) {
-            VStack(alignment: .leading, spacing: 2) {
+            layout {
                 Text(panel.section.name).font(.headline)
-                Text("Makes \(panel.share)%").font(.footnote.weight(.medium))
+                if let open = panel.open { Text(open == 0 ? "None open" : "\(open) open").font(.footnote.weight(.medium)) } else { Text("Makes \(panel.share)%").font(.footnote.weight(.medium)) }
+                if wide { Spacer(minLength: 0) }
+                if panel.isNew { NewMark() }
                 // The line stays when it is empty, so the sections do not jump. Under each other they may.
                 if panel.affordable || !textSize.isAccessibilitySize { Text(panel.affordable ? "Can buy" : " ").font(.footnote.weight(.medium)) }
             }
@@ -54,33 +58,59 @@ struct Tab: ButtonStyle {
     }
 }
 // @spec CLI-UI-017
+// @spec CLI-UI-059
 struct BatchPicker: View {
     let choices: [Batch], chosen: Batch, choose: (Batch) -> Void
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
         let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        row {
+        // Five choices leave no room for the title beside them.
+        let whole = choices.count > 4 || textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        whole {
             Text("Levels per tap").font(.subheadline).foregroundStyle(Color.faint)
-            ForEach(choices, id: \.self) { b in
-                Button { choose(b) } label: { Text(b.rawValue).font(.figure(.subheadline)).lineLimit(1) }
-                    .buttonStyle(Tab(layer: .output, open: b == chosen)).accessibilityAddTraits(b == chosen ? .isSelected : [])
-                    .accessibilityLabel(b == .max ? "As many levels per tap as you can afford" : "\(Words.levels(Int(b.rawValue)!)) per tap").accessibilityIdentifier("batch.\(b)")
+            row {
+                ForEach(choices, id: \.self) { b in
+                    Button { choose(b) } label: { Text(b.rawValue).font(.figure(.subheadline)).lineLimit(1) }
+                        .buttonStyle(Tab(layer: .output, open: b == chosen)).accessibilityAddTraits(b == chosen ? .isSelected : [])
+                        .accessibilityLabel(say(b)).accessibilityIdentifier("batch.\(b)")
+                }
             }
         }
     }
+    private func say(_ b: Batch) -> String {
+        switch b { case .next: "As many levels per tap as a part needs to double"; case .max: "As many levels per tap as you can afford"; default: "\(Words.levels(Int(b.rawValue)!)) per tap" }
+    }
 }
-/// A part, cooler or upgrade across the whole width: what it is on the left and what it costs on the right.
-// @spec CLI-UI-002, CLI-UI-016, CLI-UI-018, CLI-UI-040, CLI-UI-041, CLI-UI-042
+/// Stands on an open design until the player has seen it.
+struct NewMark: View { var body: some View { Text("New").font(.footnote.weight(.bold)).padding(.horizontal, 6).padding(.vertical, 1).overlay { Rectangle().strokeBorder(.foreground, lineWidth: 1.5) } } }
+/// The left part of a bar.
+struct Portion: Shape {
+    var share: Double
+    func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width * share, height: rect.height)) }
+}
+/// How far a part is on its way to doubling.
+// @spec CLI-UI-058
+struct DoublingBar: View {
+    let doubling: Doubling
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(doubling.text).font(.subheadline)
+            Rectangle().strokeBorder(.foreground, lineWidth: 1).overlay { Portion(share: doubling.share).fill(.foreground) }.frame(height: 7)
+        }
+    }
+}
+/// A part, upgrade or open design across the whole width: what it is on the left and what it costs on the right.
+// @spec CLI-UI-002, CLI-UI-016, CLI-UI-018, CLI-UI-040, CLI-UI-041, CLI-UI-042, CLI-UI-062, CLI-UI-063, CLI-UI-064
 struct UpgradeRow: View {
-    let upgrade: Upgrade, batch: Batch, buy: () -> Void
+    let upgrade: Upgrade, group: PartGroup, batch: Batch, buy: () -> Void
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
-    private var gain: String {
+    private var gain: String? {
         switch upgrade.gain {
         case .operations(let a): upgrade.blockedBy.map { "Adds nothing yet. \($0)" } ?? "Adds \(a.short) per second"
         case .cycles(let a): "Adds \(a.short) Cycles per second"
         case .away(let added, let total): "Adds \(fineSpan(added)) away, \(fineSpan(total)) in total"
         case .overclock(let added, let total): "Adds \(fineSpan(added)), \(fineSpan(total)) in total"
-        case nil: "Highest level"
+        case nil: upgrade.effect?.text() ?? (upgrade.price == nil ? "Highest level" : group == .designs ? nil : upgrade.about)
         }
     }
     var body: some View {
@@ -88,9 +118,14 @@ struct UpgradeRow: View {
         Button(action: buy) {
             row {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Words.name(upgrade.item.rawValue)), level \(upgrade.level)").font(.headline)
+                    if upgrade.isNew { NewMark().padding(.bottom, 2) }
+                    Text(group == .designs ? upgrade.name : "\(upgrade.name), level \(Words.grouped(String(upgrade.level)))").font(.headline)
+                    if group == .designs, let about = upgrade.about { Text(about).font(.subheadline) }
+                    if let growing = upgrade.growing { Text(growing.text).font(.subheadline) }
                     if let now = upgrade.now { Text(now).font(.subheadline) }
-                    Text(gain).font(.subheadline)
+                    if let gain { Text(gain).font(.subheadline) }
+                    if let part = upgrade.strengthens { Text("Also strengthens \(part)").font(.subheadline) }
+                    if let doubling = upgrade.doubles { DoublingBar(doubling: doubling).padding(.top, 2) }
                 }
                 if !large { Spacer(minLength: 0) }
                 if let p = upgrade.price {
@@ -102,11 +137,47 @@ struct UpgradeRow: View {
                 }
             }
         }
-        .buttonStyle(Slab(layer: Layer(upgrade.item), enabled: upgrade.available)).accessibilityIdentifier("buy.\(upgrade.item.rawValue)").accessibilityLabel(upgrade.spoken)
+        .buttonStyle(Slab(layer: Layer(group), enabled: upgrade.available)).accessibilityIdentifier("buy.\(upgrade.item.rawValue)").accessibilityLabel(upgrade.spoken)
+    }
+}
+/// A design that cannot be bought: one that still needs parts, or one that is built. The outline of a closed one is broken.
+// @spec CLI-UI-054, CLI-UI-056, CLI-UI-063
+struct DesignNote: View {
+    let design: Upgrade
+    @SwiftUI.Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let closed = !design.needs.isEmpty
+        VStack(alignment: .leading, spacing: 2) {
+            Text(design.name).font(.headline)
+            if let about = design.about { Text(about).font(.subheadline) }
+            if !closed, let growing = design.growing { Text(growing.text).font(.subheadline) }
+            ForEach(design.needs, id: \.item) { Text("Needs \($0.text)").font(.subheadline.weight(.medium)) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(closed ? 14 : 0)
+        .overlay { if closed { Rectangle().strokeBorder(Layer.output.line(scheme == .dark), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])) } }
+        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(design.spoken).accessibilityIdentifier("\(closed ? "closed" : "built").\(design.item.rawValue)")
+    }
+}
+/// Open designs, the next closed ones, what is still to come and what is built.
+// @spec CLI-UI-053, CLI-UI-054, CLI-UI-055, CLI-UI-056, CLI-UI-071, CLI-UI-072
+struct DesignRows: View {
+    let panel: SectionPanel, buy: (Upgrade) -> Void
+    @State private var showsBuilt = false
+    var body: some View {
+        ForEach(panel.rows, id: \.item) { u in UpgradeRow(upgrade: u, group: .designs, batch: .one) { buy(u) } }
+        ForEach(panel.closed, id: \.item) { DesignNote(design: $0) }
+        if let more = panel.more { Text(more).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("designs.more") }
+        if !panel.built.isEmpty {
+            Button { showsBuilt.toggle() } label: {
+                HStack(spacing: 8) { Text("\(panel.built.count) built"); Image(systemName: showsBuilt ? "chevron.up" : "chevron.down").imageScale(.small) }.font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel(showsBuilt ? "Hide the designs you built" : "Show the \(panel.built.count) designs you built").accessibilityIdentifier("designs.built")
+            if showsBuilt { ForEach(panel.built, id: \.item) { DesignNote(design: $0) } }
+        }
     }
 }
 /// Every open project, and below them what automatic research does.
-// @spec CLI-UI-022, CLI-UI-026, CLI-UI-027, CLI-UI-044
+// @spec CLI-UI-022, CLI-UI-062, CLI-UI-026, CLI-UI-027, CLI-UI-044
 struct ResearchRows: View {
     let projects: [Research], plan: PlanPanel, tap: (Tap) -> Void, edit: () -> Void
     var body: some View {
@@ -117,7 +188,7 @@ struct ResearchRows: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(p.name), level \(p.level)").font(.headline)
                         if let left = p.running { Text("Level \(p.level + 1) is ready in \(fineSpan(left))").font(.subheadline) }
-                        else if let price = p.price { Text("\(price.short) Cycles and \(span(p.seconds ?? 0)) for \(p.bonus)").font(.subheadline); if p.busy { Text("Another project is running").font(.subheadline) } }
+                        else if let price = p.price { Text("\(price.short) Cycles and \(span(p.seconds ?? 0)) for \(p.bonus)").font(.subheadline); if let effect = p.effect { Text(effect.text()).font(.subheadline) }; if p.busy { Text("Another project is running").font(.subheadline) } }
                         else { Text("Highest level reached").font(.subheadline) }
                     }
                 }
@@ -125,7 +196,7 @@ struct ResearchRows: View {
             }
             Text(plan.text).font(.subheadline).accessibilityIdentifier("plan.text")
             if let ceiling = plan.ceiling, !plan.missing.isEmpty {
-                Button("Add \(Words.list(plan.missing.map(Words.name))) to the plan") { tap(.plan(order: plan.order + plan.missing, ceiling: ceiling.exact)) }.buttonStyle(ChoiceStyle(main: false)).accessibilityIdentifier("plan.add")
+                Button("Add \(Words.list(plan.missing.map { id in projects.first { $0.feature == id }?.name ?? Words.name(id) })) to the plan") { tap(.plan(order: plan.order + plan.missing, ceiling: ceiling.exact)) }.buttonStyle(ChoiceStyle(main: false)).accessibilityIdentifier("plan.add")
             }
             if plan.several { Button(plan.order.isEmpty ? "Plan research" : "Change the research plan", action: edit).buttonStyle(ChoiceStyle(main: false)).accessibilityIdentifier("plan.edit") }
             else if let p = projects.first, p.price != nil || plan.ceiling != nil {
@@ -188,7 +259,7 @@ struct PlanSheet: View {
         }
     }
     private func row(_ p: String) -> some View {
-        let name = Words.name(p)
+        let name = projects.first { $0.feature == p }?.name ?? Words.name(p)
         return HStack(spacing: 4) {
             Text(name).accessibilityIdentifier("plan.row.\(p)")
             Spacer(minLength: 8)

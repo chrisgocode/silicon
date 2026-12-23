@@ -29,6 +29,9 @@ import Observation
     @ObservationIgnored private var batch = Batch.one
     @ObservationIgnored private var closed: Card?
     @ObservationIgnored private var rules: Rules?
+    /// Open designs the player has seen on this device, and those on screen since the section was opened.
+    @ObservationIgnored private var seenDesigns: Set<String> = []
+    @ObservationIgnored private var looked: Set<String> = []
 
     /// Read by sync work on other threads.
     private final class Settings: Sendable {
@@ -91,7 +94,7 @@ import Observation
         let id = device.selected!, environment = environment, settings = settings
         courier.life.end()
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
-        dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil
+        dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
         try await display()
@@ -107,10 +110,14 @@ import Observation
         self.rules = rules
         if next.batch != batch { next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch) } // Chosen while the store was busy.
         if next.card == closed { next.card = nil }
+        // Once the machine has sections, designs no longer stand below the parts.
+        if screen.panel.designs != nil && next.panel.designs == nil { leaveDesigns() }
+        next.panel.mark(seen: seenDesigns)
         let sections = next.panel.sections
         // The first look goes to where something can be bought. After that only the player switches.
         if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.affordable } ?? sections.first)?.section }
         next.section = section
+        if section == .designs || next.panel.designs != nil { looked.formUnion(next.panel.openDesigns) }
         next.offers = next.offers.union(extra).subtracting(dismissed)
         let r = await store.record, confirmed = await store.confirmed
         let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && confirmed ? [.linkApple] : [.signInWithApple]
@@ -120,6 +127,13 @@ import Observation
         if account != accountOffers { accountOffers = account }
     }
     private func show() async { try? await display() }
+    /// What was on screen is no longer new.
+    // @spec CLI-UI-057
+    private func leaveDesigns() {
+        guard !looked.isEmpty else { return }
+        seenDesigns.formUnion(looked); looked = []
+        Task { [store, seenDesigns] in await store.saw(seenDesigns) }
+    }
 
     // MARK: Playing
 
@@ -144,11 +158,16 @@ import Observation
     }
     /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
     // @spec CLI-UI-038, CLI-UI-039
-    public func show(_ section: PartGroup) { self.section = section; screen.section = section }
+    public func show(_ section: PartGroup) {
+        if self.section == .designs && section != .designs { leaveDesigns() }
+        self.section = section; screen.section = section
+        if section == .designs { looked.formUnion(screen.panel.openDesigns) }
+    }
     // @spec CLI-UI-017, CLI-UI-020
     public func buy(_ batch: Batch) {
         self.batch = batch
-        guard let rules, let panel = try? Panel(screen.state, rules, screen.status, batch: batch) else { return }
+        guard let rules, var panel = try? Panel(screen.state, rules, screen.status, batch: batch) else { return }
+        panel.mark(seen: seenDesigns)
         screen.batch = batch; screen.panel = panel
     }
     // @spec CLI-UI-029
@@ -158,7 +177,7 @@ import Observation
         Task { try? await store.close(card); if closed == card { closed = nil } }
     }
     // @spec CLI-SYNC-025
-    public func enterBackground() async { await store.enterBackground(); await courier.hurry(); await show() }
+    public func enterBackground() async { leaveDesigns(); await store.saw(seenDesigns); await store.enterBackground(); await courier.hurry(); await show() }
     /// Syncs because the player asked for it. If the App Store has to be asked first, the screen offers that instead.
     // @spec CLI-SYNC-029
     public func syncNow() async throws {
@@ -239,7 +258,7 @@ import Observation
         let sides = [(Choice.cloud, c.cloud as BranchAnswer?), (.proposed, c.proposed), (.bounded, c.bounded)]
         let newest = sides.compactMap { $0.1?.state.stateVersion }.max()!
         let versions = sides.compactMap { choice, b in b.map { b in
-            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.job.map { ["\(Words.name($0.feature ?? "parallelism")) level \($0.level)"] } ?? [],
+            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.job.map { ["\(rules?.catalog.name($0.feature ?? "parallelism") ?? "Research") level \($0.level)"] } ?? [],
                 olderRules: b.state.stateVersion < newest ? "This save is on older rules. Its production and Cycles will be raised when it moves to the new ones." : nil)
         } }
         let clock = c.reason == "clock"

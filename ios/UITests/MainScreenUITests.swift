@@ -42,6 +42,7 @@ import XCTest
     private func bring(_ id: String, in app: XCUIApplication) -> XCUIElement {
         let e = app.descendants(matching: .any)[id]
         for _ in 0..<10 where !e.isHittable { app.swipeUp() }
+        for _ in 0..<20 where !e.isHittable { app.swipeDown() } // It can also stand above what is on screen.
         XCTAssertTrue(e.isHittable, "\(id) cannot be reached")
         return e
     }
@@ -81,9 +82,9 @@ import XCTest
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         let order = { rows.allElementsBoundByIndex.map(\.identifier) }, before = order()
-        XCTAssertEqual(before, ["plan.row.parallelism", "plan.row.lowPower"])
+        XCTAssertEqual(before, ["plan.row.parallelism", "plan.row.lithography", "plan.row.lowPower"])
         app.buttons["plan.earlier.lowPower"].tap()
-        XCTAssertEqual(order(), before.reversed())
+        XCTAssertEqual(order(), ["plan.row.parallelism", "plan.row.lowPower", "plan.row.lithography"])
     }
 
     // MARK: Designs. The newest rules in the app have them.
@@ -99,7 +100,8 @@ import XCTest
     }
     // @spec CLI-UI-005, CLI-UI-059
     func testDesignsWorkAtTheLargestTextSize() throws {
-        let app = reach("server", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        // Workstation, because Server is the last stage with designs and has nothing more to announce.
+        let app = reach("workstation", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         bring("card.close", in: app).tap()
         for id in ["section.designs", "batch.next", "closed.copper", "closed.bus", "designs.more", "overclock"] {
             XCTAssertFalse(bring(id, in: app).label.isEmpty, "\(id) says nothing")

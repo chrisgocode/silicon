@@ -23,6 +23,7 @@ public struct GameScreen: View {
                 VStack(alignment: .leading, spacing: 20) {
                     messages(page)
                     output
+                    away
                     CircuitView(panel: s.panel, state: s.state, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower), pulse: pulses).frame(height: s.panel.circuit.count > 2 ? 240 : 210)
                         .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { pulses += 1 } }
                     progress
@@ -76,6 +77,10 @@ public struct GameScreen: View {
         .modifier(Said(id: "rate", text: s.panel.spoken["rate"]!))
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
+    // @spec CLI-UI-065
+    @ViewBuilder private var away: some View {
+        if let a = s.panel.away { Text(a.text).font(.subheadline).foregroundStyle(Color.faint).multilineTextAlignment(.trailing).modifier(Said(id: "away", text: s.panel.spoken["away"]!)).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, -14) }
+    }
     // @spec CLI-UI-001, CLI-UI-013
     private var progress: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -102,19 +107,29 @@ public struct GameScreen: View {
         .modifier(Said(id: id, text: s.panel.spoken[id]!))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-    // @spec CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037
+    // @spec CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037, CLI-UI-052, CLI-UI-053
     @ViewBuilder private var upgrades: some View {
-        if s.panel.sections.isEmpty { pair } else {
+        if s.panel.sections.isEmpty {
             VStack(spacing: 12) {
-                (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
-                    ForEach(s.panel.sections, id: \.section) { p in SectionTab(panel: p, open: p.section == s.section) { game.show(p.section) } }
+                pair
+                if let d = s.panel.designs { DesignRows(panel: SectionPanel(section: .designs, share: 0, affordable: false, rows: d.rows, closed: d.closed), buy: buy) }
+            }
+        } else {
+            VStack(spacing: 12) {
+                VStack(spacing: 8) {
+                    (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) { ForEach(s.panel.sections.filter { $0.section != .designs }, id: \.section, content: tab) }
+                    ForEach(s.panel.sections.filter { $0.section == .designs }, id: \.section, content: tab)
                 }
-                if !s.panel.batches.isEmpty { BatchPicker(choices: s.panel.batches, chosen: s.batch) { game.buy($0) } }
-                ForEach(s.panel.sections.first { $0.section == s.section }?.rows ?? [], id: \.item) { u in UpgradeRow(upgrade: u, batch: s.batch) { buy(u) } }
+                if let p = s.panel.sections.first(where: { $0.section == s.section }) {
+                    // One control for every section, in the same place, although a design is always bought once.
+                    if !s.panel.batches.isEmpty { BatchPicker(choices: s.panel.batches, chosen: s.batch) { game.buy($0) } }
+                    if p.section == .designs { DesignRows(panel: p, buy: buy) } else { ForEach(p.rows, id: \.item) { u in UpgradeRow(upgrade: u, group: p.section, batch: s.batch) { buy(u) } } }
+                }
             }
         }
     }
-    private func buy(_ u: Upgrade) { if let p = u.price { tap(.buy(u.item, levels: u.levels, quoted: p.exact)) } else { refusal = "\(Words.name(u.item.rawValue)) is at its highest level." } }
+    private func tab(_ p: SectionPanel) -> some View { SectionTab(panel: p, open: p.section == s.section) { game.show(p.section) } }
+    private func buy(_ u: Upgrade) { if let p = u.price { tap(.buy(u.item, levels: u.levels, quoted: p.exact)) } else { refusal = "\(u.name) is at its highest level." } }
     private var pair: some View {
         let pair = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return pair { ForEach(s.panel.upgrades, id: \.item) { u in
@@ -186,9 +201,10 @@ struct UpgradeButton: View {
     var body: some View {
         Button(action: buy) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(Words.name(upgrade.item.rawValue)), level \(upgrade.level)").font(.headline)
+                Text("\(upgrade.name), level \(upgrade.level)").font(.headline)
                 if let p = upgrade.price { Text("\(p.short) Cycles").font(.figure(.subheadline)) } else { Text("Highest level").font(.subheadline) }
                 Text(upgrade.change.exact == "0" ? "Adds nothing yet" : "Adds \(upgrade.change.short) per second").font(.subheadline)
+                if let doubling = upgrade.doubles { DoublingBar(doubling: doubling) }
             }
         }
         .buttonStyle(Slab(layer: Layer(upgrade.item), enabled: upgrade.available))

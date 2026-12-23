@@ -4,8 +4,8 @@ import Foundation
 struct Record: Codable, Sendable {
     struct Moment: Codable, Sendable { var tick: Int, operations: String }
     struct Left: Codable, Sendable { var state: MachineState, activeSeconds: Int, activeOperations: String }
-    /// What the open card tells: stages reached and, after a change of rules, production before and after and whether automatic research was on.
-    struct Told: Codable, Sendable, Equatable { var stages: [String], before: String? = nil, after: String? = nil, plan = false }
+    /// What the open card tells: stages reached and, after a change of rules, production before and after, whether automatic research was on, and the next stage if it moved further away.
+    struct Told: Codable, Sendable, Equatable { var stages: [String], before: String? = nil, after: String? = nil, plan = false, further: String? = nil }
     var saveId: String, catalogId: String
     /// The machine after the whole journal.
     var state: MachineState
@@ -25,6 +25,8 @@ struct Record: Codable, Sendable {
     var registered: Date?, limited: Bool?
     /// Saved with the machine, so a stage reached or a move made just before the app ends is still told.
     var told: Told?
+    /// Open designs the player has looked at on this device.
+    var seen: Set<String>? = nil
 }
 
 /// One save on this device. It owns the save file, settles time and runs every decision through the engine.
@@ -167,14 +169,13 @@ actor Store {
     }
     /// Puts measured time into the history, so the coming sync includes it.
     func refreshForSync() { _ = try? settle() }
-    // @spec CLI-TIME-011, CLI-TIME-018, CLI-TIME-019
+    // @spec CLI-TIME-011, CLI-TIME-018, CLI-TIME-019, CLI-TIME-020
     private static func summary(_ left: Record.Left, _ now: MachineState, _ c: Rulebook) -> ReturnSummary? {
         let away = now.tick - left.state.tick, paid = (now.away?.used ?? 0) - (left.state.away?.used ?? 0)
         guard away > 0 else { return nil }
-        let projects = switch c { case .foundation(let c): [c.research.feature]; case .machines(let c): c.research.map(\.feature) }
-        let completed = projects.flatMap { p in (left.state.studied(p)..<max(left.state.studied(p), now.studied(p))).map { "\(Words.name(p)) level \($0 + 1) finished" } }
-        let capped = max(0, away - max(0, paid)), cooled = if case .machines(let c) = c { now.has(c.cooler.from) } else { false }
-        let limit = capped == 0 ? nil : cooled ? "The machine became too hot and stopped after \(Words.span(away - capped)). Coolers make it run longer." : "The last \(Words.span(capped)) earned nothing, because time away has a limit."
+        let completed = c.projects.flatMap { p in (left.state.studied(p)..<max(left.state.studied(p), now.studied(p))).map { "\(c.name(p)) level \($0 + 1) finished" } }
+        let capped = max(0, away - max(0, paid))
+        let limit = capped == 0 ? nil : c.coolers(now).map { "The machine became too hot and stopped after \(Words.span(away - capped))." + ($0.left ? " \($0.name) make it run longer." : "") } ?? "The last \(Words.span(capped)) earned nothing, because time away has a limit."
         return ReturnSummary(activeSeconds: left.activeSeconds, activeOperations: left.activeOperations, awaySeconds: away, awayOperations: Digits.subtract(now.operations, left.state.operations),
             cappedSeconds: capped, completed: completed, limit: limit)
     }
@@ -218,19 +219,23 @@ actor Store {
     /// The open card once the machine is in this state. Stages reached since the last save join it.
     // @spec CLI-UI-028, CLI-UI-045
     private func told(_ next: MachineState) -> Record.Told? {
-        guard case .machines = rules.catalog else { return record.told }
+        guard !rules.catalog.stages.isEmpty else { return record.told }
         let new = rules.catalog.stages(next).filter { !record.state.has($0) && record.told?.stages.contains($0) != true }
         guard !new.isEmpty else { return record.told }
         var t = record.told ?? .init(stages: []); t.stages += new
         return t
     }
     /// The open card once a confirmed save replaces the present machine.
-    // @spec CLI-UI-031, CLI-UI-032, CLI-UI-046
+    // @spec CLI-UI-031, CLI-UI-032, CLI-UI-046, CLI-UI-069
     private func told(adopting head: MachineState, _ next: MachineState, _ rules: Rules) throws -> Record.Told? {
         let old = record.state
         if record.awaiting || rules.catalog.ruleVersion < self.rules.catalog.ruleVersion { return nil }
-        if rules.catalog.ruleVersion > self.rules.catalog.ruleVersion { return .init(stages: rules.catalog.stages(next), before: try self.rules.rate(old), after: try rules.rate(next), plan: old.repeatCeiling != nil) }
-        guard case .machines = rules.catalog else { return nil }
+        if rules.catalog.ruleVersion > self.rules.catalog.ruleVersion {
+            // From rule 2 on the factors of earlier stages are already in production, so only new ones are news.
+            let new = rules.catalog.stages(next).filter { old.stateVersion < 2 || !old.has($0) }
+            return .init(stages: new, before: try self.rules.rate(old), after: try rules.rate(next), plan: old.repeatCeiling != nil || old.plan != nil, further: rules.catalog.further(next, than: self.rules.catalog)?.feature)
+        }
+        guard !rules.catalog.stages.isEmpty else { return nil }
         var t = record.told ?? .init(stages: [])
         t.stages += rules.catalog.stages(next).filter { !old.has($0) && !head.has($0) && !t.stages.contains($0) }
         return t.stages.isEmpty && t.before == nil ? nil : t
@@ -242,6 +247,9 @@ actor Store {
         let rest = record.told?.stages.filter { s in !card.stages.contains { $0.feature == s } } ?? []
         try commit { r in r.told = rest.isEmpty ? nil : .init(stages: rest) }
     }
+    /// Remembers designs the player has looked at. If it cannot be saved they only stay marked as new.
+    // @spec CLI-UI-057
+    func saw(_ designs: Set<String>) { if !designs.isSubset(of: record.seen ?? []) { try? commit { r in r.seen = (r.seen ?? []).union(designs) } } }
     /// The machine at this moment, without saving anything.
     private func project() -> MachineState { measured == 0 ? record.state : (try? after(record.state, [wait(measured, away: !active)], rules)) ?? record.state }
 
@@ -401,7 +409,7 @@ actor Store {
         }
         let rest = wait(gap, away: true)
         if gap > 0 { state = try after(state, [rest], rules) }
-        let told = try told(adopting: head.state, state, rules)
+        let told = try told(adopting: head.state, state, rules), was = record.state
         try commit { r in
             if puttingAside { try putAside() }
             if let through { try db.rows("delete from journal where n <= ?", through); try db.rows("delete from upload where last <= ?", through) } else { try db.rows("delete from journal"); try db.rows("delete from upload") }
@@ -418,7 +426,7 @@ actor Store {
         base = head; newest = head
         if trimmed > 120 { notices.append(.timeRemoved(seconds: trimmed)) }
         // A change of the rule version has a card instead.
-        if rules.catalog != self.rules.catalog, rules.catalog.ruleVersion == self.rules.catalog.ruleVersion { notices.append(.rulesChanged(Words.changes(from: self.rules.catalog, to: rules.catalog))) }
+        if rules.catalog != self.rules.catalog, rules.catalog.ruleVersion == self.rules.catalog.ruleVersion { notices.append(.rulesChanged(Words.changes(from: self.rules.catalog, was, to: rules.catalog, state))) }
         self.rules = rules
         return true
     }
@@ -530,12 +538,12 @@ actor Store {
     /// Also returns the rules, so that another choice of levels can be shown without asking again.
     func screen(_ batch: Batch) throws -> (Screen, Rules) {
         let state = project(), status = status
-        let card: Card? = if case .machines(let c) = rules.catalog { told(state).map { Card($0, c) } } else { nil }
+        let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog) }
         var shown = notices
         if record.behind { shown.append(.connectToRestoreAwayTime) }
         if record.cannotSync { shown.append(.cannotSync) }
         if let b = record.requiredBuild, b > environment.build { shown.append(.updateRequired(build: b)) }
-        let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: Item.fixed.reduce(-2) { [s = $0.state] in $0 + s.level($1) }, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
+        let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.purchases, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
         return (Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch), rules)
     }
 }
