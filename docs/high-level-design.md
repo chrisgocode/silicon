@@ -229,4 +229,4 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 
 ## References
 
-[Linked-Intent Development](https://github.com/jszmajda/lid/tree/v1.5.0) supplies the review process. [The prototype architecture](Architecture.md), [local protocol](Protocol.md) and [measured baseline](Verification.md) describe a separate Swift and PostgreSQL experiment. Its tests are useful scenarios to repeat on the selected architecture. They establish no Cloudflare performance or offline reconciliation guarantee.
+[Linked-Intent Development](https://github.com/jszmajda/lid/tree/v1.5.0) supplies the review process.

@@ -23,7 +23,6 @@ Present each phase's output and wait for explicit user approval before starting 
 - Module design → `docs/intent/<node>/<node>-design.md`
 - Requirements → `docs/intent/<node>/<node>-specs.md` beside their leaf design
 - Project decisions → `docs/decisions/`. Local decisions → the owning node's `decisions/` folder
-- Reference prototype → `docs/Architecture.md`, `docs/Protocol.md`, `docs/Verification.md`. Those files describe the local experiment.
 
 ### Keeping intent connected
 
