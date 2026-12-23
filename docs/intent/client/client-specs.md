@@ -4,7 +4,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Playing offline
 
-- [ ] **CLI-PLAY-001**: When the app is opened for the first time without a connection, the app shall create a playable machine from the newest catalog bundled in it.
+- [x] **CLI-PLAY-001**: When the app is opened for the first time without a connection, the app shall create a playable machine from the newest catalog bundled in it.
 - [x] **CLI-PLAY-002**: When the app is opened, the app shall show the selected local machine before contacting a server.
 - [x] **CLI-PLAY-003**: While the device has no connection, the app shall allow solo production, purchases, Overclock, research and automation without a time limit.
 - [x] **CLI-PLAY-004**: The app shall not require sign-in, cloud registration or a network response to continue solo play.
@@ -45,13 +45,13 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TIME-015**: When the app has settled time under CLI-TIME-012 or CLI-TIME-014, the app shall measure later elapsed time from that moment.
 - [x] **CLI-TIME-016**: If a local tail claims over 120 seconds more than the time between an adopted checkpoint's anchor and that response's server time, then the app shall limit the tail to that available time.
 - [x] **CLI-TIME-017**: When a confirmation reports more than 120 removed seconds, the app shall tell the player how much time was removed.
-- [ ] **CLI-TIME-018**: When a return summary includes capped time and the machine has reached the stage that opens coolers, the app shall say that the machine became too hot, how long it ran, and that coolers make it run longer.
-- [ ] **CLI-TIME-019**: When a return summary includes capped time and the machine has not reached the stage that opens coolers, the app shall say that time away has a limit, without naming coolers.
+- [x] **CLI-TIME-018**: When a return summary includes capped time and the machine has reached the stage that opens coolers, the app shall say that the machine became too hot, how long it ran, and that coolers make it run longer.
+- [x] **CLI-TIME-019**: When a return summary includes capped time and the machine has not reached the stage that opens coolers, the app shall say that time away has a limit, without naming coolers.
 
 ## Syncing
 
-- [ ] **CLI-SYNC-001**: When the app launches, returns to the foreground or regains a permitted connection, the app shall attempt to sync pending solo history at once.
-- [ ] **CLI-SYNC-002**: When the player makes a decision while the app stays open, the app shall send it in one upload with every other decision made within the decision wait.
+- [x] **CLI-SYNC-001**: When the app launches, returns to the foreground or regains a permitted connection, the app shall attempt to sync pending solo history at once.
+- [x] **CLI-SYNC-002**: When the player makes a decision while the app stays open, the app shall send it in one upload with every other decision made within the decision wait.
 - [x] **CLI-SYNC-003**: Where the player has chosen Wi-Fi only, the app shall not sync over mobile data.
 - [x] **CLI-SYNC-004**: When sending a mutation, the app shall first save its exact request bytes and idempotency key.
 - [x] **CLI-SYNC-005**: When the result of a sent mutation is unknown, the app shall query or repeat that same request before sending a replacement.
@@ -63,7 +63,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-011**: When a request receives 429, 500, 503 or an uncertain network failure, the app shall retry after the greater of Retry-After and a random exponential delay of 1 to 60 seconds.
 - [x] **CLI-SYNC-012**: When a request receives 401, the app shall refresh the session once and treat its credential as expired only if that refresh also returns 401.
 - [x] **CLI-SYNC-013**: When preparing the first upload of a profile without a confirmed checkpoint, the app shall obtain the signed app transaction and device verification ID from StoreKit.
-- [ ] **CLI-SYNC-014**: If the signed app transaction is unavailable and the machine started more than 120 seconds before the profile was registered, then the app shall keep the history on the device and offer both another App Store check and syncing without one.
+- [x] **CLI-SYNC-014**: If the signed app transaction is unavailable and the machine started more than 120 seconds before the profile was registered, then the app shall keep the history on the device and offer both another App Store check and syncing without one.
 - [x] **CLI-SYNC-015**: When a response contains a field the app does not recognize, the app shall ignore that field and process the rest.
 - [x] **CLI-SYNC-016**: When preparing the first upload of a profile without a confirmed checkpoint, the app shall state a start time equal to the current server time minus all time settled on that machine.
 - [x] **CLI-SYNC-017**: When unconfirmed history moves to a new generation or profile, the app shall number its events from the new stream's next sequence and keep their event IDs.
@@ -72,7 +72,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-020**: When a save is marked for review under CLI-SYNC-008, the app shall upload the tail from the base that its decisions were made on.
 - [x] **CLI-SYNC-021**: When the cloud save has moved to a new generation or to another catalog and this device has unconfirmed active time but no unconfirmed decisions, the app shall adopt the cloud save without asking and count the time since its anchor as away.
 - [x] **CLI-SYNC-022**: If the signed app transaction is unavailable, then the app shall not ask StoreKit for it again within one hour unless the player taps the retry, and shall say when a tapped retry fails.
-- [ ] **CLI-SYNC-023**: If StoreKit has not answered within two seconds, or within one minute after a tapped retry, then the app shall treat the signed app transaction as unavailable and shall use it if it arrives before the first upload.
+- [x] **CLI-SYNC-023**: If StoreKit has not answered within two seconds, or within one minute after a tapped retry, then the app shall treat the signed app transaction as unavailable and shall use it if it arrives before the first upload.
 - [x] **CLI-SYNC-024**: The app shall use the decision wait that the last bootstrap response stated, and 30 seconds until a response has stated one.
 - [x] **CLI-SYNC-025**: When the player leaves the app, signs out, erases the open save or opens another one while decisions are unsent, the app shall send them at once.
 - [x] **CLI-SYNC-026**: While sending decisions before a sign-out, an erasure or a change of save, the app shall wait no longer than three seconds.
@@ -97,7 +97,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-REV-013**: While an upload is rejected as illegal, the app shall offer to load the cloud save and keep the local one recoverable.
 - [x] **CLI-REV-014**: When a conflict was resolved on another device in favor of a version other than this device's, the app shall adopt the chosen save and keep any local play that was not uploaded as a recoverable save.
 - [x] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall close the comparison and show the current save.
-- [ ] **CLI-REV-016**: When two versions in a comparison use different rule versions, the app shall say which one is on the older rules and that its production and Cycles will be raised when it moves.
+- [x] **CLI-REV-016**: When two versions in a comparison use different rule versions, the app shall say which one is on the older rules and that its production and Cycles will be raised when it moves.
 
 ## Cloud recovery
 
@@ -135,8 +135,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Main screen
 
-- [ ] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate and next milestone, and under rule 1 its limiting resource.
-- [ ] **CLI-UI-002**: When showing a part or an upgrade that raises production, the app shall show the exact price of the levels a tap would buy and the resulting change in production.
+- [x] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate and next milestone, and under rule 1 its limiting resource.
+- [x] **CLI-UI-002**: When showing a part or an upgrade that raises production, the app shall show the exact price of the levels a tap would buy and the resulting change in production.
 - [x] **CLI-UI-003**: When showing an abbreviated amount, the app shall provide access to the exact amount.
 - [x] **CLI-UI-004**: When showing the limiting resource of a rule 1 machine, the app shall identify it by text or shape as well as color.
 - [x] **CLI-UI-005**: The app shall support Dynamic Type and VoiceOver for every control and status on the main screen.
@@ -147,41 +147,41 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [D] **CLI-UI-010**: While a store benefit is pending, the app shall not show it as owned.
 - [x] **CLI-UI-011**: Where Low Power Mode is enabled, the app shall reduce the circuit's frame rate.
 - [x] **CLI-UI-012**: While Sign in with Apple is in progress, the app shall state that it is connecting and shall not start a second attempt.
-- [ ] **CLI-UI-013**: While a stage remains, the app shall show the next stage, its threshold and the share of it already reached as text and as a bar.
-- [ ] **CLI-UI-014**: When both parts of a rule 1 machine limit production equally, the app shall name each of them as limiting.
-- [ ] **CLI-UI-015**: While a rule 2 machine has not reached the stage that opens a part, cooler, upgrade or project, the app shall not show it for purchase.
-- [ ] **CLI-UI-016**: When showing the cooler upgrade, the app shall show the exact price of the levels a tap would buy, the paid time away they add and the total that would result.
-- [ ] **CLI-UI-017**: While a rule 2 machine has reached the stage that opens power, the app shall let the player choose to buy 1, 10, 100 or the largest affordable number of levels with one tap.
-- [ ] **CLI-UI-018**: While the largest affordable number is chosen, the app shall show for each part, cooler and upgrade how many levels a tap would buy, or the price of one level if none is affordable.
-- [ ] **CLI-UI-019**: If a part, cooler or upgrade has fewer levels left than the chosen number, then the app shall offer the levels that are left.
-- [ ] **CLI-UI-020**: When the app is launched, the app shall choose one level for each tap.
-- [ ] **CLI-UI-021**: While a rule 2 machine has reached the stage that opens power, the circuit shall show power as a third line beside core and memory.
-- [ ] **CLI-UI-022**: When showing an open project, the app shall show its level, price, duration and effect, the time left while it runs, and that research is busy while another project runs.
-- [ ] **CLI-UI-023**: When the player of a rule 2 machine that has reached the stage for plans with several projects opens the research plan, the app shall let them add, remove and reorder projects and set the highest price for one level.
-- [ ] **CLI-UI-024**: The app shall offer a way to reorder the research plan without dragging.
-- [ ] **CLI-UI-025**: When the player saves a research plan, the app shall record it as one decision.
-- [ ] **CLI-UI-026**: While research is open, the app shall say which project automatic research starts next or why it starts none.
-- [ ] **CLI-UI-027**: While a research plan is set and an open project is not in it, the app shall offer to add that project.
-- [ ] **CLI-UI-028**: When a rule 2 machine reaches one or more stages, other than by a migration to another rule version, the app shall show one card that names each stage, its production multiplier and what it opens, and says that prices and saved Cycles grew together.
-- [ ] **CLI-UI-029**: While a card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) is open, the app shall keep every control of the main screen usable until the player closes the card.
-- [ ] **CLI-UI-030**: When a card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) appears, the app shall announce it to VoiceOver.
-- [ ] **CLI-UI-031**: When the save on a device moves to another rule version, by its own request or by adopting a save that another device moved, the app shall show one card with the stages reached, the production before and after, and that nothing was taken away.
-- [ ] **CLI-UI-032**: If automatic research was on before the save moved to another rule version, then the card of CLI-UI-031 (new rule version) shall say that it has to be set again.
-- [ ] **CLI-UI-033**: While a rule 2 machine has reached the stage that opens the first upgrade, the app shall group parts, coolers and upgrades in the sections Compute, Memory and Power given in the economy design and show one section at a time.
-- [ ] **CLI-UI-034**: While a rule 2 machine has not reached the stage that opens the first upgrade, the app shall show cores and memory side by side without sections.
-- [ ] **CLI-UI-035**: While a rule 2 machine has not reached the stage that opens power, the app shall not show the Power section.
-- [ ] **CLI-UI-036**: While sections are shown, the app shall show for each section, as text, the share of production that its parts contribute.
-- [ ] **CLI-UI-037**: While sections are shown, the app shall mark every section in which one level of something is affordable.
-- [ ] **CLI-UI-038**: When the app is launched with sections shown, the app shall open the first section in which one level of something is affordable, or Compute if there is none.
-- [ ] **CLI-UI-039**: While the app is open, the app shall change the open section only when the player chooses one.
-- [ ] **CLI-UI-040**: When a purchase under rule 1 would not change production because the other part is the limit, the app shall name that limit beside it.
-- [ ] **CLI-UI-041**: When showing capacitors, the app shall show the exact price of the levels a tap would buy, the seconds they add to Overclock and the total that would result.
-- [ ] **CLI-UI-042**: When a part, cooler or upgrade is at its last level, the app shall say so and show no price.
-- [ ] **CLI-UI-043**: While Overclock runs on a rule 2 machine after its cooldown has passed, the app shall show the time left and offer to start it again.
-- [ ] **CLI-UI-044**: While a rule 2 machine has opened research but has not reached the stage for plans with several projects, the app shall offer automatic research for one project with a highest price for one level.
-- [ ] **CLI-UI-045**: When a machine reaches a further stage while a card of CLI-UI-028 (stages reached) is open, the app shall add that stage to the open card.
-- [ ] **CLI-UI-046**: When the app adopts a save whose stages were reached on another device under the same rule version, the app shall show no card for those stages.
-- [ ] **CLI-UI-047**: While no stage remains, the app shall say that every stage is reached and show no progress bar.
-- [ ] **CLI-UI-048**: While a rule 2 machine is visible, the circuit shall draw each part's line as wide as its share of production and describe the shares to VoiceOver.
-- [ ] **CLI-UI-049**: When a purchase raises the Operations or Cycle rate, the app shall show the increase as an amount greater than zero, however small it is beside the total.
-- [ ] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.
+- [x] **CLI-UI-013**: While a stage remains, the app shall show the next stage, its threshold and the share of it already reached as text and as a bar.
+- [x] **CLI-UI-014**: When both parts of a rule 1 machine limit production equally, the app shall name each of them as limiting.
+- [x] **CLI-UI-015**: While a rule 2 machine has not reached the stage that opens a part, cooler, upgrade or project, the app shall not show it for purchase.
+- [x] **CLI-UI-016**: When showing the cooler upgrade, the app shall show the exact price of the levels a tap would buy, the paid time away they add and the total that would result.
+- [x] **CLI-UI-017**: While a rule 2 machine has reached the stage that opens power, the app shall let the player choose to buy 1, 10, 100 or the largest affordable number of levels with one tap.
+- [x] **CLI-UI-018**: While the largest affordable number is chosen, the app shall show for each part, cooler and upgrade how many levels a tap would buy, or the price of one level if none is affordable.
+- [x] **CLI-UI-019**: If a part, cooler or upgrade has fewer levels left than the chosen number, then the app shall offer the levels that are left.
+- [x] **CLI-UI-020**: When the app is launched, the app shall choose one level for each tap.
+- [x] **CLI-UI-021**: While a rule 2 machine has reached the stage that opens power, the circuit shall show power as a third line beside core and memory.
+- [x] **CLI-UI-022**: When showing an open project, the app shall show its level, price, duration and effect, the time left while it runs, and that research is busy while another project runs.
+- [x] **CLI-UI-023**: When the player of a rule 2 machine that has reached the stage for plans with several projects opens the research plan, the app shall let them add, remove and reorder projects and set the highest price for one level.
+- [x] **CLI-UI-024**: The app shall offer a way to reorder the research plan without dragging.
+- [x] **CLI-UI-025**: When the player saves a research plan, the app shall record it as one decision.
+- [x] **CLI-UI-026**: While research is open, the app shall say which project automatic research starts next or why it starts none.
+- [x] **CLI-UI-027**: While a research plan is set and an open project is not in it, the app shall offer to add that project.
+- [x] **CLI-UI-028**: When a rule 2 machine reaches one or more stages, other than by a migration to another rule version, the app shall show one card that names each stage, its production multiplier and what it opens, and says that prices and saved Cycles grew together.
+- [x] **CLI-UI-029**: While a card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) is open, the app shall keep every control of the main screen usable until the player closes the card.
+- [x] **CLI-UI-030**: When a card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) appears, the app shall announce it to VoiceOver.
+- [x] **CLI-UI-031**: When the save on a device moves to another rule version, by its own request or by adopting a save that another device moved, the app shall show one card with the stages reached, the production before and after, and that nothing was taken away.
+- [x] **CLI-UI-032**: If automatic research was on before the save moved to another rule version, then the card of CLI-UI-031 (new rule version) shall say that it has to be set again.
+- [x] **CLI-UI-033**: While a rule 2 machine has reached the stage that opens the first upgrade, the app shall group parts, coolers and upgrades in the sections Compute, Memory and Power given in the economy design and show one section at a time.
+- [x] **CLI-UI-034**: While a rule 2 machine has not reached the stage that opens the first upgrade, the app shall show cores and memory side by side without sections.
+- [x] **CLI-UI-035**: While a rule 2 machine has not reached the stage that opens power, the app shall not show the Power section.
+- [x] **CLI-UI-036**: While sections are shown, the app shall show for each section, as text, the share of production that its parts contribute.
+- [x] **CLI-UI-037**: While sections are shown, the app shall mark every section in which one level of something is affordable.
+- [x] **CLI-UI-038**: When the app is launched with sections shown, the app shall open the first section in which one level of something is affordable, or Compute if there is none.
+- [x] **CLI-UI-039**: While the app is open, the app shall change the open section only when the player chooses one.
+- [x] **CLI-UI-040**: When a purchase under rule 1 would not change production because the other part is the limit, the app shall name that limit beside it.
+- [x] **CLI-UI-041**: When showing capacitors, the app shall show the exact price of the levels a tap would buy, the seconds they add to Overclock and the total that would result.
+- [x] **CLI-UI-042**: When a part, cooler or upgrade is at its last level, the app shall say so and show no price.
+- [x] **CLI-UI-043**: While Overclock runs on a rule 2 machine after its cooldown has passed, the app shall show the time left and offer to start it again.
+- [x] **CLI-UI-044**: While a rule 2 machine has opened research but has not reached the stage for plans with several projects, the app shall offer automatic research for one project with a highest price for one level.
+- [x] **CLI-UI-045**: When a machine reaches a further stage while a card of CLI-UI-028 (stages reached) is open, the app shall add that stage to the open card.
+- [x] **CLI-UI-046**: When the app adopts a save whose stages were reached on another device under the same rule version, the app shall show no card for those stages.
+- [x] **CLI-UI-047**: While no stage remains, the app shall say that every stage is reached and show no progress bar.
+- [x] **CLI-UI-048**: While a rule 2 machine is visible, the circuit shall draw each part's line as wide as its share of production and describe the shares to VoiceOver.
+- [x] **CLI-UI-049**: When a purchase raises the Operations or Cycle rate, the app shall show the increase as an amount greater than zero, however small it is beside the total.
+- [x] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.

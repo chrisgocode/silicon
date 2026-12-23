@@ -59,7 +59,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-005**: If a claim exceeds the available time and the bounded replay changes an outcome listed in MCH-TIME-004, then the player object shall hold the whole upload as a clock conflict.
 - [x] **MCH-TIME-006**: When a solo upload's claim fits within the available time, the player object shall accept its duration without review regardless of length.
 - [x] **MCH-TIME-007**: When a cloud profile without a confirmed checkpoint receives its first upload, the player object shall use as the anchor the later of the date stored under ACC-APP-003 (the first-upload limit) and the start time stated in the upload.
-- [ ] **MCH-TIME-008**: If the first upload of a cloud profile without a confirmed checkpoint has no valid download evidence and does not ask to be limited to the registration time, then the player object shall return 409 downloadProofRequired with that time and store none of the history.
+- [x] **MCH-TIME-008**: If the first upload of a cloud profile without a confirmed checkpoint has no valid download evidence and does not ask to be limited to the registration time, then the player object shall return 409 downloadProofRequired with that time and store none of the history.
 - [x] **MCH-TIME-009**: When the first upload of a cloud profile commits, the player object shall apply MCH-TIME-002 from the anchor chosen under MCH-TIME-007.
 - [x] **MCH-TIME-010**: If the server clock is earlier than a time already committed, then the player object shall credit no additional time and raise an operational alert.
 - [x] **MCH-TIME-011**: When confirming one solo history from several devices, the player object shall count each overlapping interval once.
@@ -71,7 +71,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 
 - [x] **MCH-MERGE-001**: When two solo branches share a base, generation and catalog, the player object shall test whether every decision from both remains lawful in one history ordered by validated time.
 - [x] **MCH-MERGE-002**: When a combined history preserves every decision's preconditions, cost, target, granted level, unlock cause and dependent choices, the player object shall commit it without asking the player.
-- [ ] **MCH-MERGE-003**: When only a milestone's tick, the number of power supplies granted with it or a later end of an Overclock that the other branch's purchase made longer differs in a combined history and its source matches, the player object shall treat the branches as compatible.
+- [x] **MCH-MERGE-003**: When only a milestone's tick, the number of power supplies granted with it or a later end of an Overclock that the other branch's purchase made longer differs in a combined history and its source matches, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002, then the player object shall retain both complete histories and create a conflict.
 - [x] **MCH-MERGE-005**: If branches differ in generation or catalog, or their elapsed time is disputed, then the player object shall not combine them automatically.
 - [x] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.
@@ -96,7 +96,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-CONF-014**: When a recheck starts, the player object shall use the time it started as its trusted time.
 - [x] **MCH-CONF-015**: When a recheck finds that the held history now fits the available time and needs no choice, the player object shall commit it and close the conflict.
 - [x] **MCH-CONF-016**: While a conflict exists only because its claim exceeds the available time, the player object shall schedule a recheck for the moment enough time has passed.
-- [ ] **MCH-CONF-017**: When the branches of a conflict use different catalogs, the player object shall name the catalog of each branch in the comparison.
+- [x] **MCH-CONF-017**: When the branches of a conflict use different catalogs, the player object shall name the catalog of each branch in the comparison.
 
 ## Archives
 

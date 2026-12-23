@@ -334,7 +334,8 @@ import Testing
         #expect(p.save.revision == 0)
         #expect(losing.contains("5 minutes"))
         #expect(losing.contains(Words.grouped(before.operations)))
-        #expect(losing.contains(Words.grouped(String(Int(before.operations)! - 300 * 12))), "\(losing)")
+        // The clock stands on a half second here, so in whole seconds the missing time is 300 or 301.
+        #expect([300, 301].contains { losing.contains(Words.grouped(String(Int(before.operations)! - $0 * 12))) }, "\(losing)")
         #expect(try await g.syncWithoutAppCheck(confirmed: true) == .done); await p.sync(g)
         #expect(p.cloud.limited)
         #expect(p.save.revision == 1)
