@@ -45,7 +45,7 @@ const { GAMES, SEED } = bindings as any
 /** Where a game starts. Under rule 2 it starts close to Register or to Adder, so many games reach a stage while two histories differ. */
 const starts = {
   'foundation.1': async () => pair(),
-  'machines.1': async (r: Dice) => { await staff.publish(machines); return pair({ catalogId: 'machines.1', play: [wait(r.pick([1000, 13_000]))] }) },
+  'machines.1': async (r: Dice) => { await staff.publish(machines); return pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }) },
   'a save that moved': async (r: Dice) => { const p = await pair({ play: [active(r.pick([1300, 124_000]))] }); await staff.publish(machines); await migrate(p.phone, 'machines.1'); await p.ipad.sync(); return p }
 }
 describe.each(Object.keys(starts) as (keyof typeof starts)[])('random play on two devices, %s', rules => {

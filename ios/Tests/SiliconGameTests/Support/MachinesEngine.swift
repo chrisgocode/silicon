@@ -8,8 +8,9 @@ enum MachinesEngine {
     typealias Event = TestEngine.Event
     typealias Move = TestEngine.Move
     struct Fault: Error { let cause: String }
-    struct Output: Codable { var limiting: [String], rates: TestEngine.Rates }
-    struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, present: Output? = nil, most: Int? = nil, rates: TestEngine.Rates? = nil, limiting: [String]? = nil }
+    struct Share: Codable { var item: String, bps: Int }
+    struct Output: Codable { var rates: TestEngine.Rates, shares: [Share] }
+    struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, present: Output? = nil, most: Int? = nil, rates: TestEngine.Rates? = nil, shares: [Share]? = nil }
 
     static func number(_ s: String) -> Decimal { Decimal(string: s, locale: Locale(identifier: "en_US_POSIX"))! }
     static func text(_ d: Decimal) -> String { NSDecimalNumber(decimal: d).stringValue }
@@ -25,12 +26,13 @@ enum MachinesEngine {
     static func one(_ s: State, _ c: MachinesCatalog, _ item: String) -> Decimal {
         Decimal(c.parts.first { $0.item == item }!.rate) * Decimal(10_000 + points(s, c, item)) * Decimal(item == "supply" ? 10_000 + studied(s, c, "efficiency") : 10_000)
     }
-    static func capacity(_ s: State, _ c: MachinesCatalog, _ item: String) -> Decimal { Decimal(owned(s, item)) * one(s, c, item) }
+    static func contribution(_ s: State, _ c: MachinesCatalog, _ item: String) -> Decimal { Decimal(owned(s, item)) * one(s, c, item) }
     static func output(_ s: State, _ c: MachinesCatalog) -> Output {
-        let items = c.parts.filter { has(s, $0.from) }.map(\.item), base = items.map { capacity(s, c, $0) }.min()!, boost = s.boost.flatMap { s.tick < $0.endTick ? $0 : nil }
+        let items = c.parts.filter { has(s, $0.from) }.map(\.item), base = items.reduce(Decimal(0)) { $0 + contribution(s, c, $1) }, boost = s.boost.flatMap { s.tick < $0.endTick ? $0 : nil }
         let machine = base * 1000 * Decimal(10_000 + studied(s, c, "production")) * number(s.speed)
         let milli = { (p: Int, factor: Int) in text(whole(machine * Decimal(10_000 + p) * Decimal(factor) / Decimal(sign: .plus, exponent: 16, significand: 1))) }
-        return Output(limiting: items.filter { capacity(s, c, $0) == base }, rates: .init(operationsMilli: milli(points(s, c, "operations"), boost?.opsFactor ?? 1), cyclesMilli: milli(points(s, c, "cycles"), boost?.cyclesFactor ?? 1)))
+        let shares = items.map { Share(item: $0, bps: NSDecimalNumber(decimal: whole(contribution(s, c, $0) * 10_000 / base)).intValue) }
+        return Output(rates: .init(operationsMilli: milli(points(s, c, "operations"), boost?.opsFactor ?? 1), cyclesMilli: milli(points(s, c, "cycles"), boost?.cyclesFactor ?? 1)), shares: shares)
     }
     /// The stage that opens an item, its last level and what level `n` costs.
     static func offer(_ s: State, _ c: MachinesCatalog, _ item: String) -> (from: String?, limit: Int, cost: (Int) -> Decimal)? {
@@ -110,9 +112,7 @@ enum MachinesEngine {
             (s.cycles, s.cyclesRemainder) = split((number(s.cycles) * 1000 + Decimal(s.cyclesRemainder)) * prices)
             if let p = s.plan { s.plan!.ceiling = text(number(p.ceiling) * prices) }
             guard c.parts.first(where: { $0.item == "supply" })!.from == stage.feature else { return }
-            let need = min(capacity(s, c, "core"), capacity(s, c, "memory")), before = s.supplies
-            while capacity(s, c, "supply") < need { s.supplies += 1 }
-            if s.supplies > before { emit(stage.feature, "grant", "supply", level: s.supplies) }
+            if s.cores > s.supplies { s.supplies = s.cores; emit(stage.feature, "grant", "supply", level: s.supplies) }
         }
         func reach() { for stage in c.stages where !has(s, stage.feature) && number(s.operations) >= number(stage.operations) { arrive(stage, known: false) } }
         func begin(_ feature: String, _ id: String) {
@@ -159,6 +159,7 @@ enum MachinesEngine {
             case "buy":
                 let cost = price(s, c, m)
                 s.cycles = text(number(s.cycles) - cost); own(&s, c, m.item!, m.levels!)
+                if let u = c.upgrades.first(where: { $0.item == m.item && $0.raises == "overclock" }) { s.boost?.endTick += m.levels! * u.bonus }
                 emit(e.eventId, "purchase", m.item!, delta: cost, level: owned(s, m.item!))
             case "overclock":
                 s.boost = .init(startId: e.eventId, endTick: max(s.tick + c.boost.duration + points(s, c, "overclock"), s.boost?.endTick ?? 0), cyclesFactor: c.boost.cyclesFactor, opsFactor: c.boost.opsFactor)
@@ -183,7 +184,7 @@ enum MachinesEngine {
             most = n
         }
         let r = output(after, c)
-        return Quote(allowed: true, price: text(price(s, c, m)), present: output(s, c), most: most, rates: r.rates, limiting: r.limiting)
+        return Quote(allowed: true, price: text(price(s, c, m)), present: output(s, c), most: most, rates: r.rates, shares: r.shares)
     }
 }
 

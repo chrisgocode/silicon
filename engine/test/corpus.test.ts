@@ -58,7 +58,7 @@ collect('machines-1', put => {
   history('a large machine reaches adder', [wait(1)], at('register', { cores: 900, memory: 700, operations: '999999', cycles: '12' }))
   priced('every upgrade, several levels at once', [take('clock', 2, ''), take('vector', 1, '', 3), take('bandwidth', 3, '', 3), take('cache', 1, '', 3), take('regulator', 2, '', 3), take('capacitor', 10, '', 3), wait(3)], at('workstation', { cycles: '9'.repeat(18), cores: 9, memory: 9, supplies: 9 }))
   priced('coolers lengthen the next absence', [gone(8000), take('cooler', 2, '', 1), gone(9100)], at('processor', { cycles: '9'.repeat(12) }))
-  priced('capacitors count from the next start', [boost(), take('capacitor', 2, '', 5), wait(120), boost(), wait(140)], at('processor', { cycles: '9'.repeat(12) }))
+  priced('capacitors bought during overclock make it longer', [boost(), take('capacitor', 2, '', 5), wait(120), boost(), wait(140)], at('processor', { cycles: '9'.repeat(12) }))
   history('overclock again while it runs', [boost(), boost(120), wait(400)], at('processor', { upgrades: [{ item: 'capacitor', level: 5, bonus: 300 }] }))
   history('a plan with several projects', [planOn(['lowPower', 'parallelism'], '99999999999999'), wait(700), wait(500), planOff(), wait(10)], at('computer', { cores: 50, memory: 40, supplies: 50, cycles: '9'.repeat(16) }))
   priced('a project by hand', [begin('pipelining', ''), wait(1200)], at('workstation', { cycles: '9'.repeat(20) }))

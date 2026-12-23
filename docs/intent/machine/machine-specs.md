@@ -71,7 +71,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 
 - [x] **MCH-MERGE-001**: When two solo branches share a base, generation and catalog, the player object shall test whether every decision from both remains lawful in one history ordered by validated time.
 - [x] **MCH-MERGE-002**: When a combined history preserves every decision's preconditions, cost, target, granted level, unlock cause and dependent choices, the player object shall commit it without asking the player.
-- [ ] **MCH-MERGE-003**: When only a milestone's tick or the number of power supplies granted with it differs in a combined history and its source matches, the player object shall treat the branches as compatible.
+- [ ] **MCH-MERGE-003**: When only a milestone's tick, the number of power supplies granted with it or a later end of an Overclock that the other branch's purchase made longer differs in a combined history and its source matches, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002, then the player object shall retain both complete histories and create a conflict.
 - [x] **MCH-MERGE-005**: If branches differ in generation or catalog, or their elapsed time is disputed, then the player object shall not combine them automatically.
 - [x] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.

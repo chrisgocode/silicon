@@ -90,7 +90,7 @@ private let rich = String(repeating: "9", count: 20)
         let card = try #require(g.screen.card)
         #expect(card.kind == .newRules)
         #expect(card.stages.map(\.feature) == ["logicGate", "register"])
-        #expect((card.before?.exact, card.after?.exact) == ("12", "120"))
+        #expect((card.before?.exact, card.after?.exact) == ("12", "150"))
         #expect(says(card.text, "nothing was taken"))
         #expect(!says(card.text, "automatic research"))
         #expect(!g.screen.notices.contains { if case .rulesChanged = $0 { true } else { false } })
@@ -109,7 +109,7 @@ private let rich = String(repeating: "9", count: 20)
         #expect(g.screen.status == .synced)
         #expect(g.screen.state.stateVersion == 2)
         #expect(p.cloud.uploadsSent.isEmpty)
-        #expect(g.screen.state.operations == String(Int(p.save.state.operations)! + 120 * (g.screen.state.tick - p.save.state.tick)))
+        #expect(g.screen.state.operations == String(Int(p.save.state.operations)! + 150 * (g.screen.state.tick - p.save.state.tick)))
         #expect(g.screen.state.tick - p.save.state.tick >= 40)
     }
     // @spec CLI-UI-032
@@ -164,17 +164,33 @@ private let rich = String(repeating: "9", count: 20)
         #expect(says(g.screen.panel.spoken["nextMilestone"], "every stage"))
     }
     // @spec CLI-UI-014
-    @Test(arguments: [(2, 2, 2, ["core", "power"]), (3, 2, 3, ["core", "memory", "power"]), (3, 1, 2, ["memory"])]) func everyPartThatLimitsIsNamed(_ cores: Int, _ memory: Int, _ supplies: Int, _ names: [String]) async throws {
-        let (_, g) = try await Phone.machine(at("adder") { $0.cores = cores; $0.memory = memory; $0.supplies = supplies })
-        for name in ["core", "memory", "power"] { #expect(says(g.screen.panel.limitingText, name) == names.contains(name), "\(name) in “\(g.screen.panel.limitingText)”") }
+    @Test(arguments: [(2, 2, ["core"]), (3, 2, ["core", "memory"]), (3, 1, ["memory"])]) func theFirstRulesNameEveryPartThatLimits(_ cores: Int, _ memory: Int, _ names: [String]) async throws {
+        let (p, g) = try await Phone.synced()
+        var s = p.save.state; s.cores = cores; s.memory = memory
+        p.become(s); await p.connect(g)
+        for name in ["core", "memory"] { #expect(says(g.screen.panel.limitingText, name) == names.contains(name)) }
     }
-    // @spec CLI-UI-021
+    // Pins: production is the sum of all parts, so none holds the others back (economy, Machines rules).
+    // @spec CLI-UI-050
+    @Test(arguments: [(nil, 1, 9), ("register", 9, 1), ("adder", 1, 9), ("supercomputer", 9, 9)] as [(String?, Int, Int)]) func noPartIsALimitUnderTheNewRules(_ stage: String?, _ cores: Int, _ memory: Int) async throws {
+        let (_, g) = try await Phone.machine(at(stage) { $0.cores = cores; $0.memory = memory }), panel = g.screen.panel
+        #expect(panel.limiting == nil)
+        #expect(panel.limitingText == nil)
+        #expect(!panel.spoken.values.contains { says($0, "limit") })
+        #expect(g.rows.allSatisfy { $0.blockedBy == nil && !says($0.spoken, "limit") && !says($0.spoken, "nothing") })
+        #expect(panel.sections.allSatisfy { !says($0.spoken, "limit") })
+    }
+    // Pins: a quote says how much of production each part makes (economy, Machines rules).
+    // @spec CLI-UI-021, CLI-UI-048
     @Test func powerIsTheThirdLineOfTheCircuit() async throws {
         let (p, g) = try await Phone.machine(at("register") { $0.cores = 3; $0.memory = 1 })
         #expect(g.screen.panel.circuit.map(\.item) == [.core, .memory])
+        #expect(g.screen.panel.circuit.map(\.width) == [0.75, 0.25])
+        #expect(says(g.screen.panel.spoken["circuit"], "core", "75%", "memory", "25%"))
         p.become(at("adder") { $0.cores = 3; $0.memory = 3; $0.supplies = 2 }); await p.connect(g)
         #expect(g.screen.panel.circuit.map(\.item) == [.core, .memory, .supply])
-        #expect(g.screen.panel.circuit.min { $0.width < $1.width }?.item == .supply)
+        #expect(g.screen.panel.circuit.map(\.width) == [0.375, 0.375, 0.25])
+        #expect(says(g.screen.panel.spoken["circuit"], "37%", "power", "25%"))
     }
     // Pins: a stage raises speed, prices and Cycles together and opens parts (economy, Machines rules).
     // @spec CLI-UI-028, CLI-UI-029, CLI-UI-030
@@ -204,7 +220,7 @@ private let rich = String(repeating: "9", count: 20)
     // @spec CLI-UI-028
     @Test func stagesReachedWhileAwayShareOneCard() async throws {
         let (p, g) = try await Phone.machine(at("register") { $0.operations = "999000"; $0.cores = 300; $0.memory = 200 })
-        await g.enterBackground(); p.clock.advance(3000); await g.enterForeground()
+        await g.enterBackground(); p.clock.advance(1000); await g.enterForeground()
         #expect(g.screen.card?.stages.map(\.feature) == ["adder", "processor"])
     }
     // @spec CLI-UI-045
@@ -244,24 +260,28 @@ private let rich = String(repeating: "9", count: 20)
         #expect((g.screen.section == nil) == rows.isEmpty)
     }
     // @spec CLI-UI-036, CLI-UI-037
-    @Test func sectionsMarkTheLimitAndWhatIsAffordable() async throws {
+    @Test func sectionsSayWhatTheyContributeAndWhatIsAffordable() async throws {
         // One memory bank costs 19,200 Cycles here. Everything else costs more.
-        let (_, g) = try await Phone.machine(at("adder") { $0.cycles = "20000" }), all = g.screen.panel.sections
-        #expect(all.map(\.limits) == [true, false, true])
+        let (p, g) = try await Phone.machine(at("adder") { $0.cycles = "20000" }), all = g.screen.panel.sections
+        #expect(all.map(\.share) == [33, 33, 33])
         #expect(all.map(\.affordable) == [false, true, false])
-        #expect(all.map { says($0.spoken, "limit") } == [true, false, true])
+        #expect(all.allSatisfy { says($0.spoken, "33%") })
         #expect(all.map { says($0.spoken, "afford") } == [false, true, false])
         g.buy(.hundred)
         #expect(g.screen.panel.sections.map(\.affordable) == [false, true, false]) // Still about one level.
+        p.become(at("adder") { $0.cores = 3; $0.memory = 2; $0.supplies = 3 }); await p.connect(g)
+        #expect(g.screen.panel.sections.map(\.share) == [37, 25, 37])
     }
     // @spec CLI-UI-038, CLI-UI-039
-    @Test func theGameOpensOnTheLimitAndThenOnlyThePlayerSwitches() async throws {
-        let (p, first) = try await Phone.machine(at("adder") { $0.cores = 5; $0.supplies = 5; $0.cycles = "2000000" })
+    @Test func theGameOpensWhereSomethingIsAffordableAndThenOnlyThePlayerSwitches() async throws {
+        let (_, poor) = try await Phone.machine(at("adder"))
+        #expect(poor.screen.section == .compute)
+        let (p, first) = try await Phone.machine(at("adder") { $0.cycles = "20000" })
         await first.enterBackground()
         let g = try await p.launch()
         #expect(g.screen.section == .memory)
-        #expect(await g.tap(.buy(.memory, levels: 4, quoted: try offer(g.screen.state, .memory, 4).price)) == .saved)
-        #expect(g.screen.panel.sections.first { $0.section == .memory }?.limits == false)
+        #expect(await g.tap(.buy(.memory, quoted: try offer(g.screen.state, .memory).price)) == .saved)
+        #expect(g.screen.panel.sections.first { $0.section == .memory }?.affordable == false)
         await p.play(g, 30)
         #expect(g.screen.section == .memory)
         g.show(.power)
@@ -272,20 +292,31 @@ private let rich = String(repeating: "9", count: 20)
 }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct UpgradeRows {
-    // Pins: capacity upgrades change the limit's capacity, cache only Cycles and vector units only Operations (economy, Machines rules).
-    // @spec CLI-UI-002, CLI-UI-040
+    // Pins: every part and its upgrade raise production, cache only Cycles and vector units only Operations (economy, Machines rules).
+    // @spec CLI-UI-002
     @Test func everyRowShowsItsPriceAndWhatItReallyAdds() async throws {
         let s = at("workstation") { $0.cores = 2; $0.memory = 4; $0.supplies = 4 }, (_, g) = try await Phone.machine(s), now = MachinesEngine.output(s, machines).rates
         for item in [Item.core, .clock, .memory, .bandwidth, .supply, .regulator, .vector, .cache] {
             let row = try g.row(item), want = try offer(s, item)
             #expect(row.price?.exact == want.price, "\(item)")
             if item == .cache { #expect(row.gain == .cycles(Amount(milli: Digits.subtract(want.cycles, now.cyclesMilli)))) } else { #expect(row.gain == .operations(Amount(milli: want.change)), "\(item)") }
-            // Only cores are the limit, so more memory or power adds nothing.
-            let useless = [Item.memory, .bandwidth, .supply, .regulator].contains(item)
-            #expect((want.change == "0" && item != .cache) == useless)
-            #expect(says(row.blockedBy, "core") == useless, "\(item)")
-            #expect(says(row.spoken, want.price) && says(row.spoken, "core") == (useless || item == .core), "\(row.spoken)")
+            #expect((want.change == "0") == (item == .cache))
+            #expect(says(row.spoken, want.price, "adds") && !says(row.spoken, "nothing"), "\(row.spoken)")
         }
+    }
+    // One more core is worth 50 a second here, which the abbreviated rate cannot show.
+    // @spec CLI-UI-049
+    @Test func aSmallGainIsStillShown() async throws {
+        let (p, g) = try await Phone.machine(at("register") { $0.cores = 9_000; $0.memory = 9_000; $0.cycles = rich }), row = try g.row(.core)
+        #expect(row.gain == .operations(Amount("50")))
+        #expect(says(row.spoken, "Adds 50 Operations"))
+        let before = g.screen.panel.rate
+        #expect(await g.tap(.buy(.core, quoted: try offer(g.screen.state, .core).price)) == .saved)
+        #expect(g.screen.panel.rate.short == before.short && g.screen.panel.rate.exact != before.exact)
+        // Less than one a second is an amount too.
+        p.become(at(nil) { $0.speed = "1"; $0.unlocks = at("register").unlocks; $0.cycles = rich }); await p.connect(g)
+        #expect(try g.row(.clock).gain == .operations(Amount(milli: "250")))
+        #expect(try g.row(.clock).spoken.contains("0.25"))
     }
     // @spec CLI-UI-040
     @Test func theFirstRulesNameTheLimitToo() async throws {
@@ -382,6 +413,15 @@ private let rich = String(repeating: "9", count: 20)
         #expect(await g.tap(.overclock) == .saved)
         #expect(g.screen.panel.overclock.seconds == 310)
     }
+    // Pins: capacitors bought while Overclock runs move its end (economy, Upgrades).
+    // @spec CLI-UI-041, CLI-UI-043
+    @Test func aCapacitorLengthensTheOverclockThatRuns() async throws {
+        let (p, g) = try await Phone.machine(at("processor") { $0.cycles = rich })
+        #expect(await g.tap(.overclock) == .saved); await p.play(g, 4)
+        #expect(g.screen.panel.overclock.seconds == 6)
+        #expect(await g.tap(.buy(.capacitor, quoted: try offer(g.screen.state, .capacitor).price)) == .saved)
+        #expect((g.screen.panel.overclock.active, g.screen.panel.overclock.seconds) == (true, 66))
+    }
     // @spec CLI-TIME-018
     @Test func aHotMachineSaysHowLongItRanAndWhatHelps() async throws {
         let (p, g) = try await Phone.machine(at("processor") { $0.coolers = 1 })
@@ -411,7 +451,7 @@ private let rich = String(repeating: "9", count: 20)
         #expect(all.map(\.level) == [3, 0])
         #expect(all.map(\.price?.exact) == ["3276800000", "81920000000"])
         #expect(all.map(\.seconds) == [720, 600])
-        #expect(says(all.first?.bonus, "5%", "production") && says(all.last?.bonus, "10%", "power"))
+        #expect(says(all.first?.bonus, "5%", "production") && says(all.last?.bonus, "5%", "power"))
         #expect(all.allSatisfy { !$0.busy && $0.running == nil && $0.available })
         #expect(await g.tap(.research("lowPower", quoted: "81920000000")) == .saved); await p.play(g, 100)
         let later = g.screen.panel.projects

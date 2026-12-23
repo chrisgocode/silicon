@@ -53,6 +53,45 @@ Percentages are of the starting value, as before.
 
 The trial did not include the extension of a running Overclock.
 
+## Phases 2 to 5: detailed design, requirements, edge check and tests
+
+**Status: waiting for approval.** These four phases are reviewed together. The engine, server and app code have not changed.
+
+### Decisions in the detailed design
+
+| Question | Decision |
+|---|---|
+| How much does each part add? | 5 a second for a core, a memory bank and a power supply alike, before upgrades and multipliers. Cores and power supplies cost 40 × level², memory 30 × level² |
+| What does a section show instead of "limit"? | Its share of production, such as "37%", and whether you can afford something |
+| Which section is open when the game starts? | The first one where you can afford something, otherwise Compute. It never changes by itself afterwards |
+| What does the circuit show? | A line for each part, as wide as its share. The lines join into one |
+| What if a gain is too small to see in a shortened total? | The row shows the gain itself: "Adds 50 per second", even if the total still reads 900K |
+| Does the app recommend a purchase? | No. Every row shows its gain and price, and the choice stays with the player |
+
+### Situations the edge check found
+
+| Situation | Answer |
+|---|---|
+| Reaching Adder without power supplies would make the first voltage regulator worthless | You receive as many supplies as you have cores, so at least one |
+| A later balance update could bring empty purchases back | Publishing refuses rules in which a bonus could vanish through rounding, or in which power upgrades open before power |
+| You start Overclock on the phone while the iPad, offline, buys a capacitor | Both are kept without a question. The Overclock is longer |
+| A capacitor is bought just after Overclock ended | It counts from the next start. A finished Overclock does not come back |
+| A save that has never synced is still on the first rules | It keeps the old behavior, including "Adds nothing yet", until it can sync and move. Your save moves when the new rules go live |
+
+### Tests
+
+| | Passing | Failing until the code is written |
+|---|---|---|
+| Engine and server | 605 of 681 | 76 |
+| App | 140 of 176 | 36 |
+
+- The failures are expected: the code still takes the smallest section.
+- The new engine tests agree with the separate calculator. One test cannot pass there: it reads the published rules file, which changes with the code.
+- A trial version of the engine and server, kept outside the project, passes all 681. The tests can therefore be met, including the pace and the 10% rule for every upgrade.
+- The app tests compile and fail because the app still expects a limiting part. No trial version of the app exists, so an expected result there may still turn out wrong. I will list any such change after the code phase.
+- Tests of the first rules did not change and still pass.
+- Eight requirements are new: `ECO-PART-018` to `020`, `CAT-PUB-014` and `015`, `CLI-UI-048` to `050`. The others changed in place.
+
 ## Next
 
-The detailed design, requirements, tests and code follow. Engine, server and app are all affected, but not syncing, accounts or time.
+After approval, the engine, server and app code follow, then the staging server and a TestFlight build.

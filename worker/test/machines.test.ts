@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { MachinesCatalog } from '../../engine/src/contract'
-import { Device, active, api, away, buy, canonical, clock, event, foundation, got, machines, migrate, moved, pair, planOn, repeatOn, research, staff, take, uid, wait, worth, type Event } from './support/world'
+import { Device, active, api, away, boost as overclock, buy, canonical, clock, event, foundation, got, machines, migrate, moved, pair, planOn, repeatOn, research, staff, take, uid, wait, worth, type Event } from './support/world'
 
 const current = async () => got(await api('GET', '/v1/bootstrap?build=1'), 200)
 const offer = async (catalog: object) => staff.call('POST', '/ops/v1/catalogs', undefined, { raw: JSON.stringify({ catalog, digest: await staff.digest(catalog), reason: 'Published in a test' }) })
@@ -65,6 +65,23 @@ describe('checking a rule 2 catalog', () => {
   ])('every machine has the three parts once: %s is refused', async (_name, changes, code) => check(changes, code))
   // @spec CAT-PUB-011
   test.each([['speed', 0], ['prices', 0], ['speed', 1.5], ['prices', 1.5], ['speed', -1]])('a stage with %s %s is refused', async (field, value) => check({ stages: change(stages, 3, { [field]: value }) }, 400))
+  // Pins: no purchase is ever empty (economy, Parts).
+  // @spec CAT-PUB-014
+  test.each([
+    refused('power from the start, without supplies', { parts: change(parts, 2, { from: undefined }) }), refused('regulators before power', { upgrades: change(upgrades, 4, { from: 'register' }) }),
+    refused('low-power design before power', { research: change(projects, 1, { from: 'register' }) })
+  ])('nothing for power opens before there is power: %s is refused', async (_name, changes, code) => {
+    got(await offer(next({ catalogId: 'machines.3', upgrades: change(upgrades, 4, { from: 'adder' }), research: change(projects, 1, { from: 'adder' }) })), 201) // Together with power is early enough.
+    await check(changes, code)
+  })
+  // @spec CAT-PUB-015
+  test.each([
+    ['clock speed', (bonus: number) => ({ upgrades: change(upgrades, 0, { bonus }) }), 2], ['regulators', (bonus: number) => ({ upgrades: change(upgrades, 4, { bonus }) }), 2], ['low-power design', (bonusBps: number) => ({ research: change(projects, 1, { bonusBps }) }), 2],
+    ['vector units on slow parts', (bonus: number) => ({ parts: parts.map(p => ({ ...p, rate: 1 })), upgrades: upgrades.map(u => ({ ...u, bonus: u.item === 'vector' ? bonus : 500 })) }), 5]
+  ] as const)('a bonus that rounding could hide is refused: %s', async (_name, changes, enough) => {
+    got(await offer(next({ catalogId: 'machines.3', ...changes(enough) })), 201)
+    await check(changes(enough - 1), 422)
+  })
 })
 
 describe('replacing a rule 2 catalog', () => {
@@ -72,7 +89,7 @@ describe('replacing a rule 2 catalog', () => {
   const activate = async (changes: object) => { await staff.stage(next(changes)); return staff.call('POST', '/ops/v1/policies', await staff.policy('activate', 'machines.2')) }
   // @spec CAT-PUB-012
   test.each([
-    ['a slower core', { parts: change(parts, 0, { rate: 7 }) }], ['slower memory', { parts: change(parts, 1, { rate: 11 }) }], ['a weaker supply', { parts: change(parts, 2, { rate: 7 }) }],
+    ['a slower core', { parts: change(parts, 0, { rate: 4 }) }], ['slower memory', { parts: change(parts, 1, { rate: 4 }) }], ['a weaker supply', { parts: change(parts, 2, { rate: 4 }) }],
     ['a shorter cooler', { cooler: { ...cooler, seconds: 899 } }], ['less time away', { awaySeconds: 7199 }], ['less from Overclock', { boost: { ...boost, opsFactor: 2 } }], ['fewer Cycles from Overclock', { boost: { ...boost, cyclesFactor: 1 } }]
   ])('%s would set machines back, so it cannot go live', async (_name, changes) => {
     got(await activate(changes), 409, 'conflict')
@@ -185,8 +202,8 @@ describe('two devices under rule 2', () => {
     expect((await p.phone.upload(phone)).status).toBe('committed')
     return { ...p, base, outcome: await p.ipad.upload(ipad) }
   }
-  const nearAdder = [wait(13_600)]
-  // Pins: a stage grants just enough power for the parts owned at that moment (economy, Machines rules).
+  const nearAdder = [wait(10_875)]
+  // Pins: a stage grants as many power supplies as the machine has cores at that moment (economy, Machines rules).
   // @spec MCH-MERGE-003
   test('a different number of granted supplies is not a conflict', async () => {
     const core = take('core', 1, '320', 5), more = take('core', 1, '1280', 1), bank = take('memory', 1, '240', 1), alone = wait(1000)
@@ -206,13 +223,23 @@ describe('two devices under rule 2', () => {
     expect(both.supplies).toBe(2)
     expect(outcome).toMatchObject({ status: 'committed', head: { state: both } })
   })
+  // Pins: a capacitor bought during Overclock makes it longer at once (economy, Upgrades).
+  // @spec MCH-MERGE-003
+  test('a capacitor from one device that lengthens the Overclock of the other is not a conflict', async () => {
+    const start = overclock(5), longer = take('capacitor', 1, '102400000', 8)
+    const { outcome, base } = await diverge([wait(80_000)], [start, wait(30)], [longer, wait(10)])
+    expect(worth([start, wait(30)], base)).not.toHaveProperty('boost') // The phone saw it end.
+    const both = worth([start, { ...longer, deltaSeconds: 3 }, wait(27)], base)
+    expect(both.boost!.endTick).toBe(base.tick + 5 + 70)
+    expect(outcome).toMatchObject({ status: 'committed', head: { state: both } })
+  })
   // Pins: reaching a stage changes every price at once (economy, Machines rules).
   // @spec MCH-MERGE-002, MCH-MERGE-004
   test('a stage reached sooner together, before a purchase at the old price, asks the player', async () => {
-    const early = take('core', 1, '40', 5), late = take('memory', 1, '30', 1200)
+    const early = take('core', 1, '40', 5), late = take('memory', 1, '30', 950)
     const { outcome, base } = await diverge([wait(10)], [early], [late])
     expect(worth([late], base).priceLevel).toBe('1')
-    expect(worth([early, wait(1195)], base).priceLevel).toBe('8')
+    expect(worth([early, wait(945)], base).priceLevel).toBe('8')
     expect(outcome.status).toBe('review')
   })
   // @spec MCH-TIME-004

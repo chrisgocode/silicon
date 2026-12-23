@@ -14,16 +14,15 @@ const has = (s: S, stage?: string) => stage === undefined || s.unlocks.some(u =>
 const owned = (s: S, item: string) => item === 'core' ? s.cores : item === 'memory' ? s.memory : item === 'supply' ? s.supplies : item === 'cooler' ? s.coolers : s.upgrades.find(u => u.item === item)?.level ?? 0
 const upgradePoints = (s: S, c: C, raises: string) => c.upgrades.filter(u => u.raises === raises).reduce((sum, u) => sum + big(s.upgrades.find(x => x.item === u.item)?.bonus ?? 0), 0n)
 const researchPoints = (s: S, c: C, raises: string) => c.research.filter(p => p.raises === raises).reduce((sum, p) => sum + big(s.research.find(x => x.feature === p.feature)?.bonusBps ?? 0), 0n)
-/** Capacity of one part in units of 1/10^8, so nothing is rounded. */
+/** What one part contributes, in units of 1/10^8, so nothing is rounded. */
 const single = (s: S, c: C, item: Part) => big(c.parts.find(p => p.item === item)!.rate) * (ONE + upgradePoints(s, c, item)) * (item === 'supply' ? ONE + researchPoints(s, c, 'efficiency') : ONE)
-const capacity = (s: S, c: C, item: Part) => big(owned(s, item)) * single(s, c, item)
+const contribution = (s: S, c: C, item: Part) => big(owned(s, item)) * single(s, c, item)
 const counted = (s: S, c: C) => c.parts.filter(p => has(s, p.from)).map(p => p.item)
-const least = (all: bigint[]) => all.reduce((a, b) => b < a ? b : a)
 
 export function output(s: S, c: C): Output {
-  const items = counted(s, c), base = least(items.map(i => capacity(s, c, i))), boost = s.boost && s.tick < s.boost.endTick ? s.boost : { opsFactor: 1, cyclesFactor: 1 }
+  const items = counted(s, c), base = items.reduce((sum, i) => sum + contribution(s, c, i), 0n), boost = s.boost && s.tick < s.boost.endTick ? s.boost : { opsFactor: 1, cyclesFactor: 1 }
   const milli = (points: bigint, factor: number) => String(base * 1000n * (ONE + researchPoints(s, c, 'production')) * (ONE + points) * big(s.speed) * big(factor) / ONE ** 4n)
-  return { limiting: items.filter(i => capacity(s, c, i) === base), rates: { operationsMilli: milli(upgradePoints(s, c, 'operations'), boost.opsFactor), cyclesMilli: milli(upgradePoints(s, c, 'cycles'), boost.cyclesFactor) } }
+  return { shares: items.map(item => ({ item, bps: Number(contribution(s, c, item) * ONE / base) })), rates: { operationsMilli: milli(upgradePoints(s, c, 'operations'), boost.opsFactor), cyclesMilli: milli(upgradePoints(s, c, 'cycles'), boost.cyclesFactor) } }
 }
 
 /** What one level more costs, how many levels exist and which stage opens it. */
@@ -92,10 +91,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     s.cycles = String(milli / 1000n); s.cyclesRemainder = Number(milli % 1000n)
     if (s.plan) s.plan = { ...s.plan, ceiling: String(big(s.plan.ceiling) * big(stage.prices)) }
     if (c.parts.find(p => p.item === 'supply')!.from !== stage.feature) return
-    const need = least([capacity(s, c, 'core'), capacity(s, c, 'memory')])
-    let supplies = s.supplies
-    while (big(supplies) * single(s, c, 'supply') < need) supplies++
-    if (supplies > s.supplies) { s.supplies = supplies; emit({ sourceId: stage.feature, kind: 'grant', targetId: 'supply', level: supplies }) }
+    if (s.cores > s.supplies) { s.supplies = s.cores; emit({ sourceId: stage.feature, kind: 'grant', targetId: 'supply', level: s.supplies }) }
   }
   const reach = () => { for (const stage of c.stages) if (!has(s, stage.feature) && big(s.operations) >= big(stage.operations)) arrive(stage, false) }
 
@@ -147,6 +143,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       s.cycles = String(big(s.cycles) - cost)
       if (upgrade) s.upgrades = catalogOrder(s.upgrades, { item: a.item, level, bonus: (s.upgrades.find(u => u.item === a.item)?.bonus ?? 0) + a.levels * upgrade.bonus }, u => u.item, c.upgrades.map(u => u.item))
       else s[({ core: 'cores', memory: 'memory', supply: 'supplies', cooler: 'coolers' } as const)[a.item as Part | 'cooler']] = level
+      if (upgrade?.raises === 'overclock' && s.boost) s.boost.endTick += a.levels * upgrade.bonus
       emit({ sourceId: e.eventId, kind: 'purchase', targetId: a.item, cyclesDelta: `-${cost}`, level })
     } else if (a.kind === 'overclock') {
       const end = s.tick + c.boost.duration + Number(upgradePoints(s, c, 'overclock'))

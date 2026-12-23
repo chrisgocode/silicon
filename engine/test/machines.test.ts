@@ -58,7 +58,8 @@ describe('rule versions', () => {
     const design = readFileSync(file('docs/intent/economy/economy-design.md'), 'utf8'), num = (t: string) => t.replaceAll(',', '')
     const rows = (heading: string) => design.split(`### ${heading}\n`)[1]!.split('\n### ')[0]!.split('\n').filter(l => l.startsWith('| ')).map(l => l.split('|').slice(1, -1).map(c => c.trim())).slice(1)
     const id = (name: string) => ({ 'Clock speed': 'clock', 'Vector units': 'vector', Bandwidth: 'bandwidth', Cache: 'cache', 'Voltage regulators': 'regulator', Capacitors: 'capacitor', 'Low-power design': 'lowPower', 'Logic Gate': 'logicGate', 'Power supply': 'supply' })[name] ?? name[0]!.toLowerCase() + name.slice(1)
-    expect(shipped.stages.map(s => [s.feature, s.operations.length - 1, s.speed, s.prices])).toEqual(rows('Stages').map(([name, ops, speed, prices]) => [id(name!), Number(ops!.split('^')[1]), Number(speed), Number(prices)]))
+    const amount = (t: string) => { const [, lead, zeros] = t.match(/^(?:(\d+) × )?10\^(\d+)$/)!; return (lead ?? '1') + '0'.repeat(Number(zeros)) }
+    expect(shipped.stages.map(s => [s.feature, s.operations, s.speed, s.prices])).toEqual(rows('Stages').map(([name, ops, speed, prices]) => [id(name!), amount(ops!), Number(speed), Number(prices)]))
     const first = (t: string) => num(t).match(/\d+/)![0], power = (t: string) => t.includes('n³') ? 3 : t.includes('n²') ? 2 : 1
     expect(rows('Upgrades').map(([, name, from, cost, adds, limit]) => [id(name!), id(from!), first(cost!), power(cost!), Number(first(adds!)), Number(limit)])).toEqual(shipped.upgrades.map(u => [u.item, u.from, u.baseCost, u.costPower, u.bonus, u.limit]))
     expect(rows('Research and the plan').map(([name, from, cost, takes, adds, limit]) => [id(name!), id(from!), first(cost!), power(cost!), Number(first(takes!)), Number(first(adds!)), Number(limit)])).toEqual(shipped.research.map(p => [p.feature, p.from, p.baseCost, p.costPower, p.seconds, p.bonusBps, p.limit]))
@@ -84,9 +85,9 @@ describe('stages', () => {
   })
   // @spec ECO-STAGE-003
   test('saved Cycles grow with prices, fractions included', () => {
-    // 100.2 plus 8.4 Cycles is 108.6, times 8 is 868.8.
+    // 100.2 plus 10.5 Cycles is 110.7, times 8 is 885.6.
     const s = near('register', { cycles: '100', cyclesRemainder: 200, research: [{ feature: 'parallelism', level: 1, bonusBps: 500 }] })
-    expect(after([wait(1)], { state: s })).toMatchObject({ cycles: '868', cyclesRemainder: 800, opsRemainder: 400 })
+    expect(after([wait(1)], { state: s })).toMatchObject({ cycles: '885', cyclesRemainder: 600, opsRemainder: 500 })
   })
   // @spec ECO-STAGE-004
   test('the highest price of the plan grows with prices', () => {
@@ -95,8 +96,8 @@ describe('stages', () => {
   // @spec ECO-STAGE-005
   test('the second that reaches a stage still pays the old rate', () => {
     const s = near('register')
-    expect(after([wait(1)], { state: s })).toMatchObject({ operations: '10007', cycles: '64' })
-    expect(after([wait(2)], { state: s })).toMatchObject({ operations: '10087', cycles: '144' })
+    expect(after([wait(1)], { state: s })).toMatchObject({ operations: '10009', cycles: '80' })
+    expect(after([wait(2)], { state: s })).toMatchObject({ operations: '10109', cycles: '180' })
   })
   // @spec ECO-STAGE-006
   test('several stages on one second follow the catalog, each on top of the one before', () => {
@@ -105,11 +106,11 @@ describe('stages', () => {
     expect(r.state).toMatchObject({ speed: '1000', priceLevel: '640', cycles: '6400', supplies: 3 })
   })
   // @spec ECO-STAGE-007
-  test('a machine receives just enough power', () => {
+  test('a machine receives as many power supplies as it has cores', () => {
     const supplies = (changes: object) => after([wait(1)], { state: near('adder', changes) }).supplies
-    expect(supplies({ cores: 30, memory: 20 })).toBe(30) // 240 of both
-    expect(supplies({ cores: 30, memory: 15 })).toBe(23) // 180 needs 22.5
-    expect(supplies({ cores: 30, memory: 40, upgrades: [{ item: 'clock', level: 1, bonus: 500 }] })).toBe(32) // 252 needs 31.5
+    expect(supplies({ cores: 30, memory: 20 })).toBe(30)
+    expect(supplies({ cores: 3, memory: 40 })).toBe(3)
+    expect(supplies({})).toBe(1)
     expect(supplies({ cores: 2, memory: 2, supplies: 9 })).toBe(9)
   })
   // @spec ECO-STAGE-008
@@ -129,7 +130,7 @@ describe('stages', () => {
     expect(whole.speed).toBe('10')
     expect(parts).toEqual(whole)
     // Even when the threshold is raised later.
-    expect(after([wait(5000)], { state: whole, catalog: changed(c => { c.stages[1]!.operations = '500000' }) }).speed).toBe('10')
+    expect(after([wait(1000)], { state: whole, catalog: changed(c => { c.stages[1]!.operations = '600000' }) })).toMatchObject({ operations: '609909', speed: '10' })
   })
   // @spec ECO-STAGE-011
   test('a stage is recorded without an amount', () => {
@@ -148,30 +149,30 @@ describe('stages', () => {
 
 describe('parts', () => {
   // @spec ECO-PART-001
-  test('the scarcest part sets production, and power counts from Adder', () => {
+  test('all parts add up, and power counts from Adder', () => {
     const base = (s: ReturnType<typeof at>) => Number(rates(s).operationsMilli) / Number(s.speed) / 1000
-    expect(base(at('register', { cores: 10, memory: 5 }))).toBe(60)
-    expect(base(at('register', { cores: 10, memory: 10 }))).toBe(80)
-    expect(base(at('adder', { cores: 10, memory: 10, supplies: 4 }))).toBe(32)
+    expect(base(at('register', { cores: 10, memory: 5 }))).toBe(75)
+    expect(base(at('register', { cores: 10, memory: 10, supplies: 4 }))).toBe(100)
+    expect(base(at('adder', { cores: 10, memory: 10, supplies: 4 }))).toBe(120)
   })
   // @spec ECO-PART-002
   test('low-power design raises what each supply gives, without rounding', () => {
-    // 3 × 8 × 1.1 = 26.4 of power, below 80 of the others.
-    expect(rates(at('computer', { cores: 10, memory: 10, supplies: 3, speed: '1', research: [{ feature: 'lowPower', level: 1, bonusBps: 1000 }] })).operationsMilli).toBe('26400')
+    // 3 × 5 × 1.05 = 15.75 of power beside 100 of the others.
+    expect(rates(at('computer', { cores: 10, memory: 10, supplies: 3, speed: '1', research: [{ feature: 'lowPower', level: 1, bonusBps: 500 }] })).operationsMilli).toBe('115750')
   })
   // @spec ECO-PART-003
   test('the whole product is rounded once', () => {
-    // 8 × 1.0333 × 1.0333 × 7 × 3 = 179.3756… and × 2 for Cycles without vector units.
+    // 55 × 1.0333 × 1.0333 × 7 × 3 = 1233.2037… and × 2 for Cycles without vector units.
     const s = at('workstation', { supplies: 9, speed: '7', research: [{ feature: 'parallelism', level: 1, bonusBps: 333 }], upgrades: [{ item: 'vector', level: 1, bonus: 333 }], boost: { startId: 'b', endTick: 9, cyclesFactor: 2, opsFactor: 3 } })
-    expect(rates(s)).toEqual({ operationsMilli: String(8000n * 10333n * 10333n * 21n / 100_000_000n), cyclesMilli: String(8000n * 10333n * 14n / 10_000n) })
+    expect(rates(s)).toEqual({ operationsMilli: String(55_000n * 10333n * 10333n * 21n / 100_000_000n), cyclesMilli: String(55_000n * 10333n * 14n / 10_000n) })
   })
   // @spec ECO-PART-004
   test('a quote states the machine before and after', () => {
     const s = at('adder', { cycles: rich, cores: 10, memory: 5, supplies: 10 })
     expect(offered(s, { kind: 'buy', item: 'memory', levels: 1 })).toMatchObject({
-      present: { rates: { operationsMilli: '60000000', cyclesMilli: '60000000' }, limiting: ['memory'] }, rates: { operationsMilli: '72000000', cyclesMilli: '72000000' }, limiting: ['memory']
+      present: { rates: { operationsMilli: '125000000', cyclesMilli: '125000000' } }, rates: { operationsMilli: '130000000', cyclesMilli: '130000000' }
     })
-    expect(offered(s, { kind: 'overclock' })).toMatchObject({ present: { rates: { operationsMilli: '60000000' } }, rates: { operationsMilli: '180000000', cyclesMilli: '120000000' } })
+    expect(offered(s, { kind: 'overclock' })).toMatchObject({ present: { rates: { operationsMilli: '125000000' } }, rates: { operationsMilli: '375000000', cyclesMilli: '250000000' } })
   })
   // @spec ECO-PART-005
   test.each([['core', 3, '40', 'cores'], ['memory', 5, '30', 'memory'], ['supply', 2, '40', 'supplies']] as const)('%s costs its base price times the level squared', (item, level, base, field) => {
@@ -232,7 +233,7 @@ describe('parts', () => {
   test('coolers lengthen the next paid absence', () => {
     const s = at('processor', { coolers: 3 }), r = after([gone(20_000)], { state: s })
     expect(r.away).toEqual({ used: 9900, allowance: 9900 })
-    expect(BigInt(r.operations) - BigInt(s.operations)).toBe(9900n * 8n * BigInt(s.speed))
+    expect(BigInt(r.operations) - BigInt(s.operations)).toBe(9900n * 15n * BigInt(s.speed))
     // An absence that is already open keeps its allowance.
     expect(after([gone(20_000)], { state: at('processor', { coolers: 3, away: { used: 5, allowance: 7200 } }) }).away).toEqual({ used: 7200, allowance: 7200 })
   })
@@ -242,31 +243,64 @@ describe('parts', () => {
     expect(evaluateFoundation([buy('core', '36000')], { state: { ...old, cycles: '36000' } })).toMatchObject({ result: 'complete' })
     const moved = after([wait(0)], { state: old }), price = (s: typeof moved, levels: number) => offered({ ...s, cycles: rich }, { kind: 'buy', item: 'core', levels }).price
     expect(moved).toMatchObject({ cycles: '40000', operations: '999000', supplies: 0 })
-    expect(rates(moved)).toEqual({ operationsMilli: '2400000', cyclesMilli: '2400000' })
+    expect(rates(moved)).toEqual({ operationsMilli: '2500000', cyclesMilli: '2500000' })
     expect(price(moved, 1)).toBe('288000')
     const later = after([wait(1)], { state: old })
-    expect(later).toMatchObject({ operations: '1001400', cycles: '3392000', supplies: 30, speed: '1000', priceLevel: '640' })
-    expect(rates(later)).toEqual({ operationsMilli: '240000000', cyclesMilli: '240000000' })
+    expect(later).toMatchObject({ operations: '1001500', cycles: '3400000', supplies: 30, speed: '1000', priceLevel: '640' })
+    expect(rates(later)).toEqual({ operationsMilli: '400000000', cyclesMilli: '400000000' })
     expect(price(later, 1)).toBe('23040000')
     expect(price(later, 10)).toBe('306816000')
   })
   // @spec ECO-PART-015
-  test('every limiting part is named, and power only once it exists', () => {
-    const limiting = (s: ReturnType<typeof at>) => offered({ ...s, cycles: rich }, { kind: 'buy', item: 'core', levels: 1 }).present.limiting
-    expect(limiting(at('register', { cores: 3, memory: 2, supplies: 0 }))).toEqual(['core', 'memory'])
-    expect(limiting(at('adder', { cores: 3, memory: 2, supplies: 3 }))).toEqual(['core', 'memory', 'supply'])
-    expect(limiting(at('adder', { cores: 3, memory: 2, supplies: 2 }))).toEqual(['supply'])
+  test('a quote says how much of production each part makes, and lists power only once it exists', () => {
+    const buy = (s: ReturnType<typeof at>) => offered({ ...s, cycles: rich }, { kind: 'buy', item: 'core', levels: 1 }), shares = (core: number, memory: number, supply?: number) => [{ item: 'core', bps: core }, { item: 'memory', bps: memory }, ...(supply === undefined ? [] : [{ item: 'supply', bps: supply }])]
+    expect(buy(at('register', { cores: 3, memory: 2 })).present.shares).toEqual(shares(6000, 4000))
+    expect(buy(at('adder', { cores: 3, memory: 2, supplies: 3 })).present.shares).toEqual(shares(3750, 2500, 3750))
+    expect(buy(at('adder'))).toMatchObject({ present: { shares: shares(3333, 3333, 3333) }, shares: shares(5000, 2500, 2500) }) // Rounded down, so they need not add up to 10,000.
+    expect(buy(at('register', { upgrades: [{ item: 'clock', level: 20, bonus: 10_000 }] })).present.shares).toEqual(shares(6666, 3333))
+    // Nothing holds a rule 2 machine back, so nothing is named as a limit.
+    expect(buy(at('adder'))).not.toHaveProperty('limiting')
+    expect(buy(at('adder')).present).not.toHaveProperty('limiting')
   })
   // @spec ECO-PART-016
   test('Overclock triples Operations and doubles Cycles for ten seconds, free of charge', () => {
     const s = at('logicGate'), start = boost(), r = play([start, wait(11)], { state: s })
-    expect(r.state).toMatchObject({ operations: String(1000 + 240 + 8), cycles: String(160 + 8), cooldownUntil: 120 })
+    expect(r.state).toMatchObject({ operations: String(1000 + 300 + 10), cycles: String(200 + 10), cooldownUntil: 120 })
     expect(r.effects).toEqual([{ sourceId: start.eventId, kind: 'boostStarted', targetId: 'overclock', tick: 0, ordinal: 0, level: 1 }, { sourceId: start.eventId, kind: 'boostEnded', targetId: 'overclock', tick: 10, ordinal: 1, level: 0 }])
   })
   // @spec ECO-PART-017
   test('Overclock cools down for two minutes from its start', () => {
     expect(attempt([boost(), boost(119)], { state: at('logicGate') })).toEqual({ result: 'reject', index: 1, reason: 'cooling' })
     expect(attempt([boost(), boost(120)], { state: at('logicGate') })).toMatchObject({ result: 'complete' })
+  })
+})
+
+describe('no purchase is empty', () => {
+  /** Machines at every stage, balanced and as lopsided as the rules allow, with and without upgrades. */
+  const all = names.slice(1).flatMap(name => [[1, 1, 1], [9_999, 1, 1], [1, 9_999, 1], [1, 1, 9_999], [300, 200, 250], [9_999, 9_999, 9_999]].flatMap(([cores, memory, supplies]) => [0, 49].map(level => at(name, {
+    cycles: '9'.repeat(60), cores: cores!, memory: memory!, supplies: names.indexOf(name) >= 2 ? supplies! : 0,
+    upgrades: level ? machines.upgrades.filter(u => names.indexOf(u.from) <= names.indexOf(name)).map(u => ({ item: u.item, level, bonus: level * u.bonus })) : []
+  }))))
+  const gain = (s: ReturnType<typeof at>, action: Parameters<typeof offered>[1], of: 'operationsMilli' | 'cyclesMilli') => { const q = offered(s, action); return BigInt(q.rates[of]) - BigInt(q.present.rates[of]) }
+  const open = (from?: string) => all.filter(s => !from || s.unlocks.some(u => u.feature === from))
+  // @spec ECO-PART-018
+  test.each(['core', 'memory', 'supply', 'clock', 'bandwidth', 'regulator', 'vector'])('one more level of %s always raises Operations', item => {
+    const from = machines.parts.find(p => p.item === item)?.from ?? machines.upgrades.find(u => u.item === item)?.from
+    expect(open(from).length).toBeGreaterThan(20)
+    for (const s of open(from)) expect(gain(s, { kind: 'buy', item, levels: 1 }, 'operationsMilli') > 0n, `${s.unlocks.length} stages, ${s.cores} ${s.memory} ${s.supplies}, ${s.upgrades.length} upgrades`).toBe(true)
+  })
+  // @spec ECO-PART-019
+  test('one more level of cache always raises Cycles', () => {
+    for (const s of open('computer')) expect(gain(s, { kind: 'buy', item: 'cache', levels: 1 }, 'cyclesMilli') > 0n).toBe(true)
+  })
+  // @spec ECO-PART-020
+  test.each(machines.research.map(p => [p.feature, p.from]))('every level of %s raises both rates', (item, from) => {
+    for (const s of [...open(from), at('logicGate')].filter(s => s.unlocks.some(u => u.feature === from))) for (const of of ['operationsMilli', 'cyclesMilli'] as const) expect(gain({ ...s, cycles: '9'.repeat(60) }, { kind: 'startResearch', item }, of) > 0n).toBe(true)
+  })
+  // @spec ECO-PART-018
+  test('the first power upgrade is worth something the moment power opens', () => {
+    const s = after([wait(1)], { state: at('register', { operations: before('adder') }) })
+    expect(gain({ ...s, cycles: rich }, { kind: 'buy', item: 'regulator', levels: 1 }, 'operationsMilli')).toBe(250_000n) // 5% of one supply at speed 1,000.
   })
 })
 
@@ -290,28 +324,35 @@ describe('upgrades', () => {
   })
   // @spec ECO-UP-003
   test.each([['clock', { cores: 10, memory: 90, supplies: 90 }], ['bandwidth', { cores: 90, memory: 10, supplies: 90 }], ['regulator', { cores: 90, memory: 90, supplies: 10 }]])('%s improves every part of its kind', (item, parts) => {
-    const s = at('adder', { ...parts, speed: '1' }), unit = item === 'bandwidth' ? 12 : 8
-    expect(rates(s).operationsMilli).toBe(String(unit * 10_000))
-    expect(rates({ ...s, upgrades: [own(item, 1, 333)] }).operationsMilli).toBe(String(unit * 10_333))
-    if (item === 'regulator') expect(rates({ ...s, upgrades: [own(item, 1)], research: [{ feature: 'lowPower', level: 1, bonusBps: 1000 }] }).operationsMilli).toBe('92400') // 80 × 1.05 × 1.1
+    const s = at('adder', { ...parts, speed: '1' }) // 50 from ten parts and 900 from the others.
+    expect(rates(s).operationsMilli).toBe('950000')
+    expect(rates({ ...s, upgrades: [own(item, 1, 333)] }).operationsMilli).toBe('951665')
+    if (item === 'regulator') expect(rates({ ...s, upgrades: [own(item, 1)], research: [{ feature: 'lowPower', level: 1, bonusBps: 500 }] }).operationsMilli).toBe('955125') // 50 × 1.05 × 1.05
   })
   // @spec ECO-UP-004, ECO-UP-005
   test('vector units raise only Operations and cache raises only Cycles', () => {
     const s = at('workstation', { supplies: 9, speed: '1' })
-    expect(rates({ ...s, upgrades: [own('vector', 2)] })).toEqual({ operationsMilli: '8800', cyclesMilli: '8000' })
-    expect(rates({ ...s, upgrades: [own('cache', 3)] })).toEqual({ operationsMilli: '8000', cyclesMilli: '9200' })
+    expect(rates({ ...s, upgrades: [own('vector', 2)] })).toEqual({ operationsMilli: '60500', cyclesMilli: '55000' })
+    expect(rates({ ...s, upgrades: [own('cache', 3)] })).toEqual({ operationsMilli: '55000', cyclesMilli: '63250' })
   })
   // @spec ECO-UP-006
   test('capacitors lengthen Overclock, also while away', () => {
     const s = at('processor', { upgrades: [own('capacitor', 2, 120)] }), r = play([boost(), gone(500)], { state: s })
     expect(r.effects.map(e => [e.kind, e.tick])).toEqual([['boostStarted', 0], ['boostEnded', 130]])
-    expect(BigInt(r.state.operations) - BigInt(s.operations)).toBe((130n * 3n + 370n) * 8n * BigInt(s.speed))
+    expect(BigInt(r.state.operations) - BigInt(s.operations)).toBe((130n * 3n + 370n) * 15n * BigInt(s.speed))
   })
   // @spec ECO-UP-007
-  test('capacitors bought during Overclock count from the next start', () => {
-    const s = at('processor', { cycles: rich, priceLevel: '1' })
-    expect(after([boost(), take('capacitor', 1, '2000', 5)], { state: s }).boost!.endTick).toBe(10)
+  test('capacitors bought during Overclock make it longer at once', () => {
+    const s = at('processor', { cycles: rich, priceLevel: '1' }), start = boost()
+    expect(after([boost(), take('capacitor', 1, '2000', 5)], { state: s })).toMatchObject({ boost: { endTick: 70 }, cooldownUntil: 120 })
+    expect(after([boost(), take('capacitor', 2, '10000', 9)], { state: s }).boost!.endTick).toBe(130)
     expect(after([boost(), take('capacitor', 1, '2000', 5), boost(115)], { state: s }).boost!.endTick).toBe(120 + 70)
+    // It ends once, at the later end, just as if the capacitor had been there from the start.
+    const r = play([start, take('capacitor', 1, '2000', 5), wait(100)], { state: s })
+    expect(r.effects.filter(e => e.kind === 'boostEnded')).toMatchObject([{ sourceId: start.eventId, tick: 70 }])
+    // An Overclock that is over does not come back.
+    expect(after([boost(), take('capacitor', 1, '2000', 10)], { state: s })).not.toHaveProperty('boost')
+    expect(after([boost(), take('core', 1, '40', 5)], { state: s }).boost!.endTick).toBe(10)
   })
   // @spec ECO-UP-008
   test('starting again while it runs moves the end, and never closer', () => {
@@ -329,12 +370,13 @@ describe('upgrades', () => {
   // @spec ECO-UP-010
   test('the example of the design comes out exactly', () => {
     const s = at('adder', { cores: 30, memory: 20, supplies: 30, cycles: '1408000' }), rate = (r: typeof s) => rates(r).operationsMilli
-    expect(rate(s)).toBe('240000000')
+    expect(rate(s)).toBe('400000000')
     for (const [item, price] of [['clock', '512000'], ['bandwidth', '384000'], ['regulator', '512000']] as const) expect(offered(s, { kind: 'buy', item, levels: 1 }).price).toBe(price)
-    const one = after([take('clock', 1, '512000')], { state: s }), all = after([take('bandwidth', 1, '384000'), take('regulator', 1, '512000')], { state: one })
-    expect(rate(one)).toBe('240000000')
+    const one = after([take('clock', 1, '512000')], { state: s }), two = after([take('bandwidth', 1, '384000')], { state: one }), all = after([take('regulator', 1, '512000')], { state: two })
+    expect(rate(one)).toBe('407500000')
+    expect(rate(two)).toBe('412500000')
     expect(all.cycles).toBe('0')
-    expect(rate(all)).toBe('252000000')
+    expect(rate(all)).toBe('420000000')
   })
 })
 
@@ -344,7 +386,7 @@ describe('research', () => {
   test.each([['parallelism', 200, 1, 180], ['lowPower', 20_000, 2, 600], ['pipelining', 500_000, 2, 1200]])('%s follows its price and time formulas', (item, base, power, seconds) => {
     const s = at('workstation', { cycles: rich, priceLevel: '3', research: [done(item, 3)], tick: 50 }), cost = String(base * 4 ** power * 3), e = begin(item, cost)
     const r = play([e], { state: s })
-    expect(r.state.job).toEqual({ startId: e.eventId, feature: item, level: 4, dueTick: 50 + 4 * seconds, paid: cost, bonusBps: item === 'lowPower' ? 1000 : 500 })
+    expect(r.state.job).toEqual({ startId: e.eventId, feature: item, level: 4, dueTick: 50 + 4 * seconds, paid: cost, bonusBps: 500 })
     expect(r.effects).toEqual([{ sourceId: e.eventId, kind: 'jobStarted', targetId: item, tick: 50, ordinal: 0, cyclesDelta: `-${cost}`, level: 4 }])
   })
   // @spec ECO-LAB-003
@@ -357,8 +399,8 @@ describe('research', () => {
   // @spec ECO-LAB-004
   test('points add up by what they raise', () => {
     const s = at('workstation', { cores: 9, memory: 9, supplies: 1, speed: '1' })
-    expect(rates({ ...s, research: [done('parallelism', 2), done('pipelining', 3)] }).operationsMilli).toBe('10000') // 8 × 1.25
-    expect(rates({ ...s, research: [done('parallelism', 2), done('lowPower', 1, 1000)] }).operationsMilli).toBe('9680') // 8 × 1.1 × 1.1
+    expect(rates({ ...s, research: [done('parallelism', 2), done('pipelining', 3)] }).operationsMilli).toBe('118750') // 95 × 1.25
+    expect(rates({ ...s, research: [done('parallelism', 2), done('lowPower', 1)] }).operationsMilli).toBe('104775') // (90 + 5 × 1.05) × 1.1
   })
   // @spec ECO-LAB-005
   test.each([['parallelism', undefined, 'logicGate'], ['lowPower', 'processor', 'computer'], ['pipelining', 'computer', 'workstation']])('%s is locked until its stage', (item, early, from) => {
@@ -389,16 +431,16 @@ describe('research plans', () => {
   })
   // @spec ECO-PLAN-002
   test('a project starts on the first second that can pay for it', () => {
-    // 8 Cycles a second towards 200, then towards 400 while the first level runs.
-    expect(starts(play([planOn(['parallelism'], '400'), wait(400)], { state: s() }))).toEqual([['repeat.parallelism.1', 25], ['repeat.parallelism.2', 205]])
+    // 15 Cycles a second towards 200, then towards 400 while the first level runs.
+    expect(starts(play([planOn(['parallelism'], '400'), wait(400)], { state: s() }))).toEqual([['repeat.parallelism.1', 14], ['repeat.parallelism.2', 194]])
     expect(starts(play([planOn(['parallelism'], '400'), gone(400)], { state: s({ cycles: '199' }) }))[0]).toEqual(['repeat.parallelism.1', 1])
   })
   // @spec ECO-PLAN-003
   test('nothing cheaper starts while the first project is saved for', () => {
-    const r = play([planOn(['lowPower', 'parallelism'], '20000'), wait(2499)], { state: s() })
+    const r = play([planOn(['lowPower', 'parallelism'], '20000'), wait(1333)], { state: s() })
     expect(starts(r)).toEqual([])
-    expect(r.state.cycles).toBe('19992')
-    expect(starts(play([planOn(['lowPower', 'parallelism'], '20000'), wait(2500)], { state: s() }))).toEqual([['repeat.lowPower.1', 2500]])
+    expect(r.state.cycles).toBe('19995')
+    expect(starts(play([planOn(['lowPower', 'parallelism'], '20000'), wait(1334)], { state: s() }))).toEqual([['repeat.lowPower.1', 1334]])
   })
   // @spec ECO-PLAN-004
   test('the first check comes one second after the plan is set', () => {
@@ -447,8 +489,8 @@ describe('research plans', () => {
     // Workstation is reached while the machine saves for low-power design.
     const state = s({ plan: { order: ['pipelining', 'lowPower'], ceiling: '600000' }, operations: String(10n ** 15n - 80n) })
     const free = changed(c => { c.stages[5]!.speed = 1; c.stages[5]!.prices = 1; c.research[2]!.baseCost = '200' })
-    expect(starts(play([wait(24)], { state, catalog: free }))).toEqual([])
-    expect(starts(play([wait(25)], { state, catalog: free }))).toEqual([['repeat.pipelining.1', 25]])
+    expect(starts(play([wait(13)], { state, catalog: free }))).toEqual([])
+    expect(starts(play([wait(14)], { state, catalog: free }))).toEqual([['repeat.pipelining.1', 14]])
   })
 })
 
@@ -458,7 +500,7 @@ describe('moving from rule 1', () => {
   test('a save moves first and earns afterwards under the new rules', () => {
     const old = machine({ tick: 70, operations: '20000', unlocks: register })
     expect(after([wait(0)], { state: old })).toMatchObject({ stateVersion: 2, tick: 70, operations: '20000' })
-    expect(after([wait(10)], { state: old })).toMatchObject({ tick: 80, operations: '20800' })
+    expect(after([wait(10)], { state: old })).toMatchObject({ tick: 80, operations: '21000' })
     // Only an evaluation moves a save. A quote never does.
     expect(ask(old as never, { kind: 'overclock' })).toEqual({ result: 'fault', cause: 'versionMismatch' })
   })
@@ -514,7 +556,7 @@ describe('moving between two rule 2 catalogs', () => {
     const before = at('register', { cycles: '700', operations: '999990', upgrades: [{ item: 'clock', level: 2, bonus: 1000 }] })
     expect(after([], { state: before, catalog: faster })).toEqual(before)
     const next = after([wait(1)], { state: before, catalog: faster })
-    expect(next).toMatchObject({ speed: '5000', priceLevel: '2400', cycles: String((700 + 88) * 300), upgrades: before.upgrades })
+    expect(next).toMatchObject({ speed: '5000', priceLevel: '2400', cycles: String((700 + 105) * 300), upgrades: before.upgrades })
     expect(next.unlocks.at(-1)).toEqual(reached('adder', 1, 'machines.2'))
   })
   // @spec CAT-MIG-013

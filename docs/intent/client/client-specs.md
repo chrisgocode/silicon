@@ -135,10 +135,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Main screen
 
-- [x] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate, limiting resource and next milestone.
-- [ ] **CLI-UI-002**: When showing a part or an upgrade that raises production, the app shall show the exact price of the levels a tap would buy and the resulting change in useful production, including when that change is zero.
+- [ ] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate and next milestone, and under rule 1 its limiting resource.
+- [ ] **CLI-UI-002**: When showing a part or an upgrade that raises production, the app shall show the exact price of the levels a tap would buy and the resulting change in production.
 - [x] **CLI-UI-003**: When showing an abbreviated amount, the app shall provide access to the exact amount.
-- [x] **CLI-UI-004**: The app shall identify the limiting resource by text or shape as well as color.
+- [x] **CLI-UI-004**: When showing the limiting resource of a rule 1 machine, the app shall identify it by text or shape as well as color.
 - [x] **CLI-UI-005**: The app shall support Dynamic Type and VoiceOver for every control and status on the main screen.
 - [x] **CLI-UI-006**: Where Reduce Motion is enabled, the app shall remove nonessential circuit motion while preserving status information.
 - [x] **CLI-UI-007**: When showing a retained unlock, the app shall show its source, including when the current threshold is higher.
@@ -148,7 +148,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-011**: Where Low Power Mode is enabled, the app shall reduce the circuit's frame rate.
 - [x] **CLI-UI-012**: While Sign in with Apple is in progress, the app shall state that it is connecting and shall not start a second attempt.
 - [ ] **CLI-UI-013**: While a stage remains, the app shall show the next stage, its threshold and the share of it already reached as text and as a bar.
-- [ ] **CLI-UI-014**: When several parts limit production equally, the app shall name each of them as limiting.
+- [ ] **CLI-UI-014**: When both parts of a rule 1 machine limit production equally, the app shall name each of them as limiting.
 - [ ] **CLI-UI-015**: While a rule 2 machine has not reached the stage that opens a part, cooler, upgrade or project, the app shall not show it for purchase.
 - [ ] **CLI-UI-016**: When showing the cooler upgrade, the app shall show the exact price of the levels a tap would buy, the paid time away they add and the total that would result.
 - [ ] **CLI-UI-017**: While a rule 2 machine has reached the stage that opens power, the app shall let the player choose to buy 1, 10, 100 or the largest affordable number of levels with one tap.
@@ -170,11 +170,11 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-033**: While a rule 2 machine has reached the stage that opens the first upgrade, the app shall group parts, coolers and upgrades in the sections Compute, Memory and Power given in the economy design and show one section at a time.
 - [ ] **CLI-UI-034**: While a rule 2 machine has not reached the stage that opens the first upgrade, the app shall show cores and memory side by side without sections.
 - [ ] **CLI-UI-035**: While a rule 2 machine has not reached the stage that opens power, the app shall not show the Power section.
-- [ ] **CLI-UI-036**: While sections are shown, the app shall mark every section whose capacity limits production, by text or shape as well as color.
+- [ ] **CLI-UI-036**: While sections are shown, the app shall show for each section, as text, the share of production that its parts contribute.
 - [ ] **CLI-UI-037**: While sections are shown, the app shall mark every section in which one level of something is affordable.
-- [ ] **CLI-UI-038**: When the app is launched with sections shown, the app shall open a section that limits production.
+- [ ] **CLI-UI-038**: When the app is launched with sections shown, the app shall open the first section in which one level of something is affordable, or Compute if there is none.
 - [ ] **CLI-UI-039**: While the app is open, the app shall change the open section only when the player chooses one.
-- [ ] **CLI-UI-040**: When a purchase would not change production because another capacity is the limit, the app shall name that limit beside it.
+- [ ] **CLI-UI-040**: When a purchase under rule 1 would not change production because the other part is the limit, the app shall name that limit beside it.
 - [ ] **CLI-UI-041**: When showing capacitors, the app shall show the exact price of the levels a tap would buy, the seconds they add to Overclock and the total that would result.
 - [ ] **CLI-UI-042**: When a part, cooler or upgrade is at its last level, the app shall say so and show no price.
 - [ ] **CLI-UI-043**: While Overclock runs on a rule 2 machine after its cooldown has passed, the app shall show the time left and offer to start it again.
@@ -182,3 +182,6 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-045**: When a machine reaches a further stage while a card of CLI-UI-028 (stages reached) is open, the app shall add that stage to the open card.
 - [ ] **CLI-UI-046**: When the app adopts a save whose stages were reached on another device under the same rule version, the app shall show no card for those stages.
 - [ ] **CLI-UI-047**: While no stage remains, the app shall say that every stage is reached and show no progress bar.
+- [ ] **CLI-UI-048**: While a rule 2 machine is visible, the circuit shall draw each part's line as wide as its share of production and describe the shares to VoiceOver.
+- [ ] **CLI-UI-049**: When a purchase raises the Operations or Cycle rate, the app shall show the increase as an amount greater than zero, however small it is beside the total.
+- [ ] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.

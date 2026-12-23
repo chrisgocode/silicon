@@ -35,7 +35,10 @@ public struct Upgrade: Sendable, Equatable {
 }
 public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power }
 /// One group of rows. `limits` and `affordable` carry a mark and are part of `spoken`.
-public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, limits: Bool, affordable: Bool, rows: [Upgrade], spoken: String }
+public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, limits: Bool, affordable: Bool, rows: [Upgrade], spoken: String
+    /// The share of production that its parts make, in whole percent.
+    public var share = 0
+}
 /// How many levels one tap buys.
 public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", hundred = "100", max = "Max" }
 /// The way to the next stage. `share` goes from 0 to 1.

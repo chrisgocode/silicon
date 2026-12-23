@@ -117,7 +117,8 @@ export type MachinesResult =
   | { result: 'yield'; continuation: unknown; effects: MachinesEffect[] }
   | { result: 'reject'; index: number; reason: Reason }
   | { result: 'fault'; cause: Cause }
-export interface Output { rates: { operationsMilli: Amount; cyclesMilli: Amount }; limiting: Part[] }
+/** `shares` says how much of production each part makes, in basis points rounded down. */
+export interface Output { rates: { operationsMilli: Amount; cyclesMilli: Amount }; shares: { item: Part; bps: number }[] }
 export type MachinesQuote =
   /** `present` is the machine before the action. `most` is the largest number of levels the balance pays for, given for a purchase only. */
   | ({ allowed: true; price: Amount; present: Output; most?: number } & Output)

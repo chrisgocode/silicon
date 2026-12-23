@@ -9,7 +9,7 @@ import Testing
         let p = Phone(online: false), g = try await p.launch(), start = g.screen.panel
         #expect(start.rate.exact == "8")
         #expect(start.limiting == .core)
-        #expect(start.limitingText.localizedCaseInsensitiveContains("core"))
+        #expect((start.limitingText as String?)?.localizedCaseInsensitiveContains("core") == true)
         #expect(start.nextMilestone != nil)
         await p.play(g, 5); #expect(await g.tap(core) == .saved)
         #expect(g.screen.panel.rate.exact == "12")

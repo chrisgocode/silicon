@@ -17,6 +17,8 @@ Requirements for the [content design](content-design.md). “The release service
 - [ ] **CAT-PUB-011**: If a stage of a rule 2 catalog has a speed or price factor that is not a whole number of at least 1, then the release service shall reject it.
 - [ ] **CAT-PUB-012**: If a rule 2 catalog lowers the rate of a part, the seconds of a cooler, the away seconds or a boost factor of the catalog it would replace, then the release service shall refuse to activate it.
 - [ ] **CAT-PUB-013**: If a rule 2 catalog lacks a part, cooler, upgrade, project or stage of the rule 2 catalog it would replace, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-014**: If a rule 2 catalog opens power without a stage, or opens an upgrade or project that raises power at an earlier stage than power, then the release service shall reject it.
+- [ ] **CAT-PUB-015**: If one level of an upgrade or project of a rule 2 catalog could leave the rate that it raises unchanged after rounding, even at speed 1, then the release service shall reject the catalog.
 
 ## Activation
 
