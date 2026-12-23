@@ -95,6 +95,13 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         if Self.staged.insert(id).inserted { try await staff("catalogs", ["catalog": JSONSerialization.jsonObject(with: bytes), "digest": digest(bytes), "reason": "Staged in a test"]) }
         try await staff("policies", ["catalogId": id, "expectedRevision": now["policyRevision"]!, "operation": id == "foundation.1" ? "rollback" : "activate", "reason": "Changed in a test"])
     }
+    /// Lets a few seconds pass until sync has nothing left to do.
+    func settle(_ rounds: Int = 12) async throws {
+        await game.connectionChanged()
+        for _ in 0..<rounds { clock.advance(1); await game.idle(); try await line.test("work"); try await Task.sleep(for: .milliseconds(15)) }
+        await game.refresh()
+    }
+    var state: MachineState { game.screen.state }
 }
 
 @Suite(.enabled(if: server != nil && !era), .serialized) @MainActor struct LiveServerTests {
