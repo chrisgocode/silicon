@@ -1,6 +1,6 @@
 # More upgrades · proposal
 
-**Status: proposal, nothing decided or built.** Numbers come from a fast estimate that agrees with the real engine to within about 7% on the approved rules. The real engine has to confirm them.
+**Status: proposal, nothing decided or built.** Numbers come from a fast estimate. For the approved rules it puts Supercomputer 7% later than the real engine for a regular player, equally early for a keen one and 34% later for a light one. The real engine has to confirm everything here.
 
 ## Why
 
@@ -81,11 +81,13 @@ Three new projects: **Lithography** (parts 1% cheaper, Processor), **Cooling the
 
 ## Pace
 
-| Player | Processor | Computer | Workstation | Server | Supercomputer | Approved |
+| Player | Processor | Computer | Workstation | Server | Supercomputer | Supercomputer today, real engine |
 |---|---|---|---|---|---|---|
 | Light | 8.1 h | 13 h | 24 h | 2.8 d | 8.5 d | 8.2 d |
 | Regular | 49 min | 8.7 h | 14 h | 42 h | 6.4 d | 6.8 d |
 | Keen | 32 min | 56 min | 9.6 h | 23 h | 5.4 d | 5.6 d |
+
+**One weakness:** a light player reaches Processor only on the second visit, after about 8 hours. Today it takes 1.2 hours. The balance phase has to bring this back into the first day's early visits or the first sitting.
 
 The stage goals have to rise for this, from Adder at 5.6 million Operations to Supercomputer at 3.2 × 10^32. A stage that a save has reached stays reached.
 
