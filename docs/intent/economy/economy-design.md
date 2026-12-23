@@ -233,7 +233,7 @@ The three sections receive bonuses of the same strength at about the same time, 
 
 Apply every researchTime factor to the seconds of a level when it starts and round up. Distributed computing has no last level that anyone reaches, so research never ends and a shorter research time never becomes worthless.
 
-The stages keep the order and the factors of the Machines rules. Their thresholds are 10^3, 10^4, 6 × 10^6, 6 × 10^9, 8 × 10^15, 1.5 × 10^20, 8 × 10^26 and 1.2 × 10^37 Operations.
+The stages keep the order and the factors of the Machines rules. Their thresholds are 10^3, 10^4, 6 × 10^6, 6 × 10^9, 8 × 10^15, 1.5 × 10^20, 8 × 10^26 and 1.4 × 10^37 Operations.
 
 ### Overclock and changes that act at once
 

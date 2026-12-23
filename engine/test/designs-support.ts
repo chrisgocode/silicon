@@ -58,7 +58,7 @@ export const designs: DesignsCatalog = {
     study('cooling', 'Cooling theory', 'workstation', '300000', 2, 600, 'away', 500, 20), study('distributed', 'Distributed computing', 'server', '20000000', 2, 1800, 'production', 500, 1_000_000)
   ],
   planFrom: 'computer',
-  stages: ([['logicGate', e(1, 3), 1, 1], ['register', e(1, 4), 10, 8], ['adder', e(6, 6), 100, 80], ['processor', e(6, 9), 100, 80], ['computer', e(8, 15), 100, 80], ['workstation', e(15, 19), 100, 80], ['server', e(8, 26), 250, 200], ['supercomputer', e(12, 36), 100, 80]] as const)
+  stages: ([['logicGate', e(1, 3), 1, 1], ['register', e(1, 4), 10, 8], ['adder', e(6, 6), 100, 80], ['processor', e(6, 9), 100, 80], ['computer', e(8, 15), 100, 80], ['workstation', e(15, 19), 100, 80], ['server', e(8, 26), 250, 200], ['supercomputer', e(14, 36), 100, 80]] as const)
     .map(([feature, operations, speed, prices]) => ({ feature, operations, speed, prices }))
 }
 export const names = designs.stages.map(s => s.feature)
