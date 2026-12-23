@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.16
+  version: 1.0.0-draft.17
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -3729,14 +3729,13 @@ components:
           minimum: 1
           maximum: 9007199254740991
         most:
-          description: The highest number of basis points.
+          description: The highest bonus it can reach. Absent if there is none.
           type: integer
           minimum: 1
           maximum: 9007199254740991
       required:
       - with
       - every
-      - most
     Design:
       type: object
       additionalProperties: false

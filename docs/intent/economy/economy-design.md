@@ -17,7 +17,7 @@ Contract family **Simulation 1**. Three pure operations are exposed by an adapte
 |---|---|---|
 | describe | No player data | ABI major, engine build, supported state formats and rule versions, feature bits and buffer limits |
 | evaluate | Canonical state, immutable catalog, ordered events, target elapsed second, event allowance and optional continuation | Completed state, ordered effects and choices with costs, or a resumable prefix with the next due event, or a typed failure |
-| quote | Same state and catalog, one proposed action at the current state time | Price, changed effective rate and rejection reason. Under rule 1 also the limiting resource. Under rule 2 also the present rate, the share of production that each part makes before and after, and for a purchase the largest number of levels the balance can pay for. Under rule 3 the present and the new values also cover the factor and length of paid time away, the length and factors of Overclock, and the present share of part prices and research time, so that a host can explain every kind of bonus without calculating one. The proposal carries no price. No elapsed time or side effects |
+| quote | Same state and catalog, one proposed action at the current state time | Price, changed effective rate and rejection reason. Under rule 1 also the limiting resource. Under rule 2 also the present rate, the share of production that each part makes before and after, and for a purchase the largest number of levels the balance can pay for. Under rule 3 the present and the new values also cover the rates during paid time away without Overclock and its length, the length and factors of Overclock, the share of part prices and research time, and the bonus of each growing design, owned or not. For a project the quote also returns the seconds that the level would take. A host can then explain every kind of bonus without calculating one. The proposal carries no price. No elapsed time or side effects |
 
 Each input is a UTF-8 JSON value with the public contract's SimulationState, Catalog and LocalEvent shapes. The host removes transport metadata, supplies only validated timing, and attaches a versioned execution context. Execution context includes mode (solo, season or benchmark), rule ID, initial tick, target tick, event allowance, prior continuation and trusted grant references. A continuation binds input digest, state, next event index, elapsed position, residual cap, scheduler phase and effect ordinal. Accept only host-stored continuations. One engine build serves every supported rule version and picks the rules from the catalog. Adding a version leaves the output bytes of the earlier ones unchanged. No portable pointer, wall clock, database, filesystem, network, locale, random source or asynchronous callback enters the engine.
 
@@ -140,11 +140,11 @@ Upgrades, designs and projects each name one thing that they raise and a bonus. 
 | overclock | points | Multiplies both Overclock factors |
 | overclockSeconds | seconds | Lengthens Overclock |
 | overclockLength | points | Multiplies the length of Overclock, including those seconds |
-| levels | points | Multiplies the points of every owned upgrade that has points |
+| levels | points | Multiplies the points of every owned upgrade that has points, except points off |
 | partPrices | points off | Lowers the prices of cores, memory and power supplies |
 | researchTime | points off | Shortens projects, including the running one |
 
-A design can also **grow**. It then names a part, or finished research levels, a number of them and a highest value. Its points are the bonus for every full number owned, up to that value. For research levels count one more than were finished, so that such a design is never without effect.
+A design can also **grow**. It then names a part, or finished research levels, a number of them and, if there is one, a highest value. Its bonus counts once for every full number owned, up to that value. For research levels count one more than were finished, so that such a design is never without effect.
 
 **Each entry is a factor of its own:** (10,000 + its points) / 10,000, or (10,000 − its points) / 10,000 for the last two. Factors multiply. Nothing is added across entries, so no entry makes another weaker. Points that levels raises count as points × (10,000 + the points of levels) / 10,000, without rounding.
 
@@ -165,7 +165,7 @@ The contribution of a part is the number owned × the effect of one × 2 for eac
 | Design | Base |
 | Project | Base × n or n², as under rule 2 |
 
-Growth is a whole number of tenths. For upgrades, designs and projects multiply by the price level after rounding, so that reaching a stage multiplies their prices exactly. For parts, add the levels of one purchase and multiply by the price level first, then apply all discounts as one fraction and round up once. Reaching a stage then never raises a part's price by more than the stage's factor. One purchase buys any number of levels up to the limit. The price of many parts is a closed formula over their numbers, and the largest affordable number is found by halving the range, so a purchase of a million parts costs no more work than one of ten. Parts stop at 10^12.
+Growth is a whole number of tenths. For upgrades, designs and projects multiply by the price level after rounding, so that reaching a stage multiplies their prices exactly. For parts, add the levels of one purchase and multiply by the price level first, then apply all discounts in force before the purchase as one fraction and round up once. Reaching a stage then never raises a part's price by more than the stage's factor. One purchase buys any number of levels up to the limit. The price of many parts is a closed formula over their numbers, and the largest affordable number is found by halving the range, so a purchase of a million parts costs no more work than one of ten. Parts stop at 10^12.
 
 ### Upgrades
 
@@ -190,7 +190,7 @@ A cooler is an ordinary upgrade here.
 
 ### Designs
 
-A design is bought once with the same decision as a part or an upgrade, with one level. It is **locked** until its stage is reached and the player owns every number it needs. Those numbers never fall, so an open design stays open. After the purchase it is at its last level.
+A design is bought once with the same decision as a part or an upgrade, with one level. It is **locked** until its stage is reached and the player owns every number it needs. Those numbers never fall, so an open design stays open unless a later catalog asks for more. A design that is already owned is never locked again. After the purchase it is at its last level.
 
 | Design | From | Needs | Base | Raises | Bonus |
 |---|---|---|---|---|---|
@@ -247,11 +247,11 @@ State 3 holds the fields of state 2 with three changes. Coolers are an entry amo
 
 **Bonuses are banked.** The state keeps the points or seconds of each upgrade, design and project as they were when bought. Growing designs keep the bonus for one step. The number of steps follows from what is owned.
 
-**A save that moves to machines.2, or later from one rule 3 catalog to another, only gains.** Raise every banked bonus to its level × the new bonus if that is more, counting no more levels than the new catalog allows. Leave it if it is less. Do the same with the bonus promised by the running project. Every evaluation starts with this step. It changes nothing while the catalog stays the same, so no record of the previous catalog is needed. A stronger upgrade therefore helps those who already own it, and a weaker one takes nothing away.
+**A save that moves to machines.2, or later from one rule 3 catalog to another, only gains.** Raise every banked bonus to its level × the new bonus if that is more, counting no more levels than the new catalog allows. Leave it if it is less. Do the same with the bonus promised by the running project, if the new catalog still has that level. Every evaluation and quote starts with this step. It leaves a running Overclock and the time left of a project alone, because only a purchase or a finished project changes those at once. The lists in the state follow the order of the catalog in force. It changes nothing while the catalog stays the same, so no record of the previous catalog is needed. A stronger upgrade therefore helps those who already own it, and a weaker one takes nothing away.
 
 ### Entering from earlier rules
 
-A version 2 state enters at zero elapsed time. Copy balances, parts, speed, price level, timers, the open absence, research and unlock records. The coolers become the cooler upgrade with 900 seconds for each, which is what a cooler gave under rule 2. Multiply the factors of a running Overclock by 10,000. Then raise the banked bonuses as above and unlock every stage whose threshold is met. No stage factor applies a second time. The rate afterwards is never lower: under rule 2 only the production projects shared one sum, and their product is at least as large. Milestones only multiply.
+A version 2 state enters at zero elapsed time. Copy balances, parts, speed, price level, timers, the open absence, research and unlock records. The research plan is off, as after every move. The coolers become the cooler upgrade with 900 seconds for each, which is what a cooler gave under rule 2. Multiply the factors of a running Overclock by 10,000. Then raise the banked bonuses as above and unlock every stage whose threshold is met. No stage factor applies a second time. The rate afterwards is never lower: under rule 2 only the production projects shared one sum, and their product is at least as large. Milestones only multiply.
 
 A version 1 state first enters rule 2 as described above, with the stages of machines.2, and then rule 3, in the same evaluation. No state returns to an earlier rule version.
 
@@ -269,7 +269,7 @@ A machine has 200 cores, 150 memory banks and 120 power supplies, speed 100,000 
 
 ## Checking the pace
 
-A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day and the longest time without a new one. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Leaving out the research plan means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
+A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Leaving out the research plan means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
 
 ## Extension boundaries
 

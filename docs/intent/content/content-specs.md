@@ -24,13 +24,16 @@ Requirements for the [content design](content-design.md). “The release service
 - [ ] **CAT-PUB-018**: If a rule 3 catalog has a price growth of 10 tenths or less, a name that is empty, longer than 40 characters or not printable, or milestones that do not rise, then the release service shall reject it.
 - [ ] **CAT-PUB-019**: If a design needs a part that its stage has not opened, or more of a part than that part's limit, then the release service shall reject the catalog.
 - [ ] **CAT-PUB-020**: If a design that grows would have a bonus of zero with exactly the parts it needs, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-021**: If one entry that lowers part prices or research time could reach 9,000 points or more with all its levels, then the release service shall reject the catalog.
+- [ ] **CAT-PUB-021**: If one entry that lowers part prices or research time could reach 9,000 points or more with all its levels or steps, then the release service shall reject the catalog.
 - [ ] **CAT-PUB-022**: If anything but a design raises levels in a rule 3 catalog, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-023**: If a rule 3 catalog lowers the rate of a part, the away seconds, the length of Overclock without upgrades or a boost factor of the catalog it would replace, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-024**: If a rule 3 catalog removes a milestone of the rule 3 catalog it would replace or moves one to a higher number, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-025**: If a rule 3 catalog gives a design that grows fewer points, at any number owned, than the rule 3 catalog it would replace, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-026**: If a rule 3 catalog lacks a part, upgrade, design, project or stage of the catalog it would replace, or the cooler of a rule 2 catalog as an upgrade, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-027**: When a rule 3 catalog only changes bonuses that a save banks, prices, growths, limits, stage thresholds, names or the needs of designs, or only adds entries, the release service shall allow its activation.
+- [ ] **CAT-PUB-023**: If a rule 3 catalog lowers the rate of a part, the away seconds, the length of Overclock without upgrades or a boost factor of any rule 2 or rule 3 catalog whose saves would move to it, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-024**: If a rule 3 catalog removes a milestone of any rule 3 catalog whose saves would move to it or moves one to a higher number, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-025**: If a rule 3 catalog gives a design that grows fewer points, at any number owned, than any rule 3 catalog whose saves would move to it, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-026**: If a rule 3 catalog lacks a part, upgrade, design, project or stage of any catalog whose saves would move to it, or the cooler of a rule 2 catalog as an upgrade, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-027**: When a rule 3 catalog passes CAT-PUB-029 (same effect) and CAT-PUB-030 (discounts) and only changes bonuses that a save banks, prices, growths, limits, stage thresholds, names or the needs of designs, or only adds entries, the release service shall allow its activation.
+- [ ] **CAT-PUB-028**: If a rule 3 catalog has a milestone above the limit of any part, then the release service shall reject it.
+- [ ] **CAT-PUB-029**: If a rule 3 catalog gives an upgrade, design or project another effect, or lets a design grow with something else, start to grow or stop growing, compared with any catalog whose saves would move to it, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-030**: If a rule 3 catalog gives less for each level of an upgrade or project that lowers part prices or research time than any rule 3 catalog whose saves would move to it, then the release service shall refuse to activate it.
 
 ## Activation
 
@@ -73,6 +76,6 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-013**: When a solo state migrates between two rule 2 catalogs, the migration shall keep its speed, price level, upgrade points and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
 - [x] **CAT-MIG-014**: When a new rule 2 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
 - [x] **CAT-MIG-015**: While a save has never been confirmed by the server, the app shall keep it on the catalog it started with.
-- [ ] **CAT-MIG-016**: When a migration between two rule 3 catalogs commits, the app shall show a short notice that names what is new, names what the player owns that became stronger, and says that nothing was taken away.
+- [ ] **CAT-MIG-016**: When a migration between two rule 3 catalogs commits, the app shall show a short notice, on every device that adopts the save, that names what is new and what the player owns that became stronger, names the next stage if it now needs more Operations, and says that nothing was taken away.
 - [ ] **CAT-MIG-017**: When a solo state migrates between two rule 3 catalogs, the migration shall keep its speed, price level, owned designs and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
 - [ ] **CAT-MIG-018**: When a new rule 3 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.

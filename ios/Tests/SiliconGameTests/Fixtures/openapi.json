@@ -1581,7 +1581,7 @@
      "maximum": 9007199254740991
     },
     "most": {
-     "description": "The highest number of basis points.",
+     "description": "The highest bonus it can reach. Absent if there is none.",
      "type": "integer",
      "minimum": 1,
      "maximum": 9007199254740991
@@ -1589,8 +1589,7 @@
    },
    "required": [
     "with",
-    "every",
-    "most"
+    "every"
    ]
   },
   "Design": {
