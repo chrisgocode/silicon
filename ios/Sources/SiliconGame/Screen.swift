@@ -29,21 +29,18 @@ public enum Gain: Sendable, Equatable {
 /// One row. `price` pays for `levels` and is missing at the last level. `now` is the share that the bought levels of an upgrade add.
 public struct Upgrade: Sendable, Equatable {
     public var item: Item, level: Int, levels = 1, now: String? = nil, price: Amount?, rateAfter: Amount, change: Amount, gain: Gain? = nil, available: Bool
-    /// The limit that keeps this purchase from adding production.
+    /// The limit that keeps this purchase from adding production. Only rule 1 has limits.
     public var blockedBy: String?
     public var spoken: String
 }
 public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power }
-/// One group of rows. `limits` and `affordable` carry a mark and are part of `spoken`.
-public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, limits: Bool, affordable: Bool, rows: [Upgrade], spoken: String
-    /// The share of production that its parts make, in whole percent.
-    public var share = 0
-}
+/// One group of rows. `share` is what its parts make of production, in whole percent rounded down.
+public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, share: Int, affordable: Bool, rows: [Upgrade], spoken: String }
 /// How many levels one tap buys.
 public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", hundred = "100", max = "Max" }
 /// The way to the next stage. `share` goes from 0 to 1.
 public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String }
-/// One line of the circuit. The widest one is 1 and the narrowest one is the limit. Only for drawing.
+/// One line of the circuit. Under rule 1 the widest one is 1 and the narrowest one is the limit. Under rule 2 the width is the share of production. Only for drawing.
 public struct CircuitLine: Sendable, Equatable { public var item: Item, width: Double }
 /// `seconds` counts down the boost while it is active and the cooldown afterwards.
 public struct Overclock: Sendable, Equatable { public var active: Bool, ready: Bool, seconds: Int, text: String }
@@ -75,7 +72,8 @@ public struct UnlockRow: Sendable, Equatable { public var feature: String, sourc
 /// The main screen as data. SwiftUI draws it and VoiceOver reads the spoken text.
 public struct Panel: Sendable, Equatable {
     public var cycles: Amount, operations: Amount, rate: Amount
-    public var limiting: Item, limitingText: String, limitingShape: String
+    /// What holds production back. Missing under rule 2, where every part adds to it.
+    public var limiting: Item?, limitingText: String?, limitingShape: String?
     public var nextMilestone: String?, upgrades: [Upgrade], unlocks: [UnlockRow], overclock: Overclock, research: Research?
     public var progress: Progress? = nil, circuit: [CircuitLine] = []
     /// Empty until a stage divides the machine into sections. The rows are then in `sections` and not in `upgrades`.
@@ -96,7 +94,7 @@ public struct Screen: Sendable, Equatable {
 extension Screen {
     /// Before the first save is read. The app never draws it.
     init(saveId: String) {
-        self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: .core, limitingText: "", limitingShape: "", nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
+        self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: nil, limitingText: nil, limitingShape: nil, nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
     }
 }
 public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }

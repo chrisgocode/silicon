@@ -8,8 +8,12 @@ import XCTest
         XCTAssertTrue(app.staticTexts["rate"].waitForExistence(timeout: 5))
         return app
     }
+    /// Says which element an issue belongs to. Apple's own message leaves it out.
+    private func audit(_ app: XCUIApplication, for kinds: XCUIAccessibilityAuditType = .all) throws {
+        try app.performAccessibilityAudit(for: kinds) { issue in print("AUDIT error \(issue.compactDescription): \(issue.element.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? "no element")"); return false }
+    }
     // @spec CLI-UI-005
-    func testTheMainScreenPassesAppleAccessibilityAudit() throws { try launch().performAccessibilityAudit() }
+    func testTheMainScreenPassesAppleAccessibilityAudit() throws { try audit(launch()) }
     // @spec CLI-UI-005
     func testEveryControlWorksAtTheLargestTextSize() throws {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
@@ -19,7 +23,7 @@ import XCTest
             XCTAssertTrue(e.isHittable, "\(id) cannot be reached")
             XCTAssertFalse(e.label.isEmpty)
         }
-        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped])
+        try audit(app, for: [.dynamicType, .textClipped])
     }
     // @spec CLI-UI-006
     func testReducedMotionKeepsTheStatus() {
@@ -44,22 +48,22 @@ import XCTest
     // @spec CLI-UI-005
     func testTheFullMachinePassesAppleAccessibilityAudit() throws {
         let app = reach("workstation")
-        try app.performAccessibilityAudit()
+        try audit(app)
         app.buttons["card.close"].tap()
         for section in ["compute", "memory", "power"] {
             bring("section.\(section)", in: app).tap()
-            try app.performAccessibilityAudit()
+            try audit(app)
         }
     }
     // @spec CLI-UI-005
     func testTheFullMachineWorksAtTheLargestTextSize() throws {
         let app = reach("workstation", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         bring("card.close", in: app).tap()
-        for id in ["section.power", "buy.supply", "buy.regulator", "buy.cooler", "buy.capacitor", "batch.max", "overclock", "research.lowPower", "plan.edit"] {
+        for id in ["section.power", "batch.max", "buy.supply", "buy.regulator", "buy.cooler", "buy.capacitor", "overclock", "research.lowPower", "plan.edit"] {
             XCTAssertFalse(bring(id, in: app).label.isEmpty, "\(id) says nothing")
             if id == "section.power" { app.descendants(matching: .any)[id].tap() }
         }
-        try app.performAccessibilityAudit(for: [.dynamicType, .textClipped])
+        try audit(app, for: [.dynamicType, .textClipped])
     }
     // @spec CLI-UI-029
     func testAnOpenCardLeavesTheControlsUsable() {

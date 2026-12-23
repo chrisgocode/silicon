@@ -26,16 +26,18 @@ struct StageCard: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("card").padding(.top, 8)
     }
 }
-/// One of the three sections. The second line carries the marks as words, so they do not depend on color.
+/// One of the three sections. What it makes and whether something is affordable stand there as words, so they do not depend on color.
 // @spec CLI-UI-036, CLI-UI-037
 struct SectionTab: View {
     let panel: SectionPanel, open: Bool, show: () -> Void
-    private var marks: String { panel.limits ? panel.affordable ? "Limit, can buy" : "Limit" : panel.affordable ? "Can buy" : " " }
+    @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
         Button(action: show) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(panel.section.name).font(.headline)
-                Text(marks).font(.footnote.weight(.medium))
+                Text("Makes \(panel.share)%").font(.footnote.weight(.medium))
+                // The line stays when it is empty, so the sections do not jump. Under each other they may.
+                if panel.affordable || !textSize.isAccessibilitySize { Text(panel.affordable ? "Can buy" : " ").font(.footnote.weight(.medium)) }
             }
         }
         .buttonStyle(Tab(layer: Layer(panel.section), open: open)).accessibilityLabel(panel.spoken).accessibilityAddTraits(open ? .isSelected : []).accessibilityIdentifier("section.\(panel.section.rawValue)")
@@ -58,7 +60,7 @@ struct BatchPicker: View {
     var body: some View {
         let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         row {
-            Text("Levels per tap").font(.subheadline).foregroundStyle(Color.faint).accessibilityHidden(true)
+            Text("Levels per tap").font(.subheadline).foregroundStyle(Color.faint)
             ForEach(choices, id: \.self) { b in
                 Button { choose(b) } label: { Text(b.rawValue).font(.figure(.subheadline)).lineLimit(1) }
                     .buttonStyle(Tab(layer: .output, open: b == chosen)).accessibilityAddTraits(b == chosen ? .isSelected : [])

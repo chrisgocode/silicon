@@ -108,8 +108,8 @@ import Observation
         if next.batch != batch { next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch) } // Chosen while the store was busy.
         if next.card == closed { next.card = nil }
         let sections = next.panel.sections
-        // The first look goes to what holds the machine back. After that only the player switches.
-        if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.limits } ?? sections.first)?.section }
+        // The first look goes to where something can be bought. After that only the player switches.
+        if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.affordable } ?? sections.first)?.section }
         next.section = section
         next.offers = next.offers.union(extra).subtracting(dismissed)
         let r = await store.record, confirmed = await store.confirmed

@@ -6,40 +6,34 @@ extension PartGroup {
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }
 extension Panel {
-    // @spec CLI-UI-015, CLI-UI-017, CLI-UI-018, CLI-UI-019, CLI-UI-021, CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037, CLI-UI-047
+    // @spec CLI-UI-015, CLI-UI-017, CLI-UI-018, CLI-UI-019, CLI-UI-021, CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037, CLI-UI-047, CLI-UI-048, CLI-UI-050
     init(_ s: MachineState, _ c: MachinesCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
         let now = try rules.present(s), power = s.has(c.opening(.supply)), batches: [Batch] = power ? Batch.allCases : [], batch = power ? batch : .one
         let boostSeconds = c.upgrades.filter { $0.raises == "overclock" }.compactMap { Item(rawValue: $0.item) }.reduce(c.boost.duration) { $0 + s.bonus($1) }
-        self.init(s, rules, status, rate: now.rates.operationsMilli, limits: now.limiting, circuit: Self.circuit(s, c), boost: (c.boost, boostSeconds), finished: "Every stage is reached")
+        self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) }, boost: (c.boost, boostSeconds), finished: "Every stage is reached")
         self.batches = batches
+        let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
+        spoken["circuit"] = now.shares.enumerated().map { i, share in "\(i == 0 ? Words.part(share.item) : Words.part(share.item).lowercased()) \(percent(share.item))%" }.joined(separator: ", ")
 
         /// The row for one item, and whether one level of it can be paid now.
         func row(_ item: Item) throws -> (Upgrade, Bool) {
             let level = s.level(item), left = c.limit(item) - level, one = try rules.quote(s, Move(kind: "buy", item: item.rawValue, levels: 1))
-            guard left > 0 else { return (Upgrade(item, s, one, now: now.rates, now.limiting), false) }
+            guard left > 0 else { return (Upgrade(item, s, one, now: now.rates), false) }
             let levels = switch batch { case .one: 1; case .ten: min(10, left); case .hundred: min(100, left); case .max: max(1, one.most ?? 0) }
             let q = try levels == 1 && one.price != nil ? one : rules.offer(s, Move(kind: "buy", item: item.rawValue, levels: levels)), upgrade = c.upgrades.first { $0.item == item.rawValue }
             let gain: Gain? = item == .cooler ? .away(added: levels * c.cooler.seconds, total: c.awaySeconds + (level + levels) * c.cooler.seconds) : upgrade?.raises == "overclock" ? .overclock(added: levels * upgrade!.bonus, total: boostSeconds + levels * upgrade!.bonus) : nil
-            return (Upgrade(item, s, q, levels: levels, sayLevels: batch != .one, now: now.rates, now.limiting, cycles: upgrade?.raises == "cycles", gain: gain), one.price != nil)
+            return (Upgrade(item, s, q, levels: levels, sayLevels: batch != .one, now: now.rates, cycles: upgrade?.raises == "cycles", gain: gain), one.price != nil)
         }
         // There is nothing to divide until the first upgrade opens.
         if c.upgrades.contains(where: { s.has($0.from) }) {
             sections = try PartGroup.allCases.compactMap { group in
-                let rows = try group.items.filter { s.has(c.opening($0)) }.map(row), limits = now.limiting.contains(group.items[0]), affordable = rows.contains { $0.1 }
-                return rows.isEmpty ? nil : SectionPanel(section: group, limits: limits, affordable: affordable, rows: rows.map(\.0), spoken: "\(group.name)." + (limits ? " This is the limit." : "") + (affordable ? " You can afford something here." : ""))
+                let rows = try group.items.filter { s.has(c.opening($0)) }.map(row), share = percent(group.items[0]), affordable = rows.contains { $0.1 }
+                return rows.isEmpty ? nil : SectionPanel(section: group, share: share, affordable: affordable, rows: rows.map(\.0), spoken: "\(group.name). Makes \(share)% of production." + (affordable ? " You can afford something here." : ""))
             }
         } else { upgrades = try [Item.core, .memory].map { try row($0).0 } }
 
         projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules) }
         if !projects.isEmpty { plan = PlanPanel(s, c, projects) }
-    }
-    /// How much each part can carry, compared with the widest one. Only for drawing.
-    private static func circuit(_ s: MachineState, _ c: MachinesCatalog) -> [CircuitLine] {
-        let points = { (what: String) in c.upgrades.filter { $0.raises == what }.compactMap { Item(rawValue: $0.item) }.reduce(10_000) { $0 + s.bonus($1) } }
-        let efficiency = c.research.filter { $0.raises == "efficiency" }.reduce(10_000) { sum, p in sum + (s.research.first { $0.feature == p.feature }?.bonusBps ?? 0) }
-        let all = c.parts.filter { s.has($0.from) }.compactMap { p in Item(rawValue: p.item).map { ($0, Double(s.level($0) * p.rate) * Double(points(p.item)) * ($0 == .supply ? Double(efficiency) / 10_000 : 1)) } }
-        let most = all.map(\.1).max() ?? 1
-        return all.map { CircuitLine(item: $0.0, width: $0.1 / most) }
     }
 }
 extension MachinesCatalog {

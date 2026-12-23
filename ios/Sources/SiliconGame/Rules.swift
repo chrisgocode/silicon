@@ -33,10 +33,11 @@ struct Entry: Codable, Sendable, Equatable { var eventId: String, deltaSeconds: 
 // @spec CLI-PLAY-006
 struct Rules: Sendable {
     enum Run { case complete(MachineState), refused(String) }
-    /// `limiting` belongs to the machine after the action and `present` to the machine before it. Rule 1 leaves out `present` and `most`.
+    /// `present` is the machine before the action and the rest the machine after it. Rule 1 names what limits production, rule 2 what each part makes.
     struct Quote: Decodable {
         struct Rates: Decodable { var operationsMilli: String, cyclesMilli: String }
-        struct Output: Decodable { var rates: Rates, limiting: [Item] }
+        struct Share: Decodable { var item: Item, bps: Int }
+        struct Output: Decodable { var rates: Rates, shares: [Share] }
         var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }

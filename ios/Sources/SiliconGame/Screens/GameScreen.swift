@@ -18,21 +18,23 @@ public struct GameScreen: View {
     private var s: Screen { game.screen }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                messages
-                output
-                CircuitView(panel: s.panel, state: s.state, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower), pulse: pulses).frame(height: s.panel.circuit.count > 2 ? 240 : 210)
-                    .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { pulses += 1 } }
-                limit
-                wallet
-                upgrades
-                overclock
-                if let r = s.panel.research { ResearchRow(research: r, tap: tap) }
-                if let plan = s.panel.plan { ResearchRows(projects: s.panel.projects, plan: plan, tap: tap) { sheet = .plan } }
-                if !s.panel.unlocks.isEmpty { unlocks }
+        ScrollViewReader { page in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    messages(page)
+                    output
+                    CircuitView(panel: s.panel, state: s.state, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower), pulse: pulses).frame(height: s.panel.circuit.count > 2 ? 240 : 210)
+                        .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { pulses += 1 } }
+                    progress
+                    wallet
+                    upgrades
+                    overclock
+                    if let r = s.panel.research { ResearchRow(research: r, tap: tap) }
+                    if let plan = s.panel.plan { ResearchRows(projects: s.panel.projects, plan: plan, tap: tap) { sheet = .plan } }
+                    if !s.panel.unlocks.isEmpty { unlocks }
+                }
+                .padding(.horizontal, 20).padding(.bottom, 32).frame(maxWidth: 640).frame(maxWidth: .infinity).id("machine")
             }
-            .padding(.horizontal, 20).padding(.bottom, 32).frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // The save status and an open review stay in reach wherever the player scrolls.
@@ -59,28 +61,31 @@ public struct GameScreen: View {
         return Button { sheet = s.status == .review ? .review : .settings } label: { Label(s.status.rawValue, systemImage: icon).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading).frame(minHeight: 44) }
             .foregroundStyle(Color.ink).accessibilityIdentifier("status").accessibilityLabel(s.panel.spoken["status"]!)
     }
-    @ViewBuilder private var messages: some View {
-        if let card = s.card { StageCard(card: card) { game.closeCard() } }
+    @ViewBuilder private func messages(_ page: ScrollViewProxy) -> some View {
+        // A long card leaves the player far down the page, so closing it goes back to the machine.
+        if let card = s.card { StageCard(card: card) { game.closeCard(); page.scrollTo("machine", anchor: .top) } }
         if let summary = s.summary, summary.awaySeconds >= 60, summary != summaryClosed { ReturnCard(summary: summary) { summaryClosed = summary } }
         ForEach(Array(s.notices.enumerated()), id: \.offset) { _, n in NoticeRow(notice: n) }
         OfferRows(game: game)
     }
     private var output: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Figure(amount: s.panel.rate, style: .largeTitle).accessibilityIdentifier("rate").accessibilityLabel(s.panel.spoken["rate"]!)
-            Text("Operations per second").font(.subheadline).foregroundStyle(Color.faint).accessibilityHidden(true)
+            Figure(amount: s.panel.rate, style: .largeTitle)
+            Text("Operations per second").font(.subheadline).foregroundStyle(Color.faint)
         }
+        .modifier(Said(id: "rate", text: s.panel.spoken["rate"]!))
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
-    private var limit: some View {
+    // @spec CLI-UI-001, CLI-UI-013
+    private var progress: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(s.panel.limitingText, systemImage: s.panel.limitingShape).font(.headline)
+            if let text = s.panel.limitingText, let shape = s.panel.limitingShape { Label(text, systemImage: shape).font(.headline) }
             if let p = s.panel.progress {
                 Rectangle().strokeBorder(Color.ink, lineWidth: 1).overlay(alignment: .leading) { GeometryReader { g in Rectangle().fill(Layer.output.fill).frame(width: g.size.width * p.share) } }.frame(height: 10).padding(.vertical, 4)
             }
             Text(s.panel.progress.map { "Next: \($0.text)" } ?? s.panel.spoken["nextMilestone"]!).font(.subheadline).foregroundStyle(Color.faint)
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("\(s.panel.limitingText). \(s.panel.spoken["nextMilestone"]!)").accessibilityIdentifier("limiting")
+        .accessibilityElement(children: .ignore).accessibilityLabel((s.panel.limitingText.map { "\($0). " } ?? "") + s.panel.spoken["nextMilestone"]!).accessibilityIdentifier("progress")
     }
     private var wallet: some View {
         let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
@@ -91,9 +96,10 @@ public struct GameScreen: View {
     }
     private func total(_ a: Amount, _ name: String, _ id: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Figure(amount: a, style: .title2).accessibilityIdentifier(id).accessibilityLabel(s.panel.spoken[id]!)
-            Text(name).font(.subheadline).foregroundStyle(Color.faint).accessibilityHidden(true)
+            Figure(amount: a, style: .title2)
+            Text(name).font(.subheadline).foregroundStyle(Color.faint)
         }
+        .modifier(Said(id: id, text: s.panel.spoken[id]!))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     // @spec CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037
@@ -250,5 +256,10 @@ struct NoticeRow: View {
         .accessibilityElement(children: .combine)
     }
     @ViewBuilder private func text(_ title: String, _ detail: String) -> some View { Text(title).font(.headline); Text(detail).font(.subheadline).foregroundStyle(Color.faint) }
+}
+/// A number and its caption are one thing to VoiceOver, read as one sentence.
+private struct Said: ViewModifier {
+    let id: String, text: String
+    func body(content: Content) -> some View { content.accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(text).accessibilityIdentifier(id) }
 }
 #endif

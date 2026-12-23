@@ -307,16 +307,16 @@ private let rich = String(repeating: "9", count: 20)
     // One more core is worth 50 a second here, which the abbreviated rate cannot show.
     // @spec CLI-UI-049
     @Test func aSmallGainIsStillShown() async throws {
-        let (p, g) = try await Phone.machine(at("register") { $0.cores = 9_000; $0.memory = 9_000; $0.cycles = rich }), row = try g.row(.core)
+        let (_, g) = try await Phone.machine(at("register") { $0.cores = 9_000; $0.memory = 9_000; $0.cycles = rich }), row = try g.row(.core)
         #expect(row.gain == .operations(Amount("50")))
         #expect(says(row.spoken, "Adds 50 Operations"))
         let before = g.screen.panel.rate
         #expect(await g.tap(.buy(.core, quoted: try offer(g.screen.state, .core).price)) == .saved)
         #expect(g.screen.panel.rate.short == before.short && g.screen.panel.rate.exact != before.exact)
         // Less than one a second is an amount too.
-        p.become(at(nil) { $0.speed = "1"; $0.unlocks = at("register").unlocks; $0.cycles = rich }); await p.connect(g)
-        #expect(try g.row(.clock).gain == .operations(Amount(milli: "250")))
-        #expect(try g.row(.clock).spoken.contains("0.25"))
+        let (_, slow) = try await Phone.machine(at("register") { $0.speed = "1"; $0.cycles = rich }), clock = try slow.row(.clock)
+        #expect(clock.gain == .operations(Amount(milli: "250")))
+        #expect(clock.spoken.contains("0.25"))
     }
     // @spec CLI-UI-040
     @Test func theFirstRulesNameTheLimitToo() async throws {

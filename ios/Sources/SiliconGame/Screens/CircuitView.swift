@@ -1,9 +1,9 @@
 #if os(iOS)
 import SwiftUI
 
-/// The machine as a chip layout. Every line runs into the gate, and only the width of the narrowest one gets through.
-/// The unused width of the others is hatched. Drawing never changes production.
-// @spec CLI-UI-001, CLI-UI-004, CLI-UI-006, CLI-UI-011, CLI-UI-021
+/// The machine as a chip layout. Every line is as wide as what its part makes, and at the gate they join into one output as wide as all of them.
+/// Under rule 1 only the width of the narrowest line gets through, and the unused width of the others is hatched. Drawing never changes production.
+// @spec CLI-UI-001, CLI-UI-004, CLI-UI-006, CLI-UI-011, CLI-UI-021, CLI-UI-048
 struct CircuitView: View {
     let panel: Panel, state: MachineState, motion: CircuitMotion
     /// Goes up when a stage is reached. The circuit then swells once.
@@ -22,7 +22,7 @@ struct CircuitView: View {
         .phaseAnimator([1, 1.05, 1], trigger: motion.movesSignals ? pulse : 0) { view, size in view.scaleEffect(size) } animation: { _ in .easeInOut(duration: 0.3) }
         .accessibilityElement()
         .accessibilityIdentifier("circuit")
-        .accessibilityLabel("Circuit. \(Words.list(panel.circuit.map { counted($0.item) })). \(panel.limitingText).")
+        .accessibilityLabel("Circuit. \(Words.list(panel.circuit.map { counted($0.item) })). \(panel.limitingText ?? panel.spoken["circuit"] ?? "").")
         .accessibilityValue(motion.movesSignals ? "moving" : "still")
     }
 
@@ -32,17 +32,19 @@ struct CircuitView: View {
     }
 
     private struct Layout {
-        struct Line { let item: Item, count: Int, layer: Layer, y: CGFloat, width: CGFloat }
-        let size: CGSize, dark: Bool, lines: [Line], most: CGFloat, gateX: CGFloat, blockWidth: CGFloat, blockHeight: CGFloat, middle: CGFloat
-        var least: CGFloat { lines.map(\.width).min() ?? 0 }
+        struct Line { let item: Item, count: Int, layer: Layer, y: CGFloat, width: CGFloat, used: CGFloat }
+        let size: CGSize, dark: Bool, lines: [Line], output: CGFloat, gate: CGRect, gateX: CGFloat, blockWidth: CGFloat, blockHeight: CGFloat, middle: CGFloat
 
         init(_ size: CGSize, _ p: Panel, _ s: MachineState, _ dark: Bool) {
             self.size = size; self.dark = dark
-            let row = size.height / CGFloat(max(2, p.circuit.count)), most = row * 0.4
-            self.most = most; blockHeight = row * 0.8; blockWidth = size.width * 0.3; gateX = size.width * 0.62; middle = size.height / 2
+            let row = size.height / CGFloat(max(2, p.circuit.count)), adds = p.limiting == nil, most = row * (adds ? 0.6 : 0.4)
+            blockHeight = row * 0.8; blockWidth = size.width * 0.3; gateX = size.width * 0.62; middle = size.height / 2
             // Power joins straight from the middle, so Core stays above and Memory below.
             let order = p.circuit.count == 3 ? [p.circuit[0], p.circuit[2], p.circuit[1]] : p.circuit
-            lines = order.enumerated().map { i, l in Line(item: l.item, count: s.level(l.item), layer: Layer(l.item), y: row * (CGFloat(i) + 0.5), width: max(4, most * l.width)) }
+            let widths = order.map { max(4, most * $0.width) }, least = widths.min() ?? 0, through = adds ? most : least
+            lines = order.enumerated().map { i, l in Line(item: l.item, count: s.level(l.item), layer: Layer(l.item), y: row * (CGFloat(i) + 0.5), width: widths[i], used: adds ? widths[i] : least) }
+            let box = adds ? CGSize(width: most * 1.15, height: most * 1.25) : CGSize(width: most * 1.5, height: most * 0.64)
+            output = through; gate = CGRect(x: gateX - box.width / 2, y: middle - box.height / 2, width: box.width, height: box.height)
         }
         /// A line from its block to the gate, `width` thick.
         private func path(_ y: CGFloat, _ width: CGFloat) -> Path {
@@ -59,12 +61,13 @@ struct CircuitView: View {
         }
         func draw(_ c: inout GraphicsContext) {
             for l in lines {
-                hatch(&c, path(l.y, l.width), l.layer, opacity: 0.8)
-                c.stroke(path(l.y, l.width), with: .color(l.layer.line(dark)), lineWidth: 1)
-                c.fill(path(l.y, least), with: .color(l.layer.line(dark))) // The part that is used.
+                if l.used < l.width {
+                    hatch(&c, path(l.y, l.width), l.layer, opacity: 0.8)
+                    c.stroke(path(l.y, l.width), with: .color(l.layer.line(dark)), lineWidth: 1)
+                }
+                c.fill(path(l.y, l.used), with: .color(l.layer.line(dark))) // The part that is used.
             }
-            c.fill(Path(CGRect(x: gateX, y: middle - least / 2, width: size.width - gateX, height: least)), with: .color(Layer.output.line(dark)))
-            let gate = CGRect(x: gateX - most * 0.75, y: middle - most * 0.32, width: most * 1.5, height: most * 0.64)
+            c.fill(Path(CGRect(x: gateX, y: middle - output / 2, width: size.width - gateX, height: output)), with: .color(Layer.output.line(dark)))
             c.fill(Path(gate), with: .color(Layer.gate.line(dark)))
             for l in lines { block(&c, at: l.y, count: l.count, l.layer) }
         }
@@ -82,12 +85,13 @@ struct CircuitView: View {
         }
         /// Pulses run along the used width of each line at a steady speed.
         func signals(_ c: inout GraphicsContext, at time: Double, fast: Bool) {
-            let speed: CGFloat = fast ? 190 : 70, gap: CGFloat = fast ? 26 : 44, mark = max(2, least * 0.28)
+            let speed: CGFloat = fast ? 190 : 70, gap: CGFloat = fast ? 26 : 44
             let toGate = gateX - blockWidth, down = middle - lines[0].y, total = toGate + down + (size.width - gateX)
             var d = CGFloat(time.truncatingRemainder(dividingBy: 1000)) * speed
             d = d.truncatingRemainder(dividingBy: gap)
             for s in stride(from: d, to: total, by: gap) {
-                for y in lines.map(\.y) where y != middle || s < toGate {
+                for l in lines where l.y != middle || s < toGate {
+                    let y = l.y, mark = min(6, max(2, (s < toGate + down ? l.used : output) * 0.28))
                     let at: CGPoint = s < toGate ? CGPoint(x: blockWidth + s, y: y) : s < toGate + down ? CGPoint(x: gateX, y: y + (y < middle ? 1 : -1) * (s - toGate)) : CGPoint(x: gateX + s - toGate - down, y: middle)
                     c.fill(Path(ellipseIn: CGRect(x: at.x - mark, y: at.y - mark, width: mark * 2, height: mark * 2)), with: .color(dark ? .black.opacity(0.75) : .white.opacity(0.95)))
                     if s >= toGate + down { break }
