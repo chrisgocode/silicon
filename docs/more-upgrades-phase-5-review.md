@@ -1,6 +1,6 @@
 # More upgrades · Phase 5 review
 
-**Status: waiting for your approval.** Phase 5 wrote the tests for the update before the update itself. They fail now, as they should. Phase 6 builds the update until they pass. The game on your iPhone and the server have not changed.
+**Status: approved on 23 December 2026. Strengths, prices and the numbers at which stages open may be adjusted if the real engine asks for it, and every change is reported.** Phase 5 wrote the tests for the update before the update itself. They fail now, as they should. Phase 6 builds the update until they pass. The game on your iPhone and the server have not changed.
 
 **All 708 active requirements are covered:** 697 have a test, and 11 need a measurement on a real iPhone or a running server ([list](evidence.md)). 106 of them are new in this update.
 
