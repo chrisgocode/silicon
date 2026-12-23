@@ -1,6 +1,6 @@
 # More upgrades · Phase 2 review
 
-**Status: waiting for approval.** This phase writes the detailed design and the API shapes. No requirement, game, server or app code has changed.
+**Status: approved on 23 December 2026, with all four recommendations.** This phase writes the detailed design and the API shapes. No requirement, game, server or app code has changed.
 
 | Design | Content |
 |---|---|
