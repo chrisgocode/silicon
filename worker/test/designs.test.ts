@@ -51,14 +51,9 @@ describe('checking a rule 3 catalog', () => {
     ['a low-power design that raises production', c => { project(c, 'lowPower').bonusBps = 3000 }, c => { project(c, 'lowPower').raises = 'production' }]
   ])('a known ID keeps its meaning: %s is refused', check)
   // @spec CAT-PUB-007
-  test('no known ID may change its effect', async () => {
-    const accepted: string[] = [], count = designs.upgrades.length + designs.designs.length + designs.research.length
-    for (let i = 0; i < count; i++) {
-      let id = ''
-      const c = next(c => { const x = [...c.upgrades, ...c.designs, ...c.research][i]!; id = 'item' in x ? x.item : x.feature; x.raises = x.raises === 'core' ? 'memory' : 'core' })
-      if ((await offer(c)).status !== 422) accepted.push(id)
-    }
-    expect(accepted).toEqual([])
+  test.each(['upgrades', 'designs', 'research'] as const)('no known ID among the %s may change its effect', async list => {
+    for (let i = 0; i < designs[list].length; i++)
+      got(await offer(next(c => { const x = c[list][i]!; x.raises = x.raises === 'core' ? 'memory' : 'core' })), 422, 'illegalAction')
     got(await offer(next()), 201)
   })
   // @spec CAT-PUB-007
@@ -221,8 +216,10 @@ describe('replacing a catalog by one of rule 3', () => {
       expect(await live()).toBe('machines.3')
     })
   })
-  // @spec CAT-PUB-029
+  // @spec CAT-PUB-029, CAT-PUB-030
   test.each<[string, Edit, Edit]>([
+    ['an upgrade with a smaller discount for each level', c => c.upgrades.push(turbine({ raises: 'partPrices', bonus: 200, limit: 10 })), c => c.upgrades.push(turbine({ raises: 'partPrices', bonus: 199, limit: 10 }))],
+    ['a project that shortens research less', c => c.research.push(optics({ raises: 'researchTime', bonusBps: 200, limit: 10 })), c => c.research.push(optics({ raises: 'researchTime', bonusBps: 199, limit: 10 }))],
     ['an upgrade with another effect', c => c.upgrades.push(turbine()), c => c.upgrades.push(turbine({ raises: 'memory' }))],
     ['a design with another effect', c => c.designs.push(lattice()), c => c.designs.push(lattice({ raises: 'memory' }))],
     ['a project with another effect', c => c.research.push(optics()), c => c.research.push(optics({ raises: 'cycles' }))],

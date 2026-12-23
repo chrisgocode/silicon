@@ -74,7 +74,7 @@ The values of machines.1 and machines.2 come from a model and need play data. Fu
 - [Operations · Staff controls and recovery](../operations/operations-design.md#staff-controls-and-recovery) (OPS-STAFF-004, OPS-STAFF-006) — Confirms each publication. Pinned by `worker/test/content.test.ts › a proposal made against an old revision is refused`.
 - [Economy · Settlement and arithmetic](../economy/economy-design.md#settlement-and-arithmetic) (ECO-AWAY-004, ECO-AWAY-006) — Carries an open absence across a migration. Pinned by `worker/test/content.test.ts › keeps everything the player has and takes no time`.
 - [Economy · Machines rules](../economy/economy-design.md#machines-rules) (ECO-VER-003, ECO-VER-005, ECO-ENTER-001, ECO-ENTER-004, ECO-ENTER-006) — Validates and migrates rule 2 catalogs and states. Pinned by `worker/test/machines.test.ts › keeps everything the player has and takes no time`.
-- [Economy · Designs rules](../economy/economy-design.md#designs-rules) — Validates and migrates rule 3 catalogs and states. Unpinned until phase 5.
+- [Economy · Designs rules](../economy/economy-design.md#designs-rules) (ECO-VER-008, ECO-VER-010, ECO-MOVE-001, ECO-MOVE-002, ECO-MOVE-005, ECO-MOVE-008) — Validates and migrates rule 3 catalogs and states. Pinned by `worker/test/designs.test.ts › a save of machines.1 keeps everything it has and takes no time`.
 
 ## References
 
