@@ -55,7 +55,7 @@ The trial did not include the extension of a running Overclock.
 
 ## Phases 2 to 5: detailed design, requirements, edge check and tests
 
-**Status: waiting for approval.** These four phases are reviewed together. The engine, server and app code have not changed.
+**Status: approved on 23 December 2026.** These four phases were reviewed together, before any engine, server or app code changed.
 
 ### Decisions in the detailed design
 
