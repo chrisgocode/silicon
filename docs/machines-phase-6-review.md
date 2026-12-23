@@ -1,6 +1,6 @@
 # The Machines era · Phase 6 review
 
-**Status: waiting for approval.** The era is built with the approved rule that every purchase counts. It is live on staging since 23 December 2026, and TestFlight has build 20261223.718.
+**Status: approved on 23 December 2026.** The rule that every single upgrade matters by at least 10% stays as it is. The era is built with the approved rule that every purchase counts. It is live on staging since 23 December 2026, and TestFlight has build 20261223.718.
 
 ## What was checked
 
@@ -45,7 +45,10 @@
 - If the reply to a sign-in renewal is lost and the phone stays away for more than 10 minutes, the player has to sign in with Apple again. Nothing is lost. The approved access rules require this.
 - The staging save was copied before the change to `/root/silicon-backups/2026-12-23-before-machines`.
 
+## Shown after the review
+
+- Your own save moved to the Machines rules when the new build opened on 23 December: from revision 88 under the first rules to revision 91. Saves are stored encrypted, so its contents were not compared from here.
+
 ## Not shown yet
 
-- **The move of your own save.** It happens when the new build opens for the first time.
-- **Speed on an iPhone**, and the other open rows in [Evidence](evidence.md).
+- **Speed on an iPhone** and the other open rows in [Evidence](evidence.md).
