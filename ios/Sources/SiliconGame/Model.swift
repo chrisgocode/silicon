@@ -8,25 +8,31 @@ public struct Unlock: Codable, Sendable, Equatable {
 public struct MachineState: Codable, Sendable, Equatable {
     public struct Absence: Codable, Sendable, Equatable { public var used: Int, allowance: Int; public init(used: Int, allowance: Int) { self.used = used; self.allowance = allowance } }
     public struct Boost: Codable, Sendable, Equatable {
-        public var startId: String, endTick: Int, cyclesFactor: Int, opsFactor: Int
+        public var startId: String, endTick: Int
+        /// Whole factors up to version 2, and basis points from version 3 on.
+        public var cyclesFactor: Int?, opsFactor: Int?, cyclesBps: Int?, opsBps: Int?
         public init(startId: String, endTick: Int, cyclesFactor: Int, opsFactor: Int) { self.startId = startId; self.endTick = endTick; self.cyclesFactor = cyclesFactor; self.opsFactor = opsFactor }
+        public init(startId: String, endTick: Int, cyclesBps: Int, opsBps: Int) { self.startId = startId; self.endTick = endTick; self.cyclesBps = cyclesBps; self.opsBps = opsBps }
     }
     public struct Job: Codable, Sendable, Equatable {
         public var startId: String, feature: String?, level: Int, dueTick: Int, paid: String, bonusBps: Int
         public init(startId: String, feature: String? = nil, level: Int, dueTick: Int, paid: String, bonusBps: Int) { self.startId = startId; self.feature = feature; self.level = level; self.dueTick = dueTick; self.paid = paid; self.bonusBps = bonusBps }
     }
     public struct Installed: Codable, Sendable, Equatable { public var item: String, level: Int, bonus: Int; public init(item: String, level: Int, bonus: Int) { self.item = item; self.level = level; self.bonus = bonus } }
+    public struct Built: Codable, Sendable, Equatable { public var item: String, bonus: Int; public init(item: String, bonus: Int) { self.item = item; self.bonus = bonus } }
     public struct Studied: Codable, Sendable, Equatable { public var feature: String, level: Int, bonusBps: Int; public init(feature: String, level: Int, bonusBps: Int) { self.feature = feature; self.level = level; self.bonusBps = bonusBps } }
     public struct Plan: Codable, Sendable, Equatable { public var order: [String], ceiling: String; public init(order: [String], ceiling: String) { self.order = order; self.ceiling = ceiling } }
     public var stateVersion = 1, tick = 0, cycles = "100", operations = "0", cyclesRemainder = 0, opsRemainder = 0
     public var cores = 1, memory = 1, away: Absence?, cooldownUntil = 0, boost: Boost?, job: Job?, unlocks: [Unlock] = []
     /// Only in version 1.
     public var researchLevel = 0, researchBonusBps = 0, repeatCeiling: String?
-    /// Only in version 2.
+    /// From version 2 on. Coolers are an upgrade from version 3 on.
     public var speed = "1", priceLevel = "1", supplies = 0, coolers = 0, upgrades: [Installed] = [], research: [Studied] = [], plan: Plan?
+    /// Only in version 3.
+    public var designs: [Built] = []
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan }
+    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stateVersion = try c.decode(Int.self, forKey: .stateVersion); tick = try c.decode(Int.self, forKey: .tick)
@@ -39,7 +45,8 @@ public struct MachineState: Codable, Sendable, Equatable {
             researchLevel = try c.decode(Int.self, forKey: .researchLevel); researchBonusBps = try c.decode(Int.self, forKey: .researchBonusBps); repeatCeiling = try c.decodeIfPresent(String.self, forKey: .repeatCeiling)
         } else {
             speed = try c.decode(String.self, forKey: .speed); priceLevel = try c.decode(String.self, forKey: .priceLevel)
-            supplies = try c.decode(Int.self, forKey: .supplies); coolers = try c.decode(Int.self, forKey: .coolers)
+            supplies = try c.decode(Int.self, forKey: .supplies)
+            if stateVersion < 3 { coolers = try c.decode(Int.self, forKey: .coolers) } else { designs = try c.decode([Built].self, forKey: .designs) }
             upgrades = try c.decode([Installed].self, forKey: .upgrades); research = try c.decode([Studied].self, forKey: .research); plan = try c.decodeIfPresent(Plan.self, forKey: .plan)
         }
     }
@@ -51,7 +58,8 @@ public struct MachineState: Codable, Sendable, Equatable {
         if stateVersion < 2 {
             try c.encode(researchLevel, forKey: .researchLevel); try c.encode(researchBonusBps, forKey: .researchBonusBps); try c.encodeIfPresent(repeatCeiling, forKey: .repeatCeiling)
         } else {
-            try c.encode(speed, forKey: .speed); try c.encode(priceLevel, forKey: .priceLevel); try c.encode(supplies, forKey: .supplies); try c.encode(coolers, forKey: .coolers)
+            try c.encode(speed, forKey: .speed); try c.encode(priceLevel, forKey: .priceLevel); try c.encode(supplies, forKey: .supplies)
+            if stateVersion < 3 { try c.encode(coolers, forKey: .coolers) } else { try c.encode(designs, forKey: .designs) }
             try c.encode(upgrades, forKey: .upgrades); try c.encode(research, forKey: .research); try c.encodeIfPresent(plan, forKey: .plan)
         }
     }
@@ -75,6 +83,17 @@ public struct MachinesCatalog: Codable, Sendable, Equatable {
     public struct Stage: Codable, Sendable, Equatable { public var feature: String, operations: String, speed: Int, prices: Int }
     public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, awaySeconds: Int, boost: Catalog.Boost
     public var parts: [Part], cooler: Cooler, upgrades: [Upgrade], research: [Project], planFrom: String, stages: [Stage]
+}
+
+/// The rules with designs, rule version 3.
+public struct DesignsCatalog: Codable, Sendable, Equatable {
+    public struct Upgrade: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, from: String, baseCost: String, growth: Int, bonus: Int, limit: Int }
+    public struct Need: Codable, Sendable, Equatable { public var item: String, count: Int }
+    public struct Growth: Codable, Sendable, Equatable { public var with: String, every: Int, most: Int? }
+    public struct Design: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, from: String?, needs: [Need], baseCost: String, bonus: Int, grows: Growth? }
+    public struct Project: Codable, Sendable, Equatable { public var feature: String, name: String, raises: String, from: String, baseCost: String, costPower: Int, seconds: Int, bonusBps: Int, limit: Int }
+    public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, awaySeconds: Int, boost: Catalog.Boost, milestones: [Int]
+    public var parts: [MachinesCatalog.Part], upgrades: [Upgrade], designs: [Design], research: [Project], planFrom: String, stages: [MachinesCatalog.Stage]
 }
 
 /// One published catalog under either rule version. The rest of the app asks it what a machine has open and what comes next.

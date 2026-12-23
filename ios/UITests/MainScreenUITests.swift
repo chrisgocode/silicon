@@ -85,4 +85,31 @@ import XCTest
         app.buttons["plan.earlier.lowPower"].tap()
         XCTAssertEqual(order(), before.reversed())
     }
+
+    // MARK: Designs. The newest rules in the app have them.
+
+    // @spec CLI-UI-005, CLI-UI-052
+    func testTheDesignsSectionPassesAppleAccessibilityAudit() throws {
+        let app = reach("server")
+        app.buttons["card.close"].tap()
+        bring("section.designs", in: app).tap()
+        _ = bring("closed.copper", in: app)
+        sleep(1)
+        try audit(app)
+    }
+    // @spec CLI-UI-005, CLI-UI-059
+    func testDesignsWorkAtTheLargestTextSize() throws {
+        let app = reach("server", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        bring("card.close", in: app).tap()
+        for id in ["section.designs", "batch.next", "closed.copper", "closed.bus", "designs.more", "overclock"] {
+            XCTAssertFalse(bring(id, in: app).label.isEmpty, "\(id) says nothing")
+            if id == "section.designs" { app.descendants(matching: .any)[id].tap() }
+        }
+        try audit(app, for: [.dynamicType, .textClipped])
+    }
+    // @spec CLI-UI-053
+    func testTheFirstDesignStandsBelowTheParts() {
+        let app = launch()
+        XCTAssertFalse(bring("closed.copper", in: app).label.isEmpty)
+    }
 }

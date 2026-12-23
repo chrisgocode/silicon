@@ -2,14 +2,14 @@ import Foundation
 
 // The main screen under rule version 2.
 extension PartGroup {
-    var items: [Item] { switch self { case .compute: [.core, .clock, .vector]; case .memory: [.memory, .bandwidth, .cache]; case .power: [.supply, .regulator, .cooler, .capacitor] } }
+    var items: [Item] { switch self { case .compute: [.core, .clock, .vector]; case .memory: [.memory, .bandwidth, .cache]; case .power: [.supply, .regulator, .cooler, .capacitor]; case .designs: [] } }
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }
 extension Panel {
     // @spec CLI-UI-015, CLI-UI-017, CLI-UI-018, CLI-UI-019, CLI-UI-021, CLI-UI-033, CLI-UI-034, CLI-UI-035, CLI-UI-036, CLI-UI-037, CLI-UI-047, CLI-UI-048, CLI-UI-050
     init(_ s: MachineState, _ c: MachinesCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
-        let now = try rules.present(s), power = s.has(c.opening(.supply)), batches: [Batch] = power ? Batch.allCases : [], batch = power ? batch : .one
-        let boostSeconds = c.upgrades.filter { $0.raises == "overclock" }.compactMap { Item(rawValue: $0.item) }.reduce(c.boost.duration) { $0 + s.bonus($1) }
+        let now = try rules.present(s), power = s.has(c.opening(.supply)), batches: [Batch] = power ? Batch.fixed : [], batch = power ? batch : .one
+        let boostSeconds = c.upgrades.filter { $0.raises == "overclock" }.map { Item($0.item) }.reduce(c.boost.duration) { $0 + s.bonus($1) }
         self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) }, boost: (c.boost, boostSeconds), finished: "Every stage is reached")
         self.batches = batches
         let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
@@ -19,14 +19,14 @@ extension Panel {
         func row(_ item: Item) throws -> (Upgrade, Bool) {
             let level = s.level(item), left = c.limit(item) - level, one = try rules.quote(s, Move(kind: "buy", item: item.rawValue, levels: 1))
             guard left > 0 else { return (Upgrade(item, s, one, now: now.rates), false) }
-            let levels = switch batch { case .one: 1; case .ten: min(10, left); case .hundred: min(100, left); case .max: max(1, one.most ?? 0) }
+            let levels = switch batch { case .one, .next: 1; case .ten: min(10, left); case .hundred: min(100, left); case .max: max(1, one.most ?? 0) }
             let q = try levels == 1 && one.price != nil ? one : rules.offer(s, Move(kind: "buy", item: item.rawValue, levels: levels)), upgrade = c.upgrades.first { $0.item == item.rawValue }
             let gain: Gain? = item == .cooler ? .away(added: levels * c.cooler.seconds, total: c.awaySeconds + (level + levels) * c.cooler.seconds) : upgrade?.raises == "overclock" ? .overclock(added: levels * upgrade!.bonus, total: boostSeconds + levels * upgrade!.bonus) : nil
             return (Upgrade(item, s, q, levels: levels, sayLevels: batch != .one, now: now.rates, cycles: upgrade?.raises == "cycles", gain: gain), one.price != nil)
         }
         // There is nothing to divide until the first upgrade opens.
         if c.upgrades.contains(where: { s.has($0.from) }) {
-            sections = try PartGroup.allCases.compactMap { group in
+            sections = try PartGroup.allCases.filter { $0 != .designs }.compactMap { group in
                 let rows = try group.items.filter { s.has(c.opening($0)) }.map(row), share = percent(group.items[0]), affordable = rows.contains { $0.1 }
                 return rows.isEmpty ? nil : SectionPanel(section: group, share: share, affordable: affordable, rows: rows.map(\.0), spoken: "\(group.name). Makes \(share)% of production." + (affordable ? " You can afford something here." : ""))
             }
@@ -82,7 +82,7 @@ extension Card {
     // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032
     init(_ told: Record.Told, _ c: MachinesCatalog) {
         let stages = c.stages.filter { told.stages.contains($0.feature) }.map { stage in
-            Stage(feature: stage.feature, name: Words.name(stage.feature), speed: stage.speed, opens: Item.allCases.filter { c.opening($0) == stage.feature }.map { Words.several($0.rawValue) }
+            Stage(feature: stage.feature, name: Words.name(stage.feature), speed: stage.speed, opens: Item.fixed.filter { c.opening($0) == stage.feature }.map { Words.several($0.rawValue) }
                 + c.research.filter { $0.from == stage.feature }.map { "\(Words.name($0.feature)) research" } + (c.planFrom == stage.feature ? ["Research plans with several projects"] : []))
         }
         let each = stages.map { "\($0.name) reached." + ($0.speed > 1 ? " Production is \($0.speed) times faster." : "") + ($0.opens.isEmpty ? "" : " It opens \(Words.list($0.opens)).") }

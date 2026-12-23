@@ -21,7 +21,7 @@ struct TestEngine: SimulationEngine {
     struct Rates: Codable { var operationsMilli: String, cyclesMilli: String }
     struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [String]? = nil }
 
-    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2],"stateVersions":[1,2]}"#.utf8) }
+    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3],"stateVersions":[1,2,3]}"#.utf8) }
     private struct Which: Decodable { struct Rules: Decodable { var ruleVersion: Int }; var catalog: Rules }
     private struct Machines: Decodable { var catalog: MachinesCatalog, state: MachineState?, events: [Event]?, action: Move? }
     private struct Failed: Codable { var result = "fault"; var cause: String }
@@ -32,19 +32,24 @@ struct TestEngine: SimulationEngine {
             let r = try MachinesEngine.run(i.events!, from: i.state, catalog: i.catalog); return try canonical(Complete(state: r.0, effects: r.1))
         } catch let r as Refused { return try canonical(Rejected(index: r.index, reason: r.reason)) } catch let f as MachinesEngine.Fault { return try canonical(Failed(cause: f.cause)) }
     }
-    private static func isNew(_ input: Data) throws -> Bool { try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion >= 2 }
+    private static func version(_ input: Data) throws -> Int { try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion }
     static func run(_ events: [Event], from start: MachineState?, catalog: any Published) throws -> (MachineState, [Effect]) {
+        if let d = catalog as? DesignsCatalog { return try DesignsRules.run(events, from: start, catalog: d) }
         if let m = catalog as? MachinesCatalog { return try MachinesEngine.run(events, from: start, catalog: m) }
         return try run(events, from: start, catalog: catalog as! Catalog)
     }
     func evaluate(_ input: Data) throws -> Data {
-        if try Self.isNew(input) { return try Self.machines(input) }
+        let version = try Self.version(input)
+        if version > 2 { return try shippedEngine().evaluate(input) }
+        if version == 2 { return try Self.machines(input) }
         let i = try JSONDecoder().decode(Input.self, from: input)
         do { let r = try Self.run(i.events, from: i.state, catalog: i.catalog); return try canonical(Complete(state: r.0, effects: r.1)) }
         catch let r as Refused { return try canonical(Rejected(index: r.index, reason: r.reason)) }
     }
     func quote(_ input: Data) throws -> Data {
-        if try Self.isNew(input) { return try Self.machines(input) }
+        let version = try Self.version(input)
+        if version > 2 { return try shippedEngine().quote(input) }
+        if version == 2 { return try Self.machines(input) }
         let i = try JSONDecoder().decode(QuoteInput.self, from: input), c = i.catalog
         if let reason = Self.refusal(i.state, c, i.action, quoted: false) { return try canonical(Quote(allowed: false, reason: reason)) }
         var after = i.state

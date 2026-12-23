@@ -535,7 +535,7 @@ actor Store {
         if record.behind { shown.append(.connectToRestoreAwayTime) }
         if record.cannotSync { shown.append(.cannotSync) }
         if let b = record.requiredBuild, b > environment.build { shown.append(.updateRequired(build: b)) }
-        let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: Item.allCases.reduce(-2) { [s = $0.state] in $0 + s.level($1) }, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
+        let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: Item.fixed.reduce(-2) { [s = $0.state] in $0 + s.level($1) }, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
         return (Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch), rules)
     }
 }

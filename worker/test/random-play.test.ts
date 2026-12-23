@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, type Checkpoint, type Event, type Position } from './support/world'
-import type { Event as Foundation, MachinesState, State } from '../../engine/src/contract'
+import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, study, type Checkpoint, type Event, type Position } from './support/world'
+import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, State } from '../../engine/src/contract'
 
 /** Repeatable random numbers, so a failure can be run again from its seed. */
 function dice(seed: number) {
@@ -12,11 +12,11 @@ type Dice = ReturnType<typeof dice>
 /** A phone that plays without waiting for the server, as the app does. */
 class Phone {
   base!: Checkpoint; local: Event[] = []; sent = 0; held = ''; state!: any
-  constructor(readonly d: Device) { this.adopt(d.head) }
+  constructor(readonly d: Device, readonly rule3: DesignsCatalog = designs) { this.adopt(d.head) }
   adopt(head: Checkpoint) { this.base = head; this.local = []; this.sent = 0; this.held = ''; this.state = head.state }
   play(r: Dice, time: number) {
-    const span = r.upTo(time + 1), [e, idle] = this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
-    const after = (e: Event) => 'levels' in e.action || this.state.stateVersion === 2 ? worth([e as never], this.state) : expected([e as Foundation], this.state)
+    const span = r.upTo(time + 1), [e, idle] = this.base.catalog.catalogId === 'machines.2' ? this.designs(r, span) : this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
+    const after = (e: Event) => this.state.stateVersion === 3 ? worth3([e as never], this.state, this.rule3) : 'levels' in e.action || this.state.stateVersion === 2 ? worth([e as never], this.state) : expected([e as Foundation], this.state)
     try { this.state = after(e); this.local.push(e) } catch { this.state = after(idle); this.local.push(idle) }
   }
   private foundation(r: Dice, span: number): [Event, Event] {
@@ -37,25 +37,37 @@ class Phone {
       boost(span), begin(project.feature, String(BigInt(project.baseCost) * BigInt(done + 1) ** BigInt(project.costPower) * level), span), planOn(['parallelism'], String(500n * level), span), planOff(span)
     ]), wait(span)]
   }
+  /** Every kind of entry, at the price before the time passes. What is not on offer becomes a wait. */
+  private designs(r: Dice, span: number): [Event, Event] {
+    const s = this.state as DesignsState, c = this.rule3, buy = (list: { item: string }[], levels: number) => () => priced(c, s, get(r.pick(list).item, levels), span)
+    const e = r.pick([
+      () => wait(span), () => gone(span), buy(c.parts, 1 + r.upTo(4)), buy(c.parts, 1), buy(c.upgrades, 1 + r.upTo(2)), buy(c.upgrades, 1), buy(c.designs, 1), buy(c.designs, 1),
+      () => boost(span), () => priced(c, s, study(r.pick(c.research).feature), span), () => planOn([r.pick(c.research).feature], String(500n * BigInt(s.priceLevel)), span), () => planOff(span)
+    ])
+    return [e() ?? wait(span), wait(span)]
+  }
   get unsent() { return this.local.slice(this.sent) }
 }
 
 /** `GAMES=500 SEED=1` plays more of them. */
 const { GAMES, SEED } = bindings as any
 /** Where a game starts. Under rule 2 it starts close to Register or to Adder, so many games reach a stage while two histories differ. */
-const starts = {
+const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair>> & { catalog?: DesignsCatalog }>> = {
   'foundation.1': async () => pair(),
   'machines.1': async (r: Dice) => { await staff.publish(machines); return pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }) },
-  'a save that moved': async (r: Dice) => { const p = await pair({ play: [active(r.pick([1300, 124_000]))] }); await staff.publish(machines); await migrate(p.phone, 'machines.1'); await p.ipad.sync(); return p }
+  'a save that moved': async (r: Dice) => { const p = await pair({ play: [active(r.pick([1300, 124_000]))] }); await staff.publish(machines); await migrate(p.phone, 'machines.1'); await p.ipad.sync(); return p },
+  'machines.2': async r => { await staff.publish(designs); return pair({ catalogId: 'machines.2', play: [wait(r.pick([800, 60_000]))] }) },
+  'machines.2 with everything in reach': async r => { await staff.publish(quick); return { ...await pair({ catalogId: 'machines.2', play: [wait(r.pick([700, 5500]))] }), catalog: quick } },
+  'a machines.1 save that moved': async r => { await staff.publish(machines); const p = await pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }); await staff.publish(designs); await migrate(p.phone, 'machines.2'); await p.ipad.sync(); return p }
 }
-describe.each(Object.keys(starts) as (keyof typeof starts)[])('random play on two devices, %s', rules => {
+describe.each(Object.keys(starts))('random play on two devices, %s', rules => {
   // The same purchase is never charged twice, time is never invented, and nothing ends in a server error.
-  // @spec MCH-RUN-011, MCH-MERGE-003, MCH-TIME-001, MCH-TIME-011, MCH-MERGE-002, MCH-MERGE-006, MCH-CONF-003
+  // @spec MCH-RUN-011, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-TIME-001, MCH-TIME-011, MCH-MERGE-002, MCH-MERGE-006, MCH-CONF-003
   test.each(Array.from({ length: Number(GAMES || 12) }, (_, i) => i + Number(SEED || 1)))('game %i', async seed => {
-    const r = dice(seed), { phone, ipad } = await starts[rules](r), phones = [new Phone(phone), new Phone(ipad)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
+    const r = dice(seed), { phone, ipad, catalog } = await starts[rules]!(r), phones = [new Phone(phone, catalog), new Phone(ipad, catalog)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
     await phone.sync(); phones[0]!.adopt(phone.head)
     const origin = Date.parse(phone.head.anchor!) - phone.head.state.tick * 1000
-    const owned = (s: any) => s.cores + s.memory + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
+    const owned = (s: any) => s.cores + s.memory + (s.designs ?? []).length + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
     let chosen = false, last: Position = phone.head.position
     const check = async () => {
       const { head } = await phone.sync(), s = head.state

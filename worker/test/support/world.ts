@@ -1,7 +1,8 @@
 import { applyD1Migrations, createExecutionContext, createScheduledController, env, reset, runDurableObjectAlarm, runInDurableObject, waitOnExecutionContext } from 'cloudflare:test'
 import { afterEach, beforeEach, vi } from 'vitest'
-import type { Event as Foundation, MachinesCatalog, MachinesState, State } from '../../../engine/src/contract'
-import { inputOf, machines, type MachinesEvent } from '../../../engine/test/machines-support'
+import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesCatalog, MachinesProposal, MachinesState, State } from '../../../engine/src/contract'
+import { designs, edited } from '../../../engine/test/designs-support'
+import { begin, boost, inputOf, machines, take, wait, type MachinesEvent } from '../../../engine/test/machines-support'
 import { foundation, inputFor, parse, bytes } from '../../../engine/test/support'
 import { referenceEngine } from '../../../engine/test/reference'
 import worker, { type Env } from '../../src/index'
@@ -10,6 +11,7 @@ import { download, identityToken, installProviders, outside, staffToken, type Do
 
 export { active, away, buy, event, foundation, overclock, repeatOff, repeatOn, research, canonical } from '../../../engine/test/support'
 export { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } from '../../../engine/test/machines-support'
+export { built, designs, done, edited, own } from '../../../engine/test/designs-support'
 export * from './api'
 export * from './providers'
 /** A decision under any rules. */
@@ -42,6 +44,43 @@ export function worth(events: MachinesEvent[], state?: MachinesState | State, ca
   if (r.result !== 'complete') throw new Error(`The expected history is not legal: ${JSON.stringify(r)}`)
   return r.state
 }
+/** The same under rule 3. A state of an earlier version moves first. */
+export function worth3(events: MachinesEvent[], state?: DesignsState | MachinesState | State, catalog: DesignsCatalog = designs) {
+  return worth(events, state as never, catalog as never) as unknown as DesignsState
+}
+/** A purchase or project at the price that the calculator gives for this state, or nothing if it is not on offer. */
+export function priced(catalog: MachinesCatalog | DesignsCatalog, state: unknown, a: { kind: 'buy'; item: string; levels: number } | { kind: 'startResearch'; item: string }, after = 0): MachinesEvent | undefined {
+  const q = parse<any>(referenceEngine.quote(bytes({ catalog, state, action: a.kind === 'buy' ? { kind: a.kind, item: a.item, levels: a.levels } : { kind: a.kind, item: a.item } })))
+  return !q.allowed ? undefined : a.kind === 'buy' ? take(a.item, a.levels, q.price, after) : begin(a.item, q.price, after)
+}
+/** Real decisions at the prices of the calculator. Each step names the seconds before it, and what is bought or started. */
+export function story<S extends { tick: number }>(catalog: MachinesCatalog | DesignsCatalog, from: S | undefined, ...steps: [number, (MachinesProposal | MachinesEvent['action'])?][]) {
+  const on = (events: MachinesEvent[], state?: S) => worth(events, state as never, catalog as never) as unknown as S
+  let state = from ?? on([])
+  const events = steps.map(([after, action]) => {
+    let e = action && !['buy', 'startResearch', 'overclock'].includes(action.kind) ? { ...wait(after), action: action as MachinesEvent['action'] } : wait(after)
+    if (action?.kind === 'overclock') e = boost(after)
+    if (action?.kind === 'buy' || action?.kind === 'startResearch') {
+      const offer = priced(catalog, on([wait(after)], state), action, after)
+      if (!offer) throw new Error(`${action.item} is not on offer`)
+      e = offer
+    }
+    state = on([e], state)
+    return e
+  })
+  return { events, state }
+}
+export const get = (item: string, levels = 1) => ({ kind: 'buy' as const, item, levels })
+export const study = (item: string) => ({ kind: 'startResearch' as const, item })
+/** Rule 3 with everything within reach in an hour, so that a short game can own every kind of entry. The last stage changes speed and prices. */
+export const quick = edited(c => {
+  c.stages.forEach((s, i) => Object.assign(s, { operations: String(100 * 2 ** i), speed: 1, prices: 1 }))
+  Object.assign(c.stages.at(-1)!, { operations: '60000', speed: 4, prices: 3 })
+  for (const p of c.parts) p.baseCost = '1'
+  for (const u of c.upgrades) Object.assign(u, { baseCost: '10', growth: 12 })
+  for (const d of c.designs) { d.baseCost = '200'; for (const n of d.needs) n.count = Math.min(n.count, 3); if (d.grows) d.grows.every = 1 }
+  for (const p of c.research) p.baseCost = '5'
+})
 export const seconds = (events: Event[]) => events.reduce((n, e) => n + e.deltaSeconds, 0)
 export const player = (profileId: string) => bindings.PLAYER.get(bindings.PLAYER.idFromName(profileId))
 export const alarm = (profileId: string) => runDurableObjectAlarm(player(profileId))

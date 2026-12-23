@@ -281,7 +281,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
 /// Phones round to whole seconds on their own, so one can be a second ahead. With equal time everything is equal.
 @MainActor private func same(_ p: Handset, _ q: Handset) -> Bool {
     let a = p.state, b = q.state
-    return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && Item.allCases.allSatisfy { a.level($0) == b.level($0) } && a.researchLevel == b.researchLevel && a.research == b.research
+    return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && Item.fixed.allSatisfy { a.level($0) == b.level($0) } && a.researchLevel == b.researchLevel && a.research == b.research
 }
 /// Two signed-in phones with one save on the first rules.
 @MainActor private func pair() async throws -> (Handset, Handset) {

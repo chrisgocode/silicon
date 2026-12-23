@@ -32,7 +32,7 @@ private func offer(_ s: MachineState, _ item: Item, _ levels: Int = 1) throws ->
     let q = try MachinesEngine.quote(rich, machines, .init(kind: "buy", item: item.rawValue, quotedCost: nil, ceiling: nil, levels: levels)), now = MachinesEngine.output(s, machines).rates
     return (q.price!, q.rates!.operationsMilli, q.rates!.cyclesMilli, Digits.subtract(q.rates!.operationsMilli, now.operationsMilli))
 }
-private func says(_ text: String?, _ words: String...) -> Bool { words.allSatisfy { text?.localizedCaseInsensitiveContains($0) == true } }
+func says(_ text: String?, _ words: String...) -> Bool { words.allSatisfy { text?.localizedCaseInsensitiveContains($0) == true } }
 private let rich = String(repeating: "9", count: 20)
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct NewRules {
@@ -48,7 +48,7 @@ private let rich = String(repeating: "9", count: 20)
     // @spec CAT-DIST-007
     @Test func theAppShipsBothCatalogsAsPublished() throws {
         let shipped = try Catalog.bundled(), published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/machines.1.json"))
-        #expect(shipped.map(digest) == [digest(try canonical(foundation)), digest(published)])
+        #expect(shipped.prefix(2).map(digest) == [digest(try canonical(foundation)), digest(published)])
         // The shared cases use the same rules, open to every build.
         var rules = try JSONDecoder().decode(MachinesCatalog.self, from: published); rules.minimumBuild = machines.minimumBuild
         #expect(rules == machines)
@@ -390,7 +390,7 @@ private let rich = String(repeating: "9", count: 20)
     // @spec CLI-UI-042
     @Test func theLastLevelHasNoPrice() async throws {
         let (_, g) = try await Phone.machine(at("processor") { $0.cycles = rich; $0.cores = 10_000; $0.coolers = 24; $0.upgrades = [.init(item: "clock", level: 50, bonus: 25_000)] })
-        for batch in Batch.allCases {
+        for batch in Batch.fixed {
             g.buy(batch)
             for item in [Item.core, .cooler, .clock] {
                 let row = try g.row(item)
@@ -429,6 +429,14 @@ private let rich = String(repeating: "9", count: 20)
         let s = try #require(g.screen.summary)
         #expect((s.awaySeconds, s.cappedSeconds) == (9000, 900))
         #expect(says(s.limit, "hot", Words.span(8100), "cooler"))
+    }
+    // @spec CLI-TIME-018, CLI-TIME-020
+    @Test(arguments: [23, 24]) func theLastCoolerEndsTheAdvice(_ coolers: Int) async throws {
+        let (p, g) = try await Phone.machine(at("processor") { $0.coolers = coolers }), paid = 7200 + coolers * 900
+        await g.enterBackground(); p.clock.advance(Double(paid + 600)); await g.enterForeground()
+        #expect(g.screen.summary?.cappedSeconds == 600)
+        #expect(says(g.screen.summary?.limit, "hot", Words.span(paid)))
+        #expect(says(g.screen.summary?.limit, "cooler") == (coolers == 23))
     }
     // @spec CLI-TIME-019
     @Test(arguments: [false, true]) func beforeCoolersOnlyTheLimitIsNamed(_ new: Bool) async throws {

@@ -205,7 +205,9 @@ final class FakeCloud: Transport, @unchecked Sendable {
             return reply(200, checkpoint(save.id, device: me.device))
         case "POST /v1/migrations":
             save.history[save.revision] = save.state
-            save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil; save.state.plan = nil; save.state = try! TestEngine.run([], from: save.state, catalog: save.catalog).0; save.revision += 1; saves[save.id] = save
+            save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil; save.state.plan = nil
+            guard let moved = try? TestEngine.run([], from: save.state, catalog: save.catalog).0 else { return fail(409, "unsupportedVersion") }
+            save.state = moved; save.revision += 1; saves[save.id] = save
             return reply(200, checkpoint(save.id, device: me.device))
         case "GET /v1/archives": return reply(200, ["items": save.archives])
         case let x where x.hasPrefix("POST /v1/archives/"): save.generation += 1; return reply(200, ["jobId": "job-archive", "status": "succeeded", "position": save.position])

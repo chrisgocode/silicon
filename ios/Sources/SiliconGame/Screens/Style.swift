@@ -5,7 +5,7 @@ import SwiftUI
 /// The copper contacts carry Power. Red marks the gate where they meet and violet is what leaves it.
 enum Layer {
     case metal, diffusion, contact, gate, output
-    init(_ group: PartGroup) { self = switch group { case .compute: .metal; case .memory: .diffusion; case .power: .contact } }
+    init(_ group: PartGroup) { self = switch group { case .compute: .metal; case .memory: .diffusion; case .power: .contact; case .designs: .output } }
     init(_ item: Item) { self.init(PartGroup.allCases.first { $0.items.contains(item) }!) }
     /// Dark enough for white text on it in both appearances.
     var fill: Color { switch self { case .metal: Color(hex: 0x2B50D8); case .diffusion: Color(hex: 0x0E7048); case .contact: Color(hex: 0x96470A); case .gate: Color(hex: 0xC4243F); case .output: Color(hex: 0x5B3FC4) } }
