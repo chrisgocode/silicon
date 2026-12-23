@@ -2,7 +2,7 @@
 
 ## Problem
 
-SILICON is a native iPhone and iPad idle game about growing a single transistor into a computer capable of simulating worlds. The player makes progress by discovering the constraint on useful work, investing in hardware or research and watching the bottleneck move. The same machine must feel responsive on a phone, continue through a night away and survive a lost connection or device change.
+SILICON is a native iPhone and iPad idle game about growing a single transistor into a computer capable of simulating worlds. The player makes progress by comparing what each purchase adds, investing in hardware or research and watching the whole machine grow. The same machine must feel responsive on a phone, continue through a night away and survive a lost connection or device change.
 
 The hard case is a purchase made just as a boost expires. The response disappears, a second device comes online and the price changes. A player should still be able to tell what they own, what they paid and which rule applied. Neither a stale leaderboard nor an outdated support screen can undo a purchase.
 
@@ -10,7 +10,9 @@ The hard case is a purchase made just as a boost expires. The response disappear
 
 ### A visible machine
 
-Start with a transistor, computation, memory, spendable Cycles and cumulative Operations. The useful rate is bounded by the scarcest capacity. Two cores capable of 16 operations a second behind a memory bus capable of 12 perform 12 useful operations a second. The upgrade screen shows why another core would provide no immediate gain. The circuit renderer makes the same constraint visible.
+Start with a transistor, computation, memory, spendable Cycles and cumulative Operations. **Every purchase improves the machine.** Production is the sum of what each section contributes, so a core, a memory bank and a power supply all add to it whatever the others are doing. No part waits for another. The upgrade screen shows what the next purchase adds before the player pays, and the circuit renderer shows how much each section contributes.
+
+The choice is where a Cycle does most. Another part of the same kind costs more each time, and an upgrade is worth more to a section with many parts. Building only one section still works, but it is slower.
 
 The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, AI companions and workloads introduce new constraints and ways to allocate capacity. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
 
@@ -23,20 +25,20 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | **Circuits** | Transistor | 0 | | The starting machine |
 | | Logic Gate | 1 thousand | | Parallelism research |
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
-| **Machines** | Adder | 1 million | × 100 | **Power.** Production is also bounded by the power supply. Voltage regulators improve every supply |
+| **Machines** | Adder | 1 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
 | | Processor | 1 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer |
 | | Computer | 1 trillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design as the second project to put in it. Cache earns more Cycles |
 | | Workstation | 1 quadrillion | × 100 | Research into pipelining, which raises all production. Vector units earn more Operations |
 | | Server | 10 quintillion | × 250 | The largest jump of the era |
-| | Supercomputer | 100 sextillion | × 100 | The end of the era |
+| | Supercomputer | 300 sextillion | × 100 | The end of the era |
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts alone grow production slowly, so without this step the totals would stay in the billions. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Hardware levels stay in the hundreds or low thousands while Operations gain at least one new unit at each stage of the Machines era.
 
-**Upgrades come in three sections: Compute, Memory and Power.** They are the three limits of the machine, so the section that holds it back is the first place to look. Each has a part to buy more of, an upgrade that improves every such part, and upgrades with an effect of their own. The player chooses between more parts and better ones.
+**Upgrades come in three sections: Compute, Memory and Power.** Production is the sum of the three. Each has a part to buy more of, an upgrade that improves every such part, and upgrades with an effect of their own. The player chooses between more parts and better ones.
 
-Heat explains the limit on income while away: two hours at first, up to eight with every cooler. It never limits a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
+Heat explains the limit on income while away: two hours at first, up to eight with every cooler. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 
-A limit that arrives with a stage never lowers production. On that tick the machine receives, without charge, enough of the new part to keep the rate it already had. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
+A section that arrives with a stage only adds. When Power opens, the machine receives as many power supplies as it has cores, without charge, so production rises at once and every upgrade in the new section has something to improve. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
 
 ### One authoritative history
 
@@ -55,7 +57,7 @@ The server saves a checkpoint and enough information to reconstruct subsequent p
 
 ## Goals
 
-1. Teach the difference between theoretical capacity and useful throughput in the first session.
+1. Make every purchase improve the machine, and show by how much before the player pays.
 2. Make every paid upgrade, rare item, milestone and entitlement attributable to one recorded cause.
 3. Make equal histories produce equal confirmed outcomes across reconnects, retries and restarts.
 4. Preserve long-term progress through balance changes and app updates, including unlocks carried from an earlier version.
@@ -72,7 +74,7 @@ In priority order, use these to resolve decisions that the requirements leave op
 1. **Local play survives outages.** Favor uninterrupted solo progress over immediate agreement between devices.
 2. **Preserve player choices.** Prefer recoverable histories over silently picking the most recent save.
 3. **Competitive results need independent evidence.** Prefer an even playing field over carrying solo advantages into ranked play.
-4. **An update never sets a machine back.** Prefer giving a player the parts a new limit needs over making everyone earn them from zero.
+4. **An update never sets a machine back.** Prefer giving a player the parts a new section needs over making everyone earn them from zero.
 
 ## System design
 
@@ -195,7 +197,7 @@ These examples count prospective design areas whose behavior changes. They do no
 |---|---|---|
 | Adjust the price of a core using an existing pricing parameter | **1 · Content** | Publish immutable data. Existing clients display the agreed price, machines honor the pinned history and a running season stays on its catalog. A new pricing formula would also involve Economy |
 | Introduce automatic research selection | **4 · Content, Economy, Machine, Client** | Define unlock and choices, specify completion and spending order, persist the selection and process it during catch-up, then expose controls and the return summary. A new action schema travels with Machine's contract |
-| Add an era with a new limit | **4 · Economy, Content, Machine, Client** | Define the limit, its part and the stages in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show the limit beside the others. Old histories stay on their rules |
+| Add an era with a new section | **4 · Economy, Content, Machine, Client** | Define the section, its part and the stages in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show the section beside the others. Old histories stay on their rules |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
 The first three changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
