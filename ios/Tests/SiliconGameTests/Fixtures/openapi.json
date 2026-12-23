@@ -1004,6 +1004,9 @@
     },
     {
      "$ref": "#/components/schemas/MachinesCatalog"
+    },
+    {
+     "$ref": "#/components/schemas/DesignsCatalog"
     }
    ]
   },
@@ -1466,6 +1469,393 @@
     "parts",
     "cooler",
     "upgrades",
+    "research",
+    "planFrom",
+    "stages"
+   ]
+  },
+  "LevelledUpgrade": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "raises": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "production",
+      "operations",
+      "cycles",
+      "away",
+      "overclock",
+      "overclockLength",
+      "partPrices",
+      "researchTime",
+      "awaySeconds",
+      "overclockSeconds"
+     ]
+    },
+    "from": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "baseCost": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "growth": {
+     "description": "The price of level n is baseCost times (growth / 10) to the power n - 1, rounded down, times the price level.",
+     "type": "integer",
+     "minimum": 11,
+     "maximum": 100
+    },
+    "bonus": {
+     "description": "What one level adds, in seconds for awaySeconds and overclockSeconds and in basis points for everything else.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "item",
+    "name",
+    "raises",
+    "from",
+    "baseCost",
+    "growth",
+    "bonus",
+    "limit"
+   ]
+  },
+  "Need": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply"
+     ]
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "item",
+    "count"
+   ]
+  },
+  "Growth": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "with": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "research"
+     ]
+    },
+    "every": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "most": {
+     "description": "The highest number of basis points.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "with",
+    "every",
+    "most"
+   ]
+  },
+  "Design": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "raises": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "production",
+      "operations",
+      "cycles",
+      "away",
+      "overclock",
+      "overclockLength",
+      "partPrices",
+      "researchTime",
+      "awaySeconds",
+      "overclockSeconds",
+      "levels"
+     ]
+    },
+    "from": {
+     "description": "The stage it waits for. Absent for a design of the starting machine.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "needs": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 3,
+     "items": {
+      "$ref": "#/components/schemas/Need"
+     }
+    },
+    "baseCost": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "bonus": {
+     "description": "Its bonus, or the bonus of one step if it grows.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "grows": {
+     "$ref": "#/components/schemas/Growth"
+    }
+   },
+   "required": [
+    "item",
+    "name",
+    "raises",
+    "needs",
+    "baseCost",
+    "bonus"
+   ]
+  },
+  "NamedProject": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "feature": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "raises": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "production",
+      "operations",
+      "cycles",
+      "away",
+      "overclock",
+      "overclockLength",
+      "partPrices",
+      "researchTime"
+     ]
+    },
+    "from": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "baseCost": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "costPower": {
+     "description": "The price of level n is baseCost times n to this power, times the price level.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2
+    },
+    "seconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "bonusBps": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "feature",
+    "name",
+    "raises",
+    "from",
+    "baseCost",
+    "costPower",
+    "seconds",
+    "bonusBps",
+    "limit"
+   ]
+  },
+  "DesignsCatalog": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "ruleVersion": {
+     "type": "integer",
+     "minimum": 3,
+     "maximum": 9007199254740991
+    },
+    "stateVersion": {
+     "type": "integer",
+     "minimum": 3,
+     "maximum": 9007199254740991
+    },
+    "minimumBuild": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "startCycles": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "awaySeconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "boost": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "duration": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "cooldown": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "cyclesFactor": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "opsFactor": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "duration",
+      "cooldown",
+      "cyclesFactor",
+      "opsFactor"
+     ]
+    },
+    "parts": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 3,
+     "items": {
+      "$ref": "#/components/schemas/Part"
+     }
+    },
+    "milestones": {
+     "description": "The numbers of a part at which it doubles, rising.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 9007199254740991
+     }
+    },
+    "upgrades": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/LevelledUpgrade"
+     }
+    },
+    "designs": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/Design"
+     }
+    },
+    "research": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/components/schemas/NamedProject"
+     }
+    },
+    "planFrom": {
+     "description": "The stage that opens research plans with several projects.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "stages": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/MachineStage"
+     }
+    }
+   },
+   "required": [
+    "catalogId",
+    "ruleVersion",
+    "stateVersion",
+    "minimumBuild",
+    "startCycles",
+    "awaySeconds",
+    "boost",
+    "parts",
+    "milestones",
+    "upgrades",
+    "designs",
     "research",
     "planFrom",
     "stages"
@@ -1949,6 +2339,9 @@
     },
     {
      "$ref": "#/components/schemas/MachinesState"
+    },
+    {
+     "$ref": "#/components/schemas/DesignsState"
     }
    ]
   },
@@ -2246,6 +2639,170 @@
     "unlocks"
    ]
   },
+  "OwnedDesign": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "bonus": {
+     "description": "Its bonus when it was bought, or a larger one from a later catalog.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "item",
+    "bonus"
+   ]
+  },
+  "RunningOverclock": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "startId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "endTick": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "cyclesBps": {
+     "type": "integer",
+     "minimum": 10000,
+     "maximum": 9007199254740991
+    },
+    "opsBps": {
+     "type": "integer",
+     "minimum": 10000,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "startId",
+    "endTick",
+    "cyclesBps",
+    "opsBps"
+   ]
+  },
+  "DesignsState": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stateVersion": {
+     "type": "integer",
+     "minimum": 3,
+     "maximum": 9007199254740991
+    },
+    "tick": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "cycles": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "operations": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "cyclesRemainder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 999
+    },
+    "opsRemainder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 999
+    },
+    "speed": {
+     "description": "The product of the speed factors of every stage reached so far.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "priceLevel": {
+     "description": "The product of the price factors of every stage reached so far.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "cores": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "memory": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "supplies": {
+     "description": "Zero until power is a limit.",
+     "$ref": "#/components/schemas/Count"
+    },
+    "upgrades": {
+     "description": "One entry for each upgrade with at least one level, coolers included, in catalog order.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/UpgradeLevel"
+     }
+    },
+    "designs": {
+     "description": "One entry for each design that was built, in catalog order.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/OwnedDesign"
+     }
+    },
+    "away": {
+     "$ref": "#/components/schemas/Absence"
+    },
+    "cooldownUntil": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "boost": {
+     "$ref": "#/components/schemas/RunningOverclock"
+    },
+    "research": {
+     "description": "Finished levels, one entry for each project with at least one, in catalog order.",
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/components/schemas/ResearchLevel"
+     }
+    },
+    "job": {
+     "$ref": "#/components/schemas/ProjectJob"
+    },
+    "plan": {
+     "$ref": "#/components/schemas/Plan"
+    },
+    "unlocks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Unlock"
+     }
+    }
+   },
+   "required": [
+    "stateVersion",
+    "tick",
+    "cycles",
+    "operations",
+    "cyclesRemainder",
+    "opsRemainder",
+    "speed",
+    "priceLevel",
+    "cores",
+    "memory",
+    "supplies",
+    "upgrades",
+    "designs",
+    "cooldownUntil",
+    "research",
+    "unlocks"
+   ]
+  },
   "Checkpoint": {
    "type": "object",
    "additionalProperties": false,
@@ -2375,25 +2932,14 @@
      ]
     },
     "item": {
-     "type": "string",
-     "enum": [
-      "core",
-      "memory",
-      "supply",
-      "cooler",
-      "clock",
-      "vector",
-      "bandwidth",
-      "cache",
-      "regulator",
-      "capacitor"
-     ]
+     "description": "A part, upgrade or design of the catalog in force.",
+     "$ref": "#/components/schemas/Id"
     },
     "levels": {
-     "description": "How many levels to buy at once. Required under rule 2 and absent under rule 1.",
+     "description": "How many levels to buy at once. Absent under rule 1, at most 1,000 under rule 2, and 1 for a design.",
      "type": "integer",
      "minimum": 1,
-     "maximum": 1000
+     "maximum": 9007199254740991
     },
     "quotedCost": {
      "description": "The total for all levels.",
@@ -2432,12 +2978,8 @@
      ]
     },
     "item": {
-     "type": "string",
-     "enum": [
-      "parallelism",
-      "lowPower",
-      "pipelining"
-     ]
+     "description": "A project of the catalog in force.",
+     "$ref": "#/components/schemas/Id"
     },
     "quotedCost": {
      "$ref": "#/components/schemas/Amount"

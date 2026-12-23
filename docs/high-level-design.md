@@ -25,12 +25,12 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | **Circuits** | Transistor | 0 | | The starting machine. The first **designs** and the first milestones |
 | | Logic Gate | 1 thousand | | Parallelism research |
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
-| **Machines** | Adder | 12 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
-| | Processor | 30 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
-| | Computer | 80 quadrillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
-| | Workstation | 600 quintillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
-| | Server | 2 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 30 undecillion | × 100 | The end of the era |
+| **Machines** | Adder | 6 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
+| | Processor | 6 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
+| | Computer | 8 quadrillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
+| | Workstation | 150 quintillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
+| | Server | 800 septillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
+| | Supercomputer | 12 undecillion | × 100 | The end of the era |
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
@@ -40,7 +40,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 |---|---|---|
 | **Parts** | Cores, memory and power supplies, one kind for each section: Compute, Memory and Power. Production is the sum of the three | Always on sale |
 | **Upgrades** | Bought level by level in the same three sections. The price rises by a fixed percentage for each level | A steady choice between more parts and better ones |
-| **Designs** | Bought once. Each opens when the player owns enough of one part, most of them also after a stage. A design can multiply one part, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
+| **Designs** | Bought once. Each opens when the player owns enough of one part or of all three, most of them also after a stage. A design can multiply one part, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
 | **Research** | Takes time instead of a decision during a visit. One project runs at once | Progress while away |
 | **Milestones** | A part doubles, free, when the player owns a published number of it | A reason to concentrate on one part for a while |
 

@@ -1,6 +1,6 @@
 # More upgrades · Phase 1 review
 
-**Status: approved on 23 December 2026, with all four recommendations.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No requirement, rule, server or app code has changed. The [full list](more-upgrades-proposal.md) has every upgrade with its numbers.
+**Status: approved on 23 December 2026, with all four recommendations.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No requirement, rule, server or app code has changed. The numbers below are those of phase 1. The exact rules led to slightly different ones, see the [phase 2 review](more-upgrades-phase-2-review.md) and the [full list](more-upgrades-proposal.md).
 
 ## The 10% rule stays, so the numbers changed
 
