@@ -330,20 +330,26 @@ pub enum Quoted {
 }
 #[derive(Serialize)]
 pub struct Output {
-    pub limiting: Vec<Part>,
     pub rates: Rates,
+    pub shares: Vec<Share>,
+}
+/// How much of production one part makes, in basis points rounded down.
+#[derive(Serialize)]
+pub struct Share {
+    pub bps: u64,
+    pub item: Part,
 }
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum MachinesQuoted {
     Allowed {
         allowed: bool,
-        limiting: Vec<Part>,
         #[serde(skip_serializing_if = "Option::is_none")]
         most: Option<u64>,
         present: Output,
         price: String,
         rates: Rates,
+        shares: Vec<Share>,
     },
     Refused { allowed: bool, reason: &'static str },
 }

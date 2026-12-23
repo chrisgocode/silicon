@@ -60,12 +60,18 @@ export async function checkCatalog(env: Env, catalog: Catalog | MachinesCatalog,
   const stored = await readCatalog(env, catalog.catalogId)
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
 }
-// @spec CAT-PUB-008, CAT-PUB-009, CAT-PUB-010, CAT-PUB-011
+// @spec CAT-PUB-008, CAT-PUB-009, CAT-PUB-010, CAT-PUB-011, CAT-PUB-014, CAT-PUB-015
 function checkMachines(c: MachinesCatalog, stages: string[]) {
   if (new Set(c.parts.map(p => p.item)).size !== 3 || c.parts.length !== 3) throw wrong('wrongParts')
   const opening = [...c.parts, c.cooler, ...c.upgrades, ...c.research].map(x => x.from)
   if ([...opening, c.planFrom].some(f => f !== undefined && !stages.includes(f))) throw wrong('unknownStage')
   if (c.stages.some(s => s.prices > s.speed)) throw wrong('slowerStage')
+  const power = c.parts.find(p => p.item === 'supply')!.from, early = (from: string) => stages.indexOf(from) < stages.indexOf(power!)
+  if (!power || c.upgrades.some(u => u.raises === 'supply' && early(u.from)) || c.research.some(p => p.raises === 'efficiency' && early(p.from))) throw wrong('emptyPurchase')
+  // The smallest gain is the bonus on one part of a new machine, in thousandths of an Operation. Below 1 it can disappear.
+  const rate = (item: string) => c.parts.find(p => p.item === item)!.rate, all = rate('core') + rate('memory')
+  const gains = [...c.upgrades.filter(u => u.raises !== 'overclock').map(u => [u.raises, u.bonus] as const), ...c.research.map(p => [p.raises === 'efficiency' ? 'supply' : 'all', p.bonusBps] as const)]
+  if (gains.some(([raises, bonus]) => (['core', 'memory', 'supply'].includes(raises) ? rate(raises) : all) * bonus < 10)) throw wrong('emptyPurchase')
 }
 /** Whether a machine would lose something it owns or become slower. Parts are not banked, so their numbers may not fall. */
 // @spec CAT-PUB-012, CAT-PUB-013

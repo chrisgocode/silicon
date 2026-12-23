@@ -352,7 +352,7 @@ export class Replays {
       if (claimed.refused && lastUpload) return this.refuse(run, lastUpload)
       if (this.stopped(core.row(p.common)!.catalog) && lastUpload) { this.drop('id', run.task.id); return this.hold(lastUpload, 'catalogDisabled') }
       const disputed = this.disputed(run), pass: PassName | undefined = claimed.refused || disputed || p.why ? undefined : p.head === p.common ? (p.done.bounded ? 'bounded' : 'claimed')
-        : !p.done.union!.refused && keepsAll(run.traces('union'), run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
+        : !p.done.union!.refused && keepsAll(run.traces('union'), (p.done.union!.state as { boost?: { startId: string } }).boost?.startId, run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
       if (pass && !this.stopped(core.row(p.common)!.catalog)) this.commit(run, pass); else this.compare(run, disputed)
     })
   }

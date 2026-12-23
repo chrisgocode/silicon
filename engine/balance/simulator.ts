@@ -34,7 +34,8 @@ class Mind {
   level(item: string): number { return item in FIELD ? this.s[FIELD[item as Part]] : this.s.upgrades.find(u => u.item === item)?.level ?? 0 }
   studied(feature: string) { return this.s.research.find(r => r.feature === feature)?.level ?? 0 }
   factor(raises: string) { return 1 + this.c.upgrades.filter(u => u.raises === raises).reduce((sum, u) => sum + (this.s.upgrades.find(o => o.item === u.item)?.bonus ?? 0), 0) / 10_000 }
-  capacity(part: Part) {
+  /** What one kind of part contributes. */
+  contribution(part: Part) {
     const efficiency = part === 'supply' ? 1 + this.c.research.filter(p => p.raises === 'efficiency').reduce((sum, p) => sum + (this.s.research.find(r => r.feature === p.feature)?.bonusBps ?? 0), 0) / 10_000 : 1
     return this.level(part) * this.c.parts.find(p => p.item === part)!.rate * this.factor(part) * efficiency
   }
@@ -43,21 +44,23 @@ class Mind {
     if (part) return big(part.baseCost) * big(n) ** 2n * level
     return upgrade ? big(upgrade.baseCost) * big(n + 1) ** big(upgrade.costPower) * level : big(this.c.cooler.baseCost) * big(n + 1) ** 2n * level
   }
-  /** The upgrades on sale that raise one thing, with the price of each unit of growth. */
-  private upgrades(raises: string) {
-    return this.c.upgrades.filter(u => u.raises === raises && u.item !== this.without && this.has(u.from) && this.level(u.item) < u.limit)
-      .map(u => ({ item: u.item, bonus: u.bonus, each: Number(this.price(u.item)) / Math.log(1 + u.bonus / 10_000 / this.factor(raises)) }))
-  }
-  /** Growth of the scarcest part first. Whatever raises all production is worth it when it is cheaper than raising every part. */
+  /** The upgrades on sale that raise one thing. */
+  private onSale(raises: string) { return this.c.upgrades.filter(u => u.raises === raises && u.item !== this.without && this.has(u.from) && this.level(u.item) < u.limit) }
+  /** Whatever adds the most production for its price. */
   wish(): string {
-    const { c } = this, best = (part: Part) => [{ item: part as string, each: Number(this.price(part)) / Math.log(1 + 1 / this.level(part)) }, ...this.upgrades(part)].reduce((a, b) => b.each < a.each ? b : a)
-    const scarce = best(this.parts.reduce((a, b) => this.capacity(b) < this.capacity(a) ? b : a)), all = this.parts.reduce((sum, p) => sum + best(p).each, 0)
-    let pick = scarce.item, each = all
-    for (const u of [...this.upgrades('operations'), ...this.upgrades('cycles')]) if (u.each < each) { pick = u.item; each = u.each }
+    const { c } = this, total = this.parts.reduce((sum, p) => sum + this.contribution(p), 0), worth = (item: string, growth: number) => ({ item, each: Number(this.price(item)) / Math.log(1 + growth) })
+    const options = [
+      ...this.parts.map(p => worth(p, this.contribution(p) / this.level(p) / total)),
+      ...this.parts.flatMap(p => this.onSale(p).map(u => worth(u.item, this.contribution(p) * u.bonus / 10_000 / this.factor(p) / total))),
+      ...['operations', 'cycles'].flatMap(raises => this.onSale(raises).map(u => worth(u.item, u.bonus / 10_000 / this.factor(raises))))
+    ]
+    const best = options.reduce((a, b) => b.each < a.each ? b : a)
+    let pick = best.item
     // Overclock pays for a typical absence. Its extra income is about 1.5 times normal for as long as it lasts.
     const paid = Math.min(9000, c.awaySeconds + this.s.coolers * c.cooler.seconds), seconds = (this.factor('overclock') - 1) * 10_000
-    for (const u of this.upgrades('overclock')) if (Number(this.price(u.item)) / Math.log((paid + 1.5 * (seconds + u.bonus)) / (paid + 1.5 * seconds)) < all) pick = u.item
-    if (this.without !== 'cooler' && this.has(c.cooler.from) && this.s.coolers < c.cooler.limit && this.price('cooler') <= this.price(scarce.item) * 3n) pick = 'cooler'
+    for (const u of this.onSale('overclock')) if (Number(this.price(u.item)) / Math.log((paid + 1.5 * (seconds + u.bonus)) / (paid + 1.5 * seconds)) < best.each) pick = u.item
+    const cheapest = this.parts.map(p => this.price(p)).reduce((a, b) => b < a ? b : a)
+    if (this.without !== 'cooler' && this.has(c.cooler.from) && this.s.coolers < c.cooler.limit && this.price('cooler') <= cheapest * 3n) pick = 'cooler'
     return pick
   }
   /** The next project of the catalog that this player wants. */
@@ -73,7 +76,7 @@ class Mind {
   }
 }
 
-/** Plays a catalog through the engine with a scripted player who buys the limiting part. Stops at the last stage. */
+/** Plays a catalog through the engine with a scripted player who buys what adds the most for its price. Stops at the last stage. */
 // @spec ECO-PACE-001
 export function simulate({ engine, catalog, player, days, without }: Setup): Reached {
   const published = new TextDecoder().decode(catalog), c = JSON.parse(published) as Catalog, end = days * 86_400

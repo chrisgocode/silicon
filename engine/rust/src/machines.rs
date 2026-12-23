@@ -199,7 +199,7 @@ impl<'a> Machines<'a> {
         let points: u64 = self.rules.catalog.research.iter().filter(|p| p.raises == raises).filter_map(|p| self.s.research.iter().find(|o| o.feature == p.feature)).map(|o| o.bonus_bps).sum();
         BigUint::from(ONE) + points
     }
-    /// What one part can carry, in units of 1/10^8, so nothing is rounded.
+    /// What one unit of a part contributes, in units of 1/10^8, so nothing is rounded.
     // @spec ECO-PART-002, ECO-UP-003
     fn single(&self, part: Part) -> BigUint {
         let (place, raises) = match part {
@@ -217,23 +217,24 @@ impl<'a> Machines<'a> {
             Part::Supply => self.s.supplies,
         }
     }
-    /// The capacity of every part that counts, in the order of the catalog.
-    fn capacities(&self) -> Vec<(Part, BigUint)> {
+    /// What every part that counts contributes, in the order of the catalog.
+    fn contributions(&self) -> Vec<(Part, BigUint)> {
         self.rules.catalog.parts.iter().filter(|p| p.from.as_ref().is_none_or(|f| self.reached(f))).map(|p| (p.item, self.single(p.item) * self.count(p.item))).collect()
     }
-    /// Production per second in milli-units, rounded down once (Operations, Cycles), and every part that limits it.
+    /// Production per second in milli-units, rounded down once (Operations, Cycles), and how much of it each part makes.
     // @spec ECO-PART-001, ECO-PART-003, ECO-PART-015, ECO-UP-004, ECO-UP-005
-    fn output(&self) -> (BigUint, BigUint, Vec<Part>) {
-        let all = self.capacities();
-        let base = all.iter().map(|c| &c.1).min().cloned().unwrap_or_default();
-        let limiting = all.iter().filter(|c| c.1 == base).map(|c| c.0).collect();
+    fn output(&self) -> (BigUint, BigUint, Vec<Share>) {
+        let all = self.contributions();
+        let base: BigUint = all.iter().map(|c| &c.1).sum();
+        // Every machine has a core, so the sum is never zero.
+        let shares = all.iter().map(|(item, part)| Share { bps: u64::try_from(part * ONE / &base).unwrap_or_default(), item: *item }).collect();
         let (ops, cycles) = match &self.s.boost {
             Some(b) if self.s.tick < b.end_tick => (b.ops_factor, b.cycles_factor),
             _ => (1, 1),
         };
         let shared = base * 1000u32 * self.studied(Studies::Production) * &self.speed;
         let rate = |raises, factor: u64| &shared * self.upgraded(raises) * factor / 10_000_000_000_000_000u64;
-        (rate(Raises::Operations, ops), rate(Raises::Cycles, cycles), limiting)
+        (rate(Raises::Operations, ops), rate(Raises::Cycles, cycles), shares)
     }
 
     // MARK: Prices
@@ -297,7 +298,7 @@ impl<'a> Machines<'a> {
     // MARK: Changes
 
     /// Adds levels without charging for them, and returns the final level.
-    // @spec ECO-UP-002
+    // @spec ECO-UP-002, ECO-UP-007
     fn install(&mut self, item: Item, levels: u64) -> Result<u64, Fault> {
         let level = tick(&[self.owned(item), levels])?;
         match item {
@@ -309,6 +310,9 @@ impl<'a> Machines<'a> {
                 let all = &self.rules.catalog.upgrades;
                 let place = |id: &str| all.iter().position(|u| u.item == id);
                 let bonus = all[i].bonus.checked_mul(levels).ok_or(Fault::NumericLimit)?;
+                if let (Raises::Overclock, Some(b)) = (all[i].raises, &mut self.s.boost) {
+                    b.end_tick = tick(&[b.end_tick, bonus])?;
+                }
                 match self.s.upgrades.iter_mut().find(|u| u.item == all[i].item) {
                     Some(u) => (u.level, u.bonus) = (level, tick(&[u.bonus, bonus])?),
                     None => {
@@ -387,12 +391,9 @@ impl<'a> Machines<'a> {
             plan.ceiling = ceiling.to_string();
         }
         if self.rules.catalog.parts[self.rules.supply].from.as_deref() == Some(&stage.feature) {
-            let need = [Part::Core, Part::Memory].map(|p| self.single(p) * self.count(p)).into_iter().min().unwrap_or_default();
-            let one = self.single(Part::Supply);
-            let supplies = u64::try_from((need + &one - 1u32) / one).ok().filter(|&n| n <= MAX_INTEGER).ok_or(Fault::NumericLimit)?;
-            if supplies > self.s.supplies {
-                self.s.supplies = supplies;
-                self.emit(&stage.feature, "grant", "supply", None, supplies);
+            if self.s.cores > self.s.supplies {
+                self.s.supplies = self.s.cores;
+                self.emit(&stage.feature, "grant", "supply", None, self.s.supplies);
             }
         }
         Ok(())
@@ -596,8 +597,8 @@ pub fn quote(input: QuoteInput<MachinesCatalog, MachinesState, MachinesMove>) ->
         return Ok(MachinesQuoted::Refused { allowed: false, reason });
     }
     let output = |machine: &Machines| {
-        let (operations, cycles, limiting) = machine.output();
-        Output { limiting, rates: Rates { cycles_milli: cycles.to_string(), operations_milli: operations.to_string() } }
+        let (operations, cycles, shares) = machine.output();
+        Output { rates: Rates { cycles_milli: cycles.to_string(), operations_milli: operations.to_string() }, shares }
     };
     let (price, present) = (machine.price(&action).to_string(), output(&machine));
     let mut most = None;
@@ -615,6 +616,6 @@ pub fn quote(input: QuoteInput<MachinesCatalog, MachinesState, MachinesMove>) ->
             machine.s.boost = Some(Boost { cycles_factor: b.cycles_factor, end_tick, ops_factor: b.ops_factor, start_id: String::new() });
         }
     }
-    let Output { limiting, rates } = output(&machine);
-    Ok(MachinesQuoted::Allowed { allowed: true, limiting, most, present, price, rates })
+    let Output { rates, shares } = output(&machine);
+    Ok(MachinesQuoted::Allowed { allowed: true, most, present, price, rates, shares })
 }
