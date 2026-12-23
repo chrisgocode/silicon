@@ -52,6 +52,7 @@ import XCTest
         app.buttons["card.close"].tap()
         for section in ["compute", "memory", "power"] {
             bring("section.\(section)", in: app).tap()
+            sleep(1) // While a finger is on a button it fades, and the audit would measure that color.
             try audit(app)
         }
     }

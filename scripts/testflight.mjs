@@ -11,7 +11,7 @@ const run = (name, command, args, input) => {
   if (r.status) { console.error(text.slice(-4000)); throw new Error(`${name} failed`) }
   console.log(name, 'done'); return text
 }
-run('Copy', 'rsync', ['-a', '-c', '--exclude', '.build', '--exclude', '.swiftpm', '--exclude', 'SiliconEngine.xcframework', 'ios', 'scripts', 'mac:Developer/Silicon/'])
+run('Copy', 'rsync', ['-a', '-c', '--exclude', '.build', '--exclude', '.swiftpm', '--exclude', 'SiliconEngine.xcframework', '--exclude', 'target', '--relative', 'ios', 'scripts', 'engine/rust', 'engine/catalogs', 'engine/corpus', 'mac:Developer/Silicon/'])
 console.log(run('Build', 'ssh', ['mac', '~/Developer/Silicon/scripts/testflight.sh archive']).split('\n').filter(l => /^\d{8}\.\d+$|^https/.test(l)).join(' '))
 const remote = 'umask 077; D=$(mktemp -d); trap \'rm -rf "$D"\' EXIT; IFS= read -r ASC_KEY_ID; IFS= read -r ASC_ISSUER_ID; cat > "$D/key.p8"; export ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_FILE="$D/key.p8"; ~/Developer/Silicon/scripts/testflight.sh upload </dev/null 2>&1'
 run('Upload', 'ssh', ['mac', remote], `${keyId}\n${issuerId}\n${privateKey}`)

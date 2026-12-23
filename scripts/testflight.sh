@@ -8,6 +8,7 @@ OUT=${OUT:-/tmp/silicon-testflight}; ARCHIVE=$OUT/Silicon.xcarchive
 case "${1:-}" in
 archive)
   rm -rf "$ARCHIVE"; mkdir -p "$OUT"
+  sh ../../scripts/build-engine-apple.sh >&2 # An old engine would refuse new rules.
   xcodebuild archive -quiet -project Silicon.xcodeproj -scheme Silicon -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -derivedDataPath "$OUT/derived" \
     CODE_SIGNING_ALLOWED=NO \
     CURRENT_PROJECT_VERSION="${BUILD:-$(date -u +%Y%m%d.%H%M)}" SILICON_SERVER='https://silicon-staging.chrisgo.dev'
