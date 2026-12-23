@@ -1,6 +1,6 @@
 # SILICON · Machines era, change 1: every purchase counts
 
-**Status: proposed, waiting for approval.** This changes the [high-level design](high-level-design.md#a-visible-machine) only. The detailed design, requirements, tests and code still describe the old rule. No Machines rules have been published, so no save has ever used them.
+**Status: approved on 23 December 2026.** This changes the [high-level design](high-level-design.md#a-visible-machine) only. The detailed design, requirements, tests and code still describe the old rule. No Machines rules have been published, so no save has ever used them.
 
 ## Why
 
