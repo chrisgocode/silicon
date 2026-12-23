@@ -1,6 +1,10 @@
-# More upgrades · proposal
+# More upgrades · the list
 
-**Status: proposal, nothing decided or built.** Numbers come from a fast estimate. For the approved rules it puts Supercomputer 7% later than the real engine for a regular player, equally early for a keen one and 34% later for a light one. The real engine has to confirm everything here.
+**Status: approved as the list for the next update on 23 December 2026. The numbers have changed since, so that every single choice delays Supercomputer by at least 10%.** Phase 1 is described in the [review](more-upgrades-phase-1-review.md). Nothing is built.
+
+All numbers are estimates. For the approved Machines rules an earlier version of the estimate put Supercomputer 7% later than the real engine for a regular player, equally early for a keen one and 34% later for a light one. The real engine has to confirm everything here.
+
+"Without it" shows how much later a regular player reaches Supercomputer when this one choice is missing.
 
 ## Why
 
@@ -9,7 +13,7 @@ A regular player finds this many kinds of things to buy on each day until Superc
 | Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
 | Today | 10 | 8 | 3 | 3 | 3 | 3 | 3 |
-| Proposal | 29 | 17 | 14 | 15 | 14 | 15 | 11 |
+| This list | 29 | 19 | 16 | 17 | 16 | 14 | 12 |
 
 ## What other games do
 
@@ -24,79 +28,77 @@ The wikis of Egg, Inc., Universal Paperclips and Realm Grinder refuse automatic 
 
 ## Upgrades with levels
 
-All of today's stay. Seven are new. Prices rise 40% per level, except where noted.
+All of today's stay. Seven are new, in bold. The price is 2.2 times higher for each level, except where noted.
 
-| Section | Upgrade | Each level | Opens at |
-|---|---|---|---|
-| Compute | Clock speed | +5% cores | Register |
-| Compute | **Branch prediction** | +5% Operations | Processor |
-| Compute | Vector units | +10% Operations, today 5% | Workstation |
-| Compute | **Load balancing** | +5% production | Server |
-| Memory | Bandwidth | +5% memory | Register |
-| Memory | **Prefetching** | +5% Cycles | Processor |
-| Memory | Cache | +10% Cycles, today 5% | Computer |
-| Memory | **Error correction** | +10% memory | Server |
-| Power | Voltage regulators | +5% power | Adder |
-| Power | Coolers (60% per level) | 15 minutes more away | Processor |
-| Power | Capacitors | 30 seconds more Overclock, today 60 | Processor |
-| Power | **Voltage** (50% per level) | Overclock 0.1× stronger | Computer |
-| Power | **Standby power** | +2% while away | Workstation |
-| Power | **Hot-swap power** | +10% power | Server |
-
-## Designs: a fourth section, each bought once
-
-| Opens at | Needs | Design | Effect | Regular player |
+| Section | Upgrade | Each level | Opens at | Without it |
 |---|---|---|---|---|
-| Logic Gate | 5 cores | Copper wiring | Cores ×2 | 1 min |
-| Logic Gate | 6 memory | Refresh circuit | Memory ×2 | 2 min |
-| Register | 12 memory | Shared bus | Every memory bank makes cores 0.5% stronger, up to 100% | 9 min |
-| Register | 14 cores | Trench capacitor | Overclock lasts 20 seconds longer | 12 min |
-| Adder | 20 cores | Carry lookahead | Cores ×2 | 13 min |
-| Adder | 22 supplies | Common ground | Every power supply makes memory 0.5% stronger, up to 200% | 14 min |
-| Processor | 50 memory | Batch production | Parts 10% cheaper | 8 h |
-| Processor | 70 supplies | Heat sink | Overclock 1× stronger | 8 h |
-| Processor | 120 supplies | Dual rail | Power ×2 | 10 h |
-| Computer | 250 cores | Scheduler | Research 25% faster | 10 h |
-| Computer | 500 supplies | Sleep mode | +25% while away | 13 h |
-| Computer | 1,200 memory | Paging | Memory ×2 | 13 h |
-| Workstation | 4,000 cores | Dual socket | Cores ×2 | 18 h |
-| Workstation | 9,000 memory | Volume contract | Upgrades 50% cheaper | 22 h |
-| Workstation | 16,000 memory | Shared knowledge | +1% production for each finished research level | 22 h |
-| Workstation | 35,000 cores | Power grid | Every core makes power 0.1% stronger, up to 200% | 34 h |
-| Server | 90,000 supplies | Rack power | Power ×2 | 46 h |
-| Server | 200,000 memory | Bulk contract | Parts 20% cheaper | 2.5 d |
-| Server | 450,000 cores | Cluster | Cores ×2 | 3.3 d |
-| Server | 900,000 supplies | Night shift | +50% while away | 3.8 d |
-| Server | 1.6 million memory | Memory pool | Memory ×2 | 4.8 d |
-| Server | 2.6 million cores | Fabric | Production ×2 | 5.6 d |
-| Server | 3.3 million supplies | Mesh | Production +50% | 5.8 d |
+| Compute | Clock speed | +10% cores, today 5% | Register | 46% |
+| Compute | **Branch prediction** | +5% Operations | Processor | 32% |
+| Compute | Vector units | +5% Operations | Workstation | 30% |
+| Compute | **Load balancing** | +10% cores | Server | 35% |
+| Memory | Bandwidth | +10% memory, today 5% | Register | 14% |
+| Memory | **Prefetching** | +5% Cycles | Processor | 50% |
+| Memory | Cache | +5% Cycles | Computer | 50% |
+| Memory | **Error correction** | +10% memory | Server | 12% |
+| Power | Voltage regulators | +10% power, today 5% | Adder | 17% |
+| Power | Coolers (60% per level) | 15 minutes more away | Processor | 11% |
+| Power | Capacitors | 15 seconds more Overclock, today 60 | Processor | 36% |
+| Power | **Voltage** (50% per level) | Overclock 0.05× stronger | Computer | 15% |
+| Power | **Standby power** | +2% while away | Workstation | 35% |
+| Power | **Hot-swap power** | +10% power | Server | 16% |
+
+## Designs, each bought once
+
+| After | Needs | Design | Effect | Regular player | Without it |
+|---|---|---|---|---|---|
+| – | 4 cores | Copper wiring | Cores ×4 | 1 min | 34% |
+| – | 5 memory | Refresh circuit | Memory ×4 | 2 min | 12% |
+| Register | 25 memory | Shared bus | Every memory bank makes cores stronger, up to ×4 | 6 min | 34% |
+| Register | 25 cores | Trench capacitor | Overclock lasts twice as long | 13 min | 15% |
+| Adder | 40 cores | Carry lookahead | Cores ×4 | 10 min | 34% |
+| Adder | 40 supplies | Common ground | Every power supply makes memory stronger, up to ×4 | 8 h | 11% |
+| Processor | 200 memory | Batch production | Parts 60% cheaper | 8 h | 28% |
+| Processor | 400 supplies | Heat sink | Overclock 60% stronger | 10 h | 12% |
+| Processor | 400 supplies | Dual rail | Power ×4 | 15 h | 14% |
+| Computer | 4,000 cores | Scheduler | Research takes 30% less time | 13 h | 16% |
+| Computer | 800 supplies | Sleep mode | +40% while away | 13 h | 16% |
+| Computer | 8,000 memory | Paging | Memory ×4 | 15 h | 11% |
+| Workstation | 30,000 cores | Dual socket | Operations ×2 | 18 h | 14% |
+| Workstation | 80,000 memory | Refined process | Every level of an upgrade counts 10% more | 20 h | 16% |
+| Workstation | 120,000 memory | Shared knowledge | +1% production for each finished research level | 22 h | 31% |
+| Workstation | 150,000 cores | Power grid | Every core makes power stronger, up to ×4 | 32 h | 14% |
+| Server | 600,000 cores | Cluster | Cores ×4 | 42 h | 26% |
+| Server | 800,000 memory | Memory pool | Memory ×4 | 46 h | 11% |
+| Server | 2 million memory | Bulk contract | Parts another 60% cheaper | 46 h | 21% |
+| Server | 600,000 supplies | Rack power | Power ×4 | 2.3 d | 14% |
+| Server | 20 million supplies | Night shift | +50% while away | 3.3 d | 16% |
+| Server | 50 million supplies | Mesh | Production ×2 | 3.9 d | 28% |
+| Server | 120 million cores | Fabric | Production ×3 | 4.8 d | 39% |
 
 ## Milestones: free doublings
 
-A part doubles when you own 25, 100, 500, 2,500, 10,000, 50,000, 250,000, 1 million and 5 million of it.
+A part doubles when you own 25, 100, 500, 2,500, 10,000, 50,000, 250,000, 1 million and 5 million of it. They are free, so they are not a choice, and the 10% rule does not apply to them.
 
 ## Research
 
-Three new projects: **Lithography** (parts 1% cheaper, Processor), **Cooling theory** (+5% while away, Workstation) and **Distributed computing** (+5% production, Server).
+| Project | Each level | Levels | Opens at | Without it |
+|---|---|---|---|---|
+| Parallelism | +5% production | 10 | Logic Gate | 25% |
+| **Lithography** | Parts 5% cheaper | 10 | Processor | 22% |
+| Low-power design | +20% power, today 5% | 10 | Computer | 14% |
+| Pipelining | +6% production | 20 | Workstation | 29% |
+| **Cooling theory** | +5% while away | 20 | Workstation | 29% |
+| **Distributed computing** | +5% production | 30 | Server | 31% |
+
+Starting every project by hand instead of using the research plan comes out at about 94%, in a rougher estimate.
 
 ## Pace
 
 | Player | Processor | Computer | Workstation | Server | Supercomputer | Supercomputer today, real engine |
 |---|---|---|---|---|---|---|
-| Light | 8.1 h | 13 h | 24 h | 2.8 d | 8.5 d | 8.2 d |
-| Regular | 49 min | 8.7 h | 14 h | 42 h | 6.4 d | 6.8 d |
-| Keen | 32 min | 56 min | 9.6 h | 23 h | 5.4 d | 5.6 d |
-
-**One weakness:** a light player reaches Processor only on the second visit, after about 8 hours. Today it takes 1.2 hours. The balance phase has to bring this back into the first day's early visits or the first sitting.
-
-The stage goals have to rise for this, from Adder at 5.6 million Operations to Supercomputer at 3.2 × 10^32. A stage that a save has reached stays reached.
-
-## Consequences
-
-- **Every purchase still counts.** No effect can be zero when it is on sale. A synergy opens only when its parts are there.
-- **The rule that every choice matters by 10% cannot hold for 46 single items.** It would hold for each kind instead: without any one of them Supercomputer takes at least 17% longer.
-- **The longest time without something new is 26 hours.** Today it is more than five days.
-- It needs new engine rules, a new app build and new screens for Designs, so it goes through every phase again. Saves move over with everything they own.
+| Light | 1.1 h | 14 h | 22 h | 2.5 d | 7.9 d | 8.2 d |
+| Regular | 15 min | 8.9 h | 15 h | 41 h | 6.6 d | 6.8 d |
+| Keen | 15 min | 1.6 h | 9.6 h | 30 h | 5.6 d | 5.6 d |
 
 ## Left out on purpose
 
