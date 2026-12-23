@@ -400,6 +400,13 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(says(g.screen.summary?.limit, "hot", Words.span(paid)))
         #expect(says(g.screen.summary?.limit, "cooler") == (coolers == 2))
     }
+    // @spec CLI-REV-004, CLI-UI-066
+    @Test func aReviewNamesTheRunningProjectAsTheCatalogDoes() async throws {
+        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0], other = building("workstation") { $0.job = .init(startId: "job", feature: "cooling", level: 3, dueTick: 900, paid: "1", bonusBps: 500) }
+        p.offerDesigns(); for name in ["cloud", "proposed"] { p.cloud.conflicts[id]![name] = p.cloud.branch(name, name, other, purchases: 1, rules: designs) }
+        // This phone may still be on older rules, which have never heard of the project.
+        #expect(try await g.openReview().versions.allSatisfy { v in v.jobs.count == 1 && says(v.jobs[0], "Cooling", "3") })
+    }
     // @spec CLI-TIME-011, CLI-UI-051
     @Test func theReturnSummaryNamesProjectsByTheirCatalogName() async throws {
         let (p, g) = try await Phone.builder(building("computer") { $0.cycles = rich })
@@ -529,6 +536,15 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(try later.line(Item("trench")).isNew)
         later.show(.designs); await later.refresh(); await later.enterBackground()
         #expect(try await p.launch().section(.designs).isNew == false)
+    }
+    // @spec CLI-UI-057, CLI-UI-053
+    @Test func aDesignSeenBelowThePartsIsNotNewInItsSection() async throws {
+        let (p, g) = try await Phone.builder(building("logicGate") { $0.cores = 4; $0.operations = "9000" })
+        #expect(try #require(g.screen.panel.designs).rows.map(\.isNew) == [true])
+        g.buy(.one)
+        #expect(try #require(g.screen.panel.designs).rows.map(\.isNew) == [true]) // Another amount changes nothing about it.
+        await p.play(g, 100)
+        #expect(try g.section(.designs).rows.map(\.item.rawValue) == ["copper"] && !g.section(.designs).isNew)
     }
     // Pins: which stages bring designs (economy, Designs).
     // @spec CLI-UI-071

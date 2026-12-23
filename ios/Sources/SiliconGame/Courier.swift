@@ -100,16 +100,16 @@ actor Courier {
     }
     /// Nothing is sent after this time, and a request that is still open then is given up. Requests are saved first, so they can be repeated.
     // @spec CLI-ACCT-020
-    private func limit(to seconds: Double?) {
-        let end = seconds.map { environment.clock.continuous + $0 }
+    private func limit(until end: Double?) {
         deadline = end
-        if let end, let seconds { Task { [clock = environment.clock] in try? await clock.sleep(seconds: seconds); if self.deadline == end { self.sending?.cancel() } } }
+        if let end { Task { [clock = environment.clock] in try? await clock.sleep(seconds: end - clock.continuous); if self.deadline == end { self.sending?.cancel() } } }
     }
     /// Runs something the player asked for, while no other sync work runs. With a limit, running work has half of it to finish.
     func alone<T: Sendable>(within seconds: Double? = nil, _ work: @escaping @Sendable (isolated Courier) async throws -> T) async throws -> T {
-        if let seconds, running != nil { limit(to: seconds / 2) }
+        let start = environment.clock.continuous
+        if let seconds, running != nil { limit(until: start + seconds / 2) }
         while let running { await running.value }
-        limit(to: seconds.map { $0 / (deadline == nil ? 1 : 2) }); defer { deadline = nil }
+        limit(until: seconds.map { start + $0 }); defer { deadline = nil }
         let task = Task { try await work(self) }
         running = Task { _ = await task.result }
         let result = await task.result
@@ -479,9 +479,9 @@ actor Courier {
         let installation = try vault.installation(), body = Data(try compact(Body(installationId: installation, purpose: purpose)).utf8)
         // A challenge is worthless without the sign-in that follows, so a lost one is simply asked for again.
         let c: Challenge = try await (purpose == "signIn" ? send("POST", "/v1/apple/challenges", key: newId(), body: body) : authorized("POST", "/v1/apple/challenges", key: newId(), body: body)).read()
-        limit(to: nil) // The player takes as long as they like in Apple's sheet.
+        limit(until: nil) // The player takes as long as they like in Apple's sheet.
         let apple = try await environment.apple.authorize(nonce: c.nonce)
-        limit(to: 15)
+        limit(until: environment.clock.continuous + 15)
         return Proof(authorizationCode: apple.authorizationCode, challengeId: c.challengeId, deviceName: environment.deviceName, identityToken: apple.identityToken, installationId: installation)
     }
     /// Links this guest to an Apple Account. False means that account already has its own save.

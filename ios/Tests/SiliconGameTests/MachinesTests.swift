@@ -445,6 +445,7 @@ private let rich = String(repeating: "9", count: 20)
         #expect(g.screen.summary?.cappedSeconds == 1800)
         #expect(says(g.screen.summary?.limit, "limit"))
         #expect(!says(g.screen.summary?.limit, "cooler"))
+        await g.idle() // The sync on opening ends before the player goes on.
         p.clock.advance(60); await g.refresh(); await g.enterBackground(); p.clock.advance(60); await g.enterForeground()
         #expect(g.screen.summary?.limit == nil)
     }
