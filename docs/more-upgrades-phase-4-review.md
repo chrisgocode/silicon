@@ -1,6 +1,6 @@
 # More upgrades · Phase 4 review
 
-**Status: waiting for approval.** Phase 4 looked for requirements that could be built in two ways, and for rules that clash when combined. No game, server or app code has changed.
+**Status: approved on 23 December 2026, with all three recommendations.** Phase 4 looked for requirements that could be built in two ways, and for rules that clash when combined. No game, server or app code has changed.
 
 There are **15 new requirements** and 24 reworded ones. The update now has 106 new requirements in total, and 2 existing ones are open again.
 
