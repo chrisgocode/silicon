@@ -1,6 +1,6 @@
 import { EngineHost } from '../../engine/src/index'
 import { readPolicy, type Known, type Policy, type Principal } from './access'
-import type { Catalog } from './content'
+import type { Catalog } from './rules'
 import { digest, newId, prove, type Position } from './crypto'
 import type { Env } from './env'
 import { Problem, alert, canonical, type Reply } from './http'

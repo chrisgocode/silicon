@@ -99,6 +99,7 @@ describe('checking a rule 3 catalog', () => {
   // @spec CAT-PUB-018
   test.each<Pair>([
     ['a price that does not grow', c => { upgrade(c, 'clock').growth = 11 }, c => { upgrade(c, 'clock').growth = 10 }, 400],
+    ['an upgrade with too many levels', c => { upgrade(c, 'clock').limit = 1000 }, c => { upgrade(c, 'clock').limit = 1001 }],
     ['an upgrade without a name', c => { upgrade(c, 'clock').name = 'C' }, c => { upgrade(c, 'clock').name = '' }, 400],
     ['a design with a long name', c => { design(c, 'copper').name = 'C'.repeat(40) }, c => { design(c, 'copper').name = 'C'.repeat(41) }, 400],
     ['a project with a long name', c => { project(c, 'cooling').name = 'C'.repeat(40) }, c => { project(c, 'cooling').name = 'C'.repeat(41) }, 400],

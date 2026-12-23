@@ -1,9 +1,10 @@
 import { job, limit, recorded, record, type Call } from './access'
-import { checkCatalog, checkPolicy, policyChange } from './content'
+import { checkPolicy, policyChange } from './content'
 import { digest, newId } from './crypto'
 import type { Env } from './env'
 import { Problem, accepted, canonical, ok, type Reply } from './http'
 import { verifyJwt } from './jwt'
+import { checkCatalog } from './rules'
 import { attempt, audit, playerObject } from './work'
 
 const DAY = 86_400_000
