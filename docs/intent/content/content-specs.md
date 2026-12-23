@@ -10,7 +10,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-004**: If a catalog contains repeated IDs, unordered thresholds, unknown effects, invalid numbers, zero durations or a cooldown shorter than its boost without upgrades, then the release service shall reject it.
 - [x] **CAT-PUB-005**: If a catalog has no tested migration from every supported source catalog, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-006**: If no compatible app build and server engine are available for a catalog, then the release service shall refuse to activate it.
-- [x] **CAT-PUB-007**: The release service shall use each stable ID listed in the content design under Catalog lifecycle for the same part, upgrade, boost, project or stage in every catalog.
+- [ ] **CAT-PUB-007**: The release service shall use each stable ID listed in the content design under Catalog lifecycle for the same part, upgrade, design, boost, project or stage in every catalog.
 - [x] **CAT-PUB-008**: If a rule 2 catalog names an opening stage for a part, the cooler, an upgrade, a project or plans that is not among its stages, then the release service shall reject it.
 - [x] **CAT-PUB-009**: If a stage of a rule 2 catalog has a price factor larger than its speed factor, then the release service shall reject it.
 - [x] **CAT-PUB-010**: If a rule 2 catalog does not contain core, memory and supply exactly once each, then the release service shall reject it.
@@ -19,6 +19,18 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-013**: If a rule 2 catalog lacks a part, cooler, upgrade, project or stage of the rule 2 catalog it would replace, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-014**: If a rule 2 catalog opens power without a stage, or opens an upgrade or project that raises power at an earlier stage than power, then the release service shall reject it.
 - [x] **CAT-PUB-015**: If one level of an upgrade or project of a rule 2 catalog could leave the rate that it raises unchanged after rounding, even at speed 1, then the release service shall reject the catalog.
+- [ ] **CAT-PUB-016**: When checking a rule 3 catalog, the release service shall meet CAT-PUB-008 (known opening stages), CAT-PUB-009 (price factor), CAT-PUB-010 (three parts), CAT-PUB-011 (whole factors), CAT-PUB-014 (power opens first) and CAT-PUB-015 (visible bonus) as for a rule 2 catalog, for designs as well as upgrades and projects.
+- [ ] **CAT-PUB-017**: If a rule 3 catalog uses one ID for two of its parts, upgrades, designs and projects, then the release service shall reject it.
+- [ ] **CAT-PUB-018**: If a rule 3 catalog has a price growth of 10 tenths or less, a name that is empty, longer than 40 characters or not printable, or milestones that do not rise, then the release service shall reject it.
+- [ ] **CAT-PUB-019**: If a design needs a part that its stage has not opened, or more of a part than that part's limit, then the release service shall reject the catalog.
+- [ ] **CAT-PUB-020**: If a design that grows would have a bonus of zero with exactly the parts it needs, then the release service shall reject the catalog.
+- [ ] **CAT-PUB-021**: If one entry that lowers part prices or research time could reach 9,000 points or more with all its levels, then the release service shall reject the catalog.
+- [ ] **CAT-PUB-022**: If anything but a design raises levels in a rule 3 catalog, then the release service shall reject the catalog.
+- [ ] **CAT-PUB-023**: If a rule 3 catalog lowers the rate of a part, the away seconds, the length of Overclock without upgrades or a boost factor of the catalog it would replace, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-024**: If a rule 3 catalog removes a milestone of the rule 3 catalog it would replace or moves one to a higher number, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-025**: If a rule 3 catalog gives a design that grows fewer points, at any number owned, than the rule 3 catalog it would replace, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-026**: If a rule 3 catalog lacks a part, upgrade, design, project or stage of the catalog it would replace, or the cooler of a rule 2 catalog as an upgrade, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-027**: When a rule 3 catalog only changes bonuses that a save banks, prices, growths, limits, stage thresholds, names or the needs of designs, or only adds entries, the release service shall allow its activation.
 
 ## Activation
 
@@ -46,18 +58,21 @@ Requirements for the [content design](content-design.md). “The release service
 
 ## Existing saves
 
-- [x] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence, apart from the changes that a rule 2 stage applied during the migration makes under ECO-STAGE-001 to ECO-STAGE-007 (what reaching a stage does).
+- [x] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence, apart from the bonuses that ECO-MOVE-005 and ECO-MOVE-006 raise (moving to a rule 3 catalog) and the changes that a rule 2 or rule 3 stage applied during the migration makes under ECO-STAGE-001 to ECO-STAGE-007 (what reaching a stage does).
 - [x] **CAT-MIG-002**: While a device has pending events or an open upload, the app shall not request a catalog migration.
 - [x] **CAT-MIG-003**: While a solo conflict is unresolved, the release service shall allow migration of the confirmed state.
 - [x] **CAT-MIG-004**: When a solo state migrates, the migration shall turn off research repeat or the research plan until the player accepts the new prices.
 - [x] **CAT-MIG-005**: When a new catalog lowers a level limit, the migration shall keep levels already owned and prevent purchases above the new limit.
-- [x] **CAT-MIG-006**: When a new catalog changes research bonuses, the migration shall keep bonuses already earned and promised by the current job.
+- [x] **CAT-MIG-006**: When a new rule 1 or rule 2 catalog changes research bonuses, the migration shall keep bonuses already earned and promised by the current job.
 - [x] **CAT-MIG-007**: When an old-catalog history arrives after migration, the player object shall evaluate it with its original catalog before comparing it.
 - [x] **CAT-MIG-008**: The release service shall keep a catalog's replay support for at least 180 days after replacement and for as long as a known save, archive, active season or backup references it.
 - [x] **CAT-MIG-009**: If a history names a catalog whose replay support is unavailable, then the player object shall hold that history without discarding it.
 - [x] **CAT-MIG-010**: When bootstrap lists a save's catalog as able to migrate and the device has no unconfirmed history or open upload, the app shall request migration to the active catalog without asking the player.
-- [x] **CAT-MIG-011**: When a migration between two catalogs of the same rule version commits, the app shall show a short notice of the prices and limits that changed.
+- [x] **CAT-MIG-011**: When a migration between two rule 1 catalogs or between two rule 2 catalogs commits, the app shall show a short notice of the prices and limits that changed.
 - [x] **CAT-MIG-012**: If a migration names a pair of catalogs without a tested migration, as after a rollback, then the player object shall return 409 unsupportedVersion and make no change.
 - [x] **CAT-MIG-013**: When a solo state migrates between two rule 2 catalogs, the migration shall keep its speed, price level, upgrade points and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
 - [x] **CAT-MIG-014**: When a new rule 2 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
 - [x] **CAT-MIG-015**: While a save has never been confirmed by the server, the app shall keep it on the catalog it started with.
+- [ ] **CAT-MIG-016**: When a migration between two rule 3 catalogs commits, the app shall show a short notice that names what is new, names what the player owns that became stronger, and says that nothing was taken away.
+- [ ] **CAT-MIG-017**: When a solo state migrates between two rule 3 catalogs, the migration shall keep its speed, price level, owned designs and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
+- [ ] **CAT-MIG-018**: When a new rule 3 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.

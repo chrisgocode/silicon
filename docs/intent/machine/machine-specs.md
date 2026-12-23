@@ -77,6 +77,8 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.
 - [x] **MCH-MERGE-007**: When confirmed and pending decisions fall on the same validated tick in a combined history, the player object shall apply the confirmed decisions first and keep each stream's order.
 - [x] **MCH-MERGE-008**: When an interval is active in one branch and away in the other, the player object shall treat it as active in the combined history.
+- [ ] **MCH-MERGE-009**: When only the end or strength of an Overclock, or the end of a running project, differs in a combined history because of a purchase in the other branch and its source matches, the player object shall treat the branches as compatible.
+- [ ] **MCH-MERGE-010**: If both branches bought the same design, then the player object shall not combine them automatically.
 
 ## Choosing a version
 

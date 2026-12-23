@@ -154,7 +154,7 @@ The contribution of a part is the number owned × the effect of one × 2 for eac
 
 **Milestones.** The catalog lists the numbers at which a part doubles: 25, 100, 500, 2,500, 10,000, 50,000, 250,000, 1 million and 5 million. They hold for each of the three parts and follow from the number owned, so the state does not store them and no effect records them. The purchase that reaches one is the record. Supplies granted by a stage count.
 
-**Income while away** can be higher than while the app is open. Overclock balances this during a visit. The away factors never apply to active time, and the away allowance limits how long they last.
+**Income while away** can be higher than while the app is open. Overclock balances this during a visit. The away factors never apply to active time or in a season, and the away allowance limits how long they last.
 
 ### Prices
 
@@ -165,7 +165,7 @@ The contribution of a part is the number owned × the effect of one × 2 for eac
 | Design | Base |
 | Project | Base × n or n², as under rule 2 |
 
-Growth is a whole number of tenths. Multiply by the price level after rounding, so that reaching a stage multiplies every price exactly. For parts, add the levels of one purchase first, then apply all discounts as one fraction and round up once. One purchase buys any number of levels up to the limit. The price of many parts is a closed formula over their numbers, and the largest affordable number is found by halving the range, so a purchase of a million parts costs no more work than one of ten. Parts stop at 10^12.
+Growth is a whole number of tenths. For upgrades, designs and projects multiply by the price level after rounding, so that reaching a stage multiplies their prices exactly. For parts, add the levels of one purchase and multiply by the price level first, then apply all discounts as one fraction and round up once. Reaching a stage then never raises a part's price by more than the stage's factor. One purchase buys any number of levels up to the limit. The price of many parts is a closed formula over their numbers, and the largest affordable number is found by halving the range, so a purchase of a million parts costs no more work than one of ten. Parts stop at 10^12.
 
 ### Upgrades
 
@@ -239,7 +239,7 @@ The stages keep the order and the factors of the Machines rules. Their threshold
 
 The full length of Overclock is (10 seconds + every overclockSeconds) × every overclockLength factor, rounded down. Its factors are 3 for Operations and 2 for Cycles, each × every overclock factor. The state stores the end and both factors of a running Overclock, in basis points and rounded down.
 
-A purchase never waits for the next start of something. A longer Overclock moves the end of the running one by the difference between the new and the old full length. A stronger one raises the stored factors of the running one to the new values. When researchTime changes, the remaining seconds of the running project are multiplied by the new factor and rounded up.
+A purchase never waits for the next start of something. A longer Overclock moves the end of the running one by the difference between the new and the old full length. A stronger one raises the stored factors of the running one to the new values. A new start while it runs keeps the larger value of each factor. When researchTime changes, the remaining seconds of the running project are multiplied by the new share of research time, divided by the old one, and rounded up.
 
 ### What the state keeps
 
@@ -247,11 +247,11 @@ State 3 holds the fields of state 2 with three changes. Coolers are an entry amo
 
 **Bonuses are banked.** The state keeps the points or seconds of each upgrade, design and project as they were when bought. Growing designs keep the bonus for one step. The number of steps follows from what is owned.
 
-**A save that moves to machines.2, or later from one rule 3 catalog to another, only gains.** Raise every banked bonus to its level × the new bonus if that is more, counting no more levels than the new catalog allows. Leave it if it is less. Do the same with the bonus promised by the running project. A stronger upgrade therefore helps those who already own it, and a weaker one takes nothing away.
+**A save that moves to machines.2, or later from one rule 3 catalog to another, only gains.** Raise every banked bonus to its level × the new bonus if that is more, counting no more levels than the new catalog allows. Leave it if it is less. Do the same with the bonus promised by the running project. Every evaluation starts with this step. It changes nothing while the catalog stays the same, so no record of the previous catalog is needed. A stronger upgrade therefore helps those who already own it, and a weaker one takes nothing away.
 
 ### Entering from earlier rules
 
-A version 2 state enters at zero elapsed time. Copy balances, parts, speed, price level, timers, the open absence, research and unlock records. The coolers become the cooler upgrade with 900 seconds for each. Multiply the factors of a running Overclock by 10,000. Then raise the banked bonuses as above and unlock every stage whose threshold is met. No stage factor applies a second time. The rate afterwards is never lower: under rule 2 only the production projects shared one sum, and their product is at least as large. Milestones only multiply.
+A version 2 state enters at zero elapsed time. Copy balances, parts, speed, price level, timers, the open absence, research and unlock records. The coolers become the cooler upgrade with 900 seconds for each, which is what a cooler gave under rule 2. Multiply the factors of a running Overclock by 10,000. Then raise the banked bonuses as above and unlock every stage whose threshold is met. No stage factor applies a second time. The rate afterwards is never lower: under rule 2 only the production projects shared one sum, and their product is at least as large. Milestones only multiply.
 
 A version 1 state first enters rule 2 as described above, with the stages of machines.2, and then rule 3, in the same evaluation. No state returns to an earlier rule version.
 

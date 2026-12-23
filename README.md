@@ -4,7 +4,7 @@
 
 ## Status
 
-**The first version is built and runs on a staging server and an iPhone.** The Machines era is built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md). The next update, more upgrades, is in design: see its [phase 1 review](docs/more-upgrades-phase-1-review.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
+**The first version is built and runs on a staging server and an iPhone.** The Machines era is built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md). The next update, more upgrades, is being specified: see its [phase 3 review](docs/more-upgrades-phase-3-review.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
 
 | Folder | What it holds |
 |---|---|

@@ -185,3 +185,22 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-048**: While a rule 2 machine is visible, the circuit shall draw each part's line as wide as its share of production and describe the shares to VoiceOver.
 - [x] **CLI-UI-049**: When a purchase raises the Operations or Cycle rate, the app shall show the increase as an amount greater than zero, however small it is beside the total.
 - [x] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.
+- [ ] **CLI-UI-051**: While a rule 3 machine is visible, the app shall meet CLI-UI-015 to CLI-UI-030 and CLI-UI-033 to CLI-UI-050 (the main screen under rule 2), apart from CLI-UI-040 (limits under rule 1), as for a rule 2 machine, with designs shown under CLI-UI-052 to CLI-UI-057 (designs).
+- [ ] **CLI-UI-052**: While a rule 3 machine has reached the stage that opens the first upgrade, the app shall show Designs as a further section after Compute, Memory and Power, to which CLI-UI-037 (affordable mark), CLI-UI-038 (first section shown) and CLI-UI-039 (no change by itself) apply.
+- [ ] **CLI-UI-053**: While a rule 3 machine has not reached the stage that opens the first upgrade, the app shall show its open designs and the next closed one below core and memory.
+- [ ] **CLI-UI-054**: When showing the Designs section, the app shall list the open designs first and then the next three closed ones of the stages already reached, in catalog order, each closed one with its effect, what it needs and how much of that is owned.
+- [ ] **CLI-UI-055**: While further closed designs exist beyond those of CLI-UI-054 (next three), the app shall neither show nor count them, and shall name the next stage that brings more designs, if there is one.
+- [ ] **CLI-UI-056**: While the player owns a design, the Designs section shall offer a list of all owned designs with their effects.
+- [ ] **CLI-UI-057**: When a design opens, the app shall mark it and the Designs section with the word New until the player has seen the section on this device.
+- [ ] **CLI-UI-058**: While a part of a rule 3 machine has a further milestone, its row shall show at which number it doubles and how many are missing, as text and as a bar, and shall show neither after the last milestone.
+- [ ] **CLI-UI-059**: While a rule 3 machine has reached the stage that opens power, the app shall also let the player choose Next, which buys the levels missing until the part's next milestone.
+- [ ] **CLI-UI-060**: While Next is chosen, a tap shall buy one level of anything without milestones and as many as Max of a part that has passed its last milestone.
+- [ ] **CLI-UI-061**: When a player buys a design, the app shall buy exactly one level, whatever amount is chosen.
+- [ ] **CLI-UI-062**: When showing an entry that changes income while away, the length or strength of Overclock, part prices or research time, the app shall show the value before and after the purchase as the engine's quote gives it.
+- [ ] **CLI-UI-063**: When showing a design that grows, the app shall show its effect now and at most, and name what it grows with.
+- [ ] **CLI-UI-064**: When a purchase of a part also strengthens another part through a design that grows, the row shall name the part that is strengthened.
+- [ ] **CLI-UI-065**: While the income of a rule 3 machine during paid time away would differ from its present rate, the app shall show that income and the paid time away in a second line below the rate.
+- [ ] **CLI-UI-066**: The app shall take the name of every rule 3 upgrade, design and project from the catalog and describe its effect from what it raises.
+- [ ] **CLI-UI-067**: The app shall show an upgrade that raises core or operations in Compute, one that raises memory or cycles in Memory, and any other in Power.
+- [ ] **CLI-UI-068**: When showing an abbreviated amount of at least 10^33 and below 10^66, the app shall use a unit of its own for every step of 1,000.
+- [ ] **CLI-UI-069**: If the next stage of a save needs more Operations after it moves to rule 3 than before, then the card of CLI-UI-031 (new rule version) shall name the stage and its new threshold.
