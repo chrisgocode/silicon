@@ -4,7 +4,7 @@
 
 ## The 10% rule stays, so the numbers changed
 
-Leaving out any single choice has to delay Supercomputer by at least 10%. With the first numbers only 9 of the 43 upgrades, designs and projects did. Now all 43 do. The weakest are Memory pool at 11.1% and three others at 11.2%. The list still has 46 things to buy, including the three parts.
+Leaving out any single choice has to delay Supercomputer by at least 10%. With the first numbers only 8 of the 43 upgrades, designs and projects did. Now all 43 do. The weakest are Memory pool at 11.1% and three others at 11.2%. The list still has 46 things to buy, including the three parts.
 
 | Change | Reason |
 |---|---|
