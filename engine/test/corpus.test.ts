@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
+import * as D from './designs-support'
 import * as M from './machines-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 import { referenceEngine } from './reference'
@@ -77,7 +78,47 @@ collect('machines-1', put => {
   ask('refused', at('register'), { kind: 'buy', item: 'cooler', levels: 1 })
 })
 
-describe.each(['foundation-1', 'machines-1'])('pinned corpus %s', name => {
+collect('machines-2', put => {
+  const { at, begin, boost, built, designs, done, gone, own, planOn, rich, take, wait } = D
+  const history = (name: string, events: D.MachinesEvent[], state?: D.Options['state'], catalog = designs) => put(name, 'evaluate', D.inputOf(events.map((e, i) => ({ ...e, eventId: `d${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  /** Fills in the right prices, for histories whose prices are not the point. */
+  const priced = (name: string, events: D.MachinesEvent[], state: ReturnType<typeof at>) => {
+    const sent: D.MachinesEvent[] = []
+    for (const e of events) {
+      const before = D.after([...sent, { ...e, action: { kind: 'wait' } }], { state }), a = e.action
+      sent.push('quotedCost' in a ? { ...e, action: { ...a, quotedCost: D.offered(before, a.kind === 'buy' ? { kind: 'buy', item: a.item, levels: a.levels } : { kind: 'startResearch', item: a.item }).price } } : e)
+    }
+    history(name, sent, state)
+  }
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: designs, state, action })
+  const large = at('server', { cycles: rich, cores: 80_000_000, memory: 100_000_000, supplies: 100_000_000, designs: built('copper', 'bus', 'batch', 'process', 'knowledge', 'grid', 'contract'), upgrades: [own('clock', 40), own('branch', 30), own('cooler', 24), own('voltage', 20)], research: [done('parallelism', 10), done('lithography', 4), done('distributed', 30)] })
+  history('new machine', [])
+  history('the first stages', [take('core', 1, '40', 5), wait(1300), wait(1000)])
+  history('power arrives with adder', [wait(3)], at('register', { cores: 30, memory: 2, cycles: '500', cyclesRemainder: 250, operations: '5999900' }))
+  priced('the first designs', [take('core', 1, ''), take('copper', 1, '', 2), take('memory', 4, '', 2), take('refresh', 1, '', 2), wait(60)], at('logicGate', { cycles: '99999', cores: 3 }))
+  priced('a million parts at once', [take('core', 1_000_000, ''), wait(1)], at('server', { cycles: rich, designs: built('batch'), research: [done('lithography', 3)] }))
+  priced('one level of every upgrade', designs.upgrades.map((u, i) => take(u.item, 1 + i % 3, '', 2)), at('server', { cycles: rich, cores: 9, memory: 9, supplies: 9 }))
+  priced('every design', designs.designs.map(d => take(d.item, 1, '', 1)), { ...large, designs: [], cycles: rich })
+  priced('time away with coolers, sleep mode and overclock', [boost(), gone(9000), take('cooler', 2, '', 1), gone(12_000)], at('server', { cycles: rich, supplies: 700, designs: built('sleep'), upgrades: [own('capacitor', 6), own('standby', 4)] }))
+  priced('overclock grows while it runs', [boost(), take('capacitor', 2, '', 5), take('trench', 1, '', 5), take('voltage', 3, '', 5), wait(120), boost(), wait(140)], at('computer', { cycles: rich, cores: 20 }))
+  priced('a faster lab shortens the running project', [begin('lowPower', ''), take('scheduler', 1, '', 100), planOn(['lithography', 'parallelism'], '9'.repeat(40)), wait(900)], at('computer', { cycles: rich, cores: 1600 }))
+  for (const [name, e, s] of [
+    ['a closed design', take('bus', 1, '160000'), at('register', { cycles: rich, memory: 19 })], ['a design twice', take('copper', 1, '1200'), at('logicGate', { cycles: rich, cores: 5, designs: built('copper') })],
+    ['old price', take('core', 2, '1599'), at('register', { cycles: '99999' })], ['too few cycles', take('core', 2, '1600'), at('register', { cycles: '1599' })], ['cooling', boost(), at('register', { cooldownUntil: 9 })]
+  ] as [string, D.MachinesEvent, ReturnType<typeof at>][]) history(`refused: ${name}`, [e], s)
+  history('no levels', [take('core', 0, '0')], at('register'))
+  history('entering from foundation.1', [wait(1)], machine({ tick: 50, operations: '5999000', cycles: '5000', cores: 30, memory: 20, researchLevel: 1, researchBonusBps: 500, repeatCeiling: '900', unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')].map(u => ({ ...u, catalogId: 'foundation.1' })) }))
+  history('entering from machines.1', [wait(1), gone(9000)], M.at('workstation', { tick: 50, cycles: '777', cores: 900, memory: 800, supplies: 950, coolers: 3, upgrades: [{ item: 'clock', level: 9, bonus: 4500 }, { item: 'capacitor', level: 4, bonus: 240 }], research: [{ feature: 'lowPower', level: 12, bonusBps: 6000 }], plan: { order: ['lowPower'], ceiling: '9' }, boost: { startId: 'b', endTick: 200, cyclesFactor: 2, opsFactor: 3 } }))
+  history('stronger and weaker bonuses in a later list', [wait(1)], { ...large, cycles: '5' }, D.edited(c => { c.catalogId = 'machines.3'; c.upgrades[0]!.bonus = 1300; c.upgrades[1]!.bonus = 100; c.designs[0]!.bonus = 25_000; c.upgrades.reverse() }))
+  ask('a core for a large machine', large, { kind: 'buy', item: 'core', levels: 1 })
+  ask('up to the next doubling', at('adder', { cycles: rich, cores: 30, memory: 40, supplies: 30, designs: built('bus') }), { kind: 'buy', item: 'memory', levels: 60 })
+  ask('a design that needs all three parts', large, { kind: 'buy', item: 'fabric', levels: 1 })
+  ask('research', large, { kind: 'startResearch', item: 'distributed' })
+  ask('overclock', large, { kind: 'overclock' })
+  ask('refused', at('register'), { kind: 'buy', item: 'fabric', levels: 1 })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

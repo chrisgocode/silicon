@@ -124,3 +124,41 @@ export type MachinesQuote =
   | ({ allowed: true; price: Amount; present: Output; most?: number } & Output)
   | { allowed: false; reason: Reason }
   | { result: 'fault'; cause: Cause }
+
+// Rule version 3, designs. Same calls and actions as rule 2, other shapes. See "Designs rules" in the economy design.
+/** What an entry raises. Its bonus is in seconds for awaySeconds and overclockSeconds, in points taken off for partPrices and researchTime, and in points for everything else. */
+export type Raises = Part | 'production' | 'operations' | 'cycles' | 'away' | 'awaySeconds' | 'overclock' | 'overclockSeconds' | 'overclockLength' | 'partPrices' | 'researchTime' | 'levels'
+export interface DesignsCatalog extends Omit<MachinesCatalog, 'cooler' | 'upgrades' | 'research'> {
+  /** The numbers at which a part doubles. */
+  milestones: number[]
+  /** `growth` is in tenths: 20 doubles the price with every level. */
+  upgrades: { item: string; name: string; raises: Raises; from: string; baseCost: Amount; growth: number; bonus: number; limit: number }[]
+  /** A design that grows gives its bonus for every full `every`, up to `most` if there is one. */
+  designs: { item: string; name: string; raises: Raises; from?: string; needs: { item: Part; count: number }[]; baseCost: Amount; bonus: number; grows?: { with: Part | 'research'; every: number; most?: number } }[]
+  research: { feature: string; name: string; raises: Raises; from: string; baseCost: Amount; costPower: number; seconds: number; bonusBps: number; limit: number }[]
+}
+/** Coolers are an upgrade here. A running Overclock keeps its factors in basis points. */
+export interface DesignsState extends Omit<MachinesState, 'coolers' | 'boost'> {
+  designs: { item: string; bonus: number }[]
+  boost?: { startId: string; endTick: number; cyclesBps: number; opsBps: number }
+}
+export type DesignsResult =
+  | { result: 'complete'; state: DesignsState; effects: MachinesEffect[]; incomeIntervals: number }
+  | { result: 'yield'; continuation: unknown; effects: MachinesEffect[] }
+  | { result: 'reject'; index: number; reason: Reason }
+  | { result: 'fault'; cause: Cause }
+export interface DesignsOutput extends Output {
+  /** The next paid time away, without Overclock. */
+  away: { rates: Output['rates']; seconds: number }
+  /** What a start would give. */
+  overclock: { seconds: number; cyclesBps: number; opsBps: number }
+  /** What is left of part prices and of research time, in millionths rounded down. */
+  partPrices: number; researchTime: number
+  /** The bonus of every design of the catalog that grows, owned or not. */
+  growing: { item: string; bonus: number }[]
+}
+export type DesignsQuote =
+  /** `most` is given for a purchase, `seconds` for a project. */
+  | ({ allowed: true; price: Amount; present: DesignsOutput; most?: number; seconds?: number } & DesignsOutput)
+  | { allowed: false; reason: Reason }
+  | { result: 'fault'; cause: Cause }

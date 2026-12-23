@@ -1,4 +1,4 @@
-import type { Engine, MachinesAction, MachinesCatalog, MachinesEvent, MachinesResult, MachinesState, Part } from '../src/contract'
+import type { DesignsCatalog, DesignsState, Engine, MachinesAction, MachinesCatalog, MachinesEvent, MachinesResult, MachinesState, Part } from '../src/contract'
 
 /** A first sitting in seconds, then visits on every day as [hour, seconds]. */
 export interface Player { first: number; visits: [hour: number, seconds: number][] }
@@ -134,3 +134,10 @@ export function simulate({ engine, catalog, player, days, without }: Setup): Rea
   }
   return Object.fromEntries(state!.unlocks.map(u => [u.feature, u.tick]))
 }
+
+/** What happened in a game: when each stage was reached, and the seconds at which each part, upgrade and design was bought. */
+export interface Journey { reached: Reached; bought: Record<string, number[]> }
+/** Plays a catalog of any rule version and also keeps what was bought. */
+export function journey(_setup: Setup): Journey { throw new Error('The balance simulator does not play rule 3 yet') }
+/** What the scripted player buys or saves for next on a rule 3 machine. */
+export function wish(_catalog: DesignsCatalog, _state: DesignsState): string { throw new Error('The balance simulator does not play rule 3 yet') }
