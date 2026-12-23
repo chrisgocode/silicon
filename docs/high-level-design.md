@@ -14,7 +14,7 @@ Start with a transistor, computation, memory, spendable Cycles and cumulative Op
 
 The choice is where a Cycle does most. Another part of the same kind costs more each time, and an upgrade is worth more to a section with many parts. Building only one section still works, but it is slower.
 
-The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, AI companions and workloads introduce new constraints and ways to allocate capacity. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
+The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, AI companions and workloads introduce new choices and ways to allocate capacity. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
 
 ### Eras and stages
 
@@ -51,7 +51,7 @@ The server saves a checkpoint and enough information to reconstruct subsequent p
 ## Target users
 
 - **Short-session players** want to understand an absence, make a worthwhile purchase and leave in under a minute.
-- **Optimizers** want to see actual marginal benefit, investigate production loss and compare builds without misleading rounded prices.
+- **Optimizers** want to see actual marginal benefit and compare builds without misleading rounded prices.
 - **Returning and multi-device players** want one recoverable machine and an explanation of any rejected or repeated action.
 - **Designers and support staff** need to explain a grant, publish a balance update and correct one account without silently rewriting history.
 
