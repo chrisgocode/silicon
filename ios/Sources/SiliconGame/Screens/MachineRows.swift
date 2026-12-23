@@ -94,7 +94,7 @@ struct DoublingBar: View {
     let doubling: Doubling
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(doubling.text).font(.subheadline)
+            Text(doubling.text).font(.subheadline).fixedSize(horizontal: false, vertical: true) // Beside a bar the text would give way first and be cut.
             Rectangle().strokeBorder(.foreground, lineWidth: 1).overlay { Portion(share: doubling.share).fill(.foreground) }.frame(height: 7)
         }
     }

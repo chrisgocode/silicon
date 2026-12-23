@@ -148,6 +148,10 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(shown.map(\.section) == (rows[2].isEmpty ? [.compute, .memory, .designs] : [.compute, .memory, .power, .designs]))
         #expect(shown.dropLast().map { $0.rows.map(\.item.rawValue) } == rows.filter { !$0.isEmpty })
         #expect(g.screen.panel.designs == nil)
+        // One Cycle more than the cheapest level costs marks its section and no other.
+        guard stage == "register" else { return }
+        let (_, h) = try await Phone.builder(building(stage) { $0.cores = 5; $0.memory = 1; $0.cycles = "300" })
+        #expect(h.screen.panel.sections.map(\.affordable) == [false, true, false])
     }
     // @spec CLI-UI-051, CLI-UI-066
     @Test func everyRowShowsItsNamePriceAndGain() async throws {
@@ -198,6 +202,10 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(try says(g.line(.core).spoken, "500", "188"))
         #expect(try g.line(.memory).doubles.map { [$0.at, $0.missing] } == [2500, 2000])
         #expect(try g.line(.supply).doubles == nil && g.line(.clock).doubles == nil)
+        // A milestone beyond the last level is never reached, so Next buys what the balance pays for.
+        let (_, h) = try await Phone.builder(building("adder") { $0.cores = 30; $0.cycles = rich }, edited { $0.parts[0].limit = 90 })
+        h.buy(.next)
+        #expect(try h.line(.core).doubles == nil && h.line(.core).levels == 60)
     }
     // @spec CLI-UI-058
     @Test func theBarOfADoublingGrows() async throws {
@@ -370,6 +378,9 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(all["lowPower"]?.running == 200 && all["lowPower"]?.effect == nil && all["lowPower"]?.available == false)
         #expect(all["lowPower"]?.seconds == 600)
         #expect(all["parallelism"]?.busy == true && all["parallelism"]?.available == false)
+        // The effect of the next level would only confuse while this one is not finished.
+        let (_, h) = try await Phone.builder(building("computer") { $0.job = .init(startId: "job", feature: "lithography", level: 1, dueTick: 200, paid: "1", bonusBps: 500) })
+        #expect(h.screen.panel.projects.first { $0.feature == "lithography" }?.effect == nil)
     }
     // @spec CLI-UI-068
     @Test func largeAmountsHaveAUnitForEveryStep() {
@@ -464,7 +475,7 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect((bus.growing?.now, bus.growing?.most) == (20_000, 20_000)); #expect(says(bus.growing?.with, "memory"))
         #expect((grid.growing?.now, grid.growing?.most) == (1500, 20_000)); #expect(says(grid.growing?.with, "core"))
         #expect((shared.growing?.now, shared.growing?.most) == (500, nil)); #expect(says(shared.growing?.with, "research"))
-        #expect(says(grid.spoken, "15%", "200%", "core"))
+        #expect(says(grid.spoken, "15%", "200%", "core") && says(bus.growing?.text, "200%", "the most") && says(shared.spoken, "5%", "research"))
         #expect(try g.line(Item("paging")).growing == nil)
         p.become(building("workstation") { $0.memory = 40; $0.designs = built("bus") }); await p.connect(g)
         #expect(try g.section(.designs).built.first?.growing?.now == 4000)
