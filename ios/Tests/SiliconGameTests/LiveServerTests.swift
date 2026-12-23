@@ -265,9 +265,11 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     let phones = [p, q]
     for x in phones { x.line.connected = true; x.line.loss = 0 }
     for _ in 0..<6 {
+        // A sign-in ends when the reply to its renewal is lost and the phone returns too late. The player then signs in again.
+        for x in phones where x.game.screen.offers.contains(.signInWithApple) { try await x.game.signInWithApple() }
         for x in phones { try await x.settle(6) }
         if phones.allSatisfy({ $0.game.screen.status == .synced }) { break }
-        for x in phones where x.game.screen.status == .review { if (try? await x.game.openReview()) != nil { _ = try? await x.game.choose(.cloud) } }
+        for x in phones where x.game.screen.status == .review { if (try? await x.game.openReview()) != nil { do { let r = try await x.game.choose(.cloud); if trace { print("TRACE choose", x.name, r) } } catch { if trace { print("TRACE choose", x.name, error) } } } }
     }
     for x in phones { try await x.settle(3) }
     for x in phones { await x.game.refresh() }
@@ -303,13 +305,14 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         await p.play(30); #expect(await p.buy(.memory) == .saved)
         let before = p.state
         for x in [p, q] { x.update(); try await x.open(); try await x.settle() }
+        for x in [p, q] { await x.game.refresh() } // The clock went on while the other phone was syncing.
         for x in [p, q] {
             #expect(x.game.screen.status == .synced)
             #expect(x.state.stateVersion == 2)
             #expect(x.game.screen.card?.kind == .newRules, "\(x.name)")
         }
         #expect((p.state.cores, p.state.memory) == (before.cores, before.memory))
-        #expect(same(p, q))
+        #expect(same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
     @Test func aNewSaveStartsOnTheNewRulesAndReachesItsStages() async throws {

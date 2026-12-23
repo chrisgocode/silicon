@@ -9,7 +9,7 @@ const certificates = JSON.parse(readFileSync('worker/test/fixtures/test-certific
 const folder = mkdtempSync(join(tmpdir(), 'silicon-live-')), secrets = join(folder, 'test.env'), config = 'worker/wrangler.jsonc'
 // Test values only, the same as in worker/vitest.shared.ts.
 writeFileSync(secrets, Object.entries({
-  ENVIRONMENT: 'production', SYNC_SECONDS: process.env.SYNC_SECONDS ?? '0', APPLE_APP_ID: '424242', APPLE_ROOT_CERTIFICATE: certificates.apple.x5c[2], ACCESS_TEAM: 'silicon-test.cloudflareaccess.com', ACCESS_AUDIENCE: 'staff-audience',
+  ENVIRONMENT: 'production', RELEASED_BUILD: '99999999', SYNC_SECONDS: process.env.SYNC_SECONDS ?? '0', APPLE_APP_ID: '424242', APPLE_ROOT_CERTIFICATE: certificates.apple.x5c[2], ACCESS_TEAM: 'silicon-test.cloudflareaccess.com', ACCESS_AUDIENCE: 'staff-audience',
   SIGNING_KEYS: JSON.stringify({ active: 'k1', keys: { k1: 'dGVzdC1zaWduaW5nLXNlZWQtbm90LWEtcmVhbC1rZXk=' }, retired: {} }),
   ENCRYPTION_KEY: 'dGVzdC1lbmNyeXB0aW9uLWtleS1ub3QtcmVhbC0wMDA=', APPLE_CLIENT_SECRET: 'test-client-secret'
 }).map(([k, v]) => `${k}='${v}'`).join('\n'))
