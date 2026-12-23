@@ -120,7 +120,7 @@ impl<'a> Rules<'a> {
 
 /// A save of rule 1 in the shape of rule 2, before any stage has given its factors.
 // @spec ECO-ENTER-001, ECO-ENTER-002, ECO-ENTER-003, ECO-ENTER-007
-fn convert(old: State) -> Result<MachinesState, Fault> {
+pub fn convert(old: State) -> Result<MachinesState, Fault> {
     if old.state_version != 1 {
         return Err(Fault::VersionMismatch);
     }

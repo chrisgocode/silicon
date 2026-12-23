@@ -146,7 +146,7 @@ Upgrades, designs and projects each name one thing that they raise and a bonus. 
 
 A design can also **grow**. It then names a part, or finished research levels, a number of them and, if there is one, a highest value. Its bonus counts once for every full number owned, up to that value. For research levels count one more than were finished, so that such a design is never without effect.
 
-**Each entry is a factor of its own:** (10,000 + its points) / 10,000, or (10,000 − its points) / 10,000 for the last two. Factors multiply. Nothing is added across entries, so no entry makes another weaker. Points that levels raises count as points × (10,000 + the points of levels) / 10,000, without rounding.
+**Each entry is a factor of its own:** (10,000 + its points) / 10,000, or (10,000 − its points) / 10,000 for the last two. Factors multiply. Nothing is added across entries, so no entry makes another weaker. The release service keeps points off far below 10,000. As a last guard the engine leaves one point, so a price or a project never becomes nothing. Points that levels raises count as points × (10,000 + the points of levels) / 10,000, without rounding.
 
 ### Production
 
@@ -165,7 +165,7 @@ The contribution of a part is the number owned × the effect of one × 2 for eac
 | Design | Base |
 | Project | Base × n or n², as under rule 2 |
 
-Growth is a whole number of tenths. For upgrades, designs and projects multiply by the price level after rounding, so that reaching a stage multiplies their prices exactly. For parts, add the levels of one purchase and multiply by the price level first, then apply all discounts in force before the purchase as one fraction and round up once. Reaching a stage then never raises a part's price by more than the stage's factor. One purchase buys any number of levels up to the limit. The price of many parts is a closed formula over their numbers, and the largest affordable number is found by halving the range, so a purchase of a million parts costs no more work than one of ten. Parts stop at 10^12.
+Growth is a whole number of tenths. An upgrade has at most 1,000 levels, because each is priced on its own. For upgrades, designs and projects multiply by the price level after rounding, so that reaching a stage multiplies their prices exactly. For parts, add the levels of one purchase and multiply by the price level first, then apply all discounts in force before the purchase as one fraction and round up once. Reaching a stage then never raises a part's price by more than the stage's factor. One purchase buys any number of levels up to the limit. The price of many parts is a closed formula over their numbers, and the largest affordable number is found by halving the range, so a purchase of a million parts costs no more work than one of ten. Parts stop at 10^12.
 
 ### Upgrades
 

@@ -1,6 +1,7 @@
 //! SILICON's simulation engine. Three pure operations over canonical JSON bytes, for iOS, the Worker and tools.
 //! The rules it follows are in docs/intent/economy. It reads no clock, file, network, locale or random source.
 
+mod designs;
 mod ffi;
 mod foundation;
 mod history;
@@ -11,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use model::{EvaluateInput, MachinesState, State};
+use model::{DesignsState, EvaluateInput, MachinesState, State};
 
 pub const LIMIT_BYTES: usize = 1 << 20;
 
@@ -62,7 +63,7 @@ fn answer(result: Result<impl Serialize, Fault>) -> Vec<u8> {
 // @spec ECO-CON-001
 pub fn describe() -> Vec<u8> {
     let build = env!("CARGO_PKG_VERSION");
-    format!(r#"{{"abiMajor":1,"engineBuild":"rust-{build}","features":[],"limits":{{"inputBytes":{LIMIT_BYTES},"outputBytes":{LIMIT_BYTES}}},"ruleVersions":[1,2],"stateVersions":[1,2]}}"#).into_bytes()
+    format!(r#"{{"abiMajor":1,"engineBuild":"rust-{build}","features":[],"limits":{{"inputBytes":{LIMIT_BYTES},"outputBytes":{LIMIT_BYTES}}},"ruleVersions":[1,2,3],"stateVersions":[1,2,3]}}"#).into_bytes()
 }
 
 /// The versions a call names, read before its other fields. Everything is checked again when the call is read in full.
@@ -91,7 +92,7 @@ fn versions(input: &[u8]) -> Result<(u64, Option<u64>), Fault> {
     Ok((v.catalog.rule_version, v.state.map(|s| s.state_version)))
 }
 /// Sound JSON for a combination of versions that no rules cover.
-// @spec ECO-VER-003
+// @spec ECO-VER-003, ECO-VER-008, ECO-VER-009
 fn mismatch(input: &[u8]) -> Vec<u8> {
     answer(read::<serde_json::Value>(input).and(Err::<(), _>(Fault::VersionMismatch)))
 }
@@ -107,13 +108,16 @@ where
     value.continuation = continuation;
     play(value, digest)
 }
-// @spec ECO-CON-016, ECO-CON-017, ECO-VER-002
+// @spec ECO-CON-016, ECO-CON-017, ECO-VER-002, ECO-VER-007
 pub fn evaluate(input: &[u8]) -> Vec<u8> {
     match versions(input) {
         Err(fault) => fault.answer(),
         Ok((1, None | Some(1))) => answer(opened(input, foundation::evaluate)),
         Ok((2, Some(1))) => answer(opened(input, machines::evaluate::<State>)),
         Ok((2, None | Some(2))) => answer(opened(input, machines::evaluate::<MachinesState>)),
+        Ok((3, Some(1))) => answer(opened(input, designs::evaluate::<State>)),
+        Ok((3, Some(2))) => answer(opened(input, designs::evaluate::<MachinesState>)),
+        Ok((3, None | Some(3))) => answer(opened(input, designs::evaluate::<DesignsState>)),
         Ok(_) => mismatch(input),
     }
 }
@@ -122,6 +126,7 @@ pub fn quote(input: &[u8]) -> Vec<u8> {
         Err(fault) => fault.answer(),
         Ok((1, Some(1))) => answer(read(input).and_then(foundation::quote)),
         Ok((2, Some(2))) => answer(read(input).and_then(machines::quote)),
+        Ok((3, Some(3))) => answer(read(input).and_then(designs::quote)),
         Ok((_, None)) => Fault::Malformed.answer(),
         Ok(_) => mismatch(input),
     }

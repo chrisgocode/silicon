@@ -1,4 +1,4 @@
-//! The JSON shapes of Simulation 1, for both rule versions. Fields are in alphabetical order, so writing a value gives RFC 8785 canonical JSON.
+//! The JSON shapes of Simulation 1, for every rule version. Fields are in alphabetical order, so writing a value gives RFC 8785 canonical JSON.
 
 use num_bigint::BigUint;
 use serde::{Deserialize, Serialize};
@@ -222,6 +222,103 @@ model! {
         pub quoted_cost: Option<String>,
     }
 
+    pub struct RunningOverclock {
+        pub cycles_bps: u64,
+        pub end_tick: u64,
+        pub ops_bps: u64,
+        pub start_id: String,
+    }
+    pub struct Built {
+        pub bonus: u64,
+        pub item: String,
+    }
+    pub struct DesignsState {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub away: Option<Absence>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub boost: Option<RunningOverclock>,
+        pub cooldown_until: u64,
+        pub cores: u64,
+        pub cycles: String,
+        pub cycles_remainder: u64,
+        pub designs: Vec<Built>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub job: Option<Project>,
+        pub memory: u64,
+        pub operations: String,
+        pub ops_remainder: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub plan: Option<Plan>,
+        pub price_level: String,
+        pub research: Vec<Studied>,
+        pub speed: String,
+        pub state_version: u64,
+        pub supplies: u64,
+        pub tick: u64,
+        pub unlocks: Vec<Unlock>,
+        pub upgrades: Vec<Installed>,
+    }
+    /// An upgrade whose price grows by `growth` tenths with every level.
+    pub struct LevelledRule {
+        pub base_cost: String,
+        pub bonus: u64,
+        pub from: String,
+        pub growth: u32,
+        pub item: String,
+        pub limit: u64,
+        pub name: String,
+        pub raises: Effects,
+    }
+    pub struct Need {
+        pub count: u64,
+        pub item: Part,
+    }
+    pub struct Growth {
+        pub every: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub most: Option<u64>,
+        pub with: Grower,
+    }
+    pub struct DesignRule {
+        pub base_cost: String,
+        pub bonus: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub grows: Option<Growth>,
+        pub item: String,
+        pub name: String,
+        pub needs: Vec<Need>,
+        pub raises: Effects,
+    }
+    pub struct NamedProject {
+        pub base_cost: String,
+        pub bonus_bps: u64,
+        pub cost_power: u32,
+        pub feature: String,
+        pub from: String,
+        pub limit: u64,
+        pub name: String,
+        pub raises: Effects,
+        pub seconds: u64,
+    }
+    pub struct DesignsCatalog {
+        pub away_seconds: u64,
+        pub boost: BoostRule,
+        pub catalog_id: String,
+        pub designs: Vec<DesignRule>,
+        pub milestones: Vec<u64>,
+        pub minimum_build: u64,
+        pub parts: Vec<PartRule>,
+        pub plan_from: String,
+        pub research: Vec<NamedProject>,
+        pub rule_version: u64,
+        pub stages: Vec<Stage>,
+        pub start_cycles: String,
+        pub state_version: u64,
+        pub upgrades: Vec<LevelledRule>,
+    }
+
     // The shapes around a rule version: its catalog `C`, a state `S`, its moves `M` and the state `K` it works on.
     pub struct Event<M> {
         pub action: M,
@@ -315,6 +412,35 @@ pub enum Studies {
     Efficiency,
 }
 
+/// What an upgrade, a design or a project of rule 3 raises.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Effects {
+    Core,
+    Memory,
+    Supply,
+    Production,
+    Operations,
+    Cycles,
+    Away,
+    AwaySeconds,
+    Overclock,
+    OverclockSeconds,
+    OverclockLength,
+    PartPrices,
+    ResearchTime,
+    Levels,
+}
+/// What a design grows with.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Grower {
+    Core,
+    Memory,
+    Supply,
+    Research,
+}
+
 #[derive(Serialize)]
 #[serde(untagged, rename_all_fields = "camelCase")]
 pub enum Evaluated<S> {
@@ -349,6 +475,53 @@ pub enum MachinesQuoted {
         present: Output,
         price: String,
         rates: Rates,
+        shares: Vec<Share>,
+    },
+    Refused { allowed: bool, reason: &'static str },
+}
+/// Everything a rule 3 machine does, as numbers a screen can show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesignsOutput {
+    pub away: AwayOutput,
+    pub growing: Vec<Built>,
+    pub overclock: Strength,
+    pub part_prices: u64,
+    pub rates: Rates,
+    pub research_time: u64,
+    pub shares: Vec<Share>,
+}
+/// The next paid time away.
+#[derive(Serialize)]
+pub struct AwayOutput {
+    pub rates: Rates,
+    pub seconds: u64,
+}
+/// What a start of Overclock gives.
+#[derive(Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Strength {
+    pub cycles_bps: u64,
+    pub ops_bps: u64,
+    pub seconds: u64,
+}
+#[derive(Serialize)]
+#[serde(untagged, rename_all_fields = "camelCase")]
+pub enum DesignsQuoted {
+    Allowed {
+        allowed: bool,
+        away: AwayOutput,
+        growing: Vec<Built>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        most: Option<u64>,
+        overclock: Strength,
+        part_prices: u64,
+        present: Box<DesignsOutput>,
+        price: String,
+        rates: Rates,
+        research_time: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        seconds: Option<u64>,
         shares: Vec<Share>,
     },
     Refused { allowed: bool, reason: &'static str },
