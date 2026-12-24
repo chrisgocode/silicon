@@ -1,0 +1,5 @@
+module SiliconEngine {
+    header "../../../engine/rust/include/silicon_engine.h"
+    link "silicon_engine"
+    export *
+}

@@ -166,12 +166,14 @@ import Testing
         for id in installation { #expect(!p.stored.contains(id)); #expect(secrets.contains { $0.contains(id) }) }
         #expect(!installation.isEmpty)
     }
+    #if canImport(Security)
     // @spec CLI-SAVE-007, CLI-SAVE-010
     @Test func keychainItemsStayOnThisDevice() throws {
         let a = try KeychainItem.attributes(name: "installation")
         #expect(a["pdmn"] == "cku") // kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         #expect(a["sync"] != "1")
     }
+    #endif
     // @spec CLI-SAVE-008
     @Test func changingTheSaveFormatKeepsACopyUntilItWorks() throws {
         let save = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), copy = SaveStore.recoverableCopy(of: save)

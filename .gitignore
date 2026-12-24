@@ -13,3 +13,4 @@ target/
 ios/.engine-*/
 .load-players.json
 .load.wrangler.json
+ios/Package.resolved

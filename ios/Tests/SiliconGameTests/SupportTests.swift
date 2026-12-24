@@ -43,6 +43,7 @@ import Testing
     @Test func timeOnlyMovesWhenATestMovesIt() async throws {
         let c = TestClock()
         async let slept: Void = c.sleep(seconds: 5)
+        try await until { c.sleeps == 1 }
         while c.continuous < 5 { try await Task.sleep(for: .milliseconds(5)); c.advance(1) }
         try await slept
         c.moveWall(60); c.reboot(after: 10)
