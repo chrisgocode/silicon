@@ -86,7 +86,7 @@ extension Rulebook {
         case .foundation: return []
         case .machines(let c): return Item.fixed.filter { c.opening($0) == stage }.map { Words.several($0.rawValue) } + c.research.filter { $0.from == stage }.map { "\(Words.name($0.feature)) research" } + several(c.planFrom)
         case .designs(let c):
-            return c.parts.filter { $0.from == stage }.map { Words.several($0.item) } + c.upgrades.filter { $0.from == stage }.map(\.name) + c.research.filter { $0.from == stage }.map { "\($0.name) research" } + several(c.planFrom) + (c.designs.contains { $0.from == stage } ? ["New designs"] : [])
+            return c.parts.filter { $0.from == stage }.map { Words.several($0.item) } + c.upgrades.filter { $0.from == stage }.map(\.name) + c.research.filter { $0.from == stage }.map { "\($0.name) research" } + several(c.planFrom) + (c.designs.contains { $0.from == stage } ? ["new designs"] : [])
         }
     }
 }

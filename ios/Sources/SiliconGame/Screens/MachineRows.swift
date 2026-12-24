@@ -171,7 +171,7 @@ struct DesignRows: View {
             Button { showsBuilt.toggle() } label: {
                 HStack(spacing: 8) { Text("\(panel.built.count) built"); Image(systemName: showsBuilt ? "chevron.up" : "chevron.down").imageScale(.small) }.font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel(showsBuilt ? "Hide the designs you built" : "Show the \(panel.built.count) designs you built").accessibilityIdentifier("designs.built")
+            .buttonStyle(.plain).accessibilityLabel(panel.built.count == 1 ? "\(showsBuilt ? "Hide" : "Show") the design you built" : showsBuilt ? "Hide the designs you built" : "Show the \(panel.built.count) designs you built").accessibilityIdentifier("designs.built")
             if showsBuilt { ForEach(panel.built, id: \.item) { DesignNote(design: $0) } }
         }
     }

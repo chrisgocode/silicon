@@ -89,12 +89,14 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         _ = try await post("proposals/\(r["proposalId"]!)/decision", ["digest": r["digest"]!, "confirmTargetId": r["targetId"]!, "decision": "approve", "reason": "Approved in a test"])
     }
     private static var staged: Set<String> = ["foundation.1"]
-    /// Makes these rules the active ones. Going back to the first rules only affects new games.
+    static func published(_ id: String) -> Bool { staged.contains(id) }
+    /// Makes these rules the active ones. Rules that were live before come back as a rollback, because no save can move to them from newer rules.
     func publish(_ id: String, _ bytes: Data) async throws {
         let now = try JSONSerialization.jsonObject(with: await line.send(Request(method: "GET", path: "/v1/bootstrap?build=99999999")).body) as! JSON
         if (now["active"] as? JSON)?["catalogId"] as? String == id { return }
-        if Self.staged.insert(id).inserted { try await staff("catalogs", ["catalog": JSONSerialization.jsonObject(with: bytes), "digest": digest(bytes), "reason": "Staged in a test"]) }
-        try await staff("policies", ["catalogId": id, "expectedRevision": now["policyRevision"]!, "operation": id == "foundation.1" ? "rollback" : "activate", "reason": "Changed in a test"])
+        let new = Self.staged.insert(id).inserted
+        if new { try await staff("catalogs", ["catalog": JSONSerialization.jsonObject(with: bytes), "digest": digest(bytes), "reason": "Staged in a test"]) }
+        try await staff("policies", ["catalogId": id, "expectedRevision": now["policyRevision"]!, "operation": new ? "activate" : "rollback", "reason": "Changed in a test"])
     }
     /// Lets a few seconds pass until sync has nothing left to do.
     func settle(_ rounds: Int = 12) async throws {
@@ -409,7 +411,9 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     /// Like the random play on the Machines rules, with designs. The rules change in the middle and each phone updates when it likes.
     @Test(arguments: firstSeed..<(firstSeed + games)) func randomPlayOverABadNetwork(seed: Int) async throws {
         var dice = Dice(seed)
-        let owner = Handset("Owner"); try await owner.publish("foundation.1", canonical(foundation))
+        let owner = Handset("Owner")
+        if !Handset.published("machines.1") { try await owner.publish("machines.1", Catalog.bundled()[1]) } // The older rules were live first, as on the real server.
+        try await owner.publish("foundation.1", canonical(foundation))
         let (p, q) = try await pair(), phones = [p, q]
         if seed % 2 == 0 { try await owner.publish("machines.1", Catalog.bundled()[1]); for x in phones { x.update(); try await x.open(); try await x.settle() } }
         for x in phones { x.line.loss = 15 }
