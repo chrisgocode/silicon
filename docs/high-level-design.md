@@ -30,7 +30,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Computer | 8 quadrillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
 | | Workstation | 150 quintillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
 | | Server | 800 septillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 12 undecillion | × 100 | The end of the era |
+| | Supercomputer | 14 undecillion | × 100 | The end of the era |
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
