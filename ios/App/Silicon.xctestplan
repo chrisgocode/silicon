@@ -1,0 +1,33 @@
+{
+  "configurations" : [
+    {
+      "id" : "6B0E6F0A-3C55-4B0E-9A53-5D1C0B7E2F41",
+      "name" : "Simulator",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "defaultTestExecutionTimeAllowance" : 180,
+    "maximumTestExecutionTimeAllowance" : 300,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Silicon.xcodeproj",
+      "identifier" : "A0000000000000000000000E",
+      "name" : "Silicon"
+    },
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Silicon.xcodeproj",
+        "identifier" : "A0000000000000000000000F",
+        "name" : "SiliconUITests"
+      }
+    }
+  ],
+  "version" : 1
+}
