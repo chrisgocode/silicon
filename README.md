@@ -4,7 +4,7 @@
 
 ## Status
 
-**The first version is built and runs on a staging server and an iPhone.** The Machines era is built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md). The next update, more upgrades, is being built: see its [phase 5 review](docs/more-upgrades-phase-5-review.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
+**The first version is built and runs on a staging server and an iPhone.** The Machines era and the update with more upgrades are built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md) and the [more upgrades phase 6 review](docs/more-upgrades-phase-6-review.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
 
 | Folder | What it holds |
 |---|---|
@@ -35,4 +35,4 @@ To send a build to TestFlight, run `node scripts/testflight.mjs`. It builds on t
 | `npm run build:engine -- --check` | Checks that the committed WebAssembly matches the Rust source. Needs Rust |
 | `swift test --package-path ios` | Tests the app, on a Mac |
 | `node scripts/live-server.mjs` | Runs the real server on this computer with test keys and empty storage |
-| `SILICON_SERVER=http://127.0.0.1:8799 swift test --package-path ios --filter Live` | Plays the real app against that server. Add `RULES=machines` for the Machines rules, on a fresh server |
+| `SILICON_SERVER=http://127.0.0.1:8799 swift test --package-path ios --filter Live` | Plays the real app against that server. Add `RULES=machines` for the Machines rules or `RULES=designs` for the rules with designs, on a fresh server and with at most five random games (`GAMES=5`), because the server limits staff changes |
