@@ -1,6 +1,6 @@
 # The full game · Proposal
 
-**Status: proposal. Nothing here is approved or built.** It sorts the ideas from [the vision document](ideas/full-game-vision.md) into what to take, what to change and what to leave out, and puts them in an order. All effects and durations are first drafts. The design phases set the real numbers.
+**Status: order approved on 24 December 2026. Nothing here is built.** The skill tree comes first and works without a reset of the game. Dark or light is decided with pictures at the start of the living machine. Each update still goes through all six phases. The document sorts the ideas from [the vision document](ideas/full-game-vision.md) into what to take, what to change and what to leave out, and puts them in an order. All effects and durations are first drafts. The design phases set the real numbers.
 
 ## In short
 

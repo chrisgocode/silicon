@@ -1,6 +1,6 @@
 # More upgrades · Phase 6 review
 
-**Status: built, waiting for approval.** The new list is live on staging since 24 December 2026, and TestFlight has build 20261224.349.
+**Status: approved on 24 December 2026.** The new list is live on staging since 24 December 2026, and TestFlight has build 20261224.349.
 
 ## What was checked
 
