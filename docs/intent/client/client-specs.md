@@ -45,9 +45,9 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TIME-015**: When the app has settled time under CLI-TIME-012 or CLI-TIME-014, the app shall measure later elapsed time from that moment.
 - [x] **CLI-TIME-016**: If a local tail claims over 120 seconds more than the time between an adopted checkpoint's anchor and that response's server time, then the app shall limit the tail to that available time.
 - [x] **CLI-TIME-017**: When a confirmation reports more than 120 removed seconds, the app shall tell the player how much time was removed.
-- [ ] **CLI-TIME-018**: When a return summary includes capped time and the machine has reached the stage that opens coolers and can still buy one, the app shall say that the machine became too hot, how long it ran, and that coolers make it run longer.
+- [x] **CLI-TIME-018**: When a return summary includes capped time and the machine has reached the stage that opens coolers and can still buy one, the app shall say that the machine became too hot, how long it ran, and that coolers make it run longer.
 - [x] **CLI-TIME-019**: When a return summary includes capped time and the machine has not reached the stage that opens coolers, the app shall say that time away has a limit, without naming coolers.
-- [ ] **CLI-TIME-020**: When a return summary includes capped time and the machine has its last cooler, the app shall say that the machine became too hot and how long it ran, without advising more coolers.
+- [x] **CLI-TIME-020**: When a return summary includes capped time and the machine has its last cooler, the app shall say that the machine became too hot and how long it ran, without advising more coolers.
 
 ## Syncing
 
@@ -186,28 +186,28 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-048**: While a rule 2 machine is visible, the circuit shall draw each part's line as wide as its share of production and describe the shares to VoiceOver.
 - [x] **CLI-UI-049**: When a purchase raises the Operations or Cycle rate, the app shall show the increase as an amount greater than zero, however small it is beside the total.
 - [x] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.
-- [ ] **CLI-UI-051**: While a rule 3 machine is visible, the app shall meet CLI-UI-015 to CLI-UI-030 and CLI-UI-033 to CLI-UI-050 (the main screen under rule 2), apart from CLI-UI-040 (limits under rule 1), as for a rule 2 machine, with designs shown under CLI-UI-052 to CLI-UI-057 (designs) and the number of open designs in place of a share of production for their section.
-- [ ] **CLI-UI-052**: While a rule 3 machine has reached the stage that opens the first upgrade, the app shall show Designs as a further section after Compute, Memory and Power, to which CLI-UI-037 (affordable mark), CLI-UI-038 (first section shown) and CLI-UI-039 (no change by itself) apply.
-- [ ] **CLI-UI-053**: While a rule 3 machine has not reached the stage that opens the first upgrade, the app shall show its open designs and the next closed one below core and memory.
-- [ ] **CLI-UI-054**: When showing the Designs section, the app shall list the open designs first and then the next three closed ones of the stages already reached, in catalog order, each closed one with its effect, what it needs and how much of that is owned.
-- [ ] **CLI-UI-055**: While further closed designs exist beyond those of CLI-UI-053 and CLI-UI-054 (the next closed ones), the app shall neither show nor count them.
-- [ ] **CLI-UI-056**: While the player owns a design, the Designs section shall offer a list of all owned designs with their effects.
-- [ ] **CLI-UI-057**: When a design opens, the app shall mark it and the Designs section with the word New until the player leaves the section or the app after seeing it on this device.
-- [ ] **CLI-UI-058**: While a part of a rule 3 machine has a further milestone, its row shall show at which number it doubles and how many are missing, as text and as a bar, and shall show neither after the last milestone.
-- [ ] **CLI-UI-059**: While a rule 3 machine has reached the stage that opens power, the app shall also let the player choose Next, which buys the levels missing until the part's next milestone.
-- [ ] **CLI-UI-060**: While Next is chosen, a tap shall buy one level of anything without milestones and as many as Max of a part that has passed its last milestone.
-- [ ] **CLI-UI-061**: When a player buys a design, the app shall buy exactly one level, whatever amount is chosen.
-- [ ] **CLI-UI-062**: When showing an entry that changes income while away, the length or strength of Overclock, part prices or research time, the app shall show the value before and after the purchase, with every factor included, as the engine's quote gives it.
-- [ ] **CLI-UI-063**: When showing a design that grows, the app shall show its effect now, its highest effect if it has one, and what it grows with.
-- [ ] **CLI-UI-064**: When the levels that a tap would buy raise the bonus of an owned design that grows, the row shall name what that design strengthens.
-- [ ] **CLI-UI-065**: While a rule 3 machine owns anything that raises away, the app shall show its income during paid time away without Overclock, and the away allowance, in a second line below the rate.
-- [ ] **CLI-UI-066**: The app shall take the name of every rule 3 upgrade, design and project from the catalog and describe its effect from what it raises.
-- [ ] **CLI-UI-067**: The app shall show an upgrade that raises core or operations in Compute, one that raises memory or cycles in Memory, and any other in Power.
-- [ ] **CLI-UI-068**: When showing an abbreviated amount of at least 10^33 and below 10^66, the app shall use a unit of its own for every step of 1,000.
-- [ ] **CLI-UI-069**: If the next stage of a save needs more Operations after it moves to rule 3 than before, then the card of CLI-UI-031 (new rule version) shall name the stage and its new threshold.
-- [ ] **CLI-UI-070**: When a save moves from rule 1 or rule 2 to rule 3, the card of CLI-UI-031 (new rule version) shall say in one sentence that parts now double at certain numbers and that there are designs to build.
-- [ ] **CLI-UI-071**: While a stage that is not reached yet brings designs, the Designs section shall name the next stage that does.
-- [ ] **CLI-UI-072**: While no design is left to build and no further stage brings one, the Designs section shall say that every design is built.
-- [ ] **CLI-UI-073**: When a stage brings designs, the card of CLI-UI-028 (stages reached) shall say that there are new designs, without naming or counting them.
-- [ ] **CLI-UI-074**: While Next is chosen and the balance does not pay for all levels up to the next milestone, the row shall show their number and total price and shall buy nothing.
-- [ ] **CLI-UI-075**: If a player owns more levels of something than a later catalog allows, then the app shall show it as being at its last level.
+- [x] **CLI-UI-051**: While a rule 3 machine is visible, the app shall meet CLI-UI-015 to CLI-UI-030 and CLI-UI-033 to CLI-UI-050 (the main screen under rule 2), apart from CLI-UI-040 (limits under rule 1), as for a rule 2 machine, with designs shown under CLI-UI-052 to CLI-UI-057 (designs) and the number of open designs in place of a share of production for their section.
+- [x] **CLI-UI-052**: While a rule 3 machine has reached the stage that opens the first upgrade, the app shall show Designs as a further section after Compute, Memory and Power, to which CLI-UI-037 (affordable mark), CLI-UI-038 (first section shown) and CLI-UI-039 (no change by itself) apply.
+- [x] **CLI-UI-053**: While a rule 3 machine has not reached the stage that opens the first upgrade, the app shall show its open designs and the next closed one below core and memory.
+- [x] **CLI-UI-054**: When showing the Designs section, the app shall list the open designs first and then the next three closed ones of the stages already reached, in catalog order, each closed one with its effect, what it needs and how much of that is owned.
+- [x] **CLI-UI-055**: While further closed designs exist beyond those of CLI-UI-053 and CLI-UI-054 (the next closed ones), the app shall neither show nor count them.
+- [x] **CLI-UI-056**: While the player owns a design, the Designs section shall offer a list of all owned designs with their effects.
+- [x] **CLI-UI-057**: When a design opens, the app shall mark it and the Designs section with the word New until the player leaves the section or the app after seeing it on this device.
+- [x] **CLI-UI-058**: While a part of a rule 3 machine has a further milestone, its row shall show at which number it doubles and how many are missing, as text and as a bar, and shall show neither after the last milestone.
+- [x] **CLI-UI-059**: While a rule 3 machine has reached the stage that opens power, the app shall also let the player choose Next, which buys the levels missing until the part's next milestone.
+- [x] **CLI-UI-060**: While Next is chosen, a tap shall buy one level of anything without milestones and as many as Max of a part that has passed its last milestone.
+- [x] **CLI-UI-061**: When a player buys a design, the app shall buy exactly one level, whatever amount is chosen.
+- [x] **CLI-UI-062**: When showing an entry that changes income while away, the length or strength of Overclock, part prices or research time, the app shall show the value before and after the purchase, with every factor included, as the engine's quote gives it.
+- [x] **CLI-UI-063**: When showing a design that grows, the app shall show its effect now, its highest effect if it has one, and what it grows with.
+- [x] **CLI-UI-064**: When the levels that a tap would buy raise the bonus of an owned design that grows, the row shall name what that design strengthens.
+- [x] **CLI-UI-065**: While a rule 3 machine owns anything that raises away, the app shall show its income during paid time away without Overclock, and the away allowance, in a second line below the rate.
+- [x] **CLI-UI-066**: The app shall take the name of every rule 3 upgrade, design and project from the catalog and describe its effect from what it raises.
+- [x] **CLI-UI-067**: The app shall show an upgrade that raises core or operations in Compute, one that raises memory or cycles in Memory, and any other in Power.
+- [x] **CLI-UI-068**: When showing an abbreviated amount of at least 10^33 and below 10^66, the app shall use a unit of its own for every step of 1,000.
+- [x] **CLI-UI-069**: If the next stage of a save needs more Operations after it moves to rule 3 than before, then the card of CLI-UI-031 (new rule version) shall name the stage and its new threshold.
+- [x] **CLI-UI-070**: When a save moves from rule 1 or rule 2 to rule 3, the card of CLI-UI-031 (new rule version) shall say in one sentence that parts now double at certain numbers and that there are designs to build.
+- [x] **CLI-UI-071**: While a stage that is not reached yet brings designs, the Designs section shall name the next stage that does.
+- [x] **CLI-UI-072**: While no design is left to build and no further stage brings one, the Designs section shall say that every design is built.
+- [x] **CLI-UI-073**: When a stage brings designs, the card of CLI-UI-028 (stages reached) shall say that there are new designs, without naming or counting them.
+- [x] **CLI-UI-074**: While Next is chosen and the balance does not pay for all levels up to the next milestone, the row shall show their number and total price and shall buy nothing.
+- [x] **CLI-UI-075**: If a player owns more levels of something than a later catalog allows, then the app shall show it as being at its last level.

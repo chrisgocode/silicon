@@ -24,9 +24,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-CON-018**: If an evaluation's input is larger than 1 MiB, then the engine shall return a fault without evaluating it.
 - [x] **ECO-CON-019**: The deployment shall reuse no engine instance for two evaluations at the same time.
 - [x] **ECO-CON-020**: When several rejection reasons apply to one event, the engine shall return the first that applies of locked, maxLevel, slotBusy, cooling, priceChanged and insufficientCycles.
-- [ ] **ECO-CON-021**: When a host calls quote for an allowed action under rule 3, the engine shall return, for the machine before and after the action, the Operations and Cycle rates, the share of base throughput of each part, the Operations and Cycle rates during paid time away without Overclock, the away allowance, the full length and both factors of Overclock, the share of part prices that is left after discounts and the share of research time that is left.
-- [ ] **ECO-CON-022**: When a host calls quote for the start of a project under rule 3, the engine shall return the seconds that the level would take.
-- [ ] **ECO-CON-023**: When a host calls quote for an allowed action under rule 3, the engine shall return the bonus that each growing design of the catalog has, or would have if it were owned, before and after the action.
+- [x] **ECO-CON-021**: When a host calls quote for an allowed action under rule 3, the engine shall return, for the machine before and after the action, the Operations and Cycle rates, the share of base throughput of each part, the Operations and Cycle rates during paid time away without Overclock, the away allowance, the full length and both factors of Overclock, the share of part prices that is left after discounts and the share of research time that is left.
+- [x] **ECO-CON-022**: When a host calls quote for the start of a project under rule 3, the engine shall return the seconds that the level would take.
+- [x] **ECO-CON-023**: When a host calls quote for an allowed action under rule 3, the engine shall return the bonus that each growing design of the catalog has, or would have if it were owned, before and after the action.
 
 ## Numbers
 
@@ -70,8 +70,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-AWAY-005**: When a positive active interval or a manual decision occurs, the engine shall end the open solo absence.
 - [x] **ECO-AWAY-006**: When a new catalog changes the away allowance during a solo absence, the engine shall apply the new allowance only to an absence that opens later.
 - [x] **ECO-AWAY-007**: Where the execution mode is season, the engine shall credit all elapsed time without an away allowance.
-- [ ] **ECO-AWAY-008**: When a solo absence opens under rule 3, the engine shall set its allowance to the catalog's away seconds plus the seconds banked by everything that raises awaySeconds.
-- [ ] **ECO-AWAY-009**: Where the execution mode is season, the engine shall apply no away factor of rule 3.
+- [x] **ECO-AWAY-008**: When a solo absence opens under rule 3, the engine shall set its allowance to the catalog's away seconds plus the seconds banked by everything that raises awaySeconds.
+- [x] **ECO-AWAY-009**: Where the execution mode is season, the engine shall apply no away factor of rule 3.
 
 ## Foundation machine
 
@@ -112,11 +112,11 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-004**: If an event has an action, item or field that its catalog's rule version does not define, then the engine shall return a malformed fault.
 - [x] **ECO-VER-005**: The machines.1 catalog shall contain the start values, stages, parts, upgrades, projects, boost and plan stage given in the economy design under Machines rules.
 - [x] **ECO-VER-006**: When creating a machine from machines.1, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no coolers, no upgrades, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
-- [ ] **ECO-VER-007**: When given any published case of foundation.1 or machines.1, an engine that supports rule 3 shall return the same bytes as the engine that supported only rules 1 and 2.
-- [ ] **ECO-VER-008**: If a version 3 state is evaluated with a rule 1 or rule 2 catalog, then the engine shall return a versionMismatch fault.
-- [ ] **ECO-VER-009**: If a host calls quote for a version 1 or version 2 state with a rule 3 catalog, then the engine shall return a versionMismatch fault.
-- [ ] **ECO-VER-010**: The machines.2 catalog shall contain the start values, parts, milestones, upgrades, designs, projects, boost, plan stage and stages given in the economy design under Designs rules and in what they keep from the Machines rules.
-- [ ] **ECO-VER-011**: When creating a machine from machines.2, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no upgrades, no designs, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
+- [x] **ECO-VER-007**: When given any published case of foundation.1 or machines.1, an engine that supports rule 3 shall return the same bytes as the engine that supported only rules 1 and 2.
+- [x] **ECO-VER-008**: If a version 3 state is evaluated with a rule 1 or rule 2 catalog, then the engine shall return a versionMismatch fault.
+- [x] **ECO-VER-009**: If a host calls quote for a version 1 or version 2 state with a rule 3 catalog, then the engine shall return a versionMismatch fault.
+- [x] **ECO-VER-010**: The machines.2 catalog shall contain the start values, parts, milestones, upgrades, designs, projects, boost, plan stage and stages given in the economy design under Designs rules and in what they keep from the Machines rules.
+- [x] **ECO-VER-011**: When creating a machine from machines.2, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no upgrades, no designs, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
 
 ## Stages under rule 2
 
@@ -132,7 +132,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-STAGE-010**: The engine shall apply the factors of each stage at most once in a machine's history.
 - [x] **ECO-STAGE-011**: When the factors of a rule 2 stage are applied, the engine shall emit that stage's unlock or advance effect without a Cycles amount.
 - [x] **ECO-STAGE-012**: When reaching a stage would need more power supplies than the catalog limit under ECO-STAGE-007, the engine shall grant them all.
-- [ ] **ECO-STAGE-013**: When a rule 3 machine reaches a stage, the engine shall meet every requirement from ECO-STAGE-001 to ECO-STAGE-012 (what reaching a stage does) as for a rule 2 machine.
+- [x] **ECO-STAGE-013**: When a rule 3 machine reaches a stage, the engine shall meet every requirement from ECO-STAGE-001 to ECO-STAGE-012 (what reaching a stage does) as for a rule 2 machine.
 
 ## Parts under rule 2
 
@@ -156,9 +156,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PART-018**: When a player buys levels of core, memory, power supply or an upgrade that raises a part or Operations on a machines.1 machine, the engine shall raise its Operations rate.
 - [x] **ECO-PART-019**: When a player buys levels of an upgrade that raises Cycles on a machines.1 machine, the engine shall raise its Cycle rate.
 - [x] **ECO-PART-020**: When a project level completes on a machines.1 machine, the engine shall raise its Operations and Cycle rates.
-- [ ] **ECO-PART-021**: When a player buys a part, upgrade or design under rule 3, the engine shall meet ECO-PART-007 (all or nothing), ECO-PART-008 (one purchase effect), ECO-PART-009 (last level), ECO-PART-010 (opening stage) and ECO-UP-002 (banked bonus) as for a rule 2 machine.
-- [ ] **ECO-PART-022**: If a rule 3 purchase names fewer than 1 level, then the engine shall return a malformed fault.
-- [ ] **ECO-PART-023**: When a host calls quote for an allowed rule 3 purchase, the engine shall return the largest number of levels that the balance can pay for, up to the limit of what is bought and without another bound.
+- [x] **ECO-PART-021**: When a player buys a part, upgrade or design under rule 3, the engine shall meet ECO-PART-007 (all or nothing), ECO-PART-008 (one purchase effect), ECO-PART-009 (last level), ECO-PART-010 (opening stage) and ECO-UP-002 (banked bonus) as for a rule 2 machine.
+- [x] **ECO-PART-022**: If a rule 3 purchase names fewer than 1 level, then the engine shall return a malformed fault.
+- [x] **ECO-PART-023**: When a host calls quote for an allowed rule 3 purchase, the engine shall return the largest number of levels that the balance can pay for, up to the limit of what is bought and without another bound.
 
 ## Upgrades under rule 2
 
@@ -181,9 +181,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-LAB-004**: While a rule 2 machine runs, the engine shall use the sum of the points banked by its production projects as production points and the sum of those banked by its efficiency projects as efficiency points.
 - [x] **ECO-LAB-005**: If a player starts a project whose opening stage a rule 2 machine has not reached, then the engine shall reject it with locked.
 - [x] **ECO-LAB-006**: If a player starts a rule 2 project beyond its last level, counting a running one, then the engine shall reject it with maxLevel.
-- [ ] **ECO-LAB-007**: When a player starts a project under rule 3, the engine shall meet ECO-LAB-001 (price), ECO-LAB-003 (banked bonus), ECO-LAB-005 (opening stage) and ECO-LAB-006 (last level) as for a rule 2 machine.
-- [ ] **ECO-LAB-008**: When level n of a project starts under rule 3, the engine shall schedule its completion after the project's seconds times n times every researchTime factor in force, rounded up once.
-- [ ] **ECO-LAB-009**: When a purchase or a finished project changes the research time of a rule 3 machine while a project runs, the engine shall multiply the remaining seconds of that project by the new share of research time, divide by the old one and round up.
+- [x] **ECO-LAB-007**: When a player starts a project under rule 3, the engine shall meet ECO-LAB-001 (price), ECO-LAB-003 (banked bonus), ECO-LAB-005 (opening stage) and ECO-LAB-006 (last level) as for a rule 2 machine.
+- [x] **ECO-LAB-008**: When level n of a project starts under rule 3, the engine shall schedule its completion after the project's seconds times n times every researchTime factor in force, rounded up once.
+- [x] **ECO-LAB-009**: When a purchase or a finished project changes the research time of a rule 3 machine while a project runs, the engine shall multiply the remaining seconds of that project by the new share of research time, divide by the old one and round up.
 
 ## Research plans under rule 2
 
@@ -200,7 +200,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PLAN-011**: If a plan is empty, repeats a project or names one that the catalog does not have, then the engine shall return a malformed fault.
 - [x] **ECO-PLAN-012**: When no project in a plan can start, the engine shall keep the plan set.
 - [x] **ECO-PLAN-013**: When a stage opens a project while the engine waits for funds for a later project of the plan, the engine shall select again under ECO-PLAN-001 (first possible project).
-- [ ] **ECO-PLAN-014**: While a rule 3 machine runs, the engine shall meet every requirement from ECO-PLAN-001 to ECO-PLAN-013 (research plans) as for a rule 2 machine.
+- [x] **ECO-PLAN-014**: While a rule 3 machine runs, the engine shall meet every requirement from ECO-PLAN-001 to ECO-PLAN-013 (research plans) as for a rule 2 machine.
 
 ## Moving a save from rule 1 to rule 2
 
@@ -215,66 +215,66 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 ## Bonuses under rule 3
 
-- [ ] **ECO-GAIN-001**: While a rule 3 machine runs, the engine shall set the contribution of a part to the number owned times the part's rate, times 2 for each milestone that number has reached, times the factor of every owned entry that raises that part, without rounding.
-- [ ] **ECO-GAIN-002**: While a rule 3 machine runs, the engine shall set base throughput to the sum of the contributions of its cores, its memory and, once the stage that opens power is reached, its power supplies.
-- [ ] **ECO-GAIN-003**: When calculating the Operations or Cycle rate of a rule 3 machine, the engine shall multiply base throughput by speed, by the factor of every owned entry that raises production or that resource and, while Overclock runs, by the stored Overclock factor of that resource, and round down only once, to a whole milli-unit.
-- [ ] **ECO-GAIN-004**: The engine shall apply each owned upgrade, design and project of a rule 3 machine whose bonus is in points as a factor of its own, of 10,000 plus its points divided by 10,000, or of 10,000 minus its points divided by 10,000 for partPrices and researchTime.
-- [ ] **ECO-GAIN-005**: While a rule 3 machine owns a design that grows with a part, the engine shall set the points of that design to its banked bonus for every full step of that part owned, up to the design's highest value.
-- [ ] **ECO-GAIN-006**: While a rule 3 machine owns a design that grows with research, the engine shall count one more than the number of finished research levels of all projects.
-- [ ] **ECO-GAIN-007**: While a rule 3 machine owns a design that raises levels, the engine shall multiply the points of every owned upgrade that has points, other than one that raises partPrices or researchTime, by the factor of that design, without rounding.
-- [ ] **ECO-GAIN-008**: When a rule 3 machine owns at least the number of a part that a milestone names, the engine shall count that milestone for that part, however the parts were obtained.
-- [ ] **ECO-GAIN-009**: While a rule 3 machine earns during paid time away in solo mode, the engine shall multiply its Operations and Cycle rates by the factor of every owned entry that raises away, before the one rounding of ECO-GAIN-003 (one rounding per rate).
-- [ ] **ECO-GAIN-010**: While a rule 3 machine is active, the engine shall apply no factor of an entry that raises away.
-- [ ] **ECO-GAIN-011**: When a player buys levels of a part on a machines.2 machine, the engine shall raise its Operations and Cycle rates.
-- [ ] **ECO-GAIN-012**: When a player buys levels of an upgrade or a design, or a project level completes, on a machines.2 machine, the engine shall raise at least one of the Operations rate, the Cycle rate, the income while away, the away allowance and the length or strength of Overclock, or lower part prices or research time.
-- [ ] **ECO-GAIN-013**: When the worked example under Designs rules in the economy design is evaluated, the engine shall return every contribution, rate and price that the example states.
+- [x] **ECO-GAIN-001**: While a rule 3 machine runs, the engine shall set the contribution of a part to the number owned times the part's rate, times 2 for each milestone that number has reached, times the factor of every owned entry that raises that part, without rounding.
+- [x] **ECO-GAIN-002**: While a rule 3 machine runs, the engine shall set base throughput to the sum of the contributions of its cores, its memory and, once the stage that opens power is reached, its power supplies.
+- [x] **ECO-GAIN-003**: When calculating the Operations or Cycle rate of a rule 3 machine, the engine shall multiply base throughput by speed, by the factor of every owned entry that raises production or that resource and, while Overclock runs, by the stored Overclock factor of that resource, and round down only once, to a whole milli-unit.
+- [x] **ECO-GAIN-004**: The engine shall apply each owned upgrade, design and project of a rule 3 machine whose bonus is in points as a factor of its own, of 10,000 plus its points divided by 10,000, or of 10,000 minus its points divided by 10,000 for partPrices and researchTime.
+- [x] **ECO-GAIN-005**: While a rule 3 machine owns a design that grows with a part, the engine shall set the points of that design to its banked bonus for every full step of that part owned, up to the design's highest value.
+- [x] **ECO-GAIN-006**: While a rule 3 machine owns a design that grows with research, the engine shall count one more than the number of finished research levels of all projects.
+- [x] **ECO-GAIN-007**: While a rule 3 machine owns a design that raises levels, the engine shall multiply the points of every owned upgrade that has points, other than one that raises partPrices or researchTime, by the factor of that design, without rounding.
+- [x] **ECO-GAIN-008**: When a rule 3 machine owns at least the number of a part that a milestone names, the engine shall count that milestone for that part, however the parts were obtained.
+- [x] **ECO-GAIN-009**: While a rule 3 machine earns during paid time away in solo mode, the engine shall multiply its Operations and Cycle rates by the factor of every owned entry that raises away, before the one rounding of ECO-GAIN-003 (one rounding per rate).
+- [x] **ECO-GAIN-010**: While a rule 3 machine is active, the engine shall apply no factor of an entry that raises away.
+- [x] **ECO-GAIN-011**: When a player buys levels of a part on a machines.2 machine, the engine shall raise its Operations and Cycle rates.
+- [x] **ECO-GAIN-012**: When a player buys levels of an upgrade or a design, or a project level completes, on a machines.2 machine, the engine shall raise at least one of the Operations rate, the Cycle rate, the income while away, the away allowance and the length or strength of Overclock, or lower part prices or research time.
+- [x] **ECO-GAIN-013**: When the worked example under Designs rules in the economy design is evaluated, the engine shall return every contribution, rate and price that the example states.
 
 ## Prices under rule 3
 
-- [ ] **ECO-COST-001**: When a player buys levels of a part under rule 3, the engine shall add for each level the part's base price times the square of the level before it, multiply the sum by the price level and by every partPrices factor in force before the purchase, and round up once.
-- [ ] **ECO-COST-002**: When a player buys levels of an upgrade under rule 3, the engine shall charge for each level n the base price times the upgrade's growth divided by 10 to the power n minus 1, rounded down, times the price level.
-- [ ] **ECO-COST-003**: When a player buys a design, the engine shall charge its base price times the price level.
-- [ ] **ECO-COST-004**: When a rule 3 machine reaches a stage, the engine shall quote every price of an upgrade, design and project as exactly the price before the stage times the stage's price factor, and every price of a part as no more than that.
-- [ ] **ECO-COST-005**: When a host calls quote or evaluate for one billion levels of a part under rule 3, the engine shall answer within 100 milliseconds on the project's build computer.
+- [x] **ECO-COST-001**: When a player buys levels of a part under rule 3, the engine shall add for each level the part's base price times the square of the level before it, multiply the sum by the price level and by every partPrices factor in force before the purchase, and round up once.
+- [x] **ECO-COST-002**: When a player buys levels of an upgrade under rule 3, the engine shall charge for each level n the base price times the upgrade's growth divided by 10 to the power n minus 1, rounded down, times the price level.
+- [x] **ECO-COST-003**: When a player buys a design, the engine shall charge its base price times the price level.
+- [x] **ECO-COST-004**: When a rule 3 machine reaches a stage, the engine shall quote every price of an upgrade, design and project as exactly the price before the stage times the stage's price factor, and every price of a part as no more than that.
+- [x] **ECO-COST-005**: When a host calls quote or evaluate for one billion levels of a part under rule 3, the engine shall answer within 100 milliseconds on the project's build computer.
 
 ## Designs
 
-- [ ] **ECO-DES-001**: While a machine does not own a design and has not reached its stage or owns fewer of any part than it needs, the engine shall reject its purchase with locked.
-- [ ] **ECO-DES-002**: When a player buys a design, the engine shall add it to the owned designs with the bonus that the catalog in force states.
-- [ ] **ECO-DES-003**: If a player buys a design that the machine owns, or more than one level of a design, then the engine shall reject the purchase with maxLevel.
+- [x] **ECO-DES-001**: While a machine does not own a design and has not reached its stage or owns fewer of any part than it needs, the engine shall reject its purchase with locked.
+- [x] **ECO-DES-002**: When a player buys a design, the engine shall add it to the owned designs with the bonus that the catalog in force states.
+- [x] **ECO-DES-003**: If a player buys a design that the machine owns, or more than one level of a design, then the engine shall reject the purchase with maxLevel.
 
 ## Overclock under rule 3
 
-- [ ] **ECO-OC-001**: When a player starts a ready Overclock under rule 3, the engine shall set its full length to the catalog's boost seconds plus all banked overclockSeconds, times every overclockLength factor, rounded down once, at no cost.
-- [ ] **ECO-OC-002**: When a player starts Overclock under rule 3, the engine shall store as its factors the catalog's boost factors times every overclock factor, in basis points and rounded down once each.
-- [ ] **ECO-OC-003**: When a purchase or a finished project makes the full length of Overclock greater while Overclock runs, the engine shall move its end later by the difference between the new and the old full length.
-- [ ] **ECO-OC-004**: When a purchase or a finished project makes Overclock stronger while it runs, the engine shall raise each stored factor to the value a new start would have, and shall never lower one.
-- [ ] **ECO-OC-005**: When a player starts Overclock under rule 3 while it still runs, the engine shall meet ECO-UP-008 (later end) and ECO-UP-009 (one end effect), and shall keep the larger of the present and the new value of each factor.
-- [ ] **ECO-OC-006**: If a player starts Overclock under rule 3 before the catalog's cooldown has passed since the previous start, then the engine shall reject it with cooling.
+- [x] **ECO-OC-001**: When a player starts a ready Overclock under rule 3, the engine shall set its full length to the catalog's boost seconds plus all banked overclockSeconds, times every overclockLength factor, rounded down once, at no cost.
+- [x] **ECO-OC-002**: When a player starts Overclock under rule 3, the engine shall store as its factors the catalog's boost factors times every overclock factor, in basis points and rounded down once each.
+- [x] **ECO-OC-003**: When a purchase or a finished project makes the full length of Overclock greater while Overclock runs, the engine shall move its end later by the difference between the new and the old full length.
+- [x] **ECO-OC-004**: When a purchase or a finished project makes Overclock stronger while it runs, the engine shall raise each stored factor to the value a new start would have, and shall never lower one.
+- [x] **ECO-OC-005**: When a player starts Overclock under rule 3 while it still runs, the engine shall meet ECO-UP-008 (later end) and ECO-UP-009 (one end effect), and shall keep the larger of the present and the new value of each factor.
+- [x] **ECO-OC-006**: If a player starts Overclock under rule 3 before the catalog's cooldown has passed since the previous start, then the engine shall reject it with cooling.
 
 ## Moving a save to rule 3
 
-- [ ] **ECO-MOVE-001**: When a version 2 state is evaluated with a rule 3 catalog, the engine shall convert it to version 3 at the same tick before settling any time.
-- [ ] **ECO-MOVE-002**: When converting a version 2 state, the engine shall keep its tick, balances and remainders, speed, price level, parts, upgrade levels and points, finished research, running project, cooldown, open absence and unlock records.
-- [ ] **ECO-MOVE-003**: When converting a version 2 state, the engine shall turn its coolers, if it has any, into the cooler upgrade with the same level and 900 seconds banked for each.
-- [ ] **ECO-MOVE-004**: When converting a version 2 state with a running Overclock, the engine shall keep its end and multiply its factors by 10,000.
-- [ ] **ECO-MOVE-005**: When an evaluation or a quote starts from any state with a rule 3 catalog, the engine shall raise the banked bonus of every owned upgrade, design and project to its level, counted up to the catalog's last level, times the catalog's bonus if that is more, and shall never lower one.
-- [ ] **ECO-MOVE-006**: When an evaluation or a quote starts from any state with a rule 3 catalog, the engine shall raise the bonus promised by a running project whose level the catalog still has to the catalog's bonus if that is more, and shall never lower it.
-- [ ] **ECO-MOVE-007**: When converting a version 2 state, the engine shall apply no stage factor again and shall unlock every further stage whose threshold is met, at the same tick.
-- [ ] **ECO-MOVE-008**: When a version 1 state is evaluated with a rule 3 catalog, the engine shall apply ECO-ENTER-001 to ECO-ENTER-007 (moving to rule 2) with the stages of that catalog and then convert the result to version 3 in the same evaluation.
-- [ ] **ECO-MOVE-009**: When a version 1 or version 2 state is converted to version 3, the engine shall give the machine production rates, an away allowance and a full length and strength of Overclock no lower than before.
-- [ ] **ECO-MOVE-010**: When converting a version 2 state, the engine shall set no research plan.
-- [ ] **ECO-MOVE-011**: When an evaluation raises bonuses under ECO-MOVE-005 (banked bonuses), the engine shall leave the end and factors of a running Overclock and the due tick of a running project unchanged.
-- [ ] **ECO-MOVE-012**: When an evaluation starts from any state with a rule 3 catalog, the engine shall return its upgrades, designs and research in the order of that catalog.
+- [x] **ECO-MOVE-001**: When a version 2 state is evaluated with a rule 3 catalog, the engine shall convert it to version 3 at the same tick before settling any time.
+- [x] **ECO-MOVE-002**: When converting a version 2 state, the engine shall keep its tick, balances and remainders, speed, price level, parts, upgrade levels and points, finished research, running project, cooldown, open absence and unlock records.
+- [x] **ECO-MOVE-003**: When converting a version 2 state, the engine shall turn its coolers, if it has any, into the cooler upgrade with the same level and 900 seconds banked for each.
+- [x] **ECO-MOVE-004**: When converting a version 2 state with a running Overclock, the engine shall keep its end and multiply its factors by 10,000.
+- [x] **ECO-MOVE-005**: When an evaluation or a quote starts from any state with a rule 3 catalog, the engine shall raise the banked bonus of every owned upgrade, design and project to its level, counted up to the catalog's last level, times the catalog's bonus if that is more, and shall never lower one.
+- [x] **ECO-MOVE-006**: When an evaluation or a quote starts from any state with a rule 3 catalog, the engine shall raise the bonus promised by a running project whose level the catalog still has to the catalog's bonus if that is more, and shall never lower it.
+- [x] **ECO-MOVE-007**: When converting a version 2 state, the engine shall apply no stage factor again and shall unlock every further stage whose threshold is met, at the same tick.
+- [x] **ECO-MOVE-008**: When a version 1 state is evaluated with a rule 3 catalog, the engine shall apply ECO-ENTER-001 to ECO-ENTER-007 (moving to rule 2) with the stages of that catalog and then convert the result to version 3 in the same evaluation.
+- [x] **ECO-MOVE-009**: When a version 1 or version 2 state is converted to version 3, the engine shall give the machine production rates, an away allowance and a full length and strength of Overclock no lower than before.
+- [x] **ECO-MOVE-010**: When converting a version 2 state, the engine shall set no research plan.
+- [x] **ECO-MOVE-011**: When an evaluation raises bonuses under ECO-MOVE-005 (banked bonuses), the engine shall leave the end and factors of a running Overclock and the due tick of a running project unchanged.
+- [x] **ECO-MOVE-012**: When an evaluation starts from any state with a rule 3 catalog, the engine shall return its upgrades, designs and research in the order of that catalog.
 
 ## Pace
 
 - [x] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
 - [x] **ECO-PACE-002**: When the balance simulator plays a catalog that is ready for publication, the regular player defined in the economy design shall reach new stages at the times required by the Pace metric in the high-level design.
 - [x] **ECO-PACE-003**: When the balance simulator plays machines.1 and leaves out any one upgrade, coolers, low-power design, pipelining or the research plan, so that the player starts every project by hand, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
-- [ ] **ECO-PACE-004**: When the balance simulator plays a rule 3 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
-- [ ] **ECO-PACE-005**: When the balance simulator plays a rule 3 catalog that is ready for publication, the regular player shall buy as many different parts, upgrades and designs on every day until the last stage as the Pace metric in the high-level design requires, and shall wait no longer than it allows for one never bought before or, after the last of them, for the last stage.
-- [ ] **ECO-PACE-006**: When the balance simulator plays a rule 3 catalog, its scripted player shall also consider buying up to the next milestone of a part and buying the parts that a closed design needs together with that design.
+- [x] **ECO-PACE-004**: When the balance simulator plays a rule 3 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
+- [x] **ECO-PACE-005**: When the balance simulator plays a rule 3 catalog that is ready for publication, the regular player shall buy as many different parts, upgrades and designs on every day until the last stage as the Pace metric in the high-level design requires, and shall wait no longer than it allows for one never bought before or, after the last of them, for the last stage.
+- [x] **ECO-PACE-006**: When the balance simulator plays a rule 3 catalog, its scripted player shall also consider buying up to the next milestone of a part and buying the parts that a closed design needs together with that design.
 
 ## Engine selection
 
