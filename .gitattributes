@@ -1,0 +1,4 @@
+# Built from engine/rust by scripts/build-engine-apple.sh and committed, because Xcode Cloud has no Rust.
+ios/SiliconEngine.xcframework/** -text linguist-generated
+ios/SiliconEngine.xcframework/**/*.a binary
+ios/SiliconEngine.sha256 linguist-generated

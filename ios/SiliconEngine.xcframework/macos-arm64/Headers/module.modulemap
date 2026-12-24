@@ -1,0 +1,4 @@
+module SiliconEngine {
+    header "silicon_engine.h"
+    export *
+}

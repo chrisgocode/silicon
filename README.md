@@ -16,14 +16,13 @@
 
 ## Build and run
 
-**App.** You need a Mac with Xcode 27 and [Rust](https://rustup.rs).
+**App.** Xcode Cloud builds it, runs the simulator tests and sends it to TestFlight: see [Xcode Cloud](docs/xcode-cloud.md). To run it on a Mac with Xcode 27, open `ios/App/Silicon.xcodeproj`, choose an iPhone simulator and press Run.
 
-1. Run `sh scripts/build-engine-apple.sh` once, and again whenever `engine/rust` changes.
-2. Open `ios/App/Silicon.xcodeproj`, choose an iPhone simulator and press Run.
+The built engine is in the repository, so neither needs Rust. After a change in `engine/rust`, run `sh scripts/build-engine-apple.sh` and commit `ios/SiliconEngine.xcframework` with `ios/SiliconEngine.sha256`. This needs [Rust](https://rustup.rs) but no Mac.
 
 A Debug build uses the staging server, `silicon-staging.chrisgo.dev`. A Release build has no server address yet, so it plays offline. To run it on an iPhone, sign in to Xcode with an account in the team that the project names.
 
-To send a build to TestFlight, run `node scripts/testflight.mjs`. It builds on the Mac, uses the staging server, and needs the App Store Connect key in `~/.config/silicon/builds-key.json`, but no Mac password.
+Without Xcode Cloud, `node scripts/testflight.mjs` sends a build to TestFlight. It builds on the Mac, uses the staging server, and needs the App Store Connect key in `~/.config/silicon/builds-key.json`, but no Mac password.
 
 **Server.** You need Node 24. Run `npm ci` once.
 
