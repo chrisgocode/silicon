@@ -27,14 +27,18 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
 | **Machines** | Adder | 6 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
 | | Processor | 6 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
-| | Computer | 8 quadrillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
-| | Workstation | 150 quintillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
-| | Server | 800 septillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 14 undecillion | × 100 | The end of the era |
+| | Computer | 10 quintillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
+| | Workstation | 520 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
+| | Server | 1.4 nonillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
+| | Supercomputer | 74 duodecillion | × 100 | The end of the era |
+
+Four more eras are planned, each with its own update: **Networks** with a fourth section and workloads, **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+
+**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server and Supercomputer take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Reaching a stage also pays for every earlier step.
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
-**There are five ways to improve the machine.**
+**There are six ways to improve the machine.**
 
 | Kind | How it works | Role |
 |---|---|---|
@@ -43,14 +47,21 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | **Designs** | Bought once. Each opens when the player owns enough of one part or of all three, most of them also after a stage. A design can multiply one part, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
 | **Research** | Takes time instead of a decision during a visit. One project runs at once | Progress while away |
 | **Milestones** | A part doubles, free, when the player owns a published number of it | A reason to concentrate on one part for a while |
+| **Skills** | Bought once with Insights, which come only from steps. Each branch of the tree is learned in order | A direction of its own for each machine |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
 
 A stage opens upgrades and projects. A number of parts opens designs. The player always sees the next few designs and what they need, never the whole list.
 
+**The skill tree gives each machine a direction.** It opens with the second step of Adder, so that it does not arrive together with power. Its first four branches are Architecture, Efficiency, Intelligence and Automation, with five skills each. The last skill of a branch is a choice between two. A regular player owns about two thirds of the tree by Supercomputer, so the order matters. **Skills are permanent, and the game never starts over for them.** Each new stage allows one free redistribution of all Insights. No build is a trap: whichever branch comes first, the time to the last stage stays within a quarter of the fastest.
+
+**Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report.
+
 Heat explains the limit on income while away: two hours at first, up to eight with every cooler. Other purchases can raise what the machine earns in that time, but not extend it. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 
 A section that arrives with a stage only adds. When Power opens, the machine receives as many power supplies as it has cores, without charge, so production rises at once and every upgrade in the new section has something to improve. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
+
+**When an update moves a goal further away, the machine moves with it.** Its Operations, production, prices and Cycles are multiplied by the same number as its next goal. Progress towards that goal stays at the same percentage and the time to reach it stays the same. What the update adds then makes it faster. With the skill tree, a machine receives the Insights of every step it has passed at once.
 
 ### One authoritative history
 
@@ -211,9 +222,10 @@ These examples count prospective design areas whose behavior changes. They do no
 | Introduce automatic research selection | **4 · Content, Economy, Machine, Client** | Define unlock and choices, specify completion and spending order, persist the selection and process it during catch-up, then expose controls and the return summary. A new action schema travels with Machine's contract |
 | Add an era with a new section | **4 · Economy, Content, Machine, Client** | Define the section, its part and the stages in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show the section beside the others. Old histories stay on their rules |
 | Add a kind of purchase, such as designs | **4 · Economy, Content, Machine, Client** | Define its price, condition and effects in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show it beside the sections. A new design with a known effect needs Content alone |
+| Add a skill with a known effect | **1 · Content** | Publish a new catalog. Saves keep their skills and can learn the new one with the Insights they have |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
-The first four changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
+The first five changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
 
 ## Relies on
 
@@ -232,7 +244,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
 | Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
-| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than two days for one that is new. Leaving out any one new choice delays the last stage of its era by at least 10% |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 

@@ -26,6 +26,8 @@ Every era ends with a **Grand Challenge**.
 
 ## The next update: Insights and the skill tree
 
+**This was the first draft.** Measuring it changed the steps and several skills. The [phase 1 review](skill-tree-phase-1-review.md) has the present version.
+
 **How you get Insights.** Each stage is split into three steps, for example Server I, II and III. Every step gives Insights, and later ones give more. A save that is already further receives all Insights it has earned at once.
 
 **This also shortens the long wait before Supercomputer.** Today a regular player finds nothing new for the last 46.5 hours. Steps II and III fall into that time, and each one gives something to choose.
