@@ -5592,6 +5592,7 @@ components:
         catalog:
           $ref: '#/components/schemas/CatalogRef'
         purchaseCount:
+          description: Purchases that the player made. Automatic orders are not counted.
           $ref: '#/components/schemas/Count'
         eligible:
           type: boolean

@@ -126,7 +126,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-VER-014**: If a version 4 state is evaluated with a rule 1, rule 2 or rule 3 catalog, then the engine shall return a versionMismatch fault.
 - [ ] **ECO-VER-015**: If a host calls quote for a version 1, version 2 or version 3 state with a rule 4 catalog, then the engine shall return a versionMismatch fault.
 - [ ] **ECO-VER-016**: The machines.3 catalog shall contain the steps, Insights, skills, goals and stronger designs given in the economy design under Skills rules and, for everything else, the values of machines.2.
-- [ ] **ECO-VER-017**: When creating a machine from machines.3, the engine shall start it as ECO-VER-011 (start of machines.2) states, with no steps, no Insights, no skills, no rebuild available, orders allowed for parts, upgrades and designs with no reserve, and Logic Gate as its goal.
+- [ ] **ECO-VER-017**: When creating a machine from machines.3, the engine shall start it as ECO-VER-011 (start of machines.2) states, with no steps, no Insights, no skills, no rebuild available, orders allowed for parts, upgrades and designs with a reserve of 5,000 basis points, and Logic Gate as its goal.
 
 ## Stages under rule 2
 
@@ -344,8 +344,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-AUTO-006**: When paid time ends before an interval is full, the engine shall place no order for that interval.
 - [ ] **ECO-AUTO-007**: When an order is placed, the engine shall leave in the balance the reserved share of the Cycles held before the order, rounded up to whole Cycles.
 - [ ] **ECO-AUTO-008**: When an order may buy designs, the engine shall go once through the designs in catalog order and buy each open one that the rest pays for.
-- [ ] **ECO-AUTO-009**: When an order may buy upgrades, the engine shall then buy one level at a time of the cheapest upgrade on sale, the first in catalog order on equal prices, until its price is more than a third of the rest or 100 levels are bought.
-- [ ] **ECO-AUTO-010**: When an order may buy parts, the engine shall then divide the rest equally among the parts on sale, rounded down, and buy as many levels of each as its share pays for, in catalog order.
+- [ ] **ECO-AUTO-009**: When an order may buy upgrades, the engine shall then buy one level at a time of the cheapest upgrade that is open and below its last level, the first in catalog order on equal prices, until its price is more than a third of the rest or 100 levels are bought.
+- [ ] **ECO-AUTO-010**: When an order may buy parts, the engine shall then divide the rest equally among the parts that are open and below their last level, rounded down, and buy as many levels of each as its share pays for, in catalog order.
 - [ ] **ECO-AUTO-011**: If the player does not allow a kind of purchase, then the engine shall skip that step of an order and leave its money to the later steps.
 - [ ] **ECO-AUTO-012**: When an order buys something, the engine shall apply the price, limit, opening and immediate effect of that purchase as if the player had bought it on that tick.
 - [ ] **ECO-AUTO-013**: When the machine places an order or starts Overclock by itself, the engine shall keep the absence open with the same allowance and seconds used.
@@ -364,7 +364,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 ## Goals that move
 
 - [ ] **ECO-GOAL-001**: While a rule 4 machine runs, the engine shall keep in its state the next stage and that stage's threshold, or the last stage once every stage is reached.
-- [ ] **ECO-GOAL-002**: When an evaluation or a quote starts with a rule 4 catalog that gives the kept stage a higher threshold, the engine shall multiply Operations, Cycles, both remainders with their carry, speed, price level and the ceiling of a research plan by one factor before it does anything else.
+- [ ] **ECO-GOAL-002**: When an evaluation or a quote starts with a rule 4 catalog that gives the kept stage a higher threshold, the engine shall multiply Operations, Cycles, both remainders with their carry, speed, price level and the ceiling of a research plan by one factor before it raises bonuses, unlocks stages, records steps or settles time.
 - [ ] **ECO-GOAL-003**: The engine shall take as the factor of ECO-GOAL-002 (a higher threshold) the smallest whole number that is at least the new threshold divided by the kept one.
 - [ ] **ECO-GOAL-004**: When the catalog gives the kept stage the same or a lower threshold, the engine shall multiply nothing and keep the threshold of the catalog.
 - [ ] **ECO-GOAL-005**: When a threshold rises, the engine shall leave the share of the way to the next stage no smaller than before.
@@ -375,7 +375,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 - [ ] **ECO-MOVE-013**: When a version 3 state is evaluated with a rule 4 catalog, the engine shall convert it to version 4 at the same tick before settling any time.
 - [ ] **ECO-MOVE-014**: When converting a version 3 state, the engine shall keep everything it holds, with a running project as the only entry of the list of running projects.
-- [ ] **ECO-MOVE-015**: When converting a version 3 state, the engine shall set no research plan and no skills, allow orders for parts, upgrades and designs without a reserve, and make one rebuild available.
+- [ ] **ECO-MOVE-015**: When converting a version 3 state, the engine shall set no research plan and no skills, allow orders for parts, upgrades and designs with a reserve of 5,000 basis points, and make one rebuild available.
 - [ ] **ECO-MOVE-016**: When converting a version 3 state, the engine shall take the thresholds that the catalog lists for rule 3 as the kept ones and then meet ECO-GOAL-002 (a higher threshold).
 - [ ] **ECO-MOVE-017**: When a version 3 state has moved with its goal, the engine shall raise its banked bonuses, unlock every further stage whose threshold is met, and record every step reached with its Insights, in that order and at the same tick.
 - [ ] **ECO-MOVE-018**: When recording steps during a conversion, the engine shall emit one effect with the total Insights in place of one for each step.
@@ -386,6 +386,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-MOVE-023**: When a rule 4 catalog lowers the cost of a learned skill, the engine shall lower the kept cost to the new one, and shall never raise it.
 - [ ] **ECO-MOVE-024**: When a rule 4 catalog pays more Insights for the steps already reached than a version 4 state has earned, the engine shall raise the Insights earned to that sum, and shall never lower them.
 - [ ] **ECO-MOVE-025**: When the example of a machine at Computer under Skills rules in the economy design enters rule 4, the engine shall return every balance, factor and number of Insights that the example states.
+- [ ] **ECO-MOVE-026**: When a machine that has reached a stage enters rule 4 with fewer Operations than that stage's threshold, the engine shall keep the stage and count every step up to that stage's first one as reached.
 
 ## Pace
 
@@ -396,11 +397,12 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-005**: When the balance simulator plays a rule 3 catalog that is ready for publication, the regular player shall buy at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than two days for one never bought before or, after the last of them, for the last stage.
 - [x] **ECO-PACE-006**: When the balance simulator plays a rule 3 catalog, its scripted player shall also consider buying up to the next milestone of a part and buying the parts that a closed design needs together with that design.
 - [ ] **ECO-PACE-007**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall learn skills as the economy design defines and shall reach new stages at the times required by the Pace metric in the high-level design.
-- [ ] **ECO-PACE-008**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall buy at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than 36 hours for something never had before, skills included, or after the last of them for the last stage.
+- [ ] **ECO-PACE-008**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall buy, or have ordered by the machine, at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than 36 hours for something never had before, skills included, or after the last of them for the last stage.
 - [ ] **ECO-PACE-009**: When the balance simulator plays a rule 4 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player shall reach the last stage at least 10% later.
 - [ ] **ECO-PACE-010**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes the branch of a skill first, leaving out that skill with its Insights unspent shall make this player reach the last stage at least 10% later, for each skill and both choices of a place.
 - [ ] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
 - [ ] **ECO-PACE-012**: When the balance simulator moves a machine of a rule 3 or rule 4 catalog to the rule 4 catalog that would replace it, at each of eight moments spread over the era, that machine shall reach its next stage no later than without the move.
+- [ ] **ECO-PACE-013**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns Automation first and keeps the first settings for orders, that player shall find something affordable to buy on at least nine of ten visits after the first day.
 
 ## Engine selection
 

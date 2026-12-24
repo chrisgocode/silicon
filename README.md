@@ -4,7 +4,7 @@
 
 ## Status
 
-**The first version is built and runs on a staging server and an iPhone.** The Machines era and the update with more upgrades are built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md) and the [more upgrades phase 6 review](docs/more-upgrades-phase-6-review.md). The next update, the skill tree, is being designed: see its [phase 3 review](docs/skill-tree-phase-3-review.md) and the [plan for the full game](docs/full-game-proposal.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
+**The first version is built and runs on a staging server and an iPhone.** The Machines era and the update with more upgrades are built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md) and the [more upgrades phase 6 review](docs/more-upgrades-phase-6-review.md). The next update, the skill tree, is being designed: see its [phase 4 review](docs/skill-tree-phase-4-review.md) and the [plan for the full game](docs/full-game-proposal.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
 
 | Folder | What it holds |
 |---|---|
