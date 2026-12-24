@@ -1,6 +1,6 @@
 # Skill tree · Phase 3 review
 
-**Status: waiting for your approval.** This phase turns the approved design into numbered requirements. No game, server or app code has changed, and there are no new tests yet.
+**Status: approved on 24 December 2026.** This phase turns the approved design into numbered requirements. No game, server or app code has changed, and there are no new tests yet.
 
 ## What changed
 
