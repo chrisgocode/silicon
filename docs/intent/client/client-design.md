@@ -48,9 +48,9 @@ Before requesting account deletion, generate the 256-bit status secret and save 
 
 ### The machine on screen
 
-The main screen keeps one order from top to bottom: messages, rate, circuit, progress, balances, upgrades, Overclock, research. A part, project or control appears once its stage opens it, so a new player sees no more than today's screen.
+The main screen keeps one order from top to bottom: messages, rate, circuit, progress, balances, upgrades, skills, Overclock, research. A part, project or control appears once its stage opens it, so a new player sees no more than today's screen.
 
-- **Progress.** Show the next stage, its threshold and the share of it already reached, as text and as a bar. After the last stage, say that every stage is reached, without a bar.
+- **Progress.** Show the next stage, its threshold and the share of it already reached, as text and as a bar. After the last stage, say that every stage is reached, without a bar. Under rule 4 the bar leads to the next step or stage, whichever comes first, and names what it pays: "Next: Server III at 3Dd Operations, 4 Insights". The name of the machine carries the step, such as Server II. When the next step belongs to the present stage, a second line names the next stage.
 - **Sections.** Upgrades come in three sections, one open at a time: Compute with cores, clock speed and vector units, Memory with memory banks, bandwidth and cache, and Power with power supplies, voltage regulators, coolers and capacitors. The catalog decides which upgrades a section holds: whatever raises cores or Operations belongs to Compute, memory or Cycles to Memory, and power, time away or Overclock to Power. Each section says what share of production its parts make, as whole percent rounded down, and a section where something is affordable carries a mark with text. The game opens on the first section where something is affordable, or on Compute if there is none, and does not switch by itself afterwards. Before Register there is nothing to divide, so both parts stand side by side as in a new game. Power appears with Adder.
 - **Designs.** A fourth section stands below the three, across the whole width, and works like them. It lists the open designs first, then the next three closed ones of the stages already reached, each with its effect, what it needs and how much of that is owned. Below them it names the next stage that brings more, or says that every design is built, and one line opens the list of designs already built. In place of a share of production the section says how many designs are open. Closed designs beyond the next three are not shown or counted. The section carries the mark for something affordable, and **New** until the player leaves the section or the app after seeing a newly opened design on this device. Before Register, open designs and the next closed one stand below the two parts.
 - **Milestones.** The row of a part says how many are missing until it doubles, such as "Doubles at 500, 188 to go", with a small bar. After the last milestone it says nothing.
@@ -67,7 +67,29 @@ When the save on a device moves to rules with a different version, by its own re
 
 A save that has never synced can still be on foundation.1, where the scarcest part sets production. Its screen names that part and says when a purchase adds nothing, until the save moves to the new rules.
 
+Moving to rule 4 adds to that card how many times larger the numbers of the machine became and that its progress towards the next stage stayed the same, how many Insights it received, and that there is a skill tree. It shows production before and after, as for every move. Without the sentence about larger numbers, a machine that suddenly makes 10,000 times as much would look like a mistake.
+
+The return summary also lists what the machine did by itself: each kind of thing it ordered with the number of levels, and how often it started Overclock. The most levels come first, and after five lines it adds the rest up.
+
 The return summary explains the limit on time away as heat: when the machine stopped, and that coolers make it run longer while there are more to buy. Before Processor it says only that time away has a limit.
+
+### The skill tree
+
+**One row** across the whole width, below Designs, opens the tree. It says how many Insights can be spent and carries the mark for something affordable, and **New** until the tree was opened after a step paid. It appears with the first Insights. Before that nothing mentions them.
+
+**The tree is a sheet.** At the top stand the Insights to spend and the next step that pays. Below, one branch is open at a time, chosen from a list of all branches with the number of skills learned in each. The open branch shows its places from top to bottom, joined by a line that is filled as far as the player has come. The two skills of the last place stand together under the heading "Choose one".
+
+Each skill shows its name, what it does, its cost and one state in words: learned, can be learned, how many Insights are missing, needs the skill above, or not chosen. A skill that can be learned also shows what it changes for this machine now, from the engine's quote: production, income while away, Overclock, prices or time for research. Automation has no number to compare, so it says when the machine will act. Learning takes one tap, because a rebuild can undo it. A choice between two asks once, naming both.
+
+**Rebuild.** While one is available, the sheet offers "Rearrange skills". The player marks the wanted skills on the same tree. The sheet shows the Insights left and the production, income while away and Overclock before and after, and one button confirms everything. Leaving without confirming changes nothing. Afterwards it says that the next stage brings the next chance.
+
+**Automation settings** stand in the Automation branch once Automatic orders is learned: three switches for parts, upgrades and designs, and a reserve of 0, 10, 25, 50 or 75%. A line says what happens: "Once an hour while you are away, the machine buys designs, then cheap upgrades, then parts, and keeps 25% of your Cycles." With all three off it says that nothing will be ordered. Save a changed setting as one decision when the player leaves the sheet, not for every tap.
+
+**Reaching a step** shows one line with the other messages, such as "Server III reached, 4 Insights". It opens no card. Steps reached while away stand in the return summary.
+
+**Research with two labs** shows both running projects, each with its time left. The other rows say that research is busy only while both labs work.
+
+The tree must work at the largest text size and with VoiceOver, where the places read from top to bottom with their state. No meaning depends on the line or on color alone.
 
 ### What every screen offers
 
@@ -88,6 +110,8 @@ The main panel exposes rate, what each section contributes, cost, exact benefit 
 | Closed designs | The next three, with what they need | All of them, or none | A list of 23 is too much for a visit of a minute. Hiding all removes a reason to save up. |
 | Names and effects of upgrades | Name from the catalog, effect described from what it raises | A text in the app for each one | A changed list then needs no new app. |
 | First section shown | The first with something affordable | The last one used, or the one with the best purchase | A return usually starts with buying. Naming the best purchase would make the choice for the player. |
+| Place of the tree | A sheet behind one row | A fifth section on the main screen, or a free map to drag | Skills change a few times a week, not in every visit. A map is hard to use at large text sizes and with VoiceOver. |
+| Learning a skill | One tap, except for a choice between two | Always ask | A wrong tap costs little, because each stage allows a rebuild. |
 | Rendering | Read-only interpolation | Frame-driven income | Thermal load and frame drops cannot change production. |
 
 ## Where the code lives
@@ -111,6 +135,7 @@ Choose the rendering backend after profiling a real device. The app identifies t
 - [Economy · Engine contract](../economy/economy-design.md#engine-contract) (ECO-CON-002, ECO-CON-013) — Calls a native simulation adapter. Pinned by `ios/Tests/SiliconGameTests/PlayTests.swift › numbersOnScreenComeFromTheEngine`.
 - [Economy · Machines rules](../economy/economy-design.md#machines-rules) (ECO-PART-004, ECO-PART-012, ECO-PART-013, ECO-UP-001, ECO-UP-006, ECO-STAGE-011, ECO-PLAN-001) — Shows stages, parts and upgrades in three sections, several levels at once and the research plan. Pinned by `ios/Tests/SiliconGameTests/MachinesTests.swift › oneTapBuysAsManyLevelsAsChosen`.
 - [Economy · Designs rules](../economy/economy-design.md#designs-rules) (ECO-GAIN-005, ECO-GAIN-008, ECO-COST-003, ECO-DES-001, ECO-DES-003, ECO-MOVE-001) — Shows designs, milestones and every kind of effect. Pinned by `ios/Tests/SiliconGameTests/DesignsTests.swift › nextBuysWhatIsMissingUntilThePartDoubles`.
+- [Economy · Skills rules](../economy/economy-design.md#skills-rules) — Shows steps, the skill tree, two labs and automatic orders. Unpinned until phase 5.
 - [Content · Catalog lifecycle](../content/content-design.md#catalog-lifecycle) (CAT-PUB-018, CAT-PUB-029) — Takes the names of upgrades, designs and projects from the catalog. Pinned by `ios/Tests/SiliconGameTests/DesignsTests.swift › anUnknownEntryIsShownByItsNameAndEffect`.
 - [Seasons · Competitive actions](../seasons/seasons-design.md#competitive-actions) (SEA-PLAY-001, SEA-PLAY-006) — Gates online actions. Unpinned.
 - [Operations · Disaster recovery](../operations/operations-design.md#disaster-recovery) (OPS-DR-005, OPS-DR-006, OPS-DR-007) — Presents the owner's recovery choice. Pinned by `ios/Tests/SiliconGameTests/ReviewTests.swift › anOfferedSaveIsExplainedAndRestoredOnlyWhenChosen`.

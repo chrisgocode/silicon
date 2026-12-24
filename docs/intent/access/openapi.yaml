@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.17
+  version: 1.0.0-draft.18
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -10,8 +10,8 @@ info:
     The first chunk of a first upload carries the App Store app transaction, the device verification ID and the
     start time of the machine, and downloadProofRequired means that the server stored nothing. It names the registration time, and
     limitToRegistration asks the server to count from then instead. States and catalogs come in one shape for each
-    rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and 3 use planOn, planOff
-    and purchases with levels, and rule 3 buys designs with the same action.
+    rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
+    and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:
@@ -3283,6 +3283,7 @@ components:
       - $ref: '#/components/schemas/FoundationCatalog'
       - $ref: '#/components/schemas/MachinesCatalog'
       - $ref: '#/components/schemas/DesignsCatalog'
+      - $ref: '#/components/schemas/SkillsCatalog'
     FoundationCatalog:
       type: object
       additionalProperties: false
@@ -3949,6 +3950,289 @@ components:
       - research
       - planFrom
       - stages
+    SkillEffect:
+      type: object
+      additionalProperties: false
+      properties:
+        raises:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - production
+          - operations
+          - cycles
+          - away
+          - overclock
+          - overclockLength
+          - partPrices
+          - researchTime
+          - awaySeconds
+          - overclockSeconds
+          - levels
+          - doublings
+          - projects
+          - labs
+          - orders
+          - autoOverclock
+        bonus:
+          description: Seconds for awaySeconds, overclockSeconds, orders and autoOverclock, a number of slots for labs and basis points for everything else. The bonus of one step if it grows.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        grows:
+          $ref: '#/components/schemas/SkillGrowth'
+      required:
+      - raises
+      - bonus
+    SkillGrowth:
+      type: object
+      additionalProperties: false
+      properties:
+        with:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - research
+          - designs
+          - skills
+        every:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        most:
+          description: The highest bonus it can reach. Absent if there is none.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - with
+      - every
+    Skill:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        cost:
+          description: Its price in Insights.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        effects:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/SkillEffect'
+      required:
+      - item
+      - name
+      - cost
+      - effects
+    SkillBranch:
+      type: object
+      additionalProperties: false
+      properties:
+        branch:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        places:
+          description: From top to bottom. A place with two skills is a choice between them.
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: array
+            minItems: 1
+            maxItems: 2
+            items:
+              $ref: '#/components/schemas/Skill'
+      required:
+      - branch
+      - name
+      - places
+    Step:
+      type: object
+      additionalProperties: false
+      properties:
+        operations:
+          $ref: '#/components/schemas/Amount'
+        insights:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - operations
+      - insights
+    SteppedStage:
+      type: object
+      additionalProperties: false
+      properties:
+        feature:
+          $ref: '#/components/schemas/Id'
+        operations:
+          $ref: '#/components/schemas/Amount'
+        speed:
+          description: Multiplies production when the stage is reached.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        prices:
+          description: Multiplies every price and the Cycle balance when the stage is reached. Never larger than speed.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        insights:
+          description: What reaching the stage pays, which is its first step.
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        steps:
+          description: The further steps of the stage with rising thresholds, all below the next stage.
+          type: array
+          minItems: 0
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/Step'
+      required:
+      - feature
+      - operations
+      - speed
+      - prices
+      - insights
+      - steps
+    SkillsCatalog:
+      type: object
+      additionalProperties: false
+      properties:
+        catalogId:
+          $ref: '#/components/schemas/Id'
+        ruleVersion:
+          type: integer
+          minimum: 4
+          maximum: 9007199254740991
+        stateVersion:
+          type: integer
+          minimum: 4
+          maximum: 9007199254740991
+        minimumBuild:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        startCycles:
+          $ref: '#/components/schemas/Amount'
+        awaySeconds:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        boost:
+          type: object
+          additionalProperties: false
+          properties:
+            duration:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            cooldown:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            cyclesFactor:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            opsFactor:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+          required:
+          - duration
+          - cooldown
+          - cyclesFactor
+          - opsFactor
+        parts:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Part'
+        milestones:
+          description: The numbers of a part at which it doubles, rising.
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: integer
+            minimum: 2
+            maximum: 9007199254740991
+        upgrades:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/LevelledUpgrade'
+        designs:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Design'
+        research:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/NamedProject'
+        planFrom:
+          description: The stage that opens research plans with several projects.
+          $ref: '#/components/schemas/Id'
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/SteppedStage'
+        tree:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/SkillBranch'
+        earlierGoals:
+          description: The threshold of each stage under rule 3, for saves that enter from there. In stage order.
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/Threshold'
+      required:
+      - catalogId
+      - ruleVersion
+      - stateVersion
+      - minimumBuild
+      - startCycles
+      - awaySeconds
+      - boost
+      - parts
+      - milestones
+      - upgrades
+      - designs
+      - research
+      - planFrom
+      - stages
+      - tree
+      - earlierGoals
     Bootstrap:
       type: object
       additionalProperties: false
@@ -4290,6 +4574,7 @@ components:
       - $ref: '#/components/schemas/FoundationState'
       - $ref: '#/components/schemas/MachinesState'
       - $ref: '#/components/schemas/DesignsState'
+      - $ref: '#/components/schemas/SkillsState'
     FoundationState:
       type: object
       additionalProperties: false
@@ -4636,6 +4921,174 @@ components:
       - cooldownUntil
       - research
       - unlocks
+    LearnedSkill:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        cost:
+          description: The Insights it holds, which a rebuild frees.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        bonuses:
+          description: The bonus of each effect, in catalog order, when it was learned or a better one from a later catalog.
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+      required:
+      - item
+      - cost
+      - bonuses
+    OrderSettings:
+      description: What the machine may buy by itself while the player is away. It has no effect before a skill that places orders is learned.
+      type: object
+      additionalProperties: false
+      properties:
+        parts:
+          type: boolean
+        upgrades:
+          type: boolean
+        designs:
+          type: boolean
+        reserveBps:
+          description: The share of the balance that an order leaves.
+          type: integer
+          minimum: 0
+          maximum: 9000
+      required:
+      - parts
+      - upgrades
+      - designs
+      - reserveBps
+    SkillsState:
+      type: object
+      additionalProperties: false
+      properties:
+        stateVersion:
+          type: integer
+          minimum: 4
+          maximum: 9007199254740991
+        tick:
+          $ref: '#/components/schemas/Count'
+        cycles:
+          $ref: '#/components/schemas/Amount'
+        operations:
+          $ref: '#/components/schemas/Amount'
+        cyclesRemainder:
+          type: integer
+          minimum: 0
+          maximum: 999
+        opsRemainder:
+          type: integer
+          minimum: 0
+          maximum: 999
+        speed:
+          description: The product of the speed factors of every stage reached so far.
+          $ref: '#/components/schemas/Amount'
+        priceLevel:
+          description: The product of the price factors of every stage reached so far.
+          $ref: '#/components/schemas/Amount'
+        cores:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        memory:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        supplies:
+          description: Zero until power is a limit.
+          $ref: '#/components/schemas/Count'
+        upgrades:
+          description: One entry for each upgrade with at least one level, coolers included, in catalog order.
+          type: array
+          minItems: 0
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/UpgradeLevel'
+        designs:
+          description: One entry for each design that was built, in catalog order.
+          type: array
+          minItems: 0
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/OwnedDesign'
+        away:
+          $ref: '#/components/schemas/Absence'
+        cooldownUntil:
+          $ref: '#/components/schemas/Count'
+        boost:
+          $ref: '#/components/schemas/RunningOverclock'
+        research:
+          description: Finished levels, one entry for each project with at least one, in catalog order.
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/ResearchLevel'
+        jobs:
+          description: Running projects in the order in which they started, at most one for each research slot, or more after a rebuild that dropped a slot.
+          type: array
+          minItems: 0
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/ProjectJob'
+        steps:
+          description: How many steps were reached, counted through all stages of the catalog.
+          $ref: '#/components/schemas/Count'
+        insights:
+          description: All Insights earned so far. What can be spent is this less the cost of every learned skill.
+          $ref: '#/components/schemas/Count'
+        skills:
+          description: In catalog order.
+          type: array
+          minItems: 0
+          maxItems: 256
+          items:
+            $ref: '#/components/schemas/LearnedSkill'
+        rebuild:
+          description: Whether the tree can be rebuilt now.
+          type: boolean
+        orders:
+          $ref: '#/components/schemas/OrderSettings'
+        goal:
+          description: The next stage and its threshold, or the last stage once every stage is reached. A catalog with a higher one multiplies Operations, Cycles, speed and price level.
+          $ref: '#/components/schemas/Threshold'
+        plan:
+          $ref: '#/components/schemas/Plan'
+        unlocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unlock'
+      required:
+      - stateVersion
+      - tick
+      - cycles
+      - operations
+      - cyclesRemainder
+      - opsRemainder
+      - speed
+      - priceLevel
+      - cores
+      - memory
+      - supplies
+      - upgrades
+      - designs
+      - cooldownUntil
+      - research
+      - unlocks
+      - jobs
+      - steps
+      - insights
+      - skills
+      - rebuild
+      - orders
+      - goal
     Checkpoint:
       type: object
       additionalProperties: false
@@ -4826,6 +5279,61 @@ components:
           - planOff
       required:
       - kind
+    Learn:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - learn
+        item:
+          description: A skill of the catalog in force.
+          $ref: '#/components/schemas/Id'
+        quotedInsights:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - kind
+      - item
+      - quotedInsights
+    Rebuild:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - rebuild
+        skills:
+          description: Every skill to have afterwards. Empty frees all Insights.
+          type: array
+          minItems: 0
+          maxItems: 256
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
+        quotedInsights:
+          description: The cost of all of them together.
+          $ref: '#/components/schemas/Count'
+      required:
+      - kind
+      - skills
+      - quotedInsights
+    SetOrders:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - setOrders
+        orders:
+          $ref: '#/components/schemas/OrderSettings'
+      required:
+      - kind
+      - orders
     Wait:
       type: object
       additionalProperties: false
@@ -4845,6 +5353,9 @@ components:
       - $ref: '#/components/schemas/Disable'
       - $ref: '#/components/schemas/SetPlan'
       - $ref: '#/components/schemas/ClearPlan'
+      - $ref: '#/components/schemas/Learn'
+      - $ref: '#/components/schemas/Rebuild'
+      - $ref: '#/components/schemas/SetOrders'
     LocalEvent:
       type: object
       additionalProperties: false

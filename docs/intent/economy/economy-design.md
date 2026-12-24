@@ -17,11 +17,11 @@ Contract family **Simulation 1**. Three pure operations are exposed by an adapte
 |---|---|---|
 | describe | No player data | ABI major, engine build, supported state formats and rule versions, feature bits and buffer limits |
 | evaluate | Canonical state, immutable catalog, ordered events, target elapsed second, event allowance and optional continuation | Completed state, ordered effects and choices with costs, or a resumable prefix with the next due event, or a typed failure |
-| quote | Same state and catalog, one proposed action at the current state time | Price, changed effective rate and rejection reason. Under rule 1 also the limiting resource. Under rule 2 also the present rate, the share of production that each part makes before and after, and for a purchase the largest number of levels the balance can pay for. Under rule 3 the present and the new values also cover the rates during paid time away without Overclock and its length, the length and factors of Overclock, the share of part prices and research time, and the bonus of each growing design, owned or not. For a project the quote also returns the seconds that the level would take. A host can then explain every kind of bonus without calculating one. The proposal carries no price. No elapsed time or side effects |
+| quote | Same state and catalog, one proposed action at the current state time | Price, changed effective rate and rejection reason. Under rule 1 also the limiting resource. Under rule 2 also the present rate, the share of production that each part makes before and after, and for a purchase the largest number of levels the balance can pay for. Under rule 3 the present and the new values also cover the rates during paid time away without Overclock and its length, the length and factors of Overclock, the share of part prices and research time, and the bonus of each growing design, owned or not. Under rule 4 they also cover growing skills and the number of research slots, a quote for a skill gives its cost in Insights, and a quote for a rebuild gives the total cost and the values after it. For a project the quote also returns the seconds that the level would take. A host can then explain every kind of bonus without calculating one. The proposal carries no price. No elapsed time or side effects |
 
 Each input is a UTF-8 JSON value with the public contract's SimulationState, Catalog and LocalEvent shapes. The host removes transport metadata, supplies only validated timing, and attaches a versioned execution context. Execution context includes mode (solo, season or benchmark), rule ID, initial tick, target tick, event allowance, prior continuation and trusted grant references. A continuation binds input digest, state, next event index, elapsed position, residual cap, scheduler phase and effect ordinal. Accept only host-stored continuations. One engine build serves every supported rule version and picks the rules from the catalog. Adding a version leaves the output bytes of the earlier ones unchanged. No portable pointer, wall clock, database, filesystem, network, locale, random source or asynchronous callback enters the engine.
 
-Return a discriminated result. **complete** includes state and ordered effects. Each effect has source ID, kind, stable target ID, tick, ordinal and exact delta or granted level. **yield** includes a continuation and effects already staged. **reject** carries input index and one of insufficientCycles, maxLevel, cooling, slotBusy, locked or priceChanged. When several apply, return the first of locked, maxLevel, slotBusy, cooling, priceChanged and insufficientCycles. **fault** covers versionMismatch, malformed, numericLimit, invalidState or exhaustedMemory. Discard partial publication on rejection or fault. A host may resume staged work on yield. An evaluation without a state creates a new machine from the catalog. An automatic research start uses the ID repeat, the research item and the level, joined by periods, under every rule version. A trap is a host failure. Never publish its partial output.
+Return a discriminated result. **complete** includes state and ordered effects. Each effect has source ID, kind, stable target ID, tick, ordinal and exact delta or granted level. **yield** includes a continuation and effects already staged. **reject** carries input index and one of insufficientCycles, insufficientInsights, maxLevel, cooling, slotBusy, locked or priceChanged. When several apply, return the first of locked, maxLevel, slotBusy, cooling, priceChanged, insufficientCycles and insufficientInsights. **fault** covers versionMismatch, malformed, numericLimit, invalidState or exhaustedMemory. Discard partial publication on rejection or fault. A host may resume staged work on yield. An evaluation without a state creates a new machine from the catalog. An automatic research start uses the ID repeat, the research item and the level, joined by periods, under every rule version. A trap is a host failure. Never publish its partial output.
 
 Use canonical JSON per [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) for cross-target comparison and request fingerprints. No floats, duplicate keys, exponent notation or ambiguous integer conversions. Amounts are canonical unsigned base-10 strings of up to 256 digits. All numeric JSON fields are integers within the interoperable range. IDs in the simulation use ASCII. A SHA-256 digest from a standard library covers the canonical payload excluding its digest. A digest identifies bytes and does not authorize a grant.
 
@@ -35,7 +35,7 @@ At tick t first integrate the preceding half-open interval. Expire boosts, finis
 
 Automatic research that lacks funds sleeps until the earliest whole funded tick or another rate change. A manual change to automation schedules its first check next tick. Search for the next boundary analytically. Skip constant spans in one step. Never run an automation loop without advancing time or decreasing a finite budget.
 
-The away cap limits income, not passage of time. From rule 2 on the allowance is the catalog's base plus the time that the owned coolers add. A project or cooldown can finish after a cap. Already authorized automation can spend existing funds while capped. An absence opens at its first positive away interval. At that tick, copy the allowance in force into the state beside the seconds used. Those two values govern income until the absence ends. A split, chunk, wait or catalog migration preserves both. A new catalog's allowance, higher or lower, starts with the next absence. Remove the record when a positive active interval or a manual decision ends the absence. A manual decision is any journal event other than a wait marker. A migration is not one. Each timed effect has a unique source. Arriving at an already-settled tick cannot fire it again.
+The away cap limits income, not passage of time. From rule 2 on the allowance is the catalog's base plus the time that the owned coolers add. Automation under rule 4 works only within it. A project or cooldown can finish after a cap. Already authorized automation can spend existing funds while capped. An absence opens at its first positive away interval. At that tick, copy the allowance in force into the state beside the seconds used. Those two values govern income until the absence ends. A split, chunk, wait or catalog migration preserves both. A new catalog's allowance, higher or lower, starts with the next absence. Remove the record when a positive active interval or a manual decision ends the absence. A manual decision is any journal event other than a wait marker. A migration is not one. Each timed effect has a unique source. Arriving at an already-settled tick cannot fire it again.
 
 ## Initial rules
 
@@ -267,9 +267,148 @@ A machine has 200 cores, 150 memory banks and 120 power supplies, speed 100,000 
 - One more memory bank costs 30 × 150² × 51,200 = 34,560,000,000 Cycles. Memory then contributes 9,060, and the bus lifts cores to 60,240. The machine gains 30,000,000 a second, 6,000,000 from the bank itself and 24,000,000 through the bus.
 - With Batch production the same bank costs 13,824,000,000.
 
+## Skills rules
+
+Catalog machines.3 uses rule 4 and state 4. It keeps everything in the Designs rules that this section does not change. It adds steps that pay Insights, skills that cost them, a second research slot and automation, and it moves four goals together with every save. Every number below is catalog data.
+
+### Steps and Insights
+
+A stage can pay Insights when it is reached and can have further **steps**, each with a threshold and the Insights it pays. The stage itself is step I. Reaching a step changes no rate and no price.
+
+| Stage | Threshold, step I | Step II | Step III | Step IV | Step V | Insights for each step |
+|---|---|---|---|---|---|---|
+| Adder | 6 × 10^6 | 5 × 10^7 | 5 × 10^8 | | | 0, 2, 1 |
+| Processor | 6 × 10^9 | 10^11 | 10^13 | | | 1 |
+| Computer | 6.4 × 10^17 | 1.2 × 10^21 | 7 × 10^21 | | | 2 |
+| Workstation | 4.2 × 10^22 | 6 × 10^26 | 10^28 | | | 2 |
+| Server | 1.6 × 10^29 | 9 × 10^37 | 3 × 10^39 | 1.6 × 10^40 | 6 × 10^40 | 4 |
+| Supercomputer | 1.4 × 10^41 | 1.6 × 10^43 | 4.5 × 10^43 | 10^44 | 3 × 10^44 | 4 |
+
+Logic Gate and Register keep their thresholds and pay nothing. Adder pays nothing itself, so the tree opens with its second step and not together with power. All steps form one list. A step is reached when its threshold is met, or when a later stage is reached. It is a scheduled boundary like a stage and is recorded once, with an ID of stage and number such as `server.2`. On one tick a stage comes before a step.
+
+The state keeps the number of steps reached and the Insights earned so far. What can be spent is what was earned less the cost of every learned skill, so no second balance can disagree with it.
+
+### Skills
+
+The tree has **branches**. A branch is a list of places, and a place holds one skill, or two of which only one can be learned. A skill needs a learned skill in the place before it. Each skill costs Insights and has one or two effects. It is learned once.
+
+| Branch | Place, cost | Skill | Raises | Bonus |
+|---|---|---|---|---|
+| Architecture | 1, 2 | Dense layout | core | 20,000 |
+| | 2, 3 | Wide memory | memory | 20,000 |
+| | 3, 3 | Power planes | supply | 20,000 |
+| | 4, 4 | Better masks | partPrices | 5,000 |
+| | 5, 4 | Twin machine | production | 10,000 |
+| | 5, 4 | Perfect scaling | doublings | 1,000 |
+| Efficiency | 1, 2 | Long burst | overclockLength | 7,500 |
+| | 2, 3 | Hot burst | overclock | 5,000 |
+| | 3, 3 | Night mode | away | 5,000 |
+| | 4, 4 | Energy recovery | cycles | 10,000 |
+| | 5, 4 | Deep sleep | away | 10,000 |
+| | 5, 4 | Red line | overclock | 10,000 |
+| Intelligence | 1, 2 | Faster labs | researchTime | 5,000 |
+| | 2, 3 | Shared notes | operations | 150 for each research level |
+| | 3, 3 | Refinement | levels | 1,000 |
+| | 4, 4 | Second lab | labs | 1 |
+| | 5, 4 | Quick studies | researchTime | 5,000 |
+| | 5, 4 | Thorough studies | projects | 2,500 |
+| Automation | 1, 2 | Automatic orders | orders, away | 3,600 and 2,500 |
+| | 2, 3 | Automatic Overclock | autoOverclock | 7,200 |
+| | 3, 3 | Self-tuning | production | 200 for each design |
+| | 4, 4 | Faster rhythm | autoOverclock | 3,600 |
+| | 5, 4 | Autopilot | production | 5,000 |
+| | 5, 4 | Working together | production | 500 for each skill |
+
+A whole branch costs 16 Insights and the tree 64. The steps up to Supercomputer I pay 42 and all steps 58, so nobody owns the whole tree before the next era.
+
+A skill uses the [vocabulary of the designs](#one-vocabulary-for-every-bonus), and both a design and a skill may raise levels. Rule 4 adds five words. The release service allows them for skills only.
+
+| Raises | Bonus | Effect |
+|---|---|---|
+| doublings | points | Multiplies the effect of every milestone that a part has reached, so 1,000 points turn × 2 into × 2.2 |
+| projects | points | Multiplies the points of every finished project, except points off |
+| labs | number | Adds research slots |
+| orders | seconds | The machine places orders at this interval while the player is away |
+| autoOverclock | seconds | The machine starts Overclock at this interval while the player is away |
+
+If several skills have an interval of the same kind, the shortest counts. A skill can also **grow** as a design does. Under rule 4 it can grow with designs or skills too. As with research levels, count one more design than is owned, so that Self-tuning helps from the start. Working together counts itself.
+
+**Learning** is a decision that names the skill and its cost in Insights. It is locked before the first Insights are paid, without the skill before it, or when the other skill of the same place is learned. It acts at once on a running Overclock and on running projects, like a purchase. The state keeps each learned skill with its cost and the bonus of each effect.
+
+**Rebuilding the tree** is one decision that names every skill to have afterwards, in any order that respects the places. It replaces all learned skills, and Insights may stay unspent. One rebuild becomes available each time a stage from Adder on is reached, and once when a save enters rule 4. It does not add up: a second stage without a rebuild in between leaves one. A rebuild never touches parts, upgrades, designs, finished projects, projects that already run or a running Overclock, except that it makes Overclock longer or stronger and changes the time left of projects as a purchase would. If Second lab is dropped while two projects run, both finish.
+
+### Two labs
+
+The state holds a list of running projects in place of one. The number of slots is 1 plus every labs bonus. A free slot takes the next level that is neither finished nor running, so two labs can work on one project at consecutive levels. The later level always takes longer and starts no earlier, so levels finish in order. A plan fills every free slot by its rule, one start for each tick. With one project left both labs work on it, so the second one never stands idle while research remains.
+
+### Automation while away
+
+**Both kinds work only in solo mode, during paid time away.** They follow from the seconds used by the present absence, which the state already holds. So no clock is added, and splitting an absence changes nothing.
+
+- **Overclock** starts when half an interval is used, and then after each further interval. With 7,200 seconds that is after 1, 3, 5 and 7 hours. With 3,600 it is every hour, first after 30 minutes. The first start therefore always leaves paid time for its effect. It follows every rule of a start by hand. If Overclock is still cooling, nothing happens.
+- **Orders** are placed after each full interval, for the last time when the paid time ends.
+
+An order spends the whole balance less a reserve. The player sets the reserve as a share of the balance and says whether the machine may buy parts, upgrades and designs. At first all three are allowed and the reserve is zero. The order goes through three steps:
+
+1. **Designs.** Buy every open design that the rest pays for, in catalog order.
+2. **Upgrades.** Buy one level of the cheapest upgrade on sale, again and again, while it costs at most a third of what is left, and at most 100 levels. On equal prices catalog order decides.
+3. **Parts.** Divide what is left equally among the parts on sale, and buy as many of each as its share pays for, in catalog order.
+
+What the player does not allow is left out, and the later steps get that money. What rounding leaves stays in the balance. Orders buy at the prices of that tick, under the same rules as purchases by hand, and do not end the absence. They do not wait for a project that a plan is saving for. A reserve protects it.
+
+On one tick the order is: boosts end, projects finish, stages, steps, plan, automatic Overclock, orders. Each automatic start and each item of an order is an effect. Its source is `auto.overclock` or `auto.orders` with the tick, joined by a period, and the effect of an order carries the levels bought. An absence has at most eight orders and eight starts under machines.3, because the longest allowance is eight hours.
+
+### Goals that move
+
+machines.3 raises four goals, because skills make every machine faster. A save must not lose progress by that.
+
+**When the goal that a machine is heading for rises, multiply its Operations, Cycles, speed and price level by one factor:** the smallest whole number that is at least the new goal divided by the old one. The share of the goal already reached, the time to reach it and the buying power of the balance stay the same. If the last stage is reached, its own goal counts.
+
+| Heading for | Old goal | New goal | Factor |
+|---|---|---|---|
+| Adder, Processor or earlier | | unchanged | 1 |
+| Computer | 8 × 10^15 | 6.4 × 10^17 | 80 |
+| Workstation | 1.5 × 10^20 | 4.2 × 10^22 | 280 |
+| Server | 8 × 10^26 | 1.6 × 10^29 | 200 |
+| Supercomputer, or reached | 1.4 × 10^37 | 1.4 × 10^41 | 10,000 |
+
+The state keeps the stage that a machine is heading for and its goal. Every evaluation and quote starts by comparing it with the catalog in force, as it does for banked bonuses. So a later catalog can move goals in the same way without naming the catalog a save comes from. It changes nothing while the catalog stays the same.
+
+### What state 4 keeps
+
+State 4 holds the fields of state 3 with a list of running projects in place of one, and adds:
+
+- the number of steps reached and the Insights earned
+- the learned skills, each with its cost and banked bonuses, in catalog order
+- whether a rebuild is available
+- what orders may buy, and the reserve in basis points
+- the stage the machine is heading for and its goal, or the last stage once every stage is reached
+
+**A later rule 4 catalog only gives.** Bonuses of skills are raised as those of designs are. The kept cost of a skill falls to a lower new cost. Insights earned rise to what the steps reached would pay now, if that is more. An interval is replaced by a shorter one and kept if the new one is longer.
+
+### Entering rule 4
+
+A version 3 state enters at zero elapsed time:
+
+1. Copy everything. A running project becomes the only entry of the list. The plan is off, as after every move. Orders are set to their first values.
+2. Move the goal as above. The catalog lists the goals of rule 3 for this, because a version 3 state does not hold one.
+3. Raise banked bonuses to those of machines.3.
+4. Unlock every further stage whose threshold is met. None is, unless the catalog lowered one.
+5. Count the steps reached and pay their Insights, without an effect for each. One rebuild is available.
+
+A version 1 or 2 state first enters rule 3 as described above, with the goals of rule 3 in place of the new ones, and then rule 4, in the same evaluation.
+
+machines.3 also makes Cluster, Rack power and Memory pool stronger, from 20,000 to 30,000 points. Next to the skills they would otherwise matter by less than 10%.
+
+### Worked example of a skill
+
+The machine of the [example above](#worked-example) makes 7,140,000,000 a second. Dense layout multiplies its cores by 3, so they contribute 180,000 and the machine makes 191,400 × 100,000 = 19,140,000,000. With Perfect scaling as well, each part has passed two milestones and counts 2.2 × 2.2 in place of 2 × 2. The machine then makes 231,594 × 100,000 = 23,159,400,000.
+
+A machine at Computer with 3 × 10^19 Operations has reached 20% of its goal, Workstation. On entering rule 4 it has 8.4 × 10^21 of 4.2 × 10^22, again 20%, and produces 280 times as much at prices 280 times as high. It has passed the three steps of Adder, Processor and Computer and receives 12 Insights.
+
 ## Checking the pace
 
-A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Leaving out the research plan means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
+A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Whether a skill matters is measured with the player who completes its branch first, and its Insights stay unspent. Leaving out the research plan means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
 
 ## Extension boundaries
 
@@ -304,10 +443,16 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Changed bonuses | Raise what is owned, never lower it | Recalculate from the present catalog, or leave old purchases as they were | Recalculating can take production away. Leaving them would put early buyers behind later ones. |
 | Milestones | Follow from the number owned | Record each one | Nothing can be lost or granted twice. A later catalog may not move a milestone further away. |
 | Repeated discounts | Multiply, and round the total up once | Add the percentages | Prices can never reach zero. |
+| Goals that rise | The machine grows by the same factor | Leave saves alone, or keep the old goals for them | Leaving them alone costs a save up to two days. Two sets of goals would have to be kept for ever, and steps between them would come in the wrong order. |
+| Insights | Earned total less the costs kept | A balance that goes up and down | A rebuild cannot create or lose any. |
+| Rebuild | One decision with the whole new tree | Take back first, then learn one by one | No moment exists in which the machine is weaker than before and after. |
+| Choosing what to order | Designs, cheap upgrades, then parts in equal shares | Whatever adds most for its price | A player can predict it. The best choice needs an estimate for every kind of bonus, and in the trial it gained a regular player only a few percent. |
+| When automation acts | At fixed amounts of paid time away | As soon as something is affordable | The work for one absence is bounded, and a return can be explained in a few lines. |
+| Second lab | May work on the same project | Only on another one | Once all other projects end, a second lab without work would be a purchase for nothing. |
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). The numbers of machines.2 come from an estimate. The simulator has to confirm the pace and the 10% rule before the catalog is fixed, and they may change slightly for that. Eras after Machines require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). The numbers of machines.3 come from a trial that played most of the tree with the real engine. Second lab, automation and the second skill of each last place were approximated. The simulator has to confirm the pace, the 10% rule and the spread between branches before the catalog is fixed, and strengths, costs, thresholds and Insights may change slightly for that. Eras after Machines require new data and approval before their mechanics become active.
 
 ## Relies on
 

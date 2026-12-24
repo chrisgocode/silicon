@@ -27,14 +27,14 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
 | **Machines** | Adder | 6 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
 | | Processor | 6 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
-| | Computer | 10 quintillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
-| | Workstation | 520 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
-| | Server | 1.4 nonillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 74 duodecillion | × 100 | The end of the era |
+| | Computer | 640 quadrillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
+| | Workstation | 42 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
+| | Server | 160 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
+| | Supercomputer | 140 duodecillion | × 100 | The end of the era |
 
 Four more eras are planned, each with its own update: **Networks** with a fourth section and workloads, **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
-**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server and Supercomputer take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Reaching a stage also pays for every earlier step.
+**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server and Supercomputer take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
