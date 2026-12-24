@@ -79,6 +79,13 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-008**: When an interval is active in one branch and away in the other, the player object shall treat it as active in the combined history.
 - [x] **MCH-MERGE-009**: When only the end or strength of an Overclock, or the end of a running project, differs in a combined history because of a purchase in the other branch and its source matches, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-010**: If both branches bought the same design, then the player object shall not combine them automatically.
+- [ ] **MCH-MERGE-011**: If both branches learned the same skill, then the player object shall not combine them automatically.
+- [ ] **MCH-MERGE-012**: If one branch rebuilt the tree and the other learned a skill or rebuilt it too, then the player object shall not combine them automatically.
+- [ ] **MCH-MERGE-013**: When the branches learned different skills, the player object shall combine them if every decision is lawful in one history, and shall otherwise create a conflict.
+- [ ] **MCH-MERGE-014**: If an automatic order or an automatic start of Overclock of one branch is missing, falls on another tick, buys something else or costs another amount in the combined history, or the combined history holds one that neither branch had, then the player object shall not combine them automatically.
+- [ ] **MCH-MERGE-015**: When only one branch holds a decision and the other holds nothing but time, the player object shall keep the history with the decision without asking the player, also when automatic orders differ.
+- [ ] **MCH-MERGE-016**: When both branches changed the settings for orders to different values, the player object shall not combine them automatically.
+- [ ] **MCH-MERGE-017**: When only the tick of a step or the Insights paid on a tick differ in a combined history and the step is the same, the player object shall treat the branches as compatible.
 
 ## Choosing a version
 

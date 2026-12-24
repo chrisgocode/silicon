@@ -284,7 +284,7 @@ A stage can pay Insights when it is reached and can have further **steps**, each
 | Server | 1.6 × 10^29 | 9 × 10^37 | 3 × 10^39 | 1.6 × 10^40 | 6 × 10^40 | 4 |
 | Supercomputer | 1.4 × 10^41 | 1.6 × 10^43 | 4.5 × 10^43 | 10^44 | 3 × 10^44 | 4 |
 
-Logic Gate and Register keep their thresholds and pay nothing. Adder pays nothing itself, so the tree opens with its second step and not together with power. All steps form one list. A step is reached when its threshold is met, or when a later stage is reached. It is a scheduled boundary like a stage and is recorded once, with an ID of stage and number such as `server.2`. On one tick a stage comes before a step.
+Logic Gate and Register keep their thresholds and pay nothing. Adder pays nothing itself, so the tree opens with its second step and not together with power. All steps form one list, in which every stage counts at least once. A step is reached when its threshold is met, or when a later stage is reached. It is a scheduled boundary like a stage and is recorded once, with an ID of stage and number such as `server.2`. On one tick a stage comes before a step.
 
 The state keeps the number of steps reached and the Insights earned so far. What can be spent is what was earned less the cost of every learned skill, so no second balance can disagree with it.
 
@@ -333,9 +333,9 @@ A skill uses the [vocabulary of the designs](#one-vocabulary-for-every-bonus), a
 
 If several skills have an interval of the same kind, the shortest counts. A skill can also **grow** as a design does. Under rule 4 it can grow with designs or skills too. As with research levels, count one more design than is owned, so that Self-tuning helps from the start. Working together counts itself.
 
-**Learning** is a decision that names the skill and its cost in Insights. It is locked before the first Insights are paid, without the skill before it, or when the other skill of the same place is learned. It acts at once on a running Overclock and on running projects, like a purchase. The state keeps each learned skill with its cost and the bonus of each effect.
+**Learning** is a decision that names the skill and its cost in Insights. It is locked before the first Insights are paid, without the skill before it, or when the other skill of the same place is learned. It is also locked while the machine has nothing for it to act on: no milestone reached for doublings, no finished project with points for projects, no upgrade with points for levels, no power for supply. So a skill never gives nothing. None of these can be lost again. It acts at once on a running Overclock and on running projects, like a purchase. The state keeps each learned skill with its cost and the bonus of each effect.
 
-**Rebuilding the tree** is one decision that names every skill to have afterwards, in any order that respects the places. It replaces all learned skills, and Insights may stay unspent. One rebuild becomes available each time a stage from Adder on is reached, and once when a save enters rule 4. It does not add up: a second stage without a rebuild in between leaves one. A rebuild never touches parts, upgrades, designs, finished projects, projects that already run or a running Overclock, except that it makes Overclock longer or stronger and changes the time left of projects as a purchase would. If Second lab is dropped while two projects run, both finish.
+**Rebuilding the tree** is one decision that names every skill to have afterwards, in any order that respects the places. It replaces all learned skills, and Insights may stay unspent. One rebuild becomes available each time a stage from Adder on is reached, and once when a save enters rule 4. It does not add up: a second stage without a rebuild in between leaves one. A rebuild that drops no skill does not use it up. A skill that stays keeps its cost and bonuses. A rebuild never touches parts, upgrades, designs, finished projects, projects that already run or a running Overclock, except that it can make Overclock longer or stronger and running projects shorter, as a purchase would. It never does the opposite to something that already runs. If Second lab is dropped while two projects run, both finish.
 
 ### Two labs
 
@@ -345,8 +345,8 @@ The state holds a list of running projects in place of one. The number of slots 
 
 **Both kinds work only in solo mode, during paid time away.** They follow from the seconds used by the present absence, which the state already holds. So no clock is added, and splitting an absence changes nothing.
 
-- **Overclock** starts when half an interval is used, and then after each further interval. With 7,200 seconds that is after 1, 3, 5 and 7 hours. With 3,600 it is every hour, first after 30 minutes. The first start therefore always leaves paid time for its effect. It follows every rule of a start by hand. If Overclock is still cooling, nothing happens.
-- **Orders** are placed after each full interval, for the last time when the paid time ends.
+- **Overclock** starts when half an interval is used, and then after each further interval. With 7,200 seconds that is after 1, 3, 5 and 7 hours. With 3,600 it is every hour, first after 30 minutes. The first start therefore always leaves paid time for its effect, and none happens on the tick with which paid time ends. It follows every rule of a start by hand. If Overclock is still cooling, nothing happens.
+- **Orders** are placed after each full interval of paid time, also one that ends exactly with the paid time. An interval that was only begun places none.
 
 An order spends the whole balance less a reserve. The player sets the reserve as a share of the balance and says whether the machine may buy parts, upgrades and designs. At first all three are allowed and the reserve is zero. The order goes through three steps:
 
@@ -372,7 +372,7 @@ machines.3 raises four goals, because skills make every machine faster. A save m
 | Server | 8 × 10^26 | 1.6 × 10^29 | 200 |
 | Supercomputer, or reached | 1.4 × 10^37 | 1.4 × 10^41 | 10,000 |
 
-The state keeps the stage that a machine is heading for and its goal. Every evaluation and quote starts by comparing it with the catalog in force, as it does for banked bonuses. So a later catalog can move goals in the same way without naming the catalog a save comes from. It changes nothing while the catalog stays the same.
+The state keeps the stage that a machine is heading for and its goal. Every evaluation and quote starts by comparing it with the catalog in force, as it does for banked bonuses. So a later catalog can move goals in the same way without naming the catalog a save comes from. It changes nothing while the catalog stays the same. The move is one effect that names the stage and the factor, so the app can explain it.
 
 ### What state 4 keeps
 
@@ -394,7 +394,7 @@ A version 3 state enters at zero elapsed time:
 2. Move the goal as above. The catalog lists the goals of rule 3 for this, because a version 3 state does not hold one.
 3. Raise banked bonuses to those of machines.3.
 4. Unlock every further stage whose threshold is met. None is, unless the catalog lowered one.
-5. Count the steps reached and pay their Insights, without an effect for each. One rebuild is available.
+5. Count the steps reached and pay their Insights, as one effect with the total. One rebuild is available.
 
 A version 1 or 2 state first enters rule 3 as described above, with the goals of rule 3 in place of the new ones, and then rule 4, in the same evaluation.
 
@@ -452,7 +452,7 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). The numbers of machines.3 come from a trial that played most of the tree with the real engine. Second lab, automation and the second skill of each last place were approximated. The simulator has to confirm the pace, the 10% rule and the spread between branches before the catalog is fixed, and strengths, costs, thresholds and Insights may change slightly for that. Eras after Machines require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). The numbers of machines.3 come from a trial that played most of the tree with the real engine. Second lab, automation and the second skill of each last place were approximated. The simulator has to confirm the pace, the 10% rule and the spread between branches before the catalog is fixed, and strengths, costs, thresholds and Insights may change slightly for that. Seasons use neither time away nor automation, so a season under rule 4 needs a catalog without skills that only help there. Eras after Machines require new data and approval before their mechanics become active.
 
 ## Relies on
 

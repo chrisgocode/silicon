@@ -30,10 +30,11 @@ Stable IDs retain meaning forever: the parts core, memory, supply and cooler, th
    - an ID used twice among parts, upgrades, designs, projects, branches and skills
    - thresholds of steps that do not rise, or a step that lies at or beyond the next stage
    - a branch or place without a skill, a place with more than two, a cost of zero, or a branch that costs more than all steps together pay
-   - a skill without an effect or with more than two, or a growing one that names anything but a part, research, designs or skills
+   - a skill without an effect or with more than two, or a growing one that names anything but a part, research, designs or skills, or has no effect when it can first be learned
    - doublings, projects, labs, orders or autoOverclock on anything but a skill, and levels on anything but a design or a skill
    - orders at an interval below 1,800 seconds or above the base allowance, and automatic Overclock below 1,800 seconds, not above the cooldown, or with half its interval at or above the base allowance
-   - more than one research slot added in all, or one added when no project stays open to the last stage
+   - more than one research slot added in all, or one added when no project has at least 1,000 levels
+   - first Insights before power or the first project is open
    - goals of rule 3 that differ from those of a rule 3 catalog whose saves would move to it
 
    Refuse to activate a rule 4 catalog that lacks a branch, skill or step of a rule 4 catalog whose saves would move to it, moves a skill to another place, puts a new step before an old one, or changes what a skill raises or grows with. Goals of stages may rise, because each save moves with its goal. From rule 3 to rule 4 the same holds.
@@ -88,7 +89,7 @@ The values of machines.1, machines.2 and machines.3 come from a model and need p
 - [Economy · Settlement and arithmetic](../economy/economy-design.md#settlement-and-arithmetic) (ECO-AWAY-004, ECO-AWAY-006) — Carries an open absence across a migration. Pinned by `worker/test/content.test.ts › keeps everything the player has and takes no time`.
 - [Economy · Machines rules](../economy/economy-design.md#machines-rules) (ECO-VER-003, ECO-VER-005, ECO-ENTER-001, ECO-ENTER-004, ECO-ENTER-006) — Validates and migrates rule 2 catalogs and states. Pinned by `worker/test/machines.test.ts › keeps everything the player has and takes no time`.
 - [Economy · Designs rules](../economy/economy-design.md#designs-rules) (ECO-VER-008, ECO-VER-010, ECO-MOVE-001, ECO-MOVE-002, ECO-MOVE-005, ECO-MOVE-008) — Validates and migrates rule 3 catalogs and states. Pinned by `worker/test/designs.test.ts › a save of machines.1 keeps everything it has and takes no time`.
-- [Economy · Skills rules](../economy/economy-design.md#skills-rules) — Validates and migrates rule 4 catalogs and states. Unpinned until phase 5.
+- [Economy · Skills rules](../economy/economy-design.md#skills-rules) (ECO-GOAL-002, ECO-MOVE-013 to ECO-MOVE-025) — Validates and migrates rule 4 catalogs and states. Unpinned until phase 5.
 
 ## References
 
