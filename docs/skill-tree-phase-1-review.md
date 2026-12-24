@@ -1,6 +1,6 @@
 # Skill tree · Phase 1 review
 
-**Status: waiting for approval.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No requirement, rule, server or app code has changed.
+**Status: approved on 24 December 2026, with all four recommendations.** This phase changes the [high-level design](high-level-design.md#eras-and-stages) only. No requirement, rule, server or app code has changed.
 
 ## What the update adds
 
