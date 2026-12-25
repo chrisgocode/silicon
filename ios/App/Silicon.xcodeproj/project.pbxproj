@@ -9,7 +9,9 @@
 		A00000000000000000000003 /* Silicon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Silicon.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000004 /* SiliconUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SiliconUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000030 /* Silicon.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Silicon.xctestplan; sourceTree = "<group>"; };
-		A00000000000000000000005 = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000030, A00000000000000000000006); sourceTree = "<group>"; };
+		A00000000000000000000031 /* CloudText.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = CloudText.xctestplan; sourceTree = "<group>"; };
+		A00000000000000000000032 /* CloudRest.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = CloudRest.xctestplan; sourceTree = "<group>"; };
+		A00000000000000000000005 = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000030, A00000000000000000000031, A00000000000000000000032, A00000000000000000000006); sourceTree = "<group>"; };
 		A00000000000000000000006 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000003, A00000000000000000000004); name = Products; sourceTree = "<group>"; };
 		A00000000000000000000007 /* SiliconGame */ = {isa = XCSwiftPackageProductDependency; package = A00000000000000000000008; productName = SiliconGame; };
 		A00000000000000000000008 = {isa = XCLocalSwiftPackageReference; relativePath = ..; };
