@@ -43,11 +43,11 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         XCTFail("\(id) cannot be reached")
         return e
     }
-    /// Holding still at the end keeps the page from rolling on, which a swipe does for two seconds. `.fast` is only 750 points a second. A shorter way than 60 points could count as a tap.
+    /// Holding still at the end keeps the page from rolling on, which a swipe does for two seconds. Above the 750 points a second of `.fast` the page rolls on in spite of it. The top fifth is the header, which does not scroll. A shorter way than 60 points could count as a tap.
     func scroll(_ app: XCUIApplication, by points: CGFloat) {
-        let way: CGFloat = abs(points) < 60 ? 60 : points, share: CGFloat = max(-0.72, min(0.72, way / height)), start: CGFloat = share > 0 ? 0.87 : 0.15
+        let way: CGFloat = abs(points) < 60 ? 60 : points, share: CGFloat = max(-0.65, min(0.65, way / height)), start: CGFloat = share > 0 ? 0.87 : 0.28
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start - share))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: 2500), thenHoldForDuration: 0.1)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
     }
 }
 
