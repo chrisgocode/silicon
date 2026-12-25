@@ -226,11 +226,14 @@ function moveGoal(s: S, c: C, fail: Fail) {
 }
 const FIRST = () => ({ parts: true, upgrades: true, designs: true, reserveBps: 5000 })
 const strictly = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
+/** The stages that rule 3 had, with its goals. A stage that came later is not listed. */
+const earlier = (c: C) => c.stages.flatMap(({ feature, speed, prices }) => { const g = c.earlierGoals.find(g => g.feature === feature); return g ? [{ feature, speed, prices, operations: g.operations }] : [] })
 /** A save of rule 3 in the shape of rule 4, before it moves with its goal. */
 function convert({ job, plan: _, ...kept }: DesignsState, c: C): S {
   const s = strictly({ ...kept, stateVersion: 4, jobs: job ? [job] : [], steps: 0, insights: 0, skills: [], rebuild: true, orders: FIRST(), goal: { feature: '', operations: '0' } }) as S
-  const feature = heading(s, c)
-  s.goal = { feature, operations: c.earlierGoals.find(g => g.feature === feature)!.operations }
+  // Only stages that rule 3 had can have been a goal.
+  const known = earlier(c), next = known.find(x => !has(s, x.feature)) ?? known.at(-1)!
+  s.goal = { feature: next.feature, operations: next.operations }
   return s
 }
 const genesis = (c: C): S => ({
@@ -241,7 +244,7 @@ const genesis = (c: C): S => ({
 export interface Run { context: { mode: string; initialTick: number; targetTick: number }; catalog: C; state?: S | DesignsState | MachinesState | State; events: SkillsEvent[] }
 export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail) {
   let effects: SkillsEffect[] = [], s: S, now: Record<string, ReturnType<typeof rates>> = {}
-  const earlier = !!state && state.stateVersion < 4, solo = context.mode !== 'season'
+  const entering = !!state && state.stateVersion < 4, solo = context.mode !== 'season'
   // Everything that changes a rate also has an effect, so rates are worked out again only then.
   const emit = (e: Omit<SkillsEffect, 'tick' | 'ordinal'>) => { now = {}; effects.push({ ...e, tick: s.tick, ordinal: effects.length }) }
   const balance = (whole: 'cycles' | 'operations', rest: 'cyclesRemainder' | 'opsRemainder', milli: bigint) => {
@@ -275,8 +278,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     let old = structuredClone(state) as DesignsState
     if (state.stateVersion < 3) {
       // The older calculator moves it to rule 3 with the goals of that rule.
-      const stages = c.stages.map(({ feature, speed, prices }) => ({ feature, speed, prices, operations: c.earlierGoals.find(g => g.feature === feature)!.operations }))
-      const moved = evaluateDesigns({ catalog: { ...c, ruleVersion: 3, stateVersion: 3, stages }, context: { ...context, targetTick: context.initialTick }, state: state as State, events: [] }, fail)
+      const moved = evaluateDesigns({ catalog: { ...c, ruleVersion: 3, stateVersion: 3, stages: earlier(c) }, context: { ...context, targetTick: context.initialTick }, state: state as State, events: [] }, fail)
       if (moved.result !== 'complete') throw new Error('a history without decisions is never refused')
       old = moved.state; effects = moved.effects
     }
@@ -353,7 +355,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     if (fast && used >= half! && (used - half!) % fast === 0 && used < all && s.tick >= s.cooldownUntil) hurry(`auto.overclock.${s.tick}`)
     if (often && used % often === 0) order()
   }
-  reach(earlier)
+  reach(entering)
   for (const [index, e] of events.entries()) {
     for (let i = 0; i < e.deltaSeconds; i++) second(e.activity)
     const a = e.action

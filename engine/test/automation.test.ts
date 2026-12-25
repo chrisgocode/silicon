@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { SkillsCatalog, SkillsState } from '../src/index'
 import * as D from './designs-support'
 import * as M from './machines-support'
-import { act, after, allOrders, ask, at, attempt, begin, boost, built, buying, done, edited, goalOf, gone, inputOf, knows, learn, names, offered, own, planOff, planOn, play, present, reached, rich, setOrders, skills, steps, take, wait } from './skills-support'
+import { act, after, allOrders, ask, at, at2, attempt, begin, boost, built, buying, done, edited, goalOf, gone, inputOf, knows, learn, names, offered, own, planOff, planOn, play, present, reached, rich, setOrders, skills, steps, take, wait } from './skills-support'
 import type { Options, SkillsEvent } from './skills-support'
 import { beyondOracle, bytes, canonical, engine, machine, parse, unlocked } from './support'
 
@@ -524,6 +524,17 @@ describe('entering rule 4', () => {
     expect(r.state.unlocks.map(u => u.feature)).toEqual(names.slice(0, 6))
     expect(r.state).toMatchObject({ steps: 12, insights: 14, goal: goalOf('server') })
     expect(steps()[11]!.id).toBe('workstation.1')
+  })
+  // @spec ECO-MOVE-027
+  test('a stage that rule 3 never had is no goal of an old save, but it is the next one', () => {
+    const c = edited(c => { c.catalogId = 'machines.4'; c.stages.push({ feature: 'dataCenter', operations: `1${'0'.repeat(60)}`, speed: 2, prices: 2, insights: 3, steps: [] }) })
+    const end = play([], { state: old('supercomputer'), catalog: c }), before = play([], { state: old('server'), catalog: c })
+    expect(end.effects).toMatchObject([{ kind: 'goal', targetId: 'supercomputer', level: 10_000 }, { kind: 'steps' }])
+    expect(end.state.goal).toEqual({ feature: 'dataCenter', operations: `1${'0'.repeat(60)}` })
+    expect(before.state.goal).toEqual(goalOf('supercomputer'))
+    const first = after([], { state: at2('adder'), catalog: c })
+    expect(first.goal).toEqual(goalOf('processor'))
+    expect(first.unlocks.map(u => u.feature)).toEqual(names.slice(0, 3))
   })
   // @spec CAT-MIG-019, CAT-MIG-020, CAT-MIG-021
   test('between two rule 4 lists a save keeps its factors, skills and settings, and a later stage brings the new ones', () => {

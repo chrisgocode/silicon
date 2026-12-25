@@ -398,6 +398,8 @@ A version 3 state enters at zero elapsed time:
 
 A version 1 or 2 state first enters rule 3 as described above, with the goals of rule 3 in place of the new ones, and then rule 4, in the same evaluation.
 
+The catalog lists the goals of rule 3 for the stages that rule 3 had. A stage that a later catalog adds is not in that list, so it cannot have been a goal and has no part in the move: a save heads for the first listed stage that it has not reached, or for the last listed one. Afterwards it heads for the next stage of the catalog like any other machine.
+
 machines.3 also makes Cluster, Rack power and Memory pool stronger, from 20,000 to 30,000 points. Next to the skills they would otherwise matter by less than 10%.
 
 ### Worked example of a skill

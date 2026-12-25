@@ -89,7 +89,7 @@ The values of machines.1, machines.2 and machines.3 come from a model and need p
 - [Economy · Settlement and arithmetic](../economy/economy-design.md#settlement-and-arithmetic) (ECO-AWAY-004, ECO-AWAY-006) — Carries an open absence across a migration. Pinned by `worker/test/content.test.ts › keeps everything the player has and takes no time`.
 - [Economy · Machines rules](../economy/economy-design.md#machines-rules) (ECO-VER-003, ECO-VER-005, ECO-ENTER-001, ECO-ENTER-004, ECO-ENTER-006) — Validates and migrates rule 2 catalogs and states. Pinned by `worker/test/machines.test.ts › keeps everything the player has and takes no time`.
 - [Economy · Designs rules](../economy/economy-design.md#designs-rules) (ECO-VER-008, ECO-VER-010, ECO-MOVE-001, ECO-MOVE-002, ECO-MOVE-005, ECO-MOVE-008) — Validates and migrates rule 3 catalogs and states. Pinned by `worker/test/designs.test.ts › a save of machines.1 keeps everything it has and takes no time`.
-- [Economy · Skills rules](../economy/economy-design.md#skills-rules) (ECO-GOAL-002, ECO-MOVE-013 to ECO-MOVE-025) — Validates and migrates rule 4 catalogs and states. Unpinned until phase 5.
+- [Economy · Skills rules](../economy/economy-design.md#skills-rules) (ECO-GOAL-002, ECO-MOVE-013 to ECO-MOVE-027) — Validates and migrates rule 4 catalogs and states. Unpinned until phase 5.
 
 ## References
 

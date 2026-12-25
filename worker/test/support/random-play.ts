@@ -1,6 +1,6 @@
 import { expect } from 'vitest'
-import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, study, type Checkpoint, type Event, type Position } from './world'
-import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, State } from '../../../engine/src/contract'
+import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, quick4, skills, story, study, know, worth4, type Checkpoint, type Event, type Position } from './world'
+import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, SkillsCatalog, SkillsState, State } from '../../../engine/src/contract'
 
 /** Repeatable random numbers, so a failure can be run again from its seed. */
 function dice(seed: number) {
@@ -12,11 +12,11 @@ type Dice = ReturnType<typeof dice>
 /** A phone that plays without waiting for the server, as the app does. */
 class Phone {
   base!: Checkpoint; local: Event[] = []; sent = 0; held = ''; state!: any
-  constructor(readonly d: Device, readonly rule3: DesignsCatalog = designs) { this.adopt(d.head) }
+  constructor(readonly d: Device, readonly rule3: DesignsCatalog = designs, readonly rule4: SkillsCatalog = skills) { this.adopt(d.head) }
   adopt(head: Checkpoint) { this.base = head; this.local = []; this.sent = 0; this.held = ''; this.state = head.state }
   play(r: Dice, time: number) {
-    const span = r.upTo(time + 1), [e, idle] = this.base.catalog.catalogId === 'machines.2' ? this.designs(r, span) : this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
-    const after = (e: Event) => this.state.stateVersion === 3 ? worth3([e as never], this.state, this.rule3) : 'levels' in e.action || this.state.stateVersion === 2 ? worth([e as never], this.state) : expected([e as Foundation], this.state)
+    const span = r.upTo(time + 1), [e, idle] = this.base.catalog.catalogId === 'machines.3' ? this.skills(r, span) : this.base.catalog.catalogId === 'machines.2' ? this.designs(r, span) : this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
+    const after = (e: Event) => this.state.stateVersion === 4 ? worth4([e as never], this.state, this.rule4) : this.state.stateVersion === 3 ? worth3([e as never], this.state, this.rule3) : 'levels' in e.action || this.state.stateVersion === 2 ? worth([e as never], this.state) : expected([e as Foundation], this.state)
     try { this.state = after(e); this.local.push(e) } catch { this.state = after(idle); this.local.push(idle) }
   }
   private foundation(r: Dice, span: number): [Event, Event] {
@@ -46,6 +46,18 @@ class Phone {
     ])
     return [e() ?? wait(span), wait(span)]
   }
+  /** The decisions of rule 4 besides those of rule 3. Some are not lawful, and the phone then only waits. Long times away let the machine buy and start Overclock by itself. */
+  private skills(r: Dice, short: number): [Event, Event] {
+    const s = this.state as SkillsState, c = this.rule4, long = r.chance(0.3), span = long ? short * 12 : short, buy = (list: { item: string }[], levels: number) => () => priced(c, s, get(r.pick(list).item, levels), span)
+    const tree = c.tree.flatMap(b => b.places.flat()), held = (item: string) => s.skills.find(k => k.item === item)?.cost ?? tree.find(k => k.item === item)!.cost, open = tree.filter(k => !s.skills.some(o => o.item === k.item))
+    const keep = c.tree.flatMap(b => { const mine = b.places.flatMap(p => p.filter(k => s.skills.some(o => o.item === k.item)).map(k => k.item)); return mine.slice(0, r.upTo(mine.length + 1)) })
+    const decide = (action: object) => () => ({ ...wait(span), action }) as Event, learn = () => { const k = r.pick(open.length ? open.slice(0, 1 + r.upTo(open.length)) : tree); return decide({ kind: 'learn', item: k.item, quotedInsights: k.cost })() }
+    const e = r.pick<() => Event | undefined>([
+      () => wait(span), () => gone(span), () => gone(span), buy(c.parts, 1 + r.upTo(4)), buy(c.upgrades, 1), buy(c.designs, 1), learn, learn, learn, decide({ kind: 'rebuild', skills: keep, quotedInsights: keep.reduce((n, i) => n + held(i), 0) }),
+      decide({ kind: 'setOrders', orders: { parts: r.chance(0.5), upgrades: r.chance(0.5), designs: r.chance(0.5), reserveBps: r.pick([0, 5000, 9000]) } }), () => boost(span), () => priced(c, s, study(r.pick(c.research).feature), span)
+    ])() ?? wait(span), away = long && r.chance(0.7)
+    return away ? [{ ...e, activity: 'away' } as Event, gone(span)] : [e, wait(span)]
+  }
   get unsent() { return this.local.slice(this.sent) }
 }
 
@@ -53,37 +65,50 @@ class Phone {
 const { GAMES, SEED } = bindings as any
 export const seeds = Array.from({ length: Number(GAMES || 12) }, (_, i) => i + Number(SEED || 1))
 /** Where a game starts. Under rule 2 it starts close to Register or to Adder, so many games reach a stage while two histories differ. */
-const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair>> & { catalog?: DesignsCatalog }>> = {
+const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair>> & { catalog?: DesignsCatalog; catalog4?: SkillsCatalog }>> = {
   'foundation.1': async () => pair(),
   'machines.1': async (r: Dice) => { await staff.publish(machines); return pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }) },
   'a save that moved': async (r: Dice) => { const p = await pair({ play: [active(r.pick([1300, 124_000]))] }); await staff.publish(machines); await migrate(p.phone, 'machines.1'); await p.ipad.sync(); return p },
   'machines.2': async r => { await staff.publish(designs); return pair({ catalogId: 'machines.2', play: [wait(r.pick([800, 60_000]))] }) },
   'machines.2 with everything in reach': async r => { await staff.publish(quick); return { ...await pair({ catalogId: 'machines.2', play: [wait(r.pick([700, 5500]))] }), catalog: quick } },
-  'a machines.1 save that moved': async r => { await staff.publish(machines); const p = await pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }); await staff.publish(designs); await migrate(p.phone, 'machines.2'); await p.ipad.sync(); return p }
+  'a machines.1 save that moved': async r => { await staff.publish(machines); const p = await pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }); await staff.publish(designs); await migrate(p.phone, 'machines.2'); await p.ipad.sync(); return p },
+  'machines.3 with everything in reach': async r => { await staff.publish(quick4); return { ...await pair({ catalogId: 'machines.3', play: [wait(r.pick([400, 700, 1500]))] }), catalog4: quick4 } },
+  'machines.3 with a machine that acts by itself': async r => {
+    await staff.publish(quick4)
+    return { ...await pair({ catalogId: 'machines.3', play: story<SkillsState>(quick4, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [200], [0, know('orders')], [0, know('autoclock')], [r.pick([1, 500])]).events }), catalog4: quick4 }
+  },
+  'a machines.2 save that moved to machines.3': async r => { await staff.publish(quick); const p = await pair({ catalogId: 'machines.2', play: [wait(r.pick([700, 5500]))] }); await staff.publish(quick4); await migrate(p.phone, 'machines.3'); await p.ipad.sync(); return { ...p, catalog4: quick4 } }
 }
 /** The files random-play-1 to -3 share the starts, so that several cores play at once. */
 export const startsOf = (file: 1 | 2 | 3) => Object.keys(starts).filter((_, i) => i % 3 === file - 1)
 /** One game. The same purchase is never charged twice, time is never invented, and nothing ends in a server error. */
 export async function game(rules: string, seed: number) {
-  const r = dice(seed), { phone, ipad, catalog } = await starts[rules]!(r), phones = [new Phone(phone, catalog), new Phone(ipad, catalog)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
+  const r = dice(seed), { phone, ipad, catalog, catalog4 } = await starts[rules]!(r), phones = [new Phone(phone, catalog, catalog4), new Phone(ipad, catalog, catalog4)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
   await phone.sync(); phones[0]!.adopt(phone.head)
   const origin = Date.parse(phone.head.anchor!) - phone.head.state.tick * 1000
   const owned = (s: any) => s.cores + s.memory + (s.designs ?? []).length + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
-  let chosen = false, last: Position = phone.head.position
+  // What the machine buys by itself is no decision, so under rule 4 it is only counted while nothing can order.
+  let ordered = false, chosen = false, last: Position = phone.head.position
   const check = async () => {
     const { head } = await phone.sync(), s = head.state
     expect(Date.parse(head.anchor) - s.tick * 1000, 'time is neither invented nor lost').toBe(origin)
     expect(Date.parse(head.anchor)).toBeLessThanOrEqual(Date.now())
     expect(head.position.generation - last.generation || head.position.revision - last.revision, 'the position never goes back').toBeGreaterThanOrEqual(0)
     last = head.position
+    if (s.stateVersion === 4) {
+      ordered ||= s.skills.some((k: { item: string }) => k.item === 'orders')
+      expect(s.skills.reduce((n: number, k: { cost: number }) => n + k.cost, 0), 'no Insight is spent twice').toBeLessThanOrEqual(s.insights)
+      expect(new Set(s.skills.map((k: { item: string }) => k.item)).size).toBe(s.skills.length)
+    }
     if (chosen) return
     let accepted = 0, supplies = 0
     for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply') supplies += b.levels!; else accepted += b.levels ?? 1; expect(o.body.price).toBe(b.quotedCost) } }
+    if (ordered) return void expect(owned(s) - begun, 'no accepted purchase is lost').toBeGreaterThanOrEqual(accepted)
     expect(owned(s) - begun, 'every accepted purchase counts once').toBe(accepted)
     expect((s.supplies ?? 0) - power, 'power supplies are bought or come with a stage').toBeGreaterThanOrEqual(supplies)
   }
   for (let turn = 0; turn < 14; turn++) {
-    clock.advance(r.pick([0, 5, 60, 600]))
+    clock.advance(r.pick(catalog4 ? [0, 60, 600, 4000, 9000] : [0, 5, 60, 600]))
     const p = r.pick(phones), { d } = p
     for (let i = r.upTo(4); i >= 0; i--) p.play(r, r.pick([0, 3, 30, 300]))
     for (const e of p.local) if (e.action.kind === 'buy') bought.set(e.eventId, e.action)

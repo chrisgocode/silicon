@@ -1,7 +1,8 @@
 import { applyD1Migrations, createExecutionContext, createScheduledController, env, reset, runDurableObjectAlarm, runInDurableObject, waitOnExecutionContext } from 'cloudflare:test'
 import { afterEach, beforeEach, vi } from 'vitest'
-import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesCatalog, MachinesProposal, MachinesState, State } from '../../../engine/src/contract'
-import { designs, edited } from '../../../engine/test/designs-support'
+import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesCatalog, MachinesProposal, MachinesState, SkillsCatalog, SkillsEvent, SkillsState, State } from '../../../engine/src/contract'
+import { designs } from '../../../engine/test/designs-support'
+import { skills, skillOf } from '../../../engine/test/skills-support'
 import { begin, boost, inputOf, machines, take, wait, type MachinesEvent } from '../../../engine/test/machines-support'
 import { foundation, inputFor, parse, bytes } from '../../../engine/test/support'
 import { referenceEngine } from '../../../engine/test/reference'
@@ -12,10 +13,11 @@ import { download, identityToken, installProviders, outside, staffToken, type Do
 export { active, away, buy, event, foundation, overclock, repeatOff, repeatOn, research, canonical } from '../../../engine/test/support'
 export { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } from '../../../engine/test/machines-support'
 export { built, designs, done, edited, own } from '../../../engine/test/designs-support'
+export { allOrders, edited as edited4, knows, learn, rebuild, setOrders, skillOf, skills } from '../../../engine/test/skills-support'
 export * from './api'
 export * from './providers'
 /** A decision under any rules. */
-export type Event = Foundation | MachinesEvent
+export type Event = Foundation | MachinesEvent | SkillsEvent
 export const bindings = env as unknown as Env
 
 export const START = '2037-01-01T00:00:00.000Z'
@@ -48,25 +50,32 @@ export function worth(events: MachinesEvent[], state?: MachinesState | State, ca
 export function worth3(events: MachinesEvent[], state?: DesignsState | MachinesState | State, catalog: DesignsCatalog = designs) {
   return worth(events, state as never, catalog as never) as unknown as DesignsState
 }
+/** The same under rule 4. A state of an earlier version moves first. */
+export function worth4(events: SkillsEvent[], state?: SkillsState | DesignsState | MachinesState | State, catalog: SkillsCatalog = skills) {
+  return worth(events as never, state as never, catalog as never) as unknown as SkillsState
+}
+type Rules = MachinesCatalog | DesignsCatalog | SkillsCatalog
 /** A purchase or project at the price that the calculator gives for this state, or nothing if it is not on offer. */
-export function priced(catalog: MachinesCatalog | DesignsCatalog, state: unknown, a: { kind: 'buy'; item: string; levels: number } | { kind: 'startResearch'; item: string }, after = 0): MachinesEvent | undefined {
+export function priced(catalog: Rules, state: unknown, a: { kind: 'buy'; item: string; levels: number } | { kind: 'startResearch'; item: string }, after = 0): MachinesEvent | undefined {
   const q = parse<any>(referenceEngine.quote(bytes({ catalog, state, action: a.kind === 'buy' ? { kind: a.kind, item: a.item, levels: a.levels } : { kind: a.kind, item: a.item } })))
   return !q.allowed ? undefined : a.kind === 'buy' ? take(a.item, a.levels, q.price, after) : begin(a.item, q.price, after)
 }
-/** Real decisions at the prices of the calculator. Each step names the seconds before it, and what is bought or started. */
-export function story<S extends { tick: number }>(catalog: MachinesCatalog | DesignsCatalog, from: S | undefined, ...steps: [number, (MachinesProposal | MachinesEvent['action'])?][]) {
-  const on = (events: MachinesEvent[], state?: S) => worth(events, state as never, catalog as never) as unknown as S
+/** The seconds before a step, what is bought or decided, and whether the player was away until then. */
+export type Step = [number, (MachinesProposal | SkillsEvent['action'])?, 'away'?]
+/** Real decisions at the prices of the calculator. */
+export function story<S extends { tick: number }>(catalog: Rules, from: S | undefined, ...steps: Step[]) {
+  const on = (events: SkillsEvent[], state?: S) => worth(events as never, state as never, catalog as never) as unknown as S
   let state = from ?? on([])
-  const events = steps.map(([after, action]) => {
-    const waited = on([wait(after)], state)
-    let e = action && !['buy', 'startResearch', 'overclock'].includes(action.kind) ? { ...wait(after), action: action as MachinesEvent['action'] } : wait(after)
-    if (action?.kind === 'overclock') e = boost(after)
+  const events = steps.map(([after, action, activity = 'active' as const]): SkillsEvent => {
+    const time: SkillsEvent = { ...wait(after), activity }, waited = on([time], state)
+    let e: SkillsEvent = action && !['buy', 'startResearch', 'overclock'].includes(action.kind) ? { ...time, action: action as SkillsEvent['action'] } : time
+    if (action?.kind === 'overclock') e = { ...boost(after), activity }
     if (action?.kind === 'buy' || action?.kind === 'startResearch') {
       const offer = priced(catalog, waited, action, after)
       if (!offer) throw new Error(`${action.item} is not on offer`)
-      e = offer
+      e = { ...offer, activity }
     }
-    state = on([{ ...e, deltaSeconds: 0 }], waited)
+    state = on([{ ...e, deltaSeconds: 0, activity: 'active' }], waited)
     return e
   })
   return { events, state }
@@ -74,14 +83,28 @@ export function story<S extends { tick: number }>(catalog: MachinesCatalog | Des
 export const get = (item: string, levels = 1) => ({ kind: 'buy' as const, item, levels })
 export const study = (item: string) => ({ kind: 'startResearch' as const, item })
 /** Rule 3 with everything within reach in an hour, so that a short game can own every kind of entry. The last stage changes speed and prices. */
-export const quick = edited(c => {
+const nearby = <C extends DesignsCatalog>(original: C) => {
+  const c = structuredClone(original)
   c.stages.forEach((s, i) => Object.assign(s, { operations: String(100 * 2 ** i), speed: 1, prices: 1 }))
   Object.assign(c.stages.at(-1)!, { operations: '60000', speed: 4, prices: 3 })
   for (const p of c.parts) p.baseCost = '1'
   for (const u of c.upgrades) Object.assign(u, { baseCost: '10', growth: 12 })
   for (const d of c.designs) { d.baseCost = '200'; for (const n of d.needs) n.count = Math.min(n.count, 3); if (d.grows) d.grows.every = 1 }
   for (const p of c.research) p.baseCost = '5'
-})
+  return c
+}
+export const quick = nearby(designs)
+/** The same under rule 4, with every step but those of the last stage between the stages. Orders come after 1,800 seconds away and Overclock after 1,200. */
+export const quick4: SkillsCatalog = (() => {
+  const c = nearby(skills as SkillsCatalog & DesignsCatalog) as SkillsCatalog
+  for (const s of c.stages) { const goal = Number(s.operations), gap = Math.floor((s.feature === 'server' ? 53_600 : goal) / 32); s.steps.forEach((x, i) => { x.operations = String(goal + gap * (i + 1)) }) }
+  skillOf('orders', c).effects[0]!.bonus = 1800; skillOf('autoclock', c).effects[0]!.bonus = 2400; skillOf('rhythm', c).effects[0]!.bonus = 1800
+  c.earlierGoals = quick.stages.map(({ feature, operations }) => ({ feature, operations }))
+  return c
+})()
+/** Decisions of rule 4 as steps of a story. */
+export const know = (item: string) => ({ kind: 'learn' as const, item, quotedInsights: skillOf(item).cost })
+export const again = (...items: string[]) => ({ kind: 'rebuild' as const, skills: items, quotedInsights: items.reduce((sum, i) => sum + skillOf(i).cost, 0) })
 export const seconds = (events: Event[]) => events.reduce((n, e) => n + e.deltaSeconds, 0)
 export const player = (profileId: string) => bindings.PLAYER.get(bindings.PLAYER.idFromName(profileId))
 export const alarm = (profileId: string) => runDurableObjectAlarm(player(profileId))

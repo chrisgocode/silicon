@@ -387,6 +387,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-MOVE-024**: When a rule 4 catalog pays more Insights for the steps already reached than a version 4 state has earned, the engine shall raise the Insights earned to that sum, and shall never lower them.
 - [ ] **ECO-MOVE-025**: When the example of a machine at Computer under Skills rules in the economy design enters rule 4, the engine shall return every balance, factor and number of Insights that the example states.
 - [ ] **ECO-MOVE-026**: When a machine that has reached a stage enters rule 4 with fewer Operations than that stage's threshold, the engine shall keep the stage and count every step up to that stage's first one as reached.
+- [ ] **ECO-MOVE-027**: If a rule 4 catalog has a stage that it does not list for rule 3, then the engine shall not take that stage as the goal of a state of an earlier version, and shall give the machine the next stage of the catalog as its goal once it has moved.
 
 ## Pace
 
