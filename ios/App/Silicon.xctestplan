@@ -10,8 +10,8 @@
   ],
   "defaultOptions" : {
     "codeCoverage" : false,
-    "defaultTestExecutionTimeAllowance" : 300,
-    "maximumTestExecutionTimeAllowance" : 600,
+    "defaultTestExecutionTimeAllowance" : 180,
+    "maximumTestExecutionTimeAllowance" : 300,
     "preferredScreenCaptureFormat" : "screenshots",
     "targetForVariableExpansion" : {
       "containerPath" : "container:Silicon.xcodeproj",

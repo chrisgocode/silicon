@@ -43,7 +43,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         for i in 0..<30 {
             if let y = (try? e.snapshot())?.frame.midY {
                 if y > 0, y < height, e.isHittable { return e }
-                scroll(app, by: y - height / 2)
+                scroll(app, by: y - 0.36 * height) // Just below the header, so the next ones are often in view already.
             } else if i > 0 { scroll(app, by: i < 10 ? height : -height) } // The first time it may only not be drawn yet.
         }
         XCTFail("\(id) cannot be reached")
