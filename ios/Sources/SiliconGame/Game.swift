@@ -28,6 +28,8 @@ import Observation
     @ObservationIgnored private var section: PartGroup?
     @ObservationIgnored private var batch = Batch.one
     @ObservationIgnored private var closed: Card?
+    /// The number of the look at the open save that is on screen.
+    @ObservationIgnored private var latest = 0
     @ObservationIgnored private var rules: Rules?
     /// Open designs the player has seen on this device, and those on screen since the section was opened.
     @ObservationIgnored private var seenDesigns: Set<String> = []
@@ -105,8 +107,16 @@ import Observation
         let here = try Set(Self.saves(environment))
         return try vault.sessions().keys.filter { try !here.contains($0) && !device.ignored.contains($0) && !vault.unplayed().contains($0) }.sorted().first
     }
-    private func display() async throws {
-        var (next, rules) = try await store.screen(batch)
+    private func display() async throws { try put(try await look()) }
+    /// What the store holds at one moment. Taken in one step, so its parts belong together.
+    func look() async throws -> Store.Look { try await store.look(batch) }
+    /// Shows it. Updates overlap, and on a busy phone an earlier look can arrive after a later one.
+    // @spec CLI-UI-111
+    func put(_ look: Store.Look) throws {
+        guard look.store === store, look.number > latest else { return }
+        latest = look.number
+        var next = look.screen
+        let rules = look.rules, r = look.record
         self.rules = rules
         if next.batch != batch { next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch) } // Chosen while the store was busy.
         if next.card == closed { next.card = nil }
@@ -119,8 +129,7 @@ import Observation
         next.section = section
         if section == .designs || next.panel.designs != nil { looked.formUnion(next.panel.openDesigns) }
         next.offers = next.offers.union(extra).subtracting(dismissed)
-        let r = await store.record, confirmed = await store.confirmed
-        let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && confirmed ? [.linkApple] : [.signInWithApple]
+        let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && look.confirmed ? [.linkApple] : [.signInWithApple]
         let news = next.card.flatMap { card in card.stages.count > (screen.card?.stages.count ?? -1) ? card.spoken : nil }
         if next != screen { screen = next }
         if let news { environment.announce(news) } // @spec CLI-UI-030
@@ -335,7 +344,7 @@ import Observation
     }
     private func use(_ next: Store, _ id: String) async throws {
         courier.life.end()
-        store = next; device.selected = id; try keepDevice()
+        store = next; latest = 0; device.selected = id; try keepDevice()
         await next.launch()
         let r = await next.record
         // Opening a guest's save again continues it. Its lost sign-in is replaced as on a new phone.

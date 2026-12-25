@@ -23,6 +23,27 @@ import Testing
         #expect((c.price?.exact, c.change.exact, c.rateAfter.exact) == (foundation.coreBase, "4", "12"))
         #expect((m.price?.exact, m.change.exact, m.rateAfter.exact) == (foundation.memoryBase, "0", "8")) // Cores are the limit.
     }
+    // Several updates of the screen can overlap, and a busy phone finishes them in any order.
+    // @spec CLI-UI-111
+    @Test func anOlderStateNeverReplacesANewerOne() async throws {
+        let p = Phone(online: false), g = try await p.launch()
+        await p.play(g, 5); let early = try await g.look()
+        #expect(await g.tap(core) == .saved)
+        try g.put(early)
+        #expect(g.screen.state.cores == 2)
+        #expect(g.screen.panel.cycles.exact == "100")
+        await p.play(g, 5)
+        #expect(g.screen.state.tick == 10)
+    }
+    // @spec CLI-UI-111
+    @Test func aLateUpdateNeverBringsBackAnotherSave() async throws {
+        let p = Phone(online: false), g = try await p.launch(), before = g.screen.saveId
+        await p.play(g, 5); let early = try await g.look()
+        #expect(try await g.eraseLocalSave(confirmed: true) == .done)
+        try g.put(early)
+        #expect(g.screen.saveId != before)
+        #expect(g.screen.state.tick == 0)
+    }
     // @spec CLI-UI-012
     @Test func aSlowSignInSaysSoAndRunsOnce() async throws {
         let attempt = Attempt(), (tapped, tap) = AsyncStream.makeStream(of: Void.self), (answered, answer) = AsyncStream.makeStream(of: Void.self)

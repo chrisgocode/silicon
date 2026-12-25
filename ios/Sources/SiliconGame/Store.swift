@@ -48,7 +48,7 @@ actor Store {
     private var rules: Rules
     /// The confirmed save that the journal continues from, and the newest confirmed one. Usually the same.
     private var base: Checkpoint?, newest: Checkpoint?
-    private var visible = false, active = false, unsaved: Move?, saveFailed = false, needsAppCheck = false
+    private var visible = false, active = false, unsaved: Move?, looks = 0, saveFailed = false, needsAppCheck = false
     private var notices: [Notice] = [], summary: ReturnSummary?
 
     // MARK: Opening
@@ -536,7 +536,12 @@ actor Store {
         return all
     }
     /// Also returns the rules, so that another choice of levels can be shown without asking again.
-    func screen(_ batch: Batch) throws -> (Screen, Rules) {
+    struct Look: Sendable { var store: Store, number: Int, screen: Screen, rules: Rules, record: Record, confirmed: Bool }
+    func look(_ batch: Batch) throws -> Look {
+        looks += 1
+        return Look(store: self, number: looks, screen: try screen(batch), rules: rules, record: record, confirmed: confirmed)
+    }
+    private func screen(_ batch: Batch) throws -> Screen {
         let state = project(), status = status
         let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog) }
         var shown = notices
@@ -544,6 +549,6 @@ actor Store {
         if record.cannotSync { shown.append(.cannotSync) }
         if let b = record.requiredBuild, b > environment.build { shown.append(.updateRequired(build: b)) }
         let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.purchases, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
-        return (Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch), rules)
+        return Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch)
     }
 }

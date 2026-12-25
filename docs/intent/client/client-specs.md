@@ -252,3 +252,4 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-108**: If the cost of a skill changes or the machine can no longer learn it between showing it and the tap or the confirmation, then the app shall learn nothing and show the skill as it is now.
 - [ ] **CLI-UI-109**: If another save is adopted while the settings for orders are open with unsaved changes, then the app shall keep the changes on screen if that save has a skill that raises orders, and shall otherwise drop them.
 - [ ] **CLI-UI-110**: If all three switches for orders are off, then the app shall say that nothing will be ordered.
+- [x] **CLI-UI-111**: When several updates of the screen overlap, the app shall never replace a newer state of the open save by an older one, or by a state of another save.
