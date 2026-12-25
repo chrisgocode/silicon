@@ -5,7 +5,7 @@ App logic tests and the engine build run on Linux. Xcode Cloud does what needs X
 | Workflow | Does | Starts |
 |---|---|---|
 | Check | Builds the app and runs the simulator tests on an iPhone 18 Pro | Only by hand, on any branch. Run it once before merging app changes |
-| TestFlight | Archives with the staging server and sends the app to TestFlight. The group Me gets every build | Only by hand |
+| TestFlight | Archives with the staging server and sends the app to TestFlight. The group Me gets every build. The first took 2:29 | Only by hand |
 
 From this repository, with an App Store Connect key (`scripts/cloud.mjs` names the variables):
 
