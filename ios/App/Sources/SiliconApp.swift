@@ -15,6 +15,8 @@ import SwiftUI
                 case nil: Color.clear
                 }
             }
+            // The indicator fades for almost two seconds, and the simulator tests wait for it after every scroll.
+            .scrollIndicators(arguments.contains("-uiTest") ? .never : .automatic)
             .task { await open() }
         }
     }
