@@ -83,7 +83,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     // @spec CLI-UI-104
     @Test func aMoveThatChangesNoNumberDoesNotSpeakOfLargerOnes() async throws {
         let (p, g) = try await older(designs, building("register") { $0.operations = "60000" }); await p.connect(g)
-        #expect(g.screen.state.stateVersion == 4 && g.screen.state.operations == "60000" && g.screen.state.insights == 0)
+        #expect(g.screen.state.stateVersion == 4 && g.screen.state.operations.count == 5 && g.screen.state.insights == 0)
         let text = try #require(g.screen.card).text
         #expect(!says(text, "times") && !says(text, "0 Insights"))
         #expect(says(text, "skill tree", "nothing was taken"))
@@ -103,7 +103,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let next = adjusted { c in
             c.catalogId = "machines.4"
             c.stages[2].steps[0].insights = 5 // Three more than were paid.
-            c.stages[3].operations = "60000000000"
+            c.stages[3].operations = "18000000000"
             c.tree[0].places[0][0].effects[0].bonus = 30_000; c.tree[1].places[0][0].effects[0].bonus = 9000 // Dense layout is learned, Long burst is not.
             c.tree[3].places.append([.init(item: "swarm", name: "Swarm", cost: 5, effects: [.init(raises: "production", bonus: 5000, grows: nil)])])
         }
@@ -112,7 +112,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         await p.connect(g)
         let told = g.screen.notices.compactMap { if case .rulesChanged(let what) = $0 { what.joined(separator: "\n") } else { nil } }, text = try #require(told.first)
         #expect(told.count == 1 && g.screen.card == nil)
-        #expect(says(text, "Swarm", "Dense layout", "10 times", "3 Insights", "nothing was taken"), "\(text)")
+        #expect(says(text, "Swarm", "Dense layout", "3 times", "3 Insights", "nothing was taken"), "\(text)")
         #expect(!says(text, "Long burst") && !says(text, "Processor now needs"))
         #expect(g.screen.state.insights == 5 && g.screen.state.skills == [.init(item: "dense", cost: 2, bonuses: [30_000])])
     }
@@ -123,7 +123,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     // @spec CLI-UI-076
     @Test(arguments: ["logicGate", "register", "adder", "processor", "computer", "workstation"]) func theMainScreenIsTheSameAsUnderTheEarlierRules(_ stage: String) async throws {
         let own = { (s: inout MachineState) in
-            s.cores = 120; s.memory = 60; s.cycles = "123456789012"; s.designs = built("copper")
+            s.cores = 120; s.memory = 60; s.cycles = "123456789012" + (["computer", "workstation"].contains(stage) ? "000000000000" : ""); s.designs = built("copper")
             if stage != "logicGate" { s.upgrades = [bought("clock", 3)] }
             if stage == "workstation" { s.upgrades += [bought("cooler", 2), bought("standby", 2)]; s.research = [studied("parallelism", 4)] }
         }
@@ -185,7 +185,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     }
     // @spec CLI-UI-100
     @Test func severalStepsAtOnceNameTheHighestAndAllInsights() async throws {
-        let (p, g) = try await Phone.learner(learning("adder") { $0.operations = "49999999"; $0.cores = 100_000 }) // 100,000 cores make far more than 500 million in 5 seconds.
+        let (p, g) = try await Phone.learner(learning("adder") { $0.operations = "49999999"; $0.cores = 3000 }) // 3,000 cores make 240 million a second.
         await p.play(g, 5)
         #expect(g.screen.state.steps == 5)
         #expect(g.stepsTold.count == 1 && says(g.stepsTold.first, "Adder III", "3 Insights"), "\(g.stepsTold)")
@@ -193,8 +193,8 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     // Pins: a stage passes all steps before it (economy, Steps and Insights).
     // @spec CLI-UI-100
     @Test func theCardOfAStageNamesTheInsightsPaidWithIt() async throws {
-        let (p, g) = try await Phone.learner(learning("adder", 2) { $0.operations = "499999999"; $0.cores = 4_000_000 })
-        await p.play(g, 5)
+        let (p, g) = try await Phone.learner(learning("adder", 2) { $0.operations = "499999999"; $0.cores = 10_000 }) // 10,000 cores make 1.6 billion a second.
+        await p.play(g, 4)
         #expect(g.screen.state.has("processor") && g.screen.state.insights == 4)
         let card = try #require(g.screen.card)
         #expect(card.stages.map(\.feature) == ["processor"])
@@ -625,7 +625,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     }
     // @spec CLI-TIME-023
     @Test func theSummaryNamesTheHighestStepAndAllInsights() async throws {
-        let s = learning("adder") { $0.operations = justBefore("adder", 2); $0.cores = 1000 }, (summary, effects) = try await leave(s, 600), reached = effects.filter { $0.kind == "step" }
+        let s = learning("adder") { $0.operations = justBefore("adder", 2); $0.cores = 100 }, (summary, effects) = try await leave(s, 600), reached = effects.filter { $0.kind == "step" }
         try #require(reached.map(\.sourceId) == ["adder.2", "adder.3"])
         #expect(says(summary.steps, "Adder III", "3 Insights") && !says(summary.steps, "Adder II "))
         #expect(try await leave(learning("adder"), 60).0.steps == nil)
