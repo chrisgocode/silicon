@@ -211,3 +211,4 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-073**: When a stage brings designs, the card of CLI-UI-028 (stages reached) shall say that there are new designs, without naming or counting them.
 - [x] **CLI-UI-074**: While Next is chosen and the balance does not pay for all levels up to the next milestone, the row shall show their number and total price and shall buy nothing.
 - [x] **CLI-UI-075**: If a player owns more levels of something than a later catalog allows, then the app shall show it as being at its last level.
+- [x] **CLI-UI-111**: When several updates of the screen overlap, the app shall never replace a newer state of the open save by an older one, or by a state of another save.
