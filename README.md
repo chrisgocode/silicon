@@ -28,7 +28,9 @@ Without Xcode Cloud, `node scripts/testflight.mjs` sends a build to TestFlight. 
 
 | Command | What it does |
 |---|---|
+| `npm run check` | Every check below that this computer can run, with the time of each part |
 | `npm test` | Tests the engine and server |
+| `npm run test:changed` | Only the tests that uncommitted changes touch. Add `-- main` for the whole branch |
 | `npm run typecheck` | Checks the TypeScript |
 | `npm run trace` | Checks that every requirement has a test and is named in the code |
 | `npm run build:engine -- --check` | Checks that the committed WebAssembly matches the Rust source. Needs Rust |

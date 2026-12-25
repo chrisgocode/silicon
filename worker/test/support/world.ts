@@ -58,14 +58,15 @@ export function story<S extends { tick: number }>(catalog: MachinesCatalog | Des
   const on = (events: MachinesEvent[], state?: S) => worth(events, state as never, catalog as never) as unknown as S
   let state = from ?? on([])
   const events = steps.map(([after, action]) => {
+    const waited = on([wait(after)], state)
     let e = action && !['buy', 'startResearch', 'overclock'].includes(action.kind) ? { ...wait(after), action: action as MachinesEvent['action'] } : wait(after)
     if (action?.kind === 'overclock') e = boost(after)
     if (action?.kind === 'buy' || action?.kind === 'startResearch') {
-      const offer = priced(catalog, on([wait(after)], state), action, after)
+      const offer = priced(catalog, waited, action, after)
       if (!offer) throw new Error(`${action.item} is not on offer`)
       e = offer
     }
-    state = on([e], state)
+    state = on([{ ...e, deltaSeconds: 0 }], waited)
     return e
   })
   return { events, state }

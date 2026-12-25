@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest'
-import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, study, type Checkpoint, type Event, type Position } from './support/world'
-import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, State } from '../../engine/src/contract'
+import { expect } from 'vitest'
+import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, study, type Checkpoint, type Event, type Position } from './world'
+import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, State } from '../../../engine/src/contract'
 
 /** Repeatable random numbers, so a failure can be run again from its seed. */
 function dice(seed: number) {
@@ -51,6 +51,7 @@ class Phone {
 
 /** `GAMES=500 SEED=1` plays more of them. */
 const { GAMES, SEED } = bindings as any
+export const seeds = Array.from({ length: Number(GAMES || 12) }, (_, i) => i + Number(SEED || 1))
 /** Where a game starts. Under rule 2 it starts close to Register or to Adder, so many games reach a stage while two histories differ. */
 const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair>> & { catalog?: DesignsCatalog }>> = {
   'foundation.1': async () => pair(),
@@ -60,58 +61,57 @@ const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair
   'machines.2 with everything in reach': async r => { await staff.publish(quick); return { ...await pair({ catalogId: 'machines.2', play: [wait(r.pick([700, 5500]))] }), catalog: quick } },
   'a machines.1 save that moved': async r => { await staff.publish(machines); const p = await pair({ catalogId: 'machines.1', play: [wait(r.pick([800, 10_500]))] }); await staff.publish(designs); await migrate(p.phone, 'machines.2'); await p.ipad.sync(); return p }
 }
-describe.each(Object.keys(starts))('random play on two devices, %s', rules => {
-  // The same purchase is never charged twice, time is never invented, and nothing ends in a server error.
-  // @spec MCH-RUN-011, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-TIME-001, MCH-TIME-011, MCH-MERGE-002, MCH-MERGE-006, MCH-CONF-003
-  test.each(Array.from({ length: Number(GAMES || 12) }, (_, i) => i + Number(SEED || 1)))('game %i', async seed => {
-    const r = dice(seed), { phone, ipad, catalog } = await starts[rules]!(r), phones = [new Phone(phone, catalog), new Phone(ipad, catalog)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
-    await phone.sync(); phones[0]!.adopt(phone.head)
-    const origin = Date.parse(phone.head.anchor!) - phone.head.state.tick * 1000
-    const owned = (s: any) => s.cores + s.memory + (s.designs ?? []).length + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
-    let chosen = false, last: Position = phone.head.position
-    const check = async () => {
-      const { head } = await phone.sync(), s = head.state
-      expect(Date.parse(head.anchor) - s.tick * 1000, 'time is neither invented nor lost').toBe(origin)
-      expect(Date.parse(head.anchor)).toBeLessThanOrEqual(Date.now())
-      expect(head.position.generation - last.generation || head.position.revision - last.revision, 'the position never goes back').toBeGreaterThanOrEqual(0)
-      last = head.position
-      if (chosen) return
-      let accepted = 0, supplies = 0
-      for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply') supplies += b.levels!; else accepted += b.levels ?? 1; expect(o.body.price).toBe(b.quotedCost) } }
-      expect(owned(s) - begun, 'every accepted purchase counts once').toBe(accepted)
-      expect((s.supplies ?? 0) - power, 'power supplies are bought or come with a stage').toBeGreaterThanOrEqual(supplies)
-    }
-    for (let turn = 0; turn < 14; turn++) {
-      clock.advance(r.pick([0, 5, 60, 600]))
-      const p = r.pick(phones), { d } = p
-      for (let i = r.upTo(4); i >= 0; i--) p.play(r, r.pick([0, 3, 30, 300]))
-      for (const e of p.local) if (e.action.kind === 'buy') bought.set(e.eventId, e.action)
-      if (r.chance(0.25)) continue // Still offline.
-      await d.sync()
-      // The held version was replaced or shortened by a choice, so this phone continues from the chosen save.
-      const held = p.held ? got(await d.call('GET', `/v1/replays/${p.held}`), 200) : undefined
-      if (held?.status === 'archived' || held?.trimmedSeconds > 0) { p.adopt(d.head); continue }
-      const events = p.unsent
-      if (!events.length) continue
-      const chunk = await d.chunk(events, { base: p.base.position }), first = await d.call('POST', '/v1/replays', chunk)
-      if (r.chance(0.3)) await d.call('POST', '/v1/replays', chunk) // The reply was lost.
-      const o = await d.settle(first)
-      if (o.status === 'committed') p.adopt(o.head)
-      else {
-        expect(o.status).toBe('review')
-        p.sent = p.local.length; p.held = o.uploadId
-        if (r.chance(0.6)) {
-          const c = await d.conflict(o.conflictId), choice = r.pick(c.choices as string[])
-          const answer = await d.resolve(c, choice)
-          expect([200, 202]).toContain(answer.status)
-          if (choice === 'recheck') await d.finish(answer); else { chosen = true; await d.sync(); p.adopt(d.head) }
-          for (const x of phones) if (r.chance(0.7) || x === p) { await x.d.sync(); if (!(await x.d.sync()).conflicts.length) x.adopt(x.d.head) }
-        }
+/** The files random-play-1 to -3 share the starts, so that several cores play at once. */
+export const startsOf = (file: 1 | 2 | 3) => Object.keys(starts).filter((_, i) => i % 3 === file - 1)
+/** One game. The same purchase is never charged twice, time is never invented, and nothing ends in a server error. */
+export async function game(rules: string, seed: number) {
+  const r = dice(seed), { phone, ipad, catalog } = await starts[rules]!(r), phones = [new Phone(phone, catalog), new Phone(ipad, catalog)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
+  await phone.sync(); phones[0]!.adopt(phone.head)
+  const origin = Date.parse(phone.head.anchor!) - phone.head.state.tick * 1000
+  const owned = (s: any) => s.cores + s.memory + (s.designs ?? []).length + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
+  let chosen = false, last: Position = phone.head.position
+  const check = async () => {
+    const { head } = await phone.sync(), s = head.state
+    expect(Date.parse(head.anchor) - s.tick * 1000, 'time is neither invented nor lost').toBe(origin)
+    expect(Date.parse(head.anchor)).toBeLessThanOrEqual(Date.now())
+    expect(head.position.generation - last.generation || head.position.revision - last.revision, 'the position never goes back').toBeGreaterThanOrEqual(0)
+    last = head.position
+    if (chosen) return
+    let accepted = 0, supplies = 0
+    for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply') supplies += b.levels!; else accepted += b.levels ?? 1; expect(o.body.price).toBe(b.quotedCost) } }
+    expect(owned(s) - begun, 'every accepted purchase counts once').toBe(accepted)
+    expect((s.supplies ?? 0) - power, 'power supplies are bought or come with a stage').toBeGreaterThanOrEqual(supplies)
+  }
+  for (let turn = 0; turn < 14; turn++) {
+    clock.advance(r.pick([0, 5, 60, 600]))
+    const p = r.pick(phones), { d } = p
+    for (let i = r.upTo(4); i >= 0; i--) p.play(r, r.pick([0, 3, 30, 300]))
+    for (const e of p.local) if (e.action.kind === 'buy') bought.set(e.eventId, e.action)
+    if (r.chance(0.25)) continue // Still offline.
+    await d.sync()
+    // The held version was replaced or shortened by a choice, so this phone continues from the chosen save.
+    const held = p.held ? got(await d.call('GET', `/v1/replays/${p.held}`), 200) : undefined
+    if (held?.status === 'archived' || held?.trimmedSeconds > 0) { p.adopt(d.head); continue }
+    const events = p.unsent
+    if (!events.length) continue
+    const chunk = await d.chunk(events, { base: p.base.position }), first = await d.call('POST', '/v1/replays', chunk)
+    if (r.chance(0.3)) await d.call('POST', '/v1/replays', chunk) // The reply was lost.
+    const o = await d.settle(first)
+    if (o.status === 'committed') p.adopt(o.head)
+    else {
+      expect(o.status).toBe('review')
+      p.sent = p.local.length; p.held = o.uploadId
+      if (r.chance(0.6)) {
+        const c = await d.conflict(o.conflictId), choice = r.pick(c.choices as string[])
+        const answer = await d.resolve(c, choice)
+        expect([200, 202]).toContain(answer.status)
+        if (choice === 'recheck') await d.finish(answer); else { chosen = true; await d.sync(); p.adopt(d.head) }
+        for (const x of phones) if (r.chance(0.7) || x === p) { await x.d.sync(); if (!(await x.d.sync()).conflicts.length) x.adopt(x.d.head) }
       }
-      await check()
     }
-    clock.advance(40_000)
-    await eventually(async () => { await alarm(phone.profileId); return got(await phone.call('GET', '/v1/sync'), 200) }, s => s.uploads.length === 0, 'all work settling')
     await check()
-  }, 60_000)
-})
+  }
+  clock.advance(40_000)
+  await eventually(async () => { await alarm(phone.profileId); return got(await phone.call('GET', '/v1/sync'), 200) }, s => s.uploads.length === 0, 'all work settling')
+  await check()
+}
