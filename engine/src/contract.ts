@@ -162,3 +162,68 @@ export type DesignsQuote =
   | ({ allowed: true; price: Amount; present: DesignsOutput; most?: number; seconds?: number } & DesignsOutput)
   | { allowed: false; reason: Reason }
   | { result: 'fault'; cause: Cause }
+
+// Rule version 4, skills. Same calls, three more actions, other shapes. See "Skills rules" in the economy design.
+/** What a skill raises. Its bonus is in seconds for orders and autoOverclock and a number of slots for labs. */
+export type SkillRaises = Raises | 'doublings' | 'projects' | 'labs' | 'orders' | 'autoOverclock'
+export interface SkillEffect { raises: SkillRaises; bonus: number; grows?: { with: Part | 'research' | 'designs' | 'skills'; every: number; most?: number } }
+export interface Skill { item: string; name: string; cost: number; effects: SkillEffect[] }
+export interface SkillBranch {
+  branch: string; name: string
+  /** From top to bottom. A place with two skills is a choice between them. */
+  places: Skill[][]
+}
+export interface SkillsCatalog extends Omit<DesignsCatalog, 'stages'> {
+  /** `insights` is what reaching the stage pays, which is its first step. `steps` are the further ones. */
+  stages: { feature: string; operations: Amount; speed: number; prices: number; insights: number; steps: { operations: Amount; insights: number }[] }[]
+  tree: SkillBranch[]
+  /** The thresholds of rule 3, for saves that enter from there. */
+  earlierGoals: { feature: string; operations: Amount }[]
+}
+export interface OrderSettings { parts: boolean; upgrades: boolean; designs: boolean; reserveBps: number }
+export interface SkillsState extends Omit<DesignsState, 'job'> {
+  /** In the order in which they started. */
+  jobs: NonNullable<DesignsState['job']>[]
+  /** How many steps were reached, counted through all stages. */
+  steps: number
+  /** All Insights earned so far. What can be spent is this less the cost of every learned skill. */
+  insights: number
+  skills: { item: string; cost: number; bonuses: number[] }[]
+  rebuild: boolean
+  orders: OrderSettings
+  /** The next stage and its threshold, or the last stage once every stage is reached. */
+  goal: { feature: string; operations: Amount }
+}
+export type SkillsAction = MachinesAction
+  | { kind: 'learn'; item: string; quotedInsights: number }
+  | { kind: 'rebuild'; skills: string[]; quotedInsights: number }
+  | { kind: 'setOrders'; orders: OrderSettings }
+export interface SkillsEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: SkillsAction | { kind: 'wait' } }
+export type SkillsProposal = MachinesProposal | { kind: 'learn'; item: string } | { kind: 'rebuild'; skills: string[] }
+/**
+ * `step` names a step such as server.2 as its source, and `steps` stands for all steps that a save had passed when it entered rule 4.
+ * `goal` says by which factor (`level`) a machine moved with its goal. Purchases of an automatic order carry `levels`, the number bought.
+ */
+export interface SkillsEffect extends Omit<MachinesEffect, 'kind'> {
+  kind: MachinesEffect['kind'] | 'step' | 'steps' | 'goal' | 'learned' | 'rebuilt'
+  /** Paid by steps. */
+  insights?: number
+  levels?: number
+}
+export type SkillsReason = Reason | 'insufficientInsights'
+export type SkillsResult =
+  | { result: 'complete'; state: SkillsState; effects: SkillsEffect[]; incomeIntervals: number }
+  | { result: 'yield'; continuation: unknown; effects: SkillsEffect[] }
+  | { result: 'reject'; index: number; reason: SkillsReason }
+  | { result: 'fault'; cause: Cause }
+export interface SkillsOutput extends DesignsOutput {
+  /** How many projects can run at once. */
+  labs: number
+  /** Every skill of the catalog that grows, learned or not, with the bonus of each of its effects. */
+  growingSkills: { item: string; bonuses: number[] }[]
+}
+export type SkillsQuote =
+  /** Learning and rebuilding cost Insights and have no price in Cycles. */
+  | ({ allowed: true; price?: Amount; insights?: number; present: SkillsOutput; most?: number; seconds?: number } & SkillsOutput)
+  | { allowed: false; reason: SkillsReason }
+  | { result: 'fault'; cause: Cause }
