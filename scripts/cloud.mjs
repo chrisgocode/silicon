@@ -1,6 +1,6 @@
 // Starts Xcode Cloud builds and reads their results through Apple's App Store Connect API.
 // Usage: node scripts/cloud.mjs                          lists the workflows and their latest builds
-//        node scripts/cloud.mjs start <workflow> <branch>  starts a build, waits for it and prints the result
+//        node scripts/cloud.mjs start <workflow> <branch>  starts a build, waits for it and prints the result. An archive also goes to the TestFlight testers
 //        node scripts/cloud.mjs show <build number>        prints the result of a build, and waits if it still runs
 //        node scripts/cloud.mjs files <build number> <dir> saves logs and test results of a build
 // The key comes from ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_FILE (a .p8 file), or from ASC_KEY_JSON (a file with keyId, issuerId and privateKey).
@@ -28,7 +28,7 @@ function authorization() { // Apple accepts a token for at most 20 minutes, and 
 async function call(path, body) {
   for (let attempt = 1; ; attempt++) {
     const r = await fetch(api + path, { method: body ? 'POST' : 'GET', headers: { authorization: authorization(), 'content-type': 'application/json' }, body: body && JSON.stringify(body) }).catch(e => ({ status: 0, text: () => e.cause?.code ?? e.message }))
-    if (r.ok) return r.json()
+    if (r.ok) return r.status === 204 ? undefined : r.json()
     if (!body && attempt < 5 && (r.status === 0 || r.status === 429 || r.status >= 500)) { await sleep(attempt * 2000); continue } // Never repeat a start: it could run twice.
     const text = await r.text(); let errors
     try { errors = JSON.parse(text).errors?.map(e => e.detail ?? e.title).join(' ') } catch {}
@@ -71,7 +71,21 @@ async function result(id) {
     for (const t of tests) if (t.status === 'FAILURE' || t.status === 'MIXED') console.log(`  ${t.status}: ${t.className}.${t.name}: ${t.message ?? 'no message'}${place(t.fileSource)}`)
     for (const t of tests.sort((x, y) => y.seconds - x.seconds).slice(0, 5)) if (t.seconds) console.log(`  slowest: ${t.seconds.toFixed(1)} s ${t.className}.${t.name}`)
   }
-  return run.completionStatus === 'SUCCEEDED'
+  return run.completionStatus === 'SUCCEEDED' && (!actions.some(a => a.attributes.actionType === 'ARCHIVE') || await deliver(id))
+}
+
+/** Gives an archived build to the internal TestFlight groups. Apple did not do that by itself for the first one, although the group receives all builds. */
+async function deliver(id) {
+  for (const deadline = Date.now() + 30 * 60000; ; await sleep(POLL_SECONDS * 1000)) {
+    const build = (await list(`/v1/ciBuildRuns/${id}/builds`))[0], state = build?.attributes.processingState
+    if (state === 'VALID') {
+      const beta = async () => (await call(`/v1/builds/${build.id}/buildBetaDetail`)).data.attributes.internalBuildState
+      if (await beta() === 'READY_FOR_BETA_TESTING') for (const g of await list(`/v1/apps/${app.id}/betaGroups`)) if (g.attributes.isInternalGroup) await call(`/v1/betaGroups/${g.id}/relationships/builds`, { data: [{ type: 'builds', id: build.id }] })
+      const now = await beta(); console.log(`\nTestFlight build ${build.attributes.version}: ${now}`); return now === 'IN_BETA_TESTING'
+    }
+    if (state === 'FAILED' || state === 'INVALID') { console.log(`\nApple refused the build: ${state}`); return false }
+    if (Date.now() > deadline) { console.log('\nApple still processes the build. Look again later with show.'); return false }
+  }
 }
 
 const [command, first, second] = process.argv.slice(2)
