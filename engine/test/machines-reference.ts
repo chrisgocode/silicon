@@ -81,7 +81,9 @@ const genesis = (c: C): S => ({ stateVersion: 2, tick: 0, cycles: c.startCycles,
 export interface Run { context: { mode: string; initialTick: number; targetTick: number }; catalog: C; state?: S | State; events: { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: MachinesAction | { kind: 'wait' } }[] }
 export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail) {
   const effects: MachinesEffect[] = []
-  const emit = (e: Omit<MachinesEffect, 'tick' | 'ordinal'>) => effects.push({ ...e, tick: s.tick, ordinal: effects.length })
+  let now: Output['rates'] | undefined
+  // Everything that changes a rate also has an effect, so rates are worked out again only then.
+  const emit = (e: Omit<MachinesEffect, 'tick' | 'ordinal'>) => { now = undefined; effects.push({ ...e, tick: s.tick, ordinal: effects.length }) }
   const arrive = (stage: C['stages'][number], known: boolean) => {
     if (!known) s.unlocks.push({ feature: stage.feature, source: stage.feature, catalogId: c.catalogId, tick: s.tick })
     emit({ sourceId: stage.feature, kind: known ? 'advance' : 'unlock', targetId: stage.feature, level: 1 })
@@ -116,7 +118,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       paid = s.away.used < s.away.allowance
       if (paid) s.away.used++
     }
-    const { rates } = output(s, c)
+    const rates = now ??= output(s, c).rates
     if (paid) { add('operations', 'opsRemainder', big(rates.operationsMilli)); add('cycles', 'cyclesRemainder', big(rates.cyclesMilli)) }
     s.tick++
     if (s.boost && s.boost.endTick <= s.tick) { emit({ sourceId: s.boost.startId, kind: 'boostEnded', targetId: 'overclock', level: 0 }); delete s.boost }

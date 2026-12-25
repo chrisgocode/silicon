@@ -1,3 +1,4 @@
+#if canImport(StoreKit) // It drives the real transport in Live.swift.
 import Foundation
 import Testing
 @testable import SiliconGame
@@ -441,3 +442,4 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(p.state.stateVersion == 3)
     }
 }
+#endif

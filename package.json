@@ -9,7 +9,9 @@
     }
   },
   "scripts": {
+    "check": "node scripts/check.mjs",
     "test": "vitest run",
+    "test:changed": "vitest run --changed",
     "test:engine": "vitest run --project engine",
     "test:worker": "vitest run --project worker",
     "typecheck": "tsc --noEmit",

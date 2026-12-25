@@ -1,33 +1,30 @@
-import { Validator } from '@cfworker/json-schema'
-import { parse } from 'yaml'
-import source from '../../../docs/intent/access/openapi.yaml?raw'
+import { dereference, validate } from '@cfworker/json-schema'
+// vitest.shared.ts reads the YAML once and hands it over as a value.
+import source from '../../../docs/intent/access/openapi.yaml'
 
 /** Every request the tests send and every response they receive is checked against the approved contract. */
-export const contract = parse(source) as any
+export const contract = source as any
 const schemas = contract.components.schemas
 
-function inline(name: string) {
-  return { ...JSON.parse(JSON.stringify({ $ref: `#/$defs/${name}`, $defs: schemas }).replaceAll('#/components/schemas/', '#/$defs/')) }
-}
-const cache = new Map<string, Validator>()
+// One index of the whole contract serves every model.
+const models = JSON.parse(JSON.stringify({ $defs: schemas }).replaceAll('#/components/schemas/', '#/$defs/')), index = dereference(models)
 export function problems(name: string, value: unknown): string[] {
-  let v = cache.get(name)
-  if (!v) cache.set(name, v = new Validator(inline(name), '2020-12', false))
-  const r = v.validate(value)
+  if (!models.$defs[name]) throw new Error(`The contract has no model called ${name}`)
+  const r = validate(value, models.$defs[name], '2020-12', index, false)
   return r.valid ? [] : r.errors.map(e => `${e.instanceLocation} ${e.error}`).slice(-4)
 }
 const refName = (s: any) => s?.$ref?.split('/').pop() as string | undefined
-export interface Operation { id: string; status: Record<string, string | undefined>; body?: string; keyed: boolean; staff: boolean; path: string; method: string }
+export interface Operation { match: RegExp; id: string; status: Record<string, string | undefined>; body?: string; keyed: boolean; staff: boolean; path: string; method: string }
 export const operations: Operation[] = Object.entries(contract.paths).flatMap(([path, methods]: [string, any]) =>
   Object.entries(methods).map(([method, o]: [string, any]) => ({
-    id: o.operationId, path, method: method.toUpperCase(), staff: path.startsWith('/ops/'),
+    id: o.operationId, match: new RegExp(`^${path.replace(/\{.*?\}/g, '[^/]+')}$`), path, method: method.toUpperCase(), staff: path.startsWith('/ops/'),
     body: refName(o.requestBody?.content['application/json'].schema),
     keyed: (o.parameters ?? []).some((p: any) => p.name === 'Idempotency-Key'),
     status: Object.fromEntries(Object.entries(o.responses).map(([s, r]: [string, any]) => [s, refName(r.content?.['application/json']?.schema) ?? (r.$ref ? 'Problem' : undefined)]))
   })))
 export function operation(method: string, path: string) {
   const clean = path.split('?')[0]!
-  return operations.find(o => o.method === method && new RegExp(`^${o.path.replace(/\{.*?\}/g, '[^/]+')}$`).test(clean))
+  return operations.find(o => o.method === method && o.match.test(clean))
 }
 
 /** A value that fits a schema. Only used by DRY=1, which runs the tests without a server to find mistakes in the tests. */

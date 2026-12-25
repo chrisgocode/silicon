@@ -12,3 +12,18 @@ let package = Package(
         .testTarget(name: "SiliconGameTests", dependencies: ["SiliconGame"], exclude: ["Fixtures"])
     ]
 )
+#if os(Linux)
+// Only for scripts/test-app.sh. Linux has no xcframeworks and lacks a few Apple modules, so ios/Linux stands in for them. Xcode never sees this part.
+package.dependencies = [.package(url: "https://github.com/apple/swift-crypto.git", exact: "3.15.1")]
+package.targets.removeAll { $0.name == "SiliconEngine" }
+package.targets += [
+    .systemLibrary(name: "SiliconEngine", path: "Linux/SiliconEngine"),
+    .systemLibrary(name: "SQLite3", path: "Linux/SQLite3"),
+    .target(name: "os", path: "Linux/os"),
+    .target(name: "CryptoKit", dependencies: [.product(name: "Crypto", package: "swift-crypto")], path: "Linux/CryptoKit")
+]
+for target in package.targets where target.name.hasPrefix("SiliconGame") { target.dependencies += ["SQLite3", "os", "CryptoKit"] }
+package.targets.first { $0.name == "SiliconGame" }?.linkerSettings = [.unsafeFlags(["-L\(Context.packageDirectory)/.engine-linux"])]
+// The test engine counts second by second, so the tests run optimized. The app code keeps its debug build.
+package.targets.first { $0.name == "SiliconGameTests" }?.swiftSettings = [.unsafeFlags(["-O"])]
+#endif

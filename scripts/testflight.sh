@@ -1,6 +1,7 @@
 #!/bin/bash
-# Builds SILICON for TestFlight on a Mac and uploads it. The build uses the staging server.
+# Builds SILICON for TestFlight on a Mac and uploads it, for when Xcode Cloud cannot. The build uses the staging server.
 # The archive is signed for this Mac only. Apple's own service signs the uploaded copy, so no certificate or Mac password is needed.
+# BUILD is the build number. After the first Xcode Cloud build it must be higher than the latest one there, for example 30000012.1.
 # Usage: scripts/testflight.sh archive | upload   (upload needs ASC_KEY_FILE, ASC_KEY_ID and ASC_ISSUER_ID)
 set -euo pipefail
 cd "$(dirname "$0")/../ios/App"
@@ -8,7 +9,7 @@ OUT=${OUT:-/tmp/silicon-testflight}; ARCHIVE=$OUT/Silicon.xcarchive
 case "${1:-}" in
 archive)
   rm -rf "$ARCHIVE"; mkdir -p "$OUT"
-  sh ../../scripts/build-engine-apple.sh >&2 # An old engine would refuse new rules.
+  sh ../../scripts/build-engine-apple.sh --check >&2 # An old engine would refuse new rules.
   xcodebuild archive -quiet -project Silicon.xcodeproj -scheme Silicon -configuration Release -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -derivedDataPath "$OUT/derived" \
     CODE_SIGNING_ALLOWED=NO \
     CURRENT_PROJECT_VERSION="${BUILD:-$(date -u +%Y%m%d.%H%M)}" SILICON_SERVER='https://silicon-staging.chrisgo.dev'

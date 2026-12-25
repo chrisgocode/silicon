@@ -1,6 +1,8 @@
 import CryptoKit
 import Foundation
+#if canImport(Security)
 @preconcurrency import Security
+#endif
 
 /// Everything secret: sign-ins, requests that contain secrets, and the installation ID. It never reaches a save file.
 // @spec CLI-SAVE-007, CLI-SAVE-010
@@ -52,6 +54,7 @@ struct Vault: Sendable {
     static func secret() -> String { SymmetricKey(size: .bits256).withUnsafeBytes { $0.map { String(format: "%02x", $0) }.joined() } }
 }
 
+#if canImport(Security)
 /// The real Keychain store. Items stay on this device and are left out of backups.
 public enum KeychainItem: Sendable {
     // @spec CLI-SAVE-007, CLI-SAVE-010
@@ -84,3 +87,4 @@ public struct Keychain: SecretStore {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure(status: status) }
     }
 }
+#endif

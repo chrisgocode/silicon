@@ -13,6 +13,13 @@ enum Contract {
             return o["method"] as! String == method && want.count == parts.count && zip(want, parts).allSatisfy { $0.hasPrefix("{") || $0 == $1 }
         }
     }
+    private static func isBoolean(_ n: NSNumber) -> Bool {
+        #if canImport(Darwin)
+        CFGetTypeID(n) == CFBooleanGetTypeID()
+        #else
+        String(cString: n.objCType) == "c"
+        #endif
+    }
     static func problems(_ name: String, _ value: Any) -> [String] { check(["$ref": "/" + name], value, name) }
     private static func check(_ s: [String: Any], _ v: Any, _ at: String) -> [String] {
         if let ref = s["$ref"] as? String { return check(schemas[String(ref.split(separator: "/").last!)]!, v, at) }
@@ -38,9 +45,9 @@ enum Contract {
             if let p = s["pattern"] as? String, t.range(of: p, options: .regularExpression) == nil { return ["\(at) is “\(t)”"] }
             return []
         case "integer":
-            guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue == n.doubleValue.rounded() else { return ["\(at) is not a whole number"] }
+            guard let n = v as? NSNumber, !isBoolean(n), n.doubleValue == n.doubleValue.rounded() else { return ["\(at) is not a whole number"] }
             return n.intValue < s["minimum"] as? Int ?? .min || n.intValue > s["maximum"] as? Int ?? .max ? ["\(at) is \(n)"] : []
-        case "boolean": return (v as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() } == true ? [] : ["\(at) is not true or false"]
+        case "boolean": return (v as? NSNumber).map(isBoolean) == true ? [] : ["\(at) is not true or false"]
         default: return []
         }
     }

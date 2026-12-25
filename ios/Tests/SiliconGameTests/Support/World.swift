@@ -5,7 +5,7 @@ import Testing
 /// Time under test control. `truth` is real time. The device's wall clock can be wrong.
 final class TestClock: DeviceClock, @unchecked Sendable {
     private let lock = NSLock()
-    private var elapsed = 0.0, bootedAt = 0.0, boot = 1, wallError = 0.0, verified = true
+    private var elapsed = 0.0, bootedAt = 0.0, boot = 1, wallError = 0.0, verified = true, slept = 0
     private var sleepers: [(until: Double, wake: CheckedContinuation<Void, any Error>)] = []
     static let start = Date(timeIntervalSince1970: 1_798_000_000)
     private func locked<T>(_ f: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return f() }
@@ -13,13 +13,16 @@ final class TestClock: DeviceClock, @unchecked Sendable {
     var continuous: Double { locked { elapsed - bootedAt } }
     var wall: Date { locked { Self.start.addingTimeInterval(elapsed + wallError) } }
     var bootSession: String? { locked { verified ? "boot-\(boot)" : nil } }
+    /// How often something has asked to sleep.
+    var sleeps: Int { locked { slept } }
     func sleep(seconds: Double) async throws {
         try await withCheckedThrowingContinuation { c in
-            let now = locked { () -> Bool in if seconds <= 0 { return true }; sleepers.append((elapsed + seconds, c)); return false }
+            let now = locked { () -> Bool in slept += 1; if seconds <= 0 { return true }; sleepers.append((elapsed + seconds, c)); return false }
             if now { c.resume() }
         }
     }
-    func advance(_ seconds: Double) {
+    /// Says whether this woke anything.
+    @discardableResult func advance(_ seconds: Double) -> Bool {
         let due = locked { () -> [CheckedContinuation<Void, any Error>] in
             elapsed += seconds
             let ready = sleepers.filter { $0.until <= elapsed }.map(\.wake)
@@ -27,6 +30,7 @@ final class TestClock: DeviceClock, @unchecked Sendable {
             return ready
         }
         due.forEach { $0.resume() }
+        return !due.isEmpty
     }
     /// Moves the device's wall clock without any time passing.
     func moveWall(_ seconds: Double) { locked { wallError += seconds } }
@@ -81,6 +85,7 @@ final class Flag: @unchecked Sendable { private let lock = NSLock(); private var
 final class Voice: @unchecked Sendable { private let lock = NSLock(); private var all: [String] = []; func say(_ s: String) { lock.withLock { all.append(s) } }; var said: [String] { lock.withLock { all } } }
 struct DiskFull: Error {}
 struct Crash: Error {}
+struct Stuck: Error {}
 
 /// One phone with its own storage and Keychain. Several phones can share a cloud.
 @MainActor final class Phone {
@@ -120,10 +125,17 @@ struct Crash: Error {}
     func sync(_ g: Game) async { clock.advance(0.5); await g.idle() }
     /// Runs something while the clock moves on in small steps. It must end within that time.
     func passing<T: Sendable>(_ seconds: Double, _ work: @escaping @MainActor () async throws -> T) async throws -> T {
+        var sleeps = clock.sleeps, left = seconds, woke = true
         let done = Flag(), task = Task { defer { done.set() }; return try await work() }
-        var left = seconds
-        while left > 0, !done.isSet { try await Task.sleep(for: .milliseconds(20)); if !done.isSet { clock.advance(0.5); left -= 0.5 } }
+        while left > 0, !done.isSet {
+            // Time stands still until the app has begun to wait. Otherwise a busy computer uses up the seconds before the app has seen the first one.
+            if woke { for _ in 0..<100 where !done.isSet && clock.sleeps == sleeps { try await Task.sleep(for: .milliseconds(5)) } }
+            try await Task.sleep(for: .milliseconds(20))
+            sleeps = clock.sleeps
+            if !done.isSet { woke = clock.advance(0.5); left -= 0.5 }
+        }
         try await until { done.isSet }
+        guard done.isSet else { task.cancel(); throw Stuck() } // Waiting for it would hold up the whole run.
         return try await task.value
     }
     func connect(_ g: Game, _ c: Connection = .wifi) async { connection = c; await g.connectionChanged(); await sync(g) }

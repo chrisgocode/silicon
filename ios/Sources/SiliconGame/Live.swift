@@ -1,3 +1,4 @@
+#if canImport(StoreKit)
 import AuthenticationServices
 import Accessibility
 import Foundation
@@ -118,3 +119,4 @@ extension Environment {
             connection: { server == nil ? .none : network.connection }, directory: folder, build: build, deviceName: String(deviceName.prefix(60)), announce: { AccessibilityNotification.Announcement($0).post() })
     }
 }
+#endif
