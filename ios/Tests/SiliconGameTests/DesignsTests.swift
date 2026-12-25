@@ -39,11 +39,11 @@ private func offer(_ s: MachineState, _ item: Item, _ levels: Int = 1, _ c: Desi
 private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digits.subtract(a, b)) }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct RulesWithDesigns {
-    // Pins: the newest catalog in the app is the published one (content, distribution).
+    // Pins: a catalog in the app is the published one (content, distribution).
     // @spec CAT-DIST-007
-    @Test func theAppShipsTheNewestCatalogAsPublished() throws {
+    @Test func theAppShipsTheRulesWithDesignsAsPublished() throws {
         let shipped = try Catalog.bundled(), published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/machines.2.json"))
-        #expect(shipped.count == 3 && digest(shipped.last!) == digest(published))
+        #expect(digest(shipped[2]) == digest(published))
         // The shared cases use the same rules, open to every build.
         var rules = try JSONDecoder().decode(DesignsCatalog.self, from: published); rules.minimumBuild = designs.minimumBuild
         #expect(rules == designs)

@@ -1,7 +1,7 @@
 import XCTest
 
 // Runs in the simulator. Every test opens a fresh offline machine with `-uiTest offline`.
-// Xcode spreads classes, not methods, over copies of the simulator. So there are four classes that take about equally long.
+// Xcode spreads classes, not methods, over copies of the simulator. So there are several classes that take about equally long.
 
 private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 @MainActor private var height: CGFloat = 0
@@ -151,5 +151,59 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     func testTheFirstDesignStandsBelowTheParts() {
         let app = launch()
         XCTAssertFalse(bring("closed.copper", in: app).label.isEmpty)
+    }
+}
+
+/// The skill tree. Server pays enough Insights to learn several skills.
+@MainActor final class SkillTreeUITests: XCTestCase {
+    private func openTree(_ more: [String] = []) -> XCUIApplication {
+        let app = reach("server", more)
+        tap("card.close", in: app)
+        bring("skills", in: app).tap()
+        XCTAssertTrue(appears(app.descendants(matching: .any)["tree.insights"], within: 5), "The tree did not open")
+        return app
+    }
+    // @spec CLI-UI-005, CLI-UI-107
+    func testTheSkillTreePassesAppleAccessibilityAudit() throws {
+        let app = openTree()
+        sleep(1)
+        try audit(app)
+        tap("branch.automation", in: app)
+        bring("learn.orders", in: app).tap()
+        _ = bring("orders.reserve", in: app)
+        sleep(1)
+        try audit(app)
+    }
+    // @spec CLI-UI-107, CLI-UI-098
+    func testTheSkillTreeWorksAtTheLargestTextSize() throws {
+        let app = openTree(largestText)
+        for id in ["tree.next", "branch.automation", "learn.orders", "orders.parts", "orders.upgrades", "orders.designs", "orders.reserve", "skill.autoclock", "skill.teamwork", "rearrange"] {
+            let e = bring(id, in: app)
+            XCTAssertFalse(e.label.isEmpty, "\(id) says nothing")
+            if id == "branch.automation" || id == "learn.orders" { e.tap() }
+        }
+        try audit(app, for: [.dynamicType, .textClipped])
+    }
+    // @spec CLI-UI-107, CLI-UI-086
+    func testThePlacesReadFromTopToBottom() {
+        let app = openTree()
+        tap("branch.efficiency", in: app)
+        XCTAssertTrue(appears(app.descendants(matching: .any)["skill.longBurst"], within: 5))
+        let ids = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'skill.'")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(ids, ["longBurst", "hotBurst", "nightMode", "recovery", "deepSleep", "redline"].map { "skill.\($0)" })
+    }
+    // @spec CLI-UI-092, CLI-UI-094, CLI-UI-095
+    func testSkillsAreRearrangedOnTheSameTree() {
+        let app = openTree()
+        tap("learn.dense", in: app)
+        tap("rearrange", in: app)
+        let confirm = app.buttons["rebuild.confirm"]
+        XCTAssertTrue(appears(confirm, within: 5) && !confirm.isEnabled, "Nothing has changed yet")
+        tap("mark.dense", in: app)
+        tap("branch.efficiency", in: app)
+        tap("mark.longBurst", in: app)
+        XCTAssertTrue(confirm.isEnabled)
+        tap("rebuild.cancel", in: app)
+        XCTAssertTrue(appears(app.buttons["learn.longBurst"], within: 5), "Leaving without confirming changes nothing")
     }
 }

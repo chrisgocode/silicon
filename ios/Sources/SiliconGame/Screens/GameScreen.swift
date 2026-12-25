@@ -266,6 +266,7 @@ struct NoticeRow: View {
             case .rulesChanged(let what): text("The rules changed", what.joined(separator: "\n"))
             case .connectToRestoreAwayTime: text("Time away could not be counted", "This device's clock moved back. Connect once and the missing time is added.")
             case .cannotSync: text("This save cannot sync", "You can keep playing it on this device.")
+            case .stepReached(let what): Text(what).font(.headline)
             case .updateRequired: text("An update is needed to sync", "Update SILICON in the App Store. You can keep playing until then.")
             }
         }

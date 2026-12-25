@@ -11,7 +11,7 @@ extension MachinesCatalog: Published {}
 struct TestEngine: SimulationEngine {
     struct Refused: Error { let index: Int, reason: String }
     struct Event: Codable, Sendable { var eventId: String, deltaSeconds: Int, activity: String, action: Move }
-    struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String?, levels: Int? = nil, order: [String]? = nil }
+    struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String?, levels: Int? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil }
     struct Context: Codable { var mode = "solo", initialTick = 0, targetTick = 0, eventAllowance = 1_000_000 }
     struct Input: Codable { var context = Context(); var catalog: Catalog, state: MachineState?, events: [Event] }
     struct QuoteInput: Codable { var catalog: Catalog, state: MachineState, action: Move }
@@ -21,7 +21,7 @@ struct TestEngine: SimulationEngine {
     struct Rates: Codable { var operationsMilli: String, cyclesMilli: String }
     struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [String]? = nil }
 
-    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3],"stateVersions":[1,2,3]}"#.utf8) }
+    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4],"stateVersions":[1,2,3,4]}"#.utf8) }
     private struct Which: Decodable { struct Rules: Decodable { var ruleVersion: Int }; var catalog: Rules }
     private struct Machines: Decodable { var catalog: MachinesCatalog, state: MachineState?, events: [Event]?, action: Move? }
     private struct Failed: Codable { var result = "fault"; var cause: String }
@@ -34,6 +34,7 @@ struct TestEngine: SimulationEngine {
     }
     private static func version(_ input: Data) throws -> Int { try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion }
     static func run(_ events: [Event], from start: MachineState?, catalog: any Published) throws -> (MachineState, [Effect]) {
+        if let s = catalog as? SkillsCatalog { return try SkillsRules.run(events, from: start, catalog: s, effects: Effect.self) }
         if let d = catalog as? DesignsCatalog { return try DesignsRules.run(events, from: start, catalog: d) }
         if let m = catalog as? MachinesCatalog { return try MachinesEngine.run(events, from: start, catalog: m) }
         return try run(events, from: start, catalog: catalog as! Catalog)

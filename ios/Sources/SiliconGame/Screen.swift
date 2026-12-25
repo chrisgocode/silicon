@@ -15,6 +15,8 @@ public enum Tap: Sendable, Equatable {
     case buy(Item, levels: Int = 1, quoted: String), overclock, research(_ project: String = "parallelism", quoted: String), repeatOn(ceiling: String), repeatOff
     /// Automatic research from rule 2 on.
     case plan(order: [String], ceiling: String), stopPlan
+    /// From rule 4 on. The cost is in Insights.
+    case learn(Item, quoted: Int)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Review two saves", recovering = "Cloud recovery in progress" }
@@ -22,11 +24,16 @@ public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device
 public enum Offer: String, Sendable, CaseIterable {
     case linkApple, signInWithApple, loadCloudSave, playSeparately, restoreRecovered, retrySaving, retryAppCheck, syncWithoutAppCheck, replaceDamagedSave, eraseLocalSave, confirmDeletionAgain
 }
-public enum Notice: Sendable, Equatable { case timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int) }
+public enum Notice: Sendable, Equatable { case timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int)
+    /// The highest step that was just reached and the Insights of all of them.
+    case stepReached(String)
+}
 public struct ReturnSummary: Sendable, Equatable {
     public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
     /// Why the machine stopped earning, when it did.
     public var limit: String?
+    /// From rule 4 on: what orders bought, how often Overclock started by itself, and the steps reached.
+    public var orders: [String] = [], overclocks: String? = nil, steps: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -66,7 +73,10 @@ public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", 
     static let fixed: [Batch] = [.one, .ten, .hundred, .max]
 }
 /// The way to the next stage. `share` goes from 0 to 1.
-public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String }
+public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String
+    /// Under rule 4 the goal can be a further step of a stage, and it can pay Insights.
+    public var step = 1, insights: Int? = nil
+}
 /// One line of the circuit. Under rule 1 the widest one is 1 and the narrowest one is the limit. Under rule 2 the width is the share of production. Only for drawing.
 public struct CircuitLine: Sendable, Equatable { public var item: Item, width: Double }
 /// `seconds` counts down the boost while it is active and the cooldown afterwards.
@@ -94,6 +104,8 @@ public struct Card: Sendable, Equatable {
     public struct Stage: Sendable, Equatable { public var feature: String, name: String, speed: Int, opens: [String] }
     public enum Kind: Sendable { case stages, newRules }
     public var kind: Kind, stages: [Stage], before: Amount?, after: Amount?, text: String, spoken: String
+    /// Paid by steps that were reached together with a stage.
+    public var insights: Int? = nil
 }
 public struct UnlockRow: Sendable, Equatable { public var feature: String, source: String }
 /// What a machine of rule 3 makes during paid time away, without Overclock.
@@ -113,6 +125,8 @@ public struct Panel: Sendable, Equatable {
     public var projects: [Research] = [], plan: PlanPanel? = nil
     /// Only under rule 3. `designs` is here until the machine has sections.
     public var away: AwayLine? = nil, designs: SectionPanel? = nil
+    /// Only under rule 4. `nextStage` is there while a step comes before it.
+    public var stage: StageLine? = nil, nextStage: String? = nil, skills: SkillsRow? = nil, running: [RunningProject] = []
     /// One spoken description for every control and status on the main screen.
     public var spoken: [String: String]
 }
@@ -121,6 +135,8 @@ public struct Screen: Sendable, Equatable {
     public var saveId: String, state: MachineState, panel: Panel, status: SaveStatus, summary: ReturnSummary?
     public var notices: [Notice], offers: Set<Offer>, recovery: RecoveredSave?
     public var card: Card? = nil, section: PartGroup? = nil, batch = Batch.one
+    /// The skill tree while it is open, and a decision that waits for the first answer of the server.
+    public var tree: SkillTree? = nil, held: Tap? = nil
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.
@@ -132,6 +148,8 @@ public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }
 public struct SaveVersion: Sendable, Equatable { public var choice: Choice, deviceName: String, operations: String, cycles: String, purchases: Int, jobs: [String]
     /// Said when this version is on older rules than the other one.
     public var olderRules: String?
+    /// Only for a save on rule 4: Insights earned and skills learned.
+    public var insights: Int? = nil, skills: Int? = nil
 }
 public struct Review: Sendable, Equatable {
     public var comparisonId: String, versions: [SaveVersion], choices: Set<Choice>, lastSharedSync: Date?, timeAdjustment: Int

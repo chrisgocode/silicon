@@ -108,7 +108,7 @@ import Testing
     }
     // Pins: every build returns the pinned bytes (economy, engine contract).
     // @spec CLI-PLAY-006
-    @Test(arguments: corpus + machineCorpus + designCorpus) func theShippedEngineMatchesTheSharedCorpus(_ c: CorpusCase) throws {
+    @Test(arguments: corpus + machineCorpus + designCorpus + skillCorpus) func theShippedEngineMatchesTheSharedCorpus(_ c: CorpusCase) throws {
         let e = try shippedEngine(), out = try c.call == "quote" ? e.quote(Data(c.input.utf8)) : e.evaluate(Data(c.input.utf8))
         #expect(String(decoding: out, as: UTF8.self) == c.output)
     }

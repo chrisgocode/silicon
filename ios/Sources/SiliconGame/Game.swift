@@ -159,6 +159,7 @@ import Observation
         case .repeatOff: Move(kind: "repeatOff")
         case .plan(let order, let ceiling): Move(kind: "planOn", ceiling: ceiling, order: order)
         case .stopPlan: Move(kind: "planOff")
+        case .learn: Move(kind: "learn") // Not built yet: phase 6 of the skill tree.
         }
         let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
         if outcome == .saved { await courier.sync(everything: false) }
