@@ -14,8 +14,12 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         height = app.frame.height
         return app
     }
-    /// `waitForExistence` first looks after a whole second.
-    func appears(_ e: XCUIElement, within seconds: TimeInterval) -> Bool { e.exists || e.waitForExistence(timeout: seconds) }
+    /// `waitForExistence` looks only once a second.
+    func appears(_ e: XCUIElement, within seconds: TimeInterval) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while !e.exists { if Date() > end { return false }; RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1)) }
+        return true
+    }
     /// Says which element an issue belongs to. Apple's own message leaves it out.
     func audit(_ app: XCUIApplication, for kinds: XCUIAccessibilityAuditType = .all) throws {
         try app.performAccessibilityAudit(for: kinds) { issue in print("AUDIT error \(issue.compactDescription): \(issue.element.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? "no element")"); return false }
@@ -27,23 +31,31 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         XCTAssertTrue(appears(last, within: 10), "No card for \(stage)")
         return app
     }
+    /// Taps an element wherever it stands on the page. XCTest scrolls to it by itself and fails if it cannot be hit.
+    func tap(_ id: String, in app: XCUIApplication) {
+        let e = app.descendants(matching: .any)[id]
+        XCTAssertTrue(appears(e, within: 5), "There is no \(id)")
+        e.tap()
+    }
     /// Scrolls straight to an element. Its place is known while it is off screen, and asking for anything takes up to half a second at the largest text size.
     func bring(_ id: String, in app: XCUIApplication) -> XCUIElement {
         let e = app.descendants(matching: .any)[id]
         for i in 0..<30 {
             if let y = (try? e.snapshot())?.frame.midY {
                 if y > 0, y < height, e.isHittable { return e }
-                scroll(app, by: y - height / 2)
+                scroll(app, by: y - 0.36 * height) // Just below the header, so the next ones are often in view already.
             } else if i > 0 { scroll(app, by: i < 10 ? height : -height) } // The first time it may only not be drawn yet.
         }
         XCTFail("\(id) cannot be reached")
         return e
     }
-    /// Holding still at the end keeps the page from rolling on, which a swipe does for two seconds. A shorter way than 60 points could count as a tap.
+    /// One drag, then the page rolls on by half its speed per second, as iOS scrolls. Holding still at the end does not stop that, so it counts.
+    /// The top fifth is the header, which does not scroll. A shorter way than 60 points could count as a tap.
     func scroll(_ app: XCUIApplication, by points: CGFloat) {
-        let way: CGFloat = abs(points) < 60 ? 60 : points, share: CGFloat = max(-0.65, min(0.65, way / height)), start: CGFloat = share > 0 ? 0.87 : 0.28
+        let far = abs(points), way = min(max(far / 2, 60), 0.65 * height), speed = min(max(2 * (far - way), 100), 2500)
+        let start: CGFloat = points > 0 ? 0.87 : 0.28, share = (points > 0 ? way : -way) / height
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start - share))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: speed), thenHoldForDuration: 0)
     }
 }
 
@@ -57,7 +69,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         try audit(app)
         app.buttons["card.close"].tap()
         for section in ["compute", "memory", "power"] {
-            bring("section.\(section)", in: app).tap()
+            tap("section.\(section)", in: app)
             sleep(1) // While a finger is on a button it fades, and the audit would measure that color.
             try audit(app)
         }
@@ -66,7 +78,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     func testTheDesignsSectionPassesAppleAccessibilityAudit() throws {
         let app = reach("server")
         app.buttons["card.close"].tap()
-        bring("section.designs", in: app).tap()
+        tap("section.designs", in: app)
         _ = bring("closed.copper", in: app)
         sleep(1)
         try audit(app)
@@ -77,7 +89,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     // @spec CLI-UI-005
     func testTheFullMachineWorksAtTheLargestTextSize() throws {
         let app = reach("workstation", largestText)
-        bring("card.close", in: app).tap()
+        tap("card.close", in: app)
         for id in ["section.power", "batch.max", "buy.supply", "buy.regulator", "buy.cooler", "buy.capacitor", "overclock", "research.lowPower", "plan.edit"] { // From top to bottom.
             let e = bring(id, in: app)
             XCTAssertFalse(e.label.isEmpty, "\(id) says nothing")
@@ -98,7 +110,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     func testDesignsWorkAtTheLargestTextSize() throws {
         // Workstation, because Server is the last stage with designs and has nothing more to announce.
         let app = reach("workstation", largestText)
-        bring("card.close", in: app).tap()
+        tap("card.close", in: app)
         for id in ["section.designs", "batch.next", "closed.copper", "closed.bus", "designs.more", "overclock"] {
             let e = bring(id, in: app)
             XCTAssertFalse(e.label.isEmpty, "\(id) says nothing")
@@ -119,14 +131,14 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     func testAnOpenCardLeavesTheControlsUsable() {
         let app = reach("adder")
         for id in ["buy.core", "overclock"] { XCTAssertTrue(bring(id, in: app).isEnabled) }
-        bring("section.power", in: app).tap()
+        tap("section.power", in: app)
         _ = bring("buy.supply", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["card"].exists, "Only the player closes the card")
     }
     // @spec CLI-UI-024
     func testThePlanIsReorderedWithButtons() {
         let app = reach("computer")
-        bring("plan.edit", in: app).tap()
+        tap("plan.edit", in: app)
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
         XCTAssertTrue(appears(app.descendants(matching: .any)["plan.row.lowPower"], within: 5))
         let order = { rows.allElementsBoundByIndex.map(\.identifier) }, before = order()

@@ -12,16 +12,18 @@
     "codeCoverage" : false,
     "defaultTestExecutionTimeAllowance" : 180,
     "maximumTestExecutionTimeAllowance" : 300,
+    "preferredScreenCaptureFormat" : "screenshots",
     "targetForVariableExpansion" : {
       "containerPath" : "container:Silicon.xcodeproj",
       "identifier" : "A0000000000000000000000E",
       "name" : "Silicon"
     },
-    "testTimeoutsEnabled" : true
+    "testTimeoutsEnabled" : true,
+    "uiTestingScreenshotsLifetime" : "keepNever"
   },
   "testTargets" : [
     {
-      "parallelizable" : true,
+      "parallelizable" : false,
       "target" : {
         "containerPath" : "container:Silicon.xcodeproj",
         "identifier" : "A0000000000000000000000F",
