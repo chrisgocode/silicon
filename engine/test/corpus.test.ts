@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
 import * as D from './designs-support'
 import * as M from './machines-support'
+import * as K from './skills-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 import { referenceEngine } from './reference'
 
@@ -118,7 +119,53 @@ collect('machines-2', put => {
   ask('refused', at('register'), { kind: 'buy', item: 'fabric', levels: 1 })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2'])('pinned corpus %s', name => {
+collect('machines-3', put => {
+  const { act, at, begin, boost, built, done, edited, gone, knows, learn, list, own, planOn, rebuild, rich, setOrders, skills, take, wait } = K
+  const history = (name: string, events: K.SkillsEvent[], state?: K.Options['state'], catalog = skills) => put(name, 'evaluate', K.inputOf(events.map((e, i) => ({ ...e, eventId: `s${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  /** Fills in the right prices, for histories whose prices are not the point. */
+  const priced = (name: string, events: K.SkillsEvent[], state: ReturnType<typeof at>) => {
+    const sent: K.SkillsEvent[] = []
+    for (const e of events) {
+      const before = K.after([...sent, { ...e, action: { kind: 'wait' } }], { state }), a = e.action
+      sent.push('quotedCost' in a ? { ...e, action: { ...a, quotedCost: K.offered(before, a.kind === 'buy' ? { kind: 'buy', item: a.item, levels: a.levels } : { kind: 'startResearch', item: a.item }).price! } } : e)
+    }
+    history(name, sent, state)
+  }
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown, catalog = skills) => put(`quote: ${name}`, 'quote', { catalog, state, action })
+  const much = { insights: 1000 }, branch = (i: number, last = 0) => skills.tree[i]!.places.map(p => p[p.length > 1 ? last : 0]!.item)
+  const large = at('server', { ...much, cycles: rich, cores: 80_000_000, memory: 100_000_000, supplies: 100_000_000, designs: built('copper', 'bus', 'batch', 'process', 'knowledge', 'grid', 'contract'), upgrades: [own('clock', 40), own('branch', 30), own('cooler', 24), own('voltage', 20)], research: [done('parallelism', 10), done('lithography', 4), done('distributed', 30)] })
+  const automated = at('processor', { ...much, cycles: '9'.repeat(14), cores: 400, memory: 300, supplies: 250, upgrades: [own('cooler', 24)], designs: built('copper', 'refresh'), skills: knows('orders', 'autoclock', 'tuning', 'rhythm') })
+  history('new machine', [])
+  history('the first stages', [take('core', 1, '40', 5), wait(1300), wait(1000)])
+  history('steps between stages', [wait(5000)], at('adder', { operations: '40000000', cores: 30, memory: 20, supplies: 30, steps: 3 }))
+  history('one skill of every kind', list.filter(s => !['twin', 'deepSleep', 'quick', 'autopilot'].includes(s.item)).map(s => learn(s.item, 3)), { ...large, boost: { startId: 'b', endTick: 200, cyclesBps: 20_000, opsBps: 30_000 }, jobs: [{ startId: 'j', feature: 'cooling', level: 1, dueTick: 900, paid: '1', bonusBps: 500 }] })
+  history('a rebuild', [rebuild([...branch(0, 1), 'orders'], 10), wait(100)], { ...large, skills: knows(...branch(0), ...branch(1)) })
+  priced('two labs', [planOn(['parallelism', 'cooling'], rich), wait(3000), act({ kind: 'planOff' }), begin('distributed', '', 5000), begin('distributed', ''), wait(9000)], at('server', { ...much, cycles: rich, skills: knows(...branch(2)) }))
+  history('eight hours with everything automatic', [gone(40_000), wait(3)], automated)
+  history('designs only, with a reserve', [setOrders({ parts: false, upgrades: false, reserveBps: 7500 }), gone(3600), boost(5)], { ...automated, tick: 77 })
+  put('a season without automation', 'evaluate', K.inputOf([{ ...gone(9000), eventId: 's1' }], { state: automated, mode: 'season' }))
+  history('a stage, a step and automation on one second', [gone(1), learn('dense')], at('adder', { ...much, cycles: '9'.repeat(20), operations: '5999999999', steps: 5, skills: knows('orders', 'autoclock'), away: { used: 3599, allowance: 7200 }, plan: { order: ['parallelism'], ceiling: rich }, boost: { startId: 'b', endTick: 1, cyclesBps: 20_000, opsBps: 30_000 }, jobs: [{ startId: 'j', feature: 'parallelism', level: 1, dueTick: 1, paid: '1', bonusBps: 500 }] }))
+  for (const [name, e, s] of [
+    ['a skill without the one above', learn('wide'), large], ['a skill twice', learn('dense'), { ...large, skills: knows('dense') }], ['old cost', learn('dense', 0, 3), large], ['too few Insights', learn('wide'), at('processor', { skills: knows('dense') })],
+    ['a rebuild that is not there', rebuild([]), { ...large, rebuild: false }], ['settings without the skill', setOrders({}), large], ['every slot busy', begin('parallelism', '1'), { ...large, research: [], jobs: [{ startId: 'j', feature: 'cooling', level: 1, dueTick: 900, paid: '1', bonusBps: 500 }] }]
+  ] as [string, K.SkillsEvent, ReturnType<typeof at>][]) history(`refused: ${name}`, [e], s)
+  history('a reserve above 90%', [setOrders({ reserveBps: 9001 })], automated)
+  history('no such skill', [act({ kind: 'learn', item: 'wing', quotedInsights: 1 })], large)
+  history('entering from foundation.1', [wait(1)], machine({ tick: 50, operations: '5999000', cycles: '5000', cores: 30, memory: 20, researchLevel: 1, researchBonusBps: 500, repeatCeiling: '900', unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')].map(u => ({ ...u, catalogId: 'foundation.1' })) }))
+  history('entering from machines.1', [wait(1), gone(9000)], M.at('workstation', { tick: 50, cycles: '777', cores: 900, memory: 800, supplies: 950, coolers: 3, upgrades: [{ item: 'clock', level: 9, bonus: 4500 }], plan: { order: ['lowPower'], ceiling: '9' }, boost: { startId: 'b', endTick: 200, cyclesFactor: 2, opsFactor: 3 } }))
+  history('entering from machines.2', [wait(1), gone(9000)], D.at('computer', { tick: 50, cycles: '777', cyclesRemainder: 5, operations: `3${'0'.repeat(19)}`, cores: 9000, memory: 8000, supplies: 9500, upgrades: [own('clock', 9), own('cooler', 3)], designs: D.built('copper', 'sleep'), job: { startId: 'j', feature: 'parallelism', level: 1, dueTick: 90, paid: '1', bonusBps: 500 }, plan: { order: ['lowPower'], ceiling: '9' } }))
+  history('a later list with further goals and better skills', [wait(1), gone(9000)], { ...automated, cycles: '5', plan: { order: ['parallelism'], ceiling: '7' }, skills: knows('dense', 'orders') }, edited(c => { c.catalogId = 'machines.4'; c.stages[4]!.operations = `15${'0'.repeat(17)}`; c.tree[0]!.places[0]![0]!.effects[0]!.bonus = 30_000; c.tree[3]!.places[0]![0]!.effects[0]!.bonus = 1800; c.tree[3]!.places[0]![0]!.cost = 1; c.stages[2]!.steps[0]!.insights = 1005; c.tree.reverse() }))
+  ask('Dense layout', large, { kind: 'learn', item: 'dense' })
+  ask('Working together', { ...large, skills: knows(...branch(3).slice(0, 4)) }, { kind: 'learn', item: 'teamwork' })
+  ask('a rebuild', { ...large, skills: knows(...branch(0)) }, { kind: 'rebuild', skills: branch(2, 1) })
+  ask('a core with every skill', { ...large, skills: knows(...[0, 1, 2, 3].flatMap(i => branch(i, 1))) }, { kind: 'buy', item: 'core', levels: 1 })
+  ask('research with two labs', { ...large, skills: knows(...branch(2)), jobs: [{ startId: 'j', feature: 'distributed', level: 31, dueTick: 50_000, paid: '1', bonusBps: 500 }] }, { kind: 'startResearch', item: 'distributed' })
+  ask('overclock', { ...large, skills: knows(...branch(1, 1)) }, { kind: 'overclock' })
+  ask('a further goal', large, { kind: 'buy', item: 'clock', levels: 3 }, edited(c => { c.stages[7]!.operations = '9'.repeat(43) }))
+  ask('refused', large, { kind: 'learn', item: 'twin' })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

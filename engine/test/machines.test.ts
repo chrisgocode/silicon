@@ -16,8 +16,8 @@ const rates = (s: ReturnType<typeof at>) => offered({ ...s, cycles: rich }, { ki
 describe('rule versions', () => {
   // @spec ECO-VER-001
   test('each history follows the rules its catalog names', () => {
-    expect(describeEngine().ruleVersions).toEqual([1, 2, 3])
-    expect(describeEngine().stateVersions).toEqual([1, 2, 3])
+    expect(describeEngine().ruleVersions).toEqual([1, 2, 3, 4])
+    expect(describeEngine().stateVersions).toEqual([1, 2, 3, 4])
     // Both start alike. Only rule 2 makes Register ten times faster.
     expect(after([wait(1)], { state: at('logicGate', { operations: before('register') }) })).toMatchObject({ speed: '10', priceLevel: '8' })
     const old = evaluateFoundation([{ ...buy('core', '40'), deltaSeconds: 1 }], { state: machine({ operations: '9999' }) })

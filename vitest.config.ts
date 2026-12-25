@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import { BaseSequencer, type TestSpecification } from 'vitest/node'
 
 /** The longest files start first, or one of them ends up running alone. Vitest would run all engine files before those of the Worker. */
-const LONGEST = ['random-play', 'pace-choices', 'designs', 'pace', 'random']
+const LONGEST = ['random-play', 'pace-choices', 'pace-tree', 'designs', 'pace', 'random']
 class LongestFirst extends BaseSequencer {
   override async sort(files: TestSpecification[]) {
     const rank = (f: TestSpecification) => { const i = LONGEST.findIndex(name => f.moduleId.split('/').at(-1)!.startsWith(name)); return i < 0 ? LONGEST.length : i }

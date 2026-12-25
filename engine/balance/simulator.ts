@@ -17,6 +17,8 @@ export interface Setup {
   days: number
   /** One choice this player never makes: the ID of an upgrade or project, `cooler`, or `plan`, which leaves every project to be started by hand. */
   without?: string
+  /** Rule 4: the branch that this player completes before going on as usual, the ID of a skill to prefer at a choice, and a later catalog that the machine moves to at a second of the game. */
+  first?: string; prefer?: string; move?: { at: number; to: Uint8Array }
 }
 /** The second at which the machine reached each stage. A stage it did not reach is absent. */
 export type Reached = Partial<Record<string, number>>
@@ -174,7 +176,13 @@ class DesignsMind extends Mind<DesignsCatalog, DesignsState> {
 }
 
 /** What happened in a game: when each stage was reached, and the seconds at which each part, upgrade and design was bought. */
-export interface Journey { reached: Reached; bought: Record<string, number[]> }
+export interface Journey {
+  reached: Reached
+  /** What the machine ordered by itself counts too. */
+  bought: Record<string, number[]>
+  /** Rule 4: when each step was reached and each skill learned, and for every visit whether something was affordable on arrival. */
+  steps: Record<string, number>; learned: Record<string, number>; visits: { at: number; affordable: boolean }[]
+}
 /** Plays a catalog through the engine with a scripted player who buys what adds the most for its price. Stops at the last stage. */
 // @spec ECO-PACE-001, ECO-PACE-003, ECO-PACE-004, ECO-PACE-005
 export function journey({ engine, catalog, player, days, without }: Setup): Journey {
@@ -229,7 +237,7 @@ export function journey({ engine, catalog, player, days, without }: Setup): Jour
     send([wait(at - now(), 'away')])
     visit(seconds)
   }
-  return { reached: Object.fromEntries(state!.unlocks.map(u => [u.feature, u.tick])), bought }
+  return { reached: Object.fromEntries(state!.unlocks.map(u => [u.feature, u.tick])), bought, steps: {}, learned: {}, visits: [] }
 }
 /** The second at which a game reached each stage. */
 export const simulate = (setup: Setup): Reached => journey(setup).reached

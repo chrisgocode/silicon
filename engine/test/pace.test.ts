@@ -3,7 +3,8 @@ import { players, simulate, wish } from '../balance/simulator'
 import { createEngine, type Engine } from '../src/index'
 import * as D from './designs-support'
 import { machines, names } from './machines-support'
-import { best, best2, play, published } from './pace-support'
+import { best, best2, best3, play, published } from './pace-support'
+import { list, skills, steps } from './skills-support'
 import { bytes, canonical, text } from './support'
 
 const HOUR = 3600, DAY = 24 * HOUR, last = names.at(-1)!
@@ -70,6 +71,45 @@ describe('the pace of machines.2', () => {
     for (let day = 0; day < days; day++) expect(Object.values(bought).filter(times => times.some(t => t >= day * DAY && t < (day + 1) * DAY)).length, `day ${day + 1}`).toBeGreaterThanOrEqual(10)
     const fresh = [...Object.values(bought).map(times => Math.min(...times)), end].filter(t => t <= end).sort((a, b) => a - b)
     for (const [i, t] of fresh.entries()) expect(t - (fresh[i - 1] ?? 0)).toBeLessThanOrEqual(2 * DAY)
+  })
+})
+
+describe('the pace of machines.3', () => {
+  const items = [...skills.parts, ...skills.upgrades, ...skills.designs].map(x => x.item)
+  // @spec ECO-PACE-007
+  test('a regular player meets a new stage in the first two hours, on the first day and before the fifth day', () => {
+    const times = names.slice(2).map(s => best3().reached[s]).filter(t => t !== undefined)
+    expect(times.filter(t => t <= 2 * HOUR).length).toBeGreaterThan(0)
+    expect(times.filter(t => t > 2 * HOUR && t <= DAY).length).toBeGreaterThan(0)
+    expect(times.filter(t => t > DAY && t <= 4 * DAY).length).toBeGreaterThan(0)
+  })
+  // @spec ECO-PACE-007
+  test('the regular player learns the lowest place first, then in the order of the list, as soon as the Insights suffice', () => {
+    const { learned, steps: seen, visits } = best3(), depth = Math.max(...skills.tree.map(b => b.places.length)), wanted = Array.from({ length: depth }, (_, i) => skills.tree.map(b => b.places[i]![0]!)).flat()
+    const order = Object.entries(learned).sort(([, a], [, b]) => a - b).map(([item]) => item)
+    expect(order.length).toBeGreaterThan(10)
+    // Several at one moment have no order of their own.
+    expect(new Set(order)).toEqual(new Set(wanted.slice(0, order.length).map(s => s.item)))
+    let spent = 0
+    for (const { item, cost } of wanted.slice(0, order.length)) {
+      spent += cost
+      let earned = 0
+      const enough = steps().filter(s => seen[s.id] !== undefined).sort((a, b) => seen[a.id]! - seen[b.id]!).find(s => (earned += s.insights) >= spent)!
+      expect(learned[item]!, item).toBeGreaterThanOrEqual(seen[enough.id]!)
+      // During that visit, or at the start of the next one.
+      expect(learned[item]!, item).toBeLessThanOrEqual((visits.find(v => v.at >= seen[enough.id]!)?.at ?? best3().reached[last]!) + 5)
+    }
+  })
+  // @spec ECO-PACE-008
+  test('there are ten different things on every day, and never more than 36 hours without a new one', () => {
+    const { reached, bought, learned } = best3(), end = reached[last]!, days = Math.ceil(end / DAY)
+    expect(days).toBeGreaterThan(1)
+    for (const item of Object.keys(bought)) expect(items).toContain(item) // Projects and skills do not count here.
+    for (let day = 0; day < days; day++) expect(Object.values(bought).filter(times => times.some(t => t >= day * DAY && t < (day + 1) * DAY)).length, `day ${day + 1}`).toBeGreaterThanOrEqual(10)
+    expect(Object.keys(learned).length).toBeGreaterThan(10)
+    const fresh = [...Object.values(bought).map(times => Math.min(...times)), ...Object.values(learned), end].filter(t => t <= end).sort((a, b) => a - b)
+    for (const [i, t] of fresh.entries()) expect(t - (fresh[i - 1] ?? 0)).toBeLessThanOrEqual(36 * HOUR)
+    expect(Object.keys(learned).every(k => list.some(s => s.item === k))).toBe(true)
   })
 })
 
