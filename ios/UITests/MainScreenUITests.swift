@@ -49,12 +49,13 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         XCTFail("\(id) cannot be reached")
         return e
     }
-    /// Holding still at the end stops the page. After a shorter hold it rolls on for almost two seconds, and the test waits for it.
+    /// One drag, then the page rolls on by half its speed per second, as iOS scrolls. Holding still at the end does not stop that, so it counts.
     /// The top fifth is the header, which does not scroll. A shorter way than 60 points could count as a tap.
     func scroll(_ app: XCUIApplication, by points: CGFloat) {
-        let way: CGFloat = abs(points) < 60 ? 60 : points, share: CGFloat = max(-0.65, min(0.65, way / height)), start: CGFloat = share > 0 ? 0.87 : 0.28
+        let far = abs(points), way = min(max(far / 2, 60), 0.65 * height), speed = min(max(2 * (far - way), 100), 2500)
+        let start: CGFloat = points > 0 ? 0.87 : 0.28, share = (points > 0 ? way : -way) / height
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start - share))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: 2500), thenHoldForDuration: 0.3)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: speed), thenHoldForDuration: 0)
     }
 }
 
