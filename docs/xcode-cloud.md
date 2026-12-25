@@ -22,7 +22,7 @@ Everything must be pushed to `main` first. Labels marked (?) are not in Apple's 
 
 **In Xcode 27 on the Mac**
 
-1. Open a Git clone of the repository, not a plain copy: **Clone Git Repository** (?) in the welcome window, then open `ios/App/Silicon.xcodeproj`. In Xcode Settings, check that your Apple Account is under Accounts.
+1. Open a Git clone of the repository, not a plain copy: **Clone Git Repository** (?) in the welcome window, then close the window that shows the whole folder and open `ios/App/Silicon.xcodeproj` with **File > Open**. With only the folder open, Cloud says "No Apps or Frameworks". In Xcode Settings, check that your Apple Account is under Accounts.
 2. In the Report navigator, click **Cloud**, then **Get Started**. Select **Silicon** and click **Next**.
 3. Click **Edit Workflow** and set:
    - General: name `Check`.
