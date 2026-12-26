@@ -97,7 +97,7 @@ struct SkillSheet: View {
         }
     }
     private func branches(_ tree: SkillTree) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: large ? 1 : 2), spacing: 8) {
+        Columns(count: large ? 1 : 2, spacing: 8) {
             ForEach(tree.branches, id: \.id) { b in
                 Button { game.show(branch: b.id) } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -150,6 +150,25 @@ struct SkillSheet: View {
         case .notSaved: "This was not saved. Free some space on this device, then try again."
         }
         if let problem { AccessibilityNotification.Announcement(problem).post() }
+    }
+}
+/// Columns of the same width, filled row by row. A lazy grid drops what leaves the screen, and then Apple's audit cannot follow a text through the text sizes.
+private struct Columns: Layout {
+    let count: Int, spacing: Double
+    private func rows(_ width: Double, _ subviews: Subviews) -> (column: Double, heights: [Double]) {
+        let column = max(0, (width - spacing * Double(count - 1)) / Double(count))
+        return (column, stride(from: 0, to: subviews.count, by: count).map { i in subviews[i..<min(i + count, subviews.count)].map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0 })
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width, heights = rows(width, subviews).heights
+        return CGSize(width: width, height: heights.reduce(0, +) + spacing * Double(max(0, heights.count - 1)))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (column, heights) = rows(bounds.width, subviews); var y = bounds.minY
+        for (i, height) in heights.enumerated() {
+            for j in 0..<min(count, subviews.count - i * count) { subviews[i * count + j].place(at: CGPoint(x: bounds.minX + Double(j) * (column + spacing), y: y), proposal: ProposedViewSize(width: column, height: height)) }
+            y += height + spacing
+        }
     }
 }
 /// Said while a tap waits for the first answer about a newer save.

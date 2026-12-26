@@ -20,8 +20,9 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         while !e.exists { if Date() > end { return false }; RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1)) }
         return true
     }
-    /// Says which element an issue belongs to. Apple's own message leaves it out.
+    /// Says which element an issue belongs to, because Apple's own message leaves it out. One run reports every issue of a screen.
     func audit(_ app: XCUIApplication, for kinds: XCUIAccessibilityAuditType = .all) throws {
+        continueAfterFailure = true; defer { continueAfterFailure = false }
         try app.performAccessibilityAudit(for: kinds) { issue in print("AUDIT error \(issue.compactDescription): \(issue.element.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? "no element")"); return false }
     }
     /// `-uiTestStage computer` starts a machine that reaches that stage a moment after it opens. The card is complete once it names that stage.
