@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "target": "wasm32-unknown-unknown",
   "compiler": "rustc 1.92.0 (ded5c06cf 2025-12-08)",
   "profile": [
@@ -8,6 +8,6 @@
     "codegen-units = 1",
     "strip = true"
   ],
-  "lock": "94f3c35dcb965fe817055c700ee6798d9da7fbe578d9e09fa99a1e727753879c",
-  "sha256": "3b9c5d44ba2c5a4571c4fdd37cb6f5960b0d6cf1526cfce2fabf076defea1d79"
+  "lock": "26aa9af22c219271d846c290fb213259cfca9c684b0998dc6595000722209848",
+  "sha256": "9255cf0af10d9640321f75c61d4ed4a949e196bb542a80ab4068a70f7ed90d81"
 }

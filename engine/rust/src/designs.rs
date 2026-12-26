@@ -11,30 +11,30 @@ pub type EvaluateDesigns<S> = EvaluateInput<DesignsCatalog, S, MachinesMove, Des
 
 const ONE: u64 = 10_000;
 /// No price of an upgrade fits in an amount long before this level, and every level is priced on its own.
-const MOST_UPGRADES: u64 = 1000;
+pub const MOST_UPGRADES: u64 = 1000;
 /// What one cooler gave under rule 2.
 const COOLER_SECONDS: u64 = 900;
 
 /// An exact fraction. It is rounded only where a number leaves the engine.
 #[derive(Clone)]
-struct Ratio(BigUint, BigUint);
+pub struct Ratio(pub BigUint, pub BigUint);
 impl Ratio {
-    fn whole(n: impl Into<BigUint>) -> Self {
+    pub fn whole(n: impl Into<BigUint>) -> Self {
         Ratio(n.into(), 1u32.into())
     }
-    fn times(self, other: &Ratio) -> Self {
+    pub fn times(self, other: &Ratio) -> Self {
         Ratio(self.0 * &other.0, self.1 * &other.1)
     }
-    fn plus(self, other: &Ratio) -> Self {
+    pub fn plus(self, other: &Ratio) -> Self {
         Ratio(self.0 * &other.1 + &other.0 * &self.1, self.1 * &other.1)
     }
-    fn over(self, other: &Ratio) -> Self {
+    pub fn over(self, other: &Ratio) -> Self {
         Ratio(self.0 * &other.1, self.1 * &other.0)
     }
-    fn floor(&self) -> BigUint {
+    pub fn floor(&self) -> BigUint {
         &self.0 / &self.1
     }
-    fn ceil(&self) -> BigUint {
+    pub fn ceil(&self) -> BigUint {
         (&self.0 + &self.1 - 1u32) / &self.1
     }
     fn is(&self, other: &Ratio) -> bool {
@@ -42,7 +42,7 @@ impl Ratio {
     }
 }
 /// A number that every JSON host can hold.
-fn small(n: BigUint) -> Result<u64, Fault> {
+pub fn small(n: BigUint) -> Result<u64, Fault> {
     u64::try_from(n).ok().filter(|&n| n <= MAX_INTEGER).ok_or(Fault::NumericLimit)
 }
 
@@ -149,7 +149,7 @@ impl<'a> Rules<'a> {
         }
     }
 }
-fn name(part: Part) -> &'static str {
+pub fn name(part: Part) -> &'static str {
     match part {
         Part::Core => "core",
         Part::Memory => "memory",
@@ -764,21 +764,27 @@ pub fn evaluate<S: Start>(input: EvaluateDesigns<S>, digest: String) -> Result<E
     let (machine, from) = match continuation {
         Some(c) if c.digest != digest => return Err(Fault::Malformed),
         Some(c) => (Designs::new(&rules, c.state, Counted { ordinal: c.ordinal, intervals: c.income_intervals })?, (c.event_index as usize, c.elapsed)),
-        None => {
-            let (start, moved) = state.map_or_else(|| Ok((rules.genesis(), false)), Start::enter)?;
-            let mut fresh = Designs::new(&rules, start, Counted::default())?;
-            if context.initial_tick != fresh.s.tick {
-                return Err(Fault::InvalidState);
-            }
-            if moved {
-                fresh.catch_up()?;
-            }
-            fresh.raise();
-            fresh.stages()?;
-            (fresh, (0, 0))
-        }
+        None => (begin(&rules, state, context.initial_tick)?, (0, 0)),
     };
     play(machine, &events, actions, &context, from, digest)
+}
+/// The machine from which a history starts, before any time passes.
+fn begin<'a, S: Start>(rules: &'a Rules<'a>, state: Option<S>, initial_tick: u64) -> Result<Designs<'a>, Fault> {
+    let (start, moved) = state.map_or_else(|| Ok((rules.genesis(), false)), Start::enter)?;
+    let mut fresh = Designs::new(rules, start, Counted::default())?;
+    if initial_tick != fresh.s.tick {
+        return Err(Fault::InvalidState);
+    }
+    if moved {
+        fresh.catch_up()?;
+    }
+    fresh.raise();
+    fresh.stages()?;
+    Ok(fresh)
+}
+/// A save of an older rule in the shape of rule 3, and what happened on the way.
+pub fn arrive<S: Start>(catalog: &DesignsCatalog, state: S, initial_tick: u64) -> Result<(DesignsState, Vec<Effect>), Fault> {
+    Ok(begin(&Rules::new(catalog)?, Some(state), initial_tick)?.finish())
 }
 
 /// Prices one action without changing anything, and says what the machine does before and after it.

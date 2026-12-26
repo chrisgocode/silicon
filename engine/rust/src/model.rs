@@ -319,6 +319,124 @@ model! {
         pub upgrades: Vec<LevelledRule>,
     }
 
+    pub struct Step {
+        pub insights: u64,
+        pub operations: String,
+    }
+    /// A stage that pays Insights, with its further steps.
+    pub struct SteppedStage {
+        pub feature: String,
+        pub insights: u64,
+        pub operations: String,
+        pub prices: u64,
+        pub speed: u64,
+        pub steps: Vec<Step>,
+    }
+    pub struct SkillGrowth {
+        pub every: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub most: Option<u64>,
+        pub with: SkillGrower,
+    }
+    pub struct SkillEffect {
+        pub bonus: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub grows: Option<SkillGrowth>,
+        pub raises: SkillRaises,
+    }
+    pub struct SkillRule {
+        pub cost: u64,
+        pub effects: Vec<SkillEffect>,
+        pub item: String,
+        pub name: String,
+    }
+    pub struct Branch {
+        pub branch: String,
+        pub name: String,
+        pub places: Vec<Vec<SkillRule>>,
+    }
+    pub struct SkillsCatalog {
+        pub away_seconds: u64,
+        pub boost: BoostRule,
+        pub catalog_id: String,
+        pub designs: Vec<DesignRule>,
+        pub earlier_goals: Vec<Milestone>,
+        pub milestones: Vec<u64>,
+        pub minimum_build: u64,
+        pub parts: Vec<PartRule>,
+        pub plan_from: String,
+        pub research: Vec<NamedProject>,
+        pub rule_version: u64,
+        pub stages: Vec<SteppedStage>,
+        pub start_cycles: String,
+        pub state_version: u64,
+        pub tree: Vec<Branch>,
+        pub upgrades: Vec<LevelledRule>,
+    }
+    /// A learned skill with what it cost and the bonus of each of its effects.
+    pub struct Learned {
+        pub bonuses: Vec<u64>,
+        pub cost: u64,
+        pub item: String,
+    }
+    /// What automatic orders may buy, and the share of the balance they leave.
+    pub struct Orders {
+        pub designs: bool,
+        pub parts: bool,
+        pub reserve_bps: u64,
+        pub upgrades: bool,
+    }
+    pub struct SkillsState {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub away: Option<Absence>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub boost: Option<RunningOverclock>,
+        pub cooldown_until: u64,
+        pub cores: u64,
+        pub cycles: String,
+        pub cycles_remainder: u64,
+        pub designs: Vec<Built>,
+        pub goal: Milestone,
+        pub insights: u64,
+        pub jobs: Vec<Project>,
+        pub memory: u64,
+        pub operations: String,
+        pub ops_remainder: u64,
+        pub orders: Orders,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub plan: Option<Plan>,
+        pub price_level: String,
+        pub rebuild: bool,
+        pub research: Vec<Studied>,
+        pub skills: Vec<Learned>,
+        pub speed: String,
+        pub state_version: u64,
+        pub steps: u64,
+        pub supplies: u64,
+        pub tick: u64,
+        pub unlocks: Vec<Unlock>,
+        pub upgrades: Vec<Installed>,
+    }
+    pub struct SkillsMove {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub ceiling: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub item: Option<String>,
+        pub kind: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub levels: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub order: Option<Vec<String>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub orders: Option<Orders>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub quoted_cost: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub quoted_insights: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub skills: Option<Vec<String>>,
+    }
+
     // The shapes around a rule version: its catalog `C`, a state `S`, its moves `M` and the state `K` it works on.
     pub struct Event<M> {
         pub action: M,
@@ -358,8 +476,14 @@ model! {
     pub struct Effect {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub cycles_delta: Option<String>,
+        /// Paid by steps.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub insights: Option<u64>,
         pub kind: String,
         pub level: u64,
+        /// How many levels an automatic order bought.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub levels: Option<u64>,
         pub ordinal: u64,
         pub source_id: String,
         pub target_id: String,
@@ -441,6 +565,62 @@ pub enum Grower {
     Research,
 }
 
+/// What a skill raises: everything that a design can, and five kinds of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SkillRaises {
+    Core,
+    Memory,
+    Supply,
+    Production,
+    Operations,
+    Cycles,
+    Away,
+    AwaySeconds,
+    Overclock,
+    OverclockSeconds,
+    OverclockLength,
+    PartPrices,
+    ResearchTime,
+    Levels,
+    Doublings,
+    Projects,
+    Labs,
+    Orders,
+    AutoOverclock,
+}
+impl From<Effects> for SkillRaises {
+    fn from(raises: Effects) -> Self {
+        match raises {
+            Effects::Core => Self::Core,
+            Effects::Memory => Self::Memory,
+            Effects::Supply => Self::Supply,
+            Effects::Production => Self::Production,
+            Effects::Operations => Self::Operations,
+            Effects::Cycles => Self::Cycles,
+            Effects::Away => Self::Away,
+            Effects::AwaySeconds => Self::AwaySeconds,
+            Effects::Overclock => Self::Overclock,
+            Effects::OverclockSeconds => Self::OverclockSeconds,
+            Effects::OverclockLength => Self::OverclockLength,
+            Effects::PartPrices => Self::PartPrices,
+            Effects::ResearchTime => Self::ResearchTime,
+            Effects::Levels => Self::Levels,
+        }
+    }
+}
+/// What a skill grows with.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SkillGrower {
+    Core,
+    Memory,
+    Supply,
+    Research,
+    Designs,
+    Skills,
+}
+
 #[derive(Serialize)]
 #[serde(untagged, rename_all_fields = "camelCase")]
 pub enum Evaluated<S> {
@@ -518,6 +698,54 @@ pub enum DesignsQuoted {
         part_prices: u64,
         present: Box<DesignsOutput>,
         price: String,
+        rates: Rates,
+        research_time: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        seconds: Option<u64>,
+        shares: Vec<Share>,
+    },
+    Refused { allowed: bool, reason: &'static str },
+}
+
+/// Everything a rule 4 machine does, as numbers a screen can show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillsOutput {
+    pub away: AwayOutput,
+    pub growing: Vec<Built>,
+    pub growing_skills: Vec<Grown>,
+    pub labs: u64,
+    pub overclock: Strength,
+    pub part_prices: u64,
+    pub rates: Rates,
+    pub research_time: u64,
+    pub shares: Vec<Share>,
+}
+/// The bonuses of a skill that grows, as things stand.
+#[derive(Serialize)]
+pub struct Grown {
+    pub bonuses: Vec<u64>,
+    pub item: String,
+}
+/// Learning and rebuilding cost Insights and have no price in Cycles.
+#[derive(Serialize)]
+#[serde(untagged, rename_all_fields = "camelCase")]
+pub enum SkillsQuoted {
+    Allowed {
+        allowed: bool,
+        away: AwayOutput,
+        growing: Vec<Built>,
+        growing_skills: Vec<Grown>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        insights: Option<u64>,
+        labs: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        most: Option<u64>,
+        overclock: Strength,
+        part_prices: u64,
+        present: Box<SkillsOutput>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        price: Option<String>,
         rates: Rates,
         research_time: u64,
         #[serde(skip_serializing_if = "Option::is_none")]

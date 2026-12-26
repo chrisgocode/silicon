@@ -34,7 +34,7 @@ impl Books {
     }
     pub fn emit(&mut self, tick: u64, source: &str, kind: &str, target: &str, cost: Option<&BigUint>, level: u64) {
         self.effects.push(Effect {
-            cycles_delta: cost.map(|c| format!("-{c}")), kind: kind.into(), level, ordinal: self.ordinal,
+            cycles_delta: cost.map(|c| format!("-{c}")), insights: None, kind: kind.into(), level, levels: None, ordinal: self.ordinal,
             source_id: source.into(), target_id: target.into(), tick,
         });
         self.ordinal += 1;
