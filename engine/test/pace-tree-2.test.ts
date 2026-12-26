@@ -22,7 +22,9 @@ describe.each(skills.tree.slice(2, 4).map(b => [b.branch, b] as const))('%s firs
     // Its Insights stay unspent and the places below it stay open, or leaving it out would cost more than this one skill.
     const game = play3({ first, without, ...(prefer ? { prefer } : {}) }), order = Object.keys(game.learned)
     expect(order).not.toContain(without)
-    for (const place of places) if (!place.some(s => s.item === without)) expect(order).toContain(place[0]!.item)
+    // One that only shortens its interval goes with it.
+    const kinds = (item: string) => places.flat().find(s => s.item === item)!.effects.map(e => e.raises).filter(r => r === 'orders' || r === 'autoOverclock'), depth = places.findIndex(p => p.some(s => s.item === without))
+    for (const [i, [skill]] of places.entries()) if (i !== depth) expect(order.includes(skill!.item), skill!.item).toBe(!(i > depth && kinds(skill!.item).some(k => kinds(without).includes(k))))
     expect((game.reached[last] ?? Infinity) / day(prefer)).toBeGreaterThanOrEqual(1.1)
   })
 })

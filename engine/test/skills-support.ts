@@ -23,7 +23,7 @@ export const skills: SkillsCatalog = {
   ],
   tree: [
     { branch: 'architecture', name: 'Architecture', places: [
-      [skill('dense', 'Dense layout', 2, { raises: 'core', bonus: 20_000 })], [skill('wide', 'Wide memory', 3, { raises: 'memory', bonus: 20_000 })], [skill('planes', 'Power planes', 3, { raises: 'supply', bonus: 20_000 })], [skill('masks', 'Better masks', 4, { raises: 'partPrices', bonus: 5000 })],
+      [skill('dense', 'Dense layout', 2, { raises: 'core', bonus: 20_000 })], [skill('wide', 'Wide memory', 3, { raises: 'memory', bonus: 20_000 })], [skill('planes', 'Power planes', 3, { raises: 'supply', bonus: 22_500 })], [skill('masks', 'Better masks', 4, { raises: 'partPrices', bonus: 5000 })],
       [skill('twin', 'Twin machine', 4, { raises: 'production', bonus: 10_000 }), skill('scaling', 'Perfect scaling', 4, { raises: 'doublings', bonus: 1000 })]
     ] },
     { branch: 'efficiency', name: 'Efficiency', places: [
