@@ -15,6 +15,8 @@ final class TestClock: DeviceClock, @unchecked Sendable {
     var bootSession: String? { locked { verified ? "boot-\(boot)" : nil } }
     /// How often something has asked to sleep.
     var sleeps: Int { locked { slept } }
+    /// Whether something that has just asked to sleep is woken after exactly this time.
+    func wakes(in seconds: Double) -> Bool { locked { sleepers.contains { $0.until == elapsed + seconds } } }
     func sleep(seconds: Double) async throws {
         try await withCheckedThrowingContinuation { c in
             let now = locked { () -> Bool in slept += 1; if seconds <= 0 { return true }; sleepers.append((elapsed + seconds, c)); return false }

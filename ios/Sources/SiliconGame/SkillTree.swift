@@ -234,7 +234,7 @@ extension Change {
         }
         let name = switch v { case .operations: "Operations"; case .cycles: "Cycles"; case .away: "Operations while away"; case .awaySeconds: "Paid time away"; case .overclock: "Strength of Overclock"; case .overclockSeconds: "Length of Overclock"; case .partPrices: "Part prices"; case .researchTime: "Research time" }
         let text = a == b ? "\(name): still \(show(a))" : "\(name): \(show(b)) instead of \(show(a))", rate = [.operations, .cycles, .away].contains(v)
-        let short = { (x: String) in rate ? Amount(milli: x).short : show(x) }
+        let short = { (x: String) in rate ? Amount(milli: x).short : [.awaySeconds, .overclockSeconds].contains(v) ? Words.fine(Int(x)!, .abbreviated) : show(x) }
         return Change(value: v, before: a, after: b, text: text, name: v == .away ? "Operations away" : rate ? name + " a second" : name, was: short(a), now: short(b))
     }
 }
@@ -298,7 +298,7 @@ extension Words {
     static func reached(_ rung: SkillsCatalog.Rung, _ paid: Int) -> String { "\(rung.name) reached" + (paid > 0 ? ", \(insights(paid))" : "") }
     static func every(_ seconds: Int) -> String { seconds == 3600 ? "once an hour" : "every \(span(seconds))" }
     /// Like `span`, with seconds.
-    static func fine(_ seconds: Int) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2)) }
+    static func fine(_ seconds: Int, _ width: Duration.UnitsFormatStyle.UnitWidth = .wide) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: width, maximumUnitCount: 2)) }
     /// What a machine needs before a skill has something to act on.
     // @spec CLI-UI-088
     static func needs(_ skill: SkillsCatalog.Skill, _ c: SkillsCatalog) -> String {

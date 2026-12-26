@@ -10,7 +10,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-004**: If a catalog contains repeated IDs, unordered thresholds, unknown effects, invalid numbers, zero durations or a cooldown shorter than its boost without upgrades, then the release service shall reject it.
 - [x] **CAT-PUB-005**: If a catalog has no tested migration from every supported source catalog, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-006**: If no compatible app build and server engine are available for a catalog, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-007**: The release service shall use each stable ID listed in the content design under Catalog lifecycle for the same part, upgrade, design, boost, project, stage, branch or skill in every catalog.
+- [x] **CAT-PUB-007**: The release service shall use each stable ID listed in the content design under Catalog lifecycle for the same part, upgrade, design, boost, project, stage, branch or skill in every catalog.
 - [x] **CAT-PUB-008**: If a rule 2 catalog names an opening stage for a part, the cooler, an upgrade, a project or plans that is not among its stages, then the release service shall reject it.
 - [x] **CAT-PUB-009**: If a stage of a rule 2 catalog has a price factor larger than its speed factor, then the release service shall reject it.
 - [x] **CAT-PUB-010**: If a rule 2 catalog does not contain core, memory and supply exactly once each, then the release service shall reject it.
@@ -34,21 +34,21 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-028**: If a rule 3 catalog has a milestone above the limit of any part, then the release service shall reject it.
 - [x] **CAT-PUB-029**: If a rule 3 catalog gives an upgrade, design or project another effect, or lets a design grow with something else, start to grow or stop growing, compared with any catalog whose saves would move to it, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-030**: If a rule 3 catalog gives less for each level of an upgrade or project that lowers part prices or research time than any rule 3 catalog whose saves would move to it, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-031**: When checking a rule 4 catalog, the release service shall meet every requirement from CAT-PUB-016 to CAT-PUB-030 (checks of a rule 3 catalog) as for a rule 3 catalog, for skills as well as designs where they name designs, except that CAT-PUB-039 (who may raise what) replaces CAT-PUB-022.
-- [ ] **CAT-PUB-032**: If a rule 4 catalog uses one ID for two of its parts, upgrades, designs, projects, branches and skills, then the release service shall reject it.
-- [ ] **CAT-PUB-033**: If the thresholds of a rule 4 catalog's stages and steps do not rise in catalog order, then the release service shall reject it.
-- [ ] **CAT-PUB-034**: If a rule 4 catalog has a branch without a place, a place without a skill or with more than two, a skill that costs nothing, or a skill without an effect or with more than two, then the release service shall reject it.
-- [ ] **CAT-PUB-035**: If one branch of a rule 4 catalog, with the more expensive skill of each place, costs more Insights than all steps together pay, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-036**: If a skill grows with anything but a part, research, designs or skills, or would have a bonus of zero as soon as it can be learned, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-037**: If a rule 4 catalog places orders at an interval below 1,800 seconds or above its away seconds, then the release service shall reject it.
-- [ ] **CAT-PUB-038**: If a rule 4 catalog starts Overclock at an interval below 1,800 seconds or not above the cooldown of Overclock, or if half the interval is not below its away seconds, then the release service shall reject it.
-- [ ] **CAT-PUB-039**: If anything but a skill raises doublings, projects, labs, orders or autoOverclock in a rule 4 catalog, or anything but a design or a skill raises levels, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-040**: If the skills of a rule 4 catalog add more than one research slot in all, or add one while no project has at least 1,000 levels, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-041**: If a stage of a rule 4 catalog pays its first Insights before power is open or before the first project is open, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-042**: If the thresholds that a rule 4 catalog lists for rule 3 differ from those of any rule 3 catalog whose saves would move to it, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-043**: If a rule 4 catalog lacks a branch, skill or step of any rule 4 catalog whose saves would move to it, moves a skill to another place, or puts a new step before one that is already there, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-044**: If a rule 4 catalog lets a skill raise or grow with something else than in any rule 4 catalog whose saves would move to it, then the release service shall refuse to activate it.
-- [ ] **CAT-PUB-045**: When a rule 4 catalog passes every other check and raises thresholds of stages, changes costs, bonuses, intervals or Insights of skills and steps, or only adds skills and later steps, the release service shall allow its activation.
+- [x] **CAT-PUB-031**: When checking a rule 4 catalog, the release service shall meet every requirement from CAT-PUB-016 to CAT-PUB-030 (checks of a rule 3 catalog) as for a rule 3 catalog, for skills as well as designs where they name designs, except that CAT-PUB-039 (who may raise what) replaces CAT-PUB-022.
+- [x] **CAT-PUB-032**: If a rule 4 catalog uses one ID for two of its parts, upgrades, designs, projects, branches and skills, then the release service shall reject it.
+- [x] **CAT-PUB-033**: If the thresholds of a rule 4 catalog's stages and steps do not rise in catalog order, then the release service shall reject it.
+- [x] **CAT-PUB-034**: If a rule 4 catalog has a branch without a place, a place without a skill or with more than two, a skill that costs nothing, or a skill without an effect or with more than two, then the release service shall reject it.
+- [x] **CAT-PUB-035**: If one branch of a rule 4 catalog, with the more expensive skill of each place, costs more Insights than all steps together pay, then the release service shall reject the catalog.
+- [x] **CAT-PUB-036**: If a skill grows with anything but a part, research, designs or skills, or would have a bonus of zero as soon as it can be learned, then the release service shall reject the catalog.
+- [x] **CAT-PUB-037**: If a rule 4 catalog places orders at an interval below 1,800 seconds or above its away seconds, then the release service shall reject it.
+- [x] **CAT-PUB-038**: If a rule 4 catalog starts Overclock at an interval below 1,800 seconds or not above the cooldown of Overclock, or if half the interval is not below its away seconds, then the release service shall reject it.
+- [x] **CAT-PUB-039**: If anything but a skill raises doublings, projects, labs, orders or autoOverclock in a rule 4 catalog, or anything but a design or a skill raises levels, then the release service shall reject the catalog.
+- [x] **CAT-PUB-040**: If the skills of a rule 4 catalog add more than one research slot in all, or add one while no project has at least 1,000 levels, then the release service shall reject the catalog.
+- [x] **CAT-PUB-041**: If a stage of a rule 4 catalog pays its first Insights before power is open or before the first project is open, then the release service shall reject the catalog.
+- [x] **CAT-PUB-042**: If the thresholds that a rule 4 catalog lists for rule 3 differ from those of any rule 3 catalog whose saves would move to it, then the release service shall refuse to activate it.
+- [x] **CAT-PUB-043**: If a rule 4 catalog lacks a branch, skill or step of any rule 4 catalog whose saves would move to it, moves a skill to another place, or puts a new step before one that is already there, then the release service shall refuse to activate it.
+- [x] **CAT-PUB-044**: If a rule 4 catalog lets a skill raise or grow with something else than in any rule 4 catalog whose saves would move to it, then the release service shall refuse to activate it.
+- [x] **CAT-PUB-045**: When a rule 4 catalog passes every other check and raises thresholds of stages, changes costs, bonuses, intervals or Insights of skills and steps, or only adds skills and later steps, the release service shall allow its activation.
 
 ## Activation
 
@@ -76,7 +76,7 @@ Requirements for the [content design](content-design.md). “The release service
 
 ## Existing saves
 
-- [ ] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence, apart from the bonuses that ECO-MOVE-005 and ECO-MOVE-006 raise (moving to a rule 3 or rule 4 catalog), the changes that a stage applied during the migration makes under ECO-STAGE-001 to ECO-STAGE-007 (what reaching a stage does), and the factor of ECO-GOAL-002 (a higher threshold).
+- [x] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence, apart from the bonuses that ECO-MOVE-005 and ECO-MOVE-006 raise (moving to a rule 3 or rule 4 catalog), the changes that a stage applied during the migration makes under ECO-STAGE-001 to ECO-STAGE-007 (what reaching a stage does), and the factor of ECO-GOAL-002 (a higher threshold).
 - [x] **CAT-MIG-002**: While a device has pending events or an open upload, the app shall not request a catalog migration.
 - [x] **CAT-MIG-003**: While a solo conflict is unresolved, the release service shall allow migration of the confirmed state.
 - [x] **CAT-MIG-004**: When a solo state migrates, the migration shall turn off research repeat or the research plan until the player accepts the new prices.
@@ -94,7 +94,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-016**: When a migration between two rule 3 catalogs commits, the app shall show a short notice, on every device that adopts the save, that names what is new and what the player owns that became stronger, names the next stage if it now needs more Operations, and says that nothing was taken away.
 - [x] **CAT-MIG-017**: When a solo state migrates between two rule 3 catalogs, the migration shall keep its speed, price level, owned designs and Cycle balance, apart from the factors of stages that the new catalog makes it reach for the first time.
 - [x] **CAT-MIG-018**: When a new rule 3 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
-- [ ] **CAT-MIG-019**: When a solo state migrates into rule 4 or between two rule 4 catalogs, the migration shall change balances, speed and price level only by the factor of ECO-GOAL-002 (a higher threshold) and by the stages that the new catalog makes it reach for the first time.
-- [ ] **CAT-MIG-020**: When a solo state migrates between two rule 4 catalogs, the migration shall keep its learned skills, steps, settings for orders and an available rebuild.
-- [ ] **CAT-MIG-021**: When a new rule 4 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
-- [ ] **CAT-MIG-022**: When a migration between two rule 4 catalogs commits, the app shall meet CAT-MIG-016 (a short notice), and the notice shall also name the factor if the machine moved with its goal, and the Insights received.
+- [x] **CAT-MIG-019**: When a solo state migrates into rule 4 or between two rule 4 catalogs, the migration shall change balances, speed and price level only by the factor of ECO-GOAL-002 (a higher threshold) and by the stages that the new catalog makes it reach for the first time.
+- [x] **CAT-MIG-020**: When a solo state migrates between two rule 4 catalogs, the migration shall keep its learned skills, steps, settings for orders and an available rebuild.
+- [x] **CAT-MIG-021**: When a new rule 4 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
+- [x] **CAT-MIG-022**: When a migration between two rule 4 catalogs commits, the app shall meet CAT-MIG-016 (a short notice), and the notice shall also name the factor if the machine moved with its goal, and the Insights received.

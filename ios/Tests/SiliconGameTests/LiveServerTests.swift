@@ -491,21 +491,21 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
-    /// Two signed-in phones on the rules with skills that have at least one Insight.
+    /// Two signed-in phones on the rules with skills that have enough Insights for a first skill.
     private func learners() async throws -> (Handset, Handset) {
         let owner = Handset("Owner"); try await history(owner)
         let (p, q) = try await pair()
         try await owner.publish("machines.3", Catalog.bundled()[3])
         for x in [p, q] { x.update("skills"); try await x.open(); try await x.settle(); x.game.closeCard() }
         p.game.buy(.max)
-        for _ in 0..<60 where open(p).isEmpty {
+        for _ in 0..<60 where p.state.insights < 2 {
             await p.play(300)
             for item in (p.game.rows + p.game.screen.panel.sections.flatMap(\.rows) + (p.game.screen.panel.designs?.rows ?? [])).filter(\.available).map(\.item).reversed() {
                 let now = p.game.rows + p.game.screen.panel.sections.flatMap(\.rows) + (p.game.screen.panel.designs?.rows ?? [])
                 if let u = now.first(where: { $0.item == item && $0.available }) { _ = await p.game.tap(.buy(item, levels: u.levels, quoted: u.price!.exact)) }
             }
         }
-        try #require(!open(p).isEmpty)
+        try #require(p.state.insights >= 2)
         try await p.settle(); try await q.settle()
         return (p, q)
     }

@@ -66,7 +66,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-012**: If a first upload states a start time later than its acceptance time, then the player object shall use the acceptance time as the start time.
 - [x] **MCH-TIME-013**: If the first chunk of a first upload states no start time, then the player object shall return 400 and store none of the history.
 - [x] **MCH-TIME-014**: When a first upload without valid download evidence asks to be limited to the registration time, the player object shall use that time as the first-upload limit.
-- [ ] **MCH-TIME-015**: When comparing a claimed with a bounded replay under MCH-TIME-004 (removed seconds), the player object shall treat a missing or different step, automatic order or automatic start of Overclock as a changed outcome.
+- [x] **MCH-TIME-015**: When comparing a claimed with a bounded replay under MCH-TIME-004 (removed seconds), the player object shall treat a missing or different step, automatic order or automatic start of Overclock as a changed outcome.
 
 ## Two versions of a save
 
@@ -80,14 +80,14 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-008**: When an interval is active in one branch and away in the other, the player object shall treat it as active in the combined history.
 - [x] **MCH-MERGE-009**: When only the end or strength of an Overclock, or the end of a running project, differs in a combined history because of a purchase in the other branch and its source matches, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-010**: If both branches bought the same design, then the player object shall not combine them automatically.
-- [ ] **MCH-MERGE-011**: If both branches learned the same skill, then the player object shall not combine them automatically.
-- [ ] **MCH-MERGE-012**: If one branch rebuilt the tree and the other learned a skill or rebuilt it too, then the player object shall not combine them automatically.
-- [ ] **MCH-MERGE-013**: When the branches learned different skills, the player object shall combine them if every decision is lawful in one history, and shall otherwise create a conflict.
-- [ ] **MCH-MERGE-014**: If an automatic order or an automatic start of Overclock of one branch is missing, falls on another tick, buys something else or costs another amount in the combined history, or the combined history holds one that neither branch had, then the player object shall not combine them automatically.
-- [ ] **MCH-MERGE-015**: When only one branch holds a decision and the other holds nothing but time, the player object shall keep the history with the decision without asking the player, also when automatic orders differ. When neither branch holds a decision and they cannot be combined, it shall keep the confirmed one.
-- [ ] **MCH-MERGE-016**: When both branches changed the settings for orders, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
-- [ ] **MCH-MERGE-017**: When only the tick of a step or the Insights paid on a tick differ in a combined history and the step is the same, the player object shall treat the branches as compatible.
-- [ ] **MCH-MERGE-018**: When stating how many purchases a version of a save holds, the player object shall count only purchases that the player made and leave out automatic orders.
+- [x] **MCH-MERGE-011**: If both branches learned the same skill, then the player object shall not combine them automatically.
+- [x] **MCH-MERGE-012**: If one branch rebuilt the tree and the other learned a skill or rebuilt it too, then the player object shall not combine them automatically.
+- [x] **MCH-MERGE-013**: When the branches learned different skills, the player object shall combine them if every decision is lawful in one history, and shall otherwise create a conflict.
+- [x] **MCH-MERGE-014**: If an automatic order or an automatic start of Overclock of one branch is missing, falls on another tick, buys something else or costs another amount in the combined history, or the combined history holds one that neither branch had, then the player object shall not combine them automatically.
+- [x] **MCH-MERGE-015**: When only one branch holds a decision and the other holds nothing but time, the player object shall keep the history with the decision without asking the player, also when automatic orders differ. When neither branch holds a decision and they cannot be combined, it shall keep the confirmed one.
+- [x] **MCH-MERGE-016**: When both branches changed the settings for orders, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
+- [x] **MCH-MERGE-017**: When only the tick of a step or the Insights paid on a tick differ in a combined history and the step is the same, the player object shall treat the branches as compatible.
+- [x] **MCH-MERGE-018**: When stating how many purchases a version of a save holds, the player object shall count only purchases that the player made and leave out automatic orders.
 
 ## Choosing a version
 

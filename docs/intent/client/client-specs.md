@@ -48,9 +48,9 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TIME-018**: When a return summary includes capped time and the machine has reached the stage that opens coolers and can still buy one, the app shall say that the machine became too hot, how long it ran, and that coolers make it run longer.
 - [x] **CLI-TIME-019**: When a return summary includes capped time and the machine has not reached the stage that opens coolers, the app shall say that time away has a limit, without naming coolers.
 - [x] **CLI-TIME-020**: When a return summary includes capped time and the machine has its last cooler, the app shall say that the machine became too hot and how long it ran, without advising more coolers.
-- [ ] **CLI-TIME-021**: When a return summary covers an absence in which the machine placed orders, the app shall list what they bought in at most five lines: the designs by name, up to three and then the number of others, one line for each part with its number, and one line with the number of upgrade levels.
-- [ ] **CLI-TIME-022**: When a return summary covers an absence in which the machine started Overclock by itself, the app shall say how often.
-- [ ] **CLI-TIME-023**: When a return summary covers an absence in which steps were reached, the app shall name the highest one and the Insights that all of them paid.
+- [x] **CLI-TIME-021**: When a return summary covers an absence in which the machine placed orders, the app shall list what they bought in at most five lines: the designs by name, up to three and then the number of others, one line for each part with its number, and one line with the number of upgrade levels.
+- [x] **CLI-TIME-022**: When a return summary covers an absence in which the machine started Overclock by itself, the app shall say how often.
+- [x] **CLI-TIME-023**: When a return summary covers an absence in which steps were reached, the app shall name the highest one and the Insights that all of them paid.
 
 ## Syncing
 
@@ -83,8 +83,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-027**: If the signed app transaction is unavailable and the machine started no more than 120 seconds before the profile was registered, then the app shall send the first upload limited to the registration time without asking.
 - [x] **CLI-SYNC-028**: When the player chooses to sync without the App Store check, the app shall state the play time, Operations and Cycles that would be removed, or that purchases or unlocks need the missing time, and shall send nothing until the player confirms.
 - [x] **CLI-SYNC-029**: When the player taps to sync, the app shall sync at once and shall say when the server cannot be reached.
-- [ ] **CLI-SYNC-030**: When a save that was confirmed by another device before is opened with a connection, the app shall hold a decision made before the first answer about a newer save for at most one second, show at once that it was tapped, and then carry it out on the save that is current.
-- [ ] **CLI-SYNC-031**: If a held decision is no longer possible or costs another amount on the newer save, then the app shall charge nothing and show the present price.
+- [x] **CLI-SYNC-030**: When a save that was confirmed by another device before is opened with a connection, the app shall hold a decision made before the first answer about a newer save for at most one second, show at once that it was tapped, and then carry it out on the save that is current.
+- [x] **CLI-SYNC-031**: If a held decision is no longer possible or costs another amount on the newer save, then the app shall charge nothing and show the present price.
 
 ## Save status and review
 
@@ -104,7 +104,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-REV-014**: When a conflict was resolved on another device in favor of a version other than this device's, the app shall adopt the chosen save and keep any local play that was not uploaded as a recoverable save.
 - [x] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall close the comparison and show the current save.
 - [x] **CLI-REV-016**: When two versions in a comparison use different rule versions, the app shall say which one is on the older rules and that its production and Cycles will be raised when it moves.
-- [ ] **CLI-REV-017**: When a comparison shows a rule 4 save, the app shall also show the Insights earned, the number of learned skills and every running project.
+- [x] **CLI-REV-017**: When a comparison shows a rule 4 save, the app shall also show the Insights earned, the number of learned skills and every running project.
 
 ## Cloud recovery
 
@@ -217,39 +217,39 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-073**: When a stage brings designs, the card of CLI-UI-028 (stages reached) shall say that there are new designs, without naming or counting them.
 - [x] **CLI-UI-074**: While Next is chosen and the balance does not pay for all levels up to the next milestone, the row shall show their number and total price and shall buy nothing.
 - [x] **CLI-UI-075**: If a player owns more levels of something than a later catalog allows, then the app shall show it as being at its last level.
-- [ ] **CLI-UI-076**: While a rule 4 machine is visible, the app shall meet CLI-UI-051 to CLI-UI-075 (the main screen under rule 3) as for a rule 3 machine, except where a requirement that names rule 4 says otherwise.
-- [ ] **CLI-UI-077**: While a rule 4 machine has a step or stage left, the app shall show, in place of CLI-UI-013 (next stage), whichever comes first, its threshold, the share of it already reached and the Insights it pays, if any, as text and as a bar.
-- [ ] **CLI-UI-078**: While the next step of a rule 4 machine belongs to the stage it has reached, the app shall also name the next stage and its threshold in a second line, or leave the line out if no stage remains.
-- [ ] **CLI-UI-079**: While a rule 4 machine is in a stage with further steps, the app shall show the number of its step behind the name of the stage as a Roman numeral, and shall read it to VoiceOver as a number.
-- [ ] **CLI-UI-080**: While a rule 4 machine has reached every stage and every step, the app shall meet CLI-UI-047 (every stage is reached).
-- [ ] **CLI-UI-081**: While a rule 4 machine has earned Insights, the app shall show one row below Designs that opens the skill tree and says how many Insights can be spent.
-- [ ] **CLI-UI-082**: While a rule 4 machine has earned no Insights, the app shall show nothing about skills or Insights except what the progress line says under CLI-UI-077 (next step).
-- [ ] **CLI-UI-083**: While a skill can be learned now, the row of the skill tree shall carry the mark of CLI-UI-037 (affordable), as text as well as a sign.
-- [ ] **CLI-UI-084**: When a step has paid Insights, the row of the skill tree shall show the word New until the player opens the tree on this device.
-- [ ] **CLI-UI-085**: When the skill tree is open, the app shall show the Insights to spend, the next step that pays with its threshold, and a list of all branches with the number of skills learned in each.
-- [ ] **CLI-UI-086**: When the skill tree is open, the app shall show the places of one branch at a time from top to bottom and let the player choose another branch.
-- [ ] **CLI-UI-087**: When a place holds two skills, the app shall show them together under the heading Choose one.
-- [ ] **CLI-UI-088**: When showing a skill, the app shall show its name, its effect, its cost and exactly one state in words: learned, can be learned, the number of Insights missing, needs the skill above, not chosen, or what the machine needs first.
-- [ ] **CLI-UI-089**: When a skill can be learned, the app shall show each value that it changes for this machine before and after, as the engine's quote gives it, and nothing that stays the same.
-- [ ] **CLI-UI-090**: When showing a skill that raises orders, autoOverclock or labs, the app shall say when the machine will act or how many projects will run at once.
-- [ ] **CLI-UI-091**: When a player taps Learn on a skill that can be learned, the app shall record it as one decision, and shall ask for confirmation first only if the place holds two skills, naming both.
-- [ ] **CLI-UI-092**: While a rebuild is available and a skill is learned, the skill tree shall offer Rearrange skills.
-- [ ] **CLI-UI-093**: While the player rearranges skills, the app shall show the Insights left and the production, income while away, away allowance and Overclock before and after the whole change.
-- [ ] **CLI-UI-094**: While the marked skills equal the learned ones, cannot stand together or cost too much, the app shall keep the button that confirms the rebuild disabled and say why.
-- [ ] **CLI-UI-095**: When the player leaves the rebuild without confirming, the app shall change nothing.
-- [ ] **CLI-UI-096**: When a rebuild was confirmed, the app shall say that the next stage brings the next one, or that none remains in this era if no stage is left.
-- [ ] **CLI-UI-097**: If the machine changes while the player rearranges skills, then the app shall calculate the values again and shall keep the marks that are still possible.
-- [ ] **CLI-UI-098**: While a skill that raises orders is learned, its branch shall offer a switch each for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%, and say in one sentence what the machine will do with these settings.
-- [ ] **CLI-UI-099**: When the player leaves the skill tree or the app with changed settings for orders, the app shall record them as one decision before any time away begins, and shall record none if nothing changed.
-- [ ] **CLI-UI-100**: When a rule 4 machine reaches one or more steps while the app is open, the app shall name the highest and the Insights paid in one line and announce it to VoiceOver, and shall add the Insights to the card of CLI-UI-028 (stages reached) if a stage was reached with them.
-- [ ] **CLI-UI-101**: When the app adopts a save whose steps were reached on another device under the same rule version, the app shall show no message for those steps.
-- [ ] **CLI-UI-102**: While several projects run, the app shall show each with its level and the time left.
-- [ ] **CLI-UI-103**: While a rule 4 machine has a free research slot, the app shall offer every open project and shall say that research is busy only while every slot works.
-- [ ] **CLI-UI-104**: When a save moves to rule 4, the card of CLI-UI-031 (new rule version) shall say how many times larger its numbers became, if they did, that its progress to the next stage stayed the same if it came from rule 3, how many Insights it received, and that there is a skill tree.
-- [ ] **CLI-UI-105**: If a save moves from rule 3 to rule 4 and moved with its goal, then the card of CLI-UI-031 (new rule version) shall not show the higher threshold under CLI-UI-069 (a further goal) as a longer way.
-- [ ] **CLI-UI-106**: The app shall take the names of branches and skills and the shape of the tree from the catalog, so that a new branch or skill appears without a new version of the app.
-- [ ] **CLI-UI-107**: While the skill tree is shown, the app shall keep every part of it usable at the largest text size and with VoiceOver, read the places from top to bottom with their state, and give no meaning by line or color alone.
-- [ ] **CLI-UI-108**: If the cost of a skill changes or the machine can no longer learn it between showing it and the tap or the confirmation, then the app shall learn nothing and show the skill as it is now.
-- [ ] **CLI-UI-109**: If another save is adopted while the settings for orders are open with unsaved changes, then the app shall keep the changes on screen if that save has a skill that raises orders, and shall otherwise drop them.
-- [ ] **CLI-UI-110**: If all three switches for orders are off, then the app shall say that nothing will be ordered.
+- [x] **CLI-UI-076**: While a rule 4 machine is visible, the app shall meet CLI-UI-051 to CLI-UI-075 (the main screen under rule 3) as for a rule 3 machine, except where a requirement that names rule 4 says otherwise.
+- [x] **CLI-UI-077**: While a rule 4 machine has a step or stage left, the app shall show, in place of CLI-UI-013 (next stage), whichever comes first, its threshold, the share of it already reached and the Insights it pays, if any, as text and as a bar.
+- [x] **CLI-UI-078**: While the next step of a rule 4 machine belongs to the stage it has reached, the app shall also name the next stage and its threshold in a second line, or leave the line out if no stage remains.
+- [x] **CLI-UI-079**: While a rule 4 machine is in a stage with further steps, the app shall show the number of its step behind the name of the stage as a Roman numeral, and shall read it to VoiceOver as a number.
+- [x] **CLI-UI-080**: While a rule 4 machine has reached every stage and every step, the app shall meet CLI-UI-047 (every stage is reached).
+- [x] **CLI-UI-081**: While a rule 4 machine has earned Insights, the app shall show one row below Designs that opens the skill tree and says how many Insights can be spent.
+- [x] **CLI-UI-082**: While a rule 4 machine has earned no Insights, the app shall show nothing about skills or Insights except what the progress line says under CLI-UI-077 (next step).
+- [x] **CLI-UI-083**: While a skill can be learned now, the row of the skill tree shall carry the mark of CLI-UI-037 (affordable), as text as well as a sign.
+- [x] **CLI-UI-084**: When a step has paid Insights, the row of the skill tree shall show the word New until the player opens the tree on this device.
+- [x] **CLI-UI-085**: When the skill tree is open, the app shall show the Insights to spend, the next step that pays with its threshold, and a list of all branches with the number of skills learned in each.
+- [x] **CLI-UI-086**: When the skill tree is open, the app shall show the places of one branch at a time from top to bottom and let the player choose another branch.
+- [x] **CLI-UI-087**: When a place holds two skills, the app shall show them together under the heading Choose one.
+- [x] **CLI-UI-088**: When showing a skill, the app shall show its name, its effect, its cost and exactly one state in words: learned, can be learned, the number of Insights missing, needs the skill above, not chosen, or what the machine needs first.
+- [x] **CLI-UI-089**: When a skill can be learned, the app shall show each value that it changes for this machine before and after, as the engine's quote gives it, and nothing that stays the same.
+- [x] **CLI-UI-090**: When showing a skill that raises orders, autoOverclock or labs, the app shall say when the machine will act or how many projects will run at once.
+- [x] **CLI-UI-091**: When a player taps Learn on a skill that can be learned, the app shall record it as one decision, and shall ask for confirmation first only if the place holds two skills, naming both.
+- [x] **CLI-UI-092**: While a rebuild is available and a skill is learned, the skill tree shall offer Rearrange skills.
+- [x] **CLI-UI-093**: While the player rearranges skills, the app shall show the Insights left and the production, income while away, away allowance and Overclock before and after the whole change.
+- [x] **CLI-UI-094**: While the marked skills equal the learned ones, cannot stand together or cost too much, the app shall keep the button that confirms the rebuild disabled and say why.
+- [x] **CLI-UI-095**: When the player leaves the rebuild without confirming, the app shall change nothing.
+- [x] **CLI-UI-096**: When a rebuild was confirmed, the app shall say that the next stage brings the next one, or that none remains in this era if no stage is left.
+- [x] **CLI-UI-097**: If the machine changes while the player rearranges skills, then the app shall calculate the values again and shall keep the marks that are still possible.
+- [x] **CLI-UI-098**: While a skill that raises orders is learned, its branch shall offer a switch each for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%, and say in one sentence what the machine will do with these settings.
+- [x] **CLI-UI-099**: When the player leaves the skill tree or the app with changed settings for orders, the app shall record them as one decision before any time away begins, and shall record none if nothing changed.
+- [x] **CLI-UI-100**: When a rule 4 machine reaches one or more steps while the app is open, the app shall name the highest and the Insights paid in one line and announce it to VoiceOver, and shall add the Insights to the card of CLI-UI-028 (stages reached) if a stage was reached with them.
+- [x] **CLI-UI-101**: When the app adopts a save whose steps were reached on another device under the same rule version, the app shall show no message for those steps.
+- [x] **CLI-UI-102**: While several projects run, the app shall show each with its level and the time left.
+- [x] **CLI-UI-103**: While a rule 4 machine has a free research slot, the app shall offer every open project and shall say that research is busy only while every slot works.
+- [x] **CLI-UI-104**: When a save moves to rule 4, the card of CLI-UI-031 (new rule version) shall say how many times larger its numbers became, if they did, that its progress to the next stage stayed the same if it came from rule 3, how many Insights it received, and that there is a skill tree.
+- [x] **CLI-UI-105**: If a save moves from rule 3 to rule 4 and moved with its goal, then the card of CLI-UI-031 (new rule version) shall not show the higher threshold under CLI-UI-069 (a further goal) as a longer way.
+- [x] **CLI-UI-106**: The app shall take the names of branches and skills and the shape of the tree from the catalog, so that a new branch or skill appears without a new version of the app.
+- [x] **CLI-UI-107**: While the skill tree is shown, the app shall keep every part of it usable at the largest text size and with VoiceOver, read the places from top to bottom with their state, and give no meaning by line or color alone.
+- [x] **CLI-UI-108**: If the cost of a skill changes or the machine can no longer learn it between showing it and the tap or the confirmation, then the app shall learn nothing and show the skill as it is now.
+- [x] **CLI-UI-109**: If another save is adopted while the settings for orders are open with unsaved changes, then the app shall keep the changes on screen if that save has a skill that raises orders, and shall otherwise drop them.
+- [x] **CLI-UI-110**: If all three switches for orders are off, then the app shall say that nothing will be ordered.
 - [x] **CLI-UI-111**: When several updates of the screen overlap, the app shall never replace a newer state of the open save by an older one, or by a state of another save.

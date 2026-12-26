@@ -27,10 +27,10 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-CON-021**: When a host calls quote for an allowed action under rule 3, the engine shall return, for the machine before and after the action, the Operations and Cycle rates, the share of base throughput of each part, the Operations and Cycle rates during paid time away without Overclock, the away allowance, the full length and both factors of Overclock, the share of part prices that is left after discounts and the share of research time that is left.
 - [x] **ECO-CON-022**: When a host calls quote for the start of a project under rule 3, the engine shall return the seconds that the level would take.
 - [x] **ECO-CON-023**: When a host calls quote for an allowed action under rule 3, the engine shall return the bonus that each growing design of the catalog has, or would have if it were owned, before and after the action.
-- [ ] **ECO-CON-024**: When several rejection reasons apply to one event under rule 4, the engine shall return the first that applies in the order of ECO-CON-020 (locked to insufficientCycles), followed by insufficientInsights.
-- [ ] **ECO-CON-025**: When a host calls quote for an allowed action under rule 4, the engine shall return everything that ECO-CON-021 to ECO-CON-023 (values before and after, project seconds, growing bonuses) name, and also the number of research slots and the bonus of each growing skill before and after the action.
-- [ ] **ECO-CON-026**: When a host calls quote for learning a skill that the machine can learn, the engine shall return its cost in Insights and no price in Cycles.
-- [ ] **ECO-CON-027**: When a host calls quote for a rebuild that the machine can make, the engine shall return the cost in Insights of all skills named and the values of ECO-CON-025 (values under rule 4) after the whole rebuild.
+- [x] **ECO-CON-024**: When several rejection reasons apply to one event under rule 4, the engine shall return the first that applies in the order of ECO-CON-020 (locked to insufficientCycles), followed by insufficientInsights.
+- [x] **ECO-CON-025**: When a host calls quote for an allowed action under rule 4, the engine shall return everything that ECO-CON-021 to ECO-CON-023 (values before and after, project seconds, growing bonuses) name, and also the number of research slots and the bonus of each growing skill before and after the action.
+- [x] **ECO-CON-026**: When a host calls quote for learning a skill that the machine can learn, the engine shall return its cost in Insights and no price in Cycles.
+- [x] **ECO-CON-027**: When a host calls quote for a rebuild that the machine can make, the engine shall return the cost in Insights of all skills named and the values of ECO-CON-025 (values under rule 4) after the whole rebuild.
 
 ## Numbers
 
@@ -121,12 +121,12 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-009**: If a host calls quote for a version 1 or version 2 state with a rule 3 catalog, then the engine shall return a versionMismatch fault.
 - [x] **ECO-VER-010**: The machines.2 catalog shall contain the start values, parts, milestones, upgrades, designs, projects, boost, plan stage and stages given in the economy design under Designs rules and in what they keep from the Machines rules.
 - [x] **ECO-VER-011**: When creating a machine from machines.2, the engine shall start it at tick zero with one core, one memory bank, no power supplies, no upgrades, no designs, 100 Cycles, zero Operations, speed 1, price level 1, no research and no plan.
-- [ ] **ECO-VER-012**: While a machine runs under rule 4, the engine shall meet every requirement that names a rule 3 machine, state, catalog, purchase or project, except where a requirement that names rule 4 says otherwise.
-- [ ] **ECO-VER-013**: When given any published case of foundation.1, machines.1 or machines.2, an engine that supports rule 4 shall return the same bytes as the engine that supported only rules 1 to 3.
-- [ ] **ECO-VER-014**: If a version 4 state is evaluated with a rule 1, rule 2 or rule 3 catalog, then the engine shall return a versionMismatch fault.
-- [ ] **ECO-VER-015**: If a host calls quote for a version 1, version 2 or version 3 state with a rule 4 catalog, then the engine shall return a versionMismatch fault.
-- [ ] **ECO-VER-016**: The machines.3 catalog shall contain the steps, Insights, skills, goals and stronger designs given in the economy design under Skills rules and, for everything else, the values of machines.2.
-- [ ] **ECO-VER-017**: When creating a machine from machines.3, the engine shall start it as ECO-VER-011 (start of machines.2) states, with no steps, no Insights, no skills, no rebuild available, orders allowed for parts, upgrades and designs with a reserve of 5,000 basis points, and Logic Gate as its goal.
+- [x] **ECO-VER-012**: While a machine runs under rule 4, the engine shall meet every requirement that names a rule 3 machine, state, catalog, purchase or project, except where a requirement that names rule 4 says otherwise.
+- [x] **ECO-VER-013**: When given any published case of foundation.1, machines.1 or machines.2, an engine that supports rule 4 shall return the same bytes as the engine that supported only rules 1 to 3.
+- [x] **ECO-VER-014**: If a version 4 state is evaluated with a rule 1, rule 2 or rule 3 catalog, then the engine shall return a versionMismatch fault.
+- [x] **ECO-VER-015**: If a host calls quote for a version 1, version 2 or version 3 state with a rule 4 catalog, then the engine shall return a versionMismatch fault.
+- [x] **ECO-VER-016**: The machines.3 catalog shall contain the steps, Insights, skills, goals and stronger designs given in the economy design under Skills rules and, for everything else, the values of machines.2.
+- [x] **ECO-VER-017**: When creating a machine from machines.3, the engine shall start it as ECO-VER-011 (start of machines.2) states, with no steps, no Insights, no skills, no rebuild available, orders allowed for parts, upgrades and designs with a reserve of 5,000 basis points, and Logic Gate as its goal.
 
 ## Stages under rule 2
 
@@ -238,7 +238,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-GAIN-011**: When a player buys levels of a part on a machines.2 machine, the engine shall raise its Operations and Cycle rates.
 - [x] **ECO-GAIN-012**: When a player buys levels of an upgrade or a design, or a project level completes, on a machines.2 machine, the engine shall raise at least one of the Operations rate, the Cycle rate, the income while away, the away allowance and the length or strength of Overclock, or lower part prices or research time.
 - [x] **ECO-GAIN-013**: When the worked example under Designs rules in the economy design is evaluated, the engine shall return every contribution, rate and price that the example states.
-- [ ] **ECO-GAIN-014**: When a player buys levels of a part, upgrade or design, or a project level completes, on a machines.3 machine, the engine shall meet ECO-GAIN-011 and ECO-GAIN-012 (every purchase adds something) as for a machines.2 machine.
+- [x] **ECO-GAIN-014**: When a player buys levels of a part, upgrade or design, or a project level completes, on a machines.3 machine, the engine shall meet ECO-GAIN-011 and ECO-GAIN-012 (every purchase adds something) as for a machines.2 machine.
 
 ## Prices under rule 3
 
@@ -280,114 +280,114 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 ## Steps and Insights
 
-- [ ] **ECO-STEP-001**: When production causes the Operations of a rule 4 machine to meet the threshold of its next step, the engine shall record that step on the first whole second on which the settled total meets it.
-- [ ] **ECO-STEP-002**: When a rule 4 machine reaches a stage, the engine shall record every step before that stage that was not reached yet, and then the stage's first step, in catalog order on the same tick.
-- [ ] **ECO-STEP-003**: When a stage and a further step are reached on one tick, the engine shall apply every change of the stage before it records the step.
-- [ ] **ECO-STEP-004**: When a step is recorded, the engine shall add the Insights that the catalog in force states for it to the Insights earned.
-- [ ] **ECO-STEP-005**: The engine shall record each step at most once in a machine's history and shall never lower the number of steps reached.
-- [ ] **ECO-STEP-006**: When a further step is recorded, the engine shall leave production, prices, balances and timers unchanged.
-- [ ] **ECO-STEP-007**: When a step is reached in play, the engine shall emit one effect with the stage and the number of the step as its source and the Insights it paid.
-- [ ] **ECO-STEP-008**: While a rule 4 machine runs, the engine shall take as Insights to spend the Insights earned less the kept cost of every learned skill, and this shall never be below zero.
-- [ ] **ECO-STEP-009**: When the same history is evaluated in different pieces or at a later time, the engine shall record the same tick for every step.
+- [x] **ECO-STEP-001**: When production causes the Operations of a rule 4 machine to meet the threshold of its next step, the engine shall record that step on the first whole second on which the settled total meets it.
+- [x] **ECO-STEP-002**: When a rule 4 machine reaches a stage, the engine shall record every step before that stage that was not reached yet, and then the stage's first step, in catalog order on the same tick.
+- [x] **ECO-STEP-003**: When a stage and a further step are reached on one tick, the engine shall apply every change of the stage before it records the step.
+- [x] **ECO-STEP-004**: When a step is recorded, the engine shall add the Insights that the catalog in force states for it to the Insights earned.
+- [x] **ECO-STEP-005**: The engine shall record each step at most once in a machine's history and shall never lower the number of steps reached.
+- [x] **ECO-STEP-006**: When a further step is recorded, the engine shall leave production, prices, balances and timers unchanged.
+- [x] **ECO-STEP-007**: When a step is reached in play, the engine shall emit one effect with the stage and the number of the step as its source and the Insights it paid.
+- [x] **ECO-STEP-008**: While a rule 4 machine runs, the engine shall take as Insights to spend the Insights earned less the kept cost of every learned skill, and this shall never be below zero.
+- [x] **ECO-STEP-009**: When the same history is evaluated in different pieces or at a later time, the engine shall record the same tick for every step.
 
 ## Skills
 
-- [ ] **ECO-SKILL-001**: When a player learns a skill, the engine shall add it to the learned skills with its cost and the bonus of each of its effects from the catalog in force.
-- [ ] **ECO-SKILL-002**: If the machine has earned no Insights, has learned no skill in the place before, or has learned the other skill of the same place, then the engine shall reject learning a skill with locked.
-- [ ] **ECO-SKILL-003**: If a skill raises doublings while no part has reached a milestone, projects while no project level with points other than points off has finished, levels while no upgrade whose points it would raise is owned, or supply before power is open, then the engine shall reject learning it with locked.
-- [ ] **ECO-SKILL-004**: If a player learns a skill that is already learned, then the engine shall reject it with maxLevel.
-- [ ] **ECO-SKILL-005**: If the quoted Insights differ from the cost of the skill in the catalog in force, then the engine shall reject learning it with priceChanged.
-- [ ] **ECO-SKILL-006**: If a skill costs more than the Insights to spend, then the engine shall reject learning it with insufficientInsights.
-- [ ] **ECO-SKILL-007**: The engine shall apply each effect of a learned skill as an upgrade or design with the same effect, as a factor of its own under ECO-GAIN-004 (one factor for each entry).
-- [ ] **ECO-SKILL-008**: While a rule 4 machine has a skill that grows with a part or with research, the engine shall set its bonus as ECO-GAIN-005 (growth with a part) and ECO-GAIN-006 (growth with research) do for a design.
-- [ ] **ECO-SKILL-009**: While a rule 4 machine has a skill that grows with designs, the engine shall count one more than the number of designs owned.
-- [ ] **ECO-SKILL-010**: While a rule 4 machine has a skill that grows with skills, the engine shall count every learned skill, including that one.
-- [ ] **ECO-SKILL-011**: While a rule 4 machine has a skill that raises doublings, the engine shall count each milestone that a part has reached as 2 times the factor of that skill, without rounding.
-- [ ] **ECO-SKILL-012**: While a rule 4 machine has a skill that raises projects, the engine shall multiply the points of every finished project, other than one that raises partPrices or researchTime, by the factor of that skill, without rounding.
-- [ ] **ECO-SKILL-013**: While several owned designs and learned skills raise levels, the engine shall multiply the points that ECO-GAIN-007 (stronger upgrades) names by the factor of each of them.
-- [ ] **ECO-SKILL-014**: When a player learns a skill while Overclock or a project runs, the engine shall meet ECO-OC-003 (longer), ECO-OC-004 (stronger) and ECO-LAB-009 (shorter project) as for a purchase.
-- [ ] **ECO-SKILL-015**: When a player learns a skill on a machines.3 machine in solo mode, the engine shall raise at least one of the Operations rate, the Cycle rate, the income while away, the away allowance, the length or strength of Overclock, the number of research slots and the number of automatic starts or orders in a full absence, or lower part prices or research time.
-- [ ] **ECO-SKILL-016**: When the worked example of a skill under Skills rules in the economy design is evaluated, the engine shall return every contribution and rate that the example states.
+- [x] **ECO-SKILL-001**: When a player learns a skill, the engine shall add it to the learned skills with its cost and the bonus of each of its effects from the catalog in force.
+- [x] **ECO-SKILL-002**: If the machine has earned no Insights, has learned no skill in the place before, or has learned the other skill of the same place, then the engine shall reject learning a skill with locked.
+- [x] **ECO-SKILL-003**: If a skill raises doublings while no part has reached a milestone, projects while no project level with points other than points off has finished, levels while no upgrade whose points it would raise is owned, or supply before power is open, then the engine shall reject learning it with locked.
+- [x] **ECO-SKILL-004**: If a player learns a skill that is already learned, then the engine shall reject it with maxLevel.
+- [x] **ECO-SKILL-005**: If the quoted Insights differ from the cost of the skill in the catalog in force, then the engine shall reject learning it with priceChanged.
+- [x] **ECO-SKILL-006**: If a skill costs more than the Insights to spend, then the engine shall reject learning it with insufficientInsights.
+- [x] **ECO-SKILL-007**: The engine shall apply each effect of a learned skill as an upgrade or design with the same effect, as a factor of its own under ECO-GAIN-004 (one factor for each entry).
+- [x] **ECO-SKILL-008**: While a rule 4 machine has a skill that grows with a part or with research, the engine shall set its bonus as ECO-GAIN-005 (growth with a part) and ECO-GAIN-006 (growth with research) do for a design.
+- [x] **ECO-SKILL-009**: While a rule 4 machine has a skill that grows with designs, the engine shall count one more than the number of designs owned.
+- [x] **ECO-SKILL-010**: While a rule 4 machine has a skill that grows with skills, the engine shall count every learned skill, including that one.
+- [x] **ECO-SKILL-011**: While a rule 4 machine has a skill that raises doublings, the engine shall count each milestone that a part has reached as 2 times the factor of that skill, without rounding.
+- [x] **ECO-SKILL-012**: While a rule 4 machine has a skill that raises projects, the engine shall multiply the points of every finished project, other than one that raises partPrices or researchTime, by the factor of that skill, without rounding.
+- [x] **ECO-SKILL-013**: While several owned designs and learned skills raise levels, the engine shall multiply the points that ECO-GAIN-007 (stronger upgrades) names by the factor of each of them.
+- [x] **ECO-SKILL-014**: When a player learns a skill while Overclock or a project runs, the engine shall meet ECO-OC-003 (longer), ECO-OC-004 (stronger) and ECO-LAB-009 (shorter project) as for a purchase.
+- [x] **ECO-SKILL-015**: When a player learns a skill on a machines.3 machine in solo mode, the engine shall raise at least one of the Operations rate, the Cycle rate, the income while away, the away allowance, the length or strength of Overclock, the number of research slots and the number of automatic starts or orders in a full absence, or lower part prices or research time.
+- [x] **ECO-SKILL-016**: When the worked example of a skill under Skills rules in the economy design is evaluated, the engine shall return every contribution and rate that the example states.
 
 ## Rebuilding the tree
 
-- [ ] **ECO-REB-001**: When a player rebuilds the tree while a rebuild is available, the engine shall replace the learned skills with exactly those that the decision names, in one step.
-- [ ] **ECO-REB-002**: When a rule 4 machine reaches a stage from Adder on, the engine shall make a rebuild available, and shall make no second one available while one is unused.
-- [ ] **ECO-REB-003**: When a rebuild drops at least one learned skill, the engine shall make the rebuild unavailable until ECO-REB-002 (a new stage) provides one.
-- [ ] **ECO-REB-004**: When a rebuild drops no learned skill, the engine shall leave the rebuild available.
-- [ ] **ECO-REB-005**: If no rebuild is available, or a named skill would be locked under ECO-SKILL-002 (places) with the other named skills learned, or under ECO-SKILL-003 (nothing to act on), then the engine shall reject the rebuild with locked.
-- [ ] **ECO-REB-006**: If the quoted Insights differ from the cost of all named skills, then the engine shall reject the rebuild with priceChanged.
-- [ ] **ECO-REB-007**: If the named skills cost more than the Insights earned, then the engine shall reject the rebuild with insufficientInsights.
-- [ ] **ECO-REB-008**: When a rebuild names a skill that is already learned, the engine shall keep the cost and bonuses held for it, and shall use that cost in the total.
-- [ ] **ECO-REB-009**: When a player rebuilds the tree, the engine shall leave balances, parts, upgrades, designs, finished projects, steps, Insights earned, the research plan and the settings for orders unchanged.
-- [ ] **ECO-REB-010**: When a rebuild changes the length or strength of Overclock or the research time, the engine shall never end a running Overclock earlier, weaken it or make a running project take longer.
-- [ ] **ECO-REB-011**: When a rebuild drops a skill that adds a research slot while every slot works, the engine shall let each running project finish and shall start another only when fewer projects run than there are slots.
-- [ ] **ECO-REB-012**: If a rebuild names a skill twice or one that the catalog does not have, then the engine shall return a malformed fault.
+- [x] **ECO-REB-001**: When a player rebuilds the tree while a rebuild is available, the engine shall replace the learned skills with exactly those that the decision names, in one step.
+- [x] **ECO-REB-002**: When a rule 4 machine reaches a stage from Adder on, the engine shall make a rebuild available, and shall make no second one available while one is unused.
+- [x] **ECO-REB-003**: When a rebuild drops at least one learned skill, the engine shall make the rebuild unavailable until ECO-REB-002 (a new stage) provides one.
+- [x] **ECO-REB-004**: When a rebuild drops no learned skill, the engine shall leave the rebuild available.
+- [x] **ECO-REB-005**: If no rebuild is available, or a named skill would be locked under ECO-SKILL-002 (places) with the other named skills learned, or under ECO-SKILL-003 (nothing to act on), then the engine shall reject the rebuild with locked.
+- [x] **ECO-REB-006**: If the quoted Insights differ from the cost of all named skills, then the engine shall reject the rebuild with priceChanged.
+- [x] **ECO-REB-007**: If the named skills cost more than the Insights earned, then the engine shall reject the rebuild with insufficientInsights.
+- [x] **ECO-REB-008**: When a rebuild names a skill that is already learned, the engine shall keep the cost and bonuses held for it, and shall use that cost in the total.
+- [x] **ECO-REB-009**: When a player rebuilds the tree, the engine shall leave balances, parts, upgrades, designs, finished projects, steps, Insights earned, the research plan and the settings for orders unchanged.
+- [x] **ECO-REB-010**: When a rebuild changes the length or strength of Overclock or the research time, the engine shall never end a running Overclock earlier, weaken it or make a running project take longer.
+- [x] **ECO-REB-011**: When a rebuild drops a skill that adds a research slot while every slot works, the engine shall let each running project finish and shall start another only when fewer projects run than there are slots.
+- [x] **ECO-REB-012**: If a rebuild names a skill twice or one that the catalog does not have, then the engine shall return a malformed fault.
 
 ## Two research slots
 
-- [ ] **ECO-SLOT-001**: While a rule 4 machine runs, the engine shall allow as many projects at once as 1 plus the bonus of every learned skill that raises labs.
-- [ ] **ECO-SLOT-002**: If a player starts a project while as many projects run as there are slots, then the engine shall reject it with slotBusy.
-- [ ] **ECO-SLOT-003**: When a project starts under rule 4, the engine shall start the first level of it that is neither finished nor running.
-- [ ] **ECO-SLOT-004**: When several projects are due on one tick under rule 4, the engine shall finish them in the order in which they started.
-- [ ] **ECO-SLOT-005**: While a research plan is set and a slot is free under rule 4, the engine shall meet ECO-PLAN-001 to ECO-PLAN-003 (first possible project), counting running levels as done, and shall start at most one project on each tick.
-- [ ] **ECO-SLOT-006**: When the research time of a rule 4 machine falls, the engine shall shorten the remaining seconds of each running project under ECO-LAB-009 (shorter project).
-- [ ] **ECO-SLOT-007**: The engine shall never finish a level of a project before a lower level of the same project.
+- [x] **ECO-SLOT-001**: While a rule 4 machine runs, the engine shall allow as many projects at once as 1 plus the bonus of every learned skill that raises labs.
+- [x] **ECO-SLOT-002**: If a player starts a project while as many projects run as there are slots, then the engine shall reject it with slotBusy.
+- [x] **ECO-SLOT-003**: When a project starts under rule 4, the engine shall start the first level of it that is neither finished nor running.
+- [x] **ECO-SLOT-004**: When several projects are due on one tick under rule 4, the engine shall finish them in the order in which they started.
+- [x] **ECO-SLOT-005**: While a research plan is set and a slot is free under rule 4, the engine shall meet ECO-PLAN-001 to ECO-PLAN-003 (first possible project), counting running levels as done, and shall start at most one project on each tick.
+- [x] **ECO-SLOT-006**: When the research time of a rule 4 machine falls, the engine shall shorten the remaining seconds of each running project under ECO-LAB-009 (shorter project).
+- [x] **ECO-SLOT-007**: The engine shall never finish a level of a project before a lower level of the same project.
 
 ## Automation while away
 
-- [ ] **ECO-AUTO-001**: While a rule 4 machine is active, runs in season mode or is past the tick on which its away allowance was used up, the engine shall place no order and start no Overclock by itself.
-- [ ] **ECO-AUTO-002**: While a rule 4 machine has a skill that raises autoOverclock, the engine shall start Overclock when an absence has used half the interval, rounded down, and after every further full interval, as long as paid time is left after that tick.
-- [ ] **ECO-AUTO-003**: If Overclock is still cooling when it would start by itself, then the engine shall skip that start.
-- [ ] **ECO-AUTO-004**: When Overclock starts by itself, the engine shall meet ECO-OC-001 to ECO-OC-005 (rules of a start) as for a start by the player.
-- [ ] **ECO-AUTO-005**: While a rule 4 machine has a skill that raises orders, the engine shall place an order each time an absence has used a further full interval of paid time, including one that ends with the allowance.
-- [ ] **ECO-AUTO-006**: When paid time ends before an interval is full, the engine shall place no order for that interval.
-- [ ] **ECO-AUTO-007**: When an order is placed, the engine shall leave in the balance the reserved share of the Cycles held before the order, rounded up to whole Cycles.
-- [ ] **ECO-AUTO-008**: When an order may buy designs, the engine shall go once through the designs in catalog order and buy each open one that the rest pays for.
-- [ ] **ECO-AUTO-009**: When an order may buy upgrades, the engine shall then buy one level at a time of the cheapest upgrade that is open and below its last level, the first in catalog order on equal prices, until its price is more than a third of the rest or 100 levels are bought.
-- [ ] **ECO-AUTO-010**: When an order may buy parts, the engine shall then divide the rest equally among the parts that are open and below their last level, rounded down, and buy as many levels of each as its share pays for, in catalog order.
-- [ ] **ECO-AUTO-011**: If the player does not allow a kind of purchase, then the engine shall skip that step of an order and leave its money to the later steps.
-- [ ] **ECO-AUTO-012**: When an order buys something, the engine shall apply the price, limit, opening and immediate effect of that purchase as if the player had bought it on that tick.
-- [ ] **ECO-AUTO-013**: When the machine places an order or starts Overclock by itself, the engine shall keep the absence open with the same allowance and seconds used.
-- [ ] **ECO-AUTO-014**: While a research plan waits for the price of a project, the engine shall place orders without keeping that price back.
-- [ ] **ECO-AUTO-015**: When several changes fall on one tick under rule 4, the engine shall end boosts, finish projects, apply stages, record steps, start projects of the plan, start Overclock by itself, place orders and then apply decisions of the player, in that order.
-- [ ] **ECO-AUTO-016**: While several learned skills give an interval of the same kind, the engine shall use the shortest.
-- [ ] **ECO-AUTO-017**: When the interval changes during an absence, the engine shall next act at the first point of the new interval that is later than the seconds already used.
-- [ ] **ECO-AUTO-018**: When an absence is evaluated in any number of pieces, the engine shall make the same automatic starts and orders with the same contents as in one piece.
-- [ ] **ECO-AUTO-019**: When the machine starts Overclock by itself or an order buys something, the engine shall emit an effect whose source is auto.overclock or auto.orders followed by the tick, one for each thing bought, with its total price and the levels bought.
-- [ ] **ECO-AUTO-020**: When a player changes the settings for orders, the engine shall keep the choice for parts, upgrades and designs and the reserve in the state.
-- [ ] **ECO-AUTO-021**: If a player changes the settings for orders without a learned skill that raises orders, then the engine shall reject it with locked.
-- [ ] **ECO-AUTO-022**: When a player sets the values that already hold for orders, the engine shall accept the decision and change nothing else.
-- [ ] **ECO-AUTO-023**: If a reserve is above 9,000 basis points, then the engine shall return a malformed fault.
-- [ ] **ECO-AUTO-024**: When an evaluation reaches its event allowance, the engine shall not divide an order between two results.
+- [x] **ECO-AUTO-001**: While a rule 4 machine is active, runs in season mode or is past the tick on which its away allowance was used up, the engine shall place no order and start no Overclock by itself.
+- [x] **ECO-AUTO-002**: While a rule 4 machine has a skill that raises autoOverclock, the engine shall start Overclock when an absence has used half the interval, rounded down, and after every further full interval, as long as paid time is left after that tick.
+- [x] **ECO-AUTO-003**: If Overclock is still cooling when it would start by itself, then the engine shall skip that start.
+- [x] **ECO-AUTO-004**: When Overclock starts by itself, the engine shall meet ECO-OC-001 to ECO-OC-005 (rules of a start) as for a start by the player.
+- [x] **ECO-AUTO-005**: While a rule 4 machine has a skill that raises orders, the engine shall place an order each time an absence has used a further full interval of paid time, including one that ends with the allowance.
+- [x] **ECO-AUTO-006**: When paid time ends before an interval is full, the engine shall place no order for that interval.
+- [x] **ECO-AUTO-007**: When an order is placed, the engine shall leave in the balance the reserved share of the Cycles held before the order, rounded up to whole Cycles.
+- [x] **ECO-AUTO-008**: When an order may buy designs, the engine shall go once through the designs in catalog order and buy each open one that the rest pays for.
+- [x] **ECO-AUTO-009**: When an order may buy upgrades, the engine shall then buy one level at a time of the cheapest upgrade that is open and below its last level, the first in catalog order on equal prices, until its price is more than a third of the rest or 100 levels are bought.
+- [x] **ECO-AUTO-010**: When an order may buy parts, the engine shall then divide the rest equally among the parts that are open and below their last level, rounded down, and buy as many levels of each as its share pays for, in catalog order.
+- [x] **ECO-AUTO-011**: If the player does not allow a kind of purchase, then the engine shall skip that step of an order and leave its money to the later steps.
+- [x] **ECO-AUTO-012**: When an order buys something, the engine shall apply the price, limit, opening and immediate effect of that purchase as if the player had bought it on that tick.
+- [x] **ECO-AUTO-013**: When the machine places an order or starts Overclock by itself, the engine shall keep the absence open with the same allowance and seconds used.
+- [x] **ECO-AUTO-014**: While a research plan waits for the price of a project, the engine shall place orders without keeping that price back.
+- [x] **ECO-AUTO-015**: When several changes fall on one tick under rule 4, the engine shall end boosts, finish projects, apply stages, record steps, start projects of the plan, start Overclock by itself, place orders and then apply decisions of the player, in that order.
+- [x] **ECO-AUTO-016**: While several learned skills give an interval of the same kind, the engine shall use the shortest.
+- [x] **ECO-AUTO-017**: When the interval changes during an absence, the engine shall next act at the first point of the new interval that is later than the seconds already used.
+- [x] **ECO-AUTO-018**: When an absence is evaluated in any number of pieces, the engine shall make the same automatic starts and orders with the same contents as in one piece.
+- [x] **ECO-AUTO-019**: When the machine starts Overclock by itself or an order buys something, the engine shall emit an effect whose source is auto.overclock or auto.orders followed by the tick, one for each thing bought, with its total price and the levels bought.
+- [x] **ECO-AUTO-020**: When a player changes the settings for orders, the engine shall keep the choice for parts, upgrades and designs and the reserve in the state.
+- [x] **ECO-AUTO-021**: If a player changes the settings for orders without a learned skill that raises orders, then the engine shall reject it with locked.
+- [x] **ECO-AUTO-022**: When a player sets the values that already hold for orders, the engine shall accept the decision and change nothing else.
+- [x] **ECO-AUTO-023**: If a reserve is above 9,000 basis points, then the engine shall return a malformed fault.
+- [x] **ECO-AUTO-024**: When an evaluation reaches its event allowance, the engine shall not divide an order between two results.
 
 ## Goals that move
 
-- [ ] **ECO-GOAL-001**: While a rule 4 machine runs, the engine shall keep in its state the next stage and that stage's threshold, or the last stage once every stage is reached.
-- [ ] **ECO-GOAL-002**: When an evaluation or a quote starts with a rule 4 catalog that gives the kept stage a higher threshold, the engine shall multiply Operations, Cycles, both remainders with their carry, speed, price level and the ceiling of a research plan by one factor before it raises bonuses, unlocks stages, records steps or settles time.
-- [ ] **ECO-GOAL-003**: The engine shall take as the factor of ECO-GOAL-002 (a higher threshold) the smallest whole number that is at least the new threshold divided by the kept one.
-- [ ] **ECO-GOAL-004**: When the catalog gives the kept stage the same or a lower threshold, the engine shall multiply nothing and keep the threshold of the catalog.
-- [ ] **ECO-GOAL-005**: When a threshold rises, the engine shall leave the share of the way to the next stage no smaller than before.
-- [ ] **ECO-GOAL-006**: When a machine moves with its goal, the engine shall emit one effect that names the stage and the factor.
-- [ ] **ECO-GOAL-007**: When a machine moves with its goal, the engine shall leave parts, upgrades, designs, projects, timers, steps, Insights and the paid price of running projects unchanged.
+- [x] **ECO-GOAL-001**: While a rule 4 machine runs, the engine shall keep in its state the next stage and that stage's threshold, or the last stage once every stage is reached.
+- [x] **ECO-GOAL-002**: When an evaluation or a quote starts with a rule 4 catalog that gives the kept stage a higher threshold, the engine shall multiply Operations, Cycles, both remainders with their carry, speed, price level and the ceiling of a research plan by one factor before it raises bonuses, unlocks stages, records steps or settles time.
+- [x] **ECO-GOAL-003**: The engine shall take as the factor of ECO-GOAL-002 (a higher threshold) the smallest whole number that is at least the new threshold divided by the kept one.
+- [x] **ECO-GOAL-004**: When the catalog gives the kept stage the same or a lower threshold, the engine shall multiply nothing and keep the threshold of the catalog.
+- [x] **ECO-GOAL-005**: When a threshold rises, the engine shall leave the share of the way to the next stage no smaller than before.
+- [x] **ECO-GOAL-006**: When a machine moves with its goal, the engine shall emit one effect that names the stage and the factor.
+- [x] **ECO-GOAL-007**: When a machine moves with its goal, the engine shall leave parts, upgrades, designs, projects, timers, steps, Insights and the paid price of running projects unchanged.
 
 ## Moving a save to rule 4
 
-- [ ] **ECO-MOVE-013**: When a version 3 state is evaluated with a rule 4 catalog, the engine shall convert it to version 4 at the same tick before settling any time.
-- [ ] **ECO-MOVE-014**: When converting a version 3 state, the engine shall keep everything it holds, with a running project as the only entry of the list of running projects.
-- [ ] **ECO-MOVE-015**: When converting a version 3 state, the engine shall set no research plan and no skills, allow orders for parts, upgrades and designs with a reserve of 5,000 basis points, and make one rebuild available.
-- [ ] **ECO-MOVE-016**: When converting a version 3 state, the engine shall take the thresholds that the catalog lists for rule 3 as the kept ones and then meet ECO-GOAL-002 (a higher threshold).
-- [ ] **ECO-MOVE-017**: When a version 3 state has moved with its goal, the engine shall raise its banked bonuses, unlock every further stage whose threshold is met, and record every step reached with its Insights, in that order and at the same tick.
-- [ ] **ECO-MOVE-018**: When recording steps during a conversion, the engine shall emit one effect with the total Insights in place of one for each step.
-- [ ] **ECO-MOVE-019**: When a version 1 or version 2 state is evaluated with a rule 4 catalog, the engine shall convert it to version 3 with the thresholds that the catalog lists for rule 3 and then to version 4, in the same evaluation.
-- [ ] **ECO-MOVE-020**: When a state of an earlier version is converted to version 4, the engine shall give the machine production rates of at least the factor of its goal times the earlier ones, and an away allowance and a full length and strength of Overclock no lower than before.
-- [ ] **ECO-MOVE-021**: When an evaluation or a quote starts from a version 4 state, the engine shall meet ECO-MOVE-005 (banked bonuses), ECO-MOVE-006 (promised bonus of every running project), ECO-MOVE-011 (running timers) and ECO-MOVE-012 (catalog order) for upgrades, designs, projects and skills.
-- [ ] **ECO-MOVE-022**: When a rule 4 catalog gives a learned skill a shorter interval, the engine shall use the shorter one, and shall keep the present one if the new one is longer.
-- [ ] **ECO-MOVE-023**: When a rule 4 catalog lowers the cost of a learned skill, the engine shall lower the kept cost to the new one, and shall never raise it.
-- [ ] **ECO-MOVE-024**: When a rule 4 catalog pays more Insights for the steps already reached than a version 4 state has earned, the engine shall raise the Insights earned to that sum, and shall never lower them.
-- [ ] **ECO-MOVE-025**: When the example of a machine at Computer under Skills rules in the economy design enters rule 4, the engine shall return every balance, factor and number of Insights that the example states.
-- [ ] **ECO-MOVE-026**: When a machine that has reached a stage enters rule 4 with fewer Operations than that stage's threshold, the engine shall keep the stage and count every step up to that stage's first one as reached.
-- [ ] **ECO-MOVE-027**: If a rule 4 catalog has a stage that it does not list for rule 3, then the engine shall not take that stage as the goal of a state of an earlier version, and shall give the machine the next stage of the catalog as its goal once it has moved.
+- [x] **ECO-MOVE-013**: When a version 3 state is evaluated with a rule 4 catalog, the engine shall convert it to version 4 at the same tick before settling any time.
+- [x] **ECO-MOVE-014**: When converting a version 3 state, the engine shall keep everything it holds, with a running project as the only entry of the list of running projects.
+- [x] **ECO-MOVE-015**: When converting a version 3 state, the engine shall set no research plan and no skills, allow orders for parts, upgrades and designs with a reserve of 5,000 basis points, and make one rebuild available.
+- [x] **ECO-MOVE-016**: When converting a version 3 state, the engine shall take the thresholds that the catalog lists for rule 3 as the kept ones and then meet ECO-GOAL-002 (a higher threshold).
+- [x] **ECO-MOVE-017**: When a version 3 state has moved with its goal, the engine shall raise its banked bonuses, unlock every further stage whose threshold is met, and record every step reached with its Insights, in that order and at the same tick.
+- [x] **ECO-MOVE-018**: When recording steps during a conversion, the engine shall emit one effect with the total Insights in place of one for each step.
+- [x] **ECO-MOVE-019**: When a version 1 or version 2 state is evaluated with a rule 4 catalog, the engine shall convert it to version 3 with the thresholds that the catalog lists for rule 3 and then to version 4, in the same evaluation.
+- [x] **ECO-MOVE-020**: When a state of an earlier version is converted to version 4, the engine shall give the machine production rates of at least the factor of its goal times the earlier ones, and an away allowance and a full length and strength of Overclock no lower than before.
+- [x] **ECO-MOVE-021**: When an evaluation or a quote starts from a version 4 state, the engine shall meet ECO-MOVE-005 (banked bonuses), ECO-MOVE-006 (promised bonus of every running project), ECO-MOVE-011 (running timers) and ECO-MOVE-012 (catalog order) for upgrades, designs, projects and skills.
+- [x] **ECO-MOVE-022**: When a rule 4 catalog gives a learned skill a shorter interval, the engine shall use the shorter one, and shall keep the present one if the new one is longer.
+- [x] **ECO-MOVE-023**: When a rule 4 catalog lowers the cost of a learned skill, the engine shall lower the kept cost to the new one, and shall never raise it.
+- [x] **ECO-MOVE-024**: When a rule 4 catalog pays more Insights for the steps already reached than a version 4 state has earned, the engine shall raise the Insights earned to that sum, and shall never lower them.
+- [x] **ECO-MOVE-025**: When the example of a machine at Computer under Skills rules in the economy design enters rule 4, the engine shall return every balance, factor and number of Insights that the example states.
+- [x] **ECO-MOVE-026**: When a machine that has reached a stage enters rule 4 with fewer Operations than that stage's threshold, the engine shall keep the stage and count every step up to that stage's first one as reached.
+- [x] **ECO-MOVE-027**: If a rule 4 catalog has a stage that it does not list for rule 3, then the engine shall not take that stage as the goal of a state of an earlier version, and shall give the machine the next stage of the catalog as its goal once it has moved.
 
 ## Pace
 
@@ -397,13 +397,13 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-004**: When the balance simulator plays a rule 3 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player defined in the economy design shall reach the last stage later by at least the share required by the Pace metric in the high-level design.
 - [x] **ECO-PACE-005**: When the balance simulator plays a rule 3 catalog that is ready for publication, the regular player shall buy at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than two days for one never bought before or, after the last of them, for the last stage.
 - [x] **ECO-PACE-006**: When the balance simulator plays a rule 3 catalog, its scripted player shall also consider buying up to the next milestone of a part and buying the parts that a closed design needs together with that design.
-- [ ] **ECO-PACE-007**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall learn skills as the economy design defines and shall reach new stages at the times required by the Pace metric in the high-level design.
-- [ ] **ECO-PACE-008**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall buy, or have ordered by the machine, at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than 36 hours for something never had before, skills included, or after the last of them for the last stage.
-- [ ] **ECO-PACE-009**: When the balance simulator plays a rule 4 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player shall reach the last stage at least 10% later.
-- [ ] **ECO-PACE-010**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes the branch of a skill first, leaving out that skill, and any later one that only shortens its interval, with their Insights unspent shall make this player reach the last stage at least 10% later, for each skill and both choices of a place.
-- [ ] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
-- [ ] **ECO-PACE-012**: When the balance simulator moves a machine of a rule 3 or rule 4 catalog to the rule 4 catalog that would replace it, at each of eight moments spread over the era, that machine shall reach its next stage no later than without the move.
-- [ ] **ECO-PACE-013**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns Automation first and keeps the first settings for orders, that player shall find something affordable to buy on at least nine of ten visits after the first day.
+- [x] **ECO-PACE-007**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall learn skills as the economy design defines and shall reach new stages at the times required by the Pace metric in the high-level design.
+- [x] **ECO-PACE-008**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall buy, or have ordered by the machine, at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than 36 hours for something never had before, skills included, or after the last of them for the last stage.
+- [x] **ECO-PACE-009**: When the balance simulator plays a rule 4 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player shall reach the last stage at least 10% later.
+- [x] **ECO-PACE-010**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes the branch of a skill first, leaving out that skill, and any later one that only shortens its interval, with their Insights unspent shall make this player reach the last stage at least 10% later, for each skill and both choices of a place.
+- [x] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
+- [x] **ECO-PACE-012**: When the balance simulator moves a machine of a rule 3 or rule 4 catalog to the rule 4 catalog that would replace it, at each of eight moments spread over the era, that machine shall reach its next stage no later than without the move.
+- [x] **ECO-PACE-013**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns Automation first and keeps the first settings for orders, that player shall find something affordable to buy on at least nine of ten visits after the first day.
 
 ## Engine selection
 
@@ -413,7 +413,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PERF-004**: When packaged for the Worker, the candidate engine shall keep the full Worker bundle at or below 12 MiB uncompressed and startup at or below 500 milliseconds.
 - [ ] **ECO-PERF-005**: When eight 128-event requests overlap in staging, the candidate engine shall keep total isolate memory at or below 96 MiB.
 - [ ] **ECO-PERF-006**: If a candidate engine fails ECO-CON-017 or any ECO-PERF requirement, then the project shall not use it in production.
-- [ ] **ECO-PERF-007**: When evaluating a full absence of a rule 4 machine with eight orders of 100 upgrade levels each and eight automatic starts of Overclock, the engine shall finish within 100 milliseconds on the project's build computer.
+- [x] **ECO-PERF-007**: When evaluating a full absence of a rule 4 machine with eight orders of 100 upgrade levels each and eight automatic starts of Overclock, the engine shall finish within 100 milliseconds on the project's build computer.
 
 ## Later rules
 

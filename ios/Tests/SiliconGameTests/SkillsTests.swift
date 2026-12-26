@@ -331,7 +331,11 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let row = try g.skill(item), want = try differences(s, proposal("learn", item))
         #expect(Set(want.keys) == kinds)
         #expect(values(row.changes) == want)
-        for change in row.changes { #expect(says(row.spoken, change.text) && !change.text.isEmpty && says(change.text, change.was, change.now) && change.was != change.now) }
+        // Times are shorter on the screen than in the spoken sentence: "17 sec" and "17 seconds".
+        for change in row.changes {
+            let short = [change.was, change.now].map { [.awaySeconds, .overclockSeconds].contains(change.value) ? String($0.prefix { $0 != " " }) : $0 }
+            #expect(says(row.spoken, change.text) && says(change.text, short[0], short[1]) && change.was != change.now)
+        }
     }
     // Pins: intervals and research slots (economy, Skills).
     // @spec CLI-UI-090
@@ -663,7 +667,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     @Test func withoutAnAnswerTheDecisionIsCarriedOutAfterASecond() async throws {
         let (p, g) = try await opening(workshop(), meanwhile: nil), tap = Tap.learn(Item("dense"), quoted: 2), start = p.clock.continuous
         let waiting = Task { await g.tap(tap) }
-        try await until { g.screen.held == tap }
+        try await until { g.screen.held == tap && p.clock.wakes(in: 1) } // The clock may only move once the second is being counted.
         #expect(g.screen.held == tap)
         p.clock.advance(1.01)
         #expect(await waiting.value == .saved)
