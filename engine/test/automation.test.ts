@@ -482,6 +482,9 @@ describe('entering rule 4', () => {
       skills: [...knows('orders'), { item: 'longBurst', cost: 2, bonuses: [9999] }, { item: 'dense', cost: 2, bonuses: [30_000] }, ...knows('wide')], jobs: [{ ...job('parallelism', 3, 500, 'x'), bonusBps: 700 }, job('cooling', 2, 600, 'y')]
     })
     expect(present(s, c)).toEqual(present(r.state, c))
+    // A list that ends below the running level says nothing about it, so its promise stays.
+    const shorter = edited(c => { c.catalogId = 'machines.4'; Object.assign(c.research[0]!, { bonusBps: 700, limit: 2 }) })
+    expect(after([], { state: s, catalog: shorter }).jobs).toEqual(s.jobs)
   })
   // @spec ECO-MOVE-022
   test('an interval gets shorter and never longer', () => {

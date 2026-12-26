@@ -247,6 +247,7 @@ describe('replacing a catalog by one of rule 4', () => {
     ['a skill that starts to grow', grows(), grows({ with: 'core', every: 1 })],
     ['a skill that stops growing', grows({ with: 'core', every: 1 }), grows(undefined, 1_000_000)],
     ['a skill that grows in smaller steps', grows({ with: 'designs', every: 1 }), grows({ with: 'designs', every: 1 }, 99)],
+    ['a skill whose steps are further apart', c => deeper(c, { effects: [{ raises: 'production', bonus: 100, grows: { with: 'skills', every: 2 } }] }), c => deeper(c, { effects: [{ raises: 'production', bonus: 100, grows: { with: 'skills', every: 3 } }] })],
     ['a skill that grows up to a first highest value', grows({ with: 'core', every: 1 }), grows({ with: 'core', every: 1, most: 10_000 })]
   ])('%s cannot go live', async (_name, before, after) => {
     await staff.publish(next(before))

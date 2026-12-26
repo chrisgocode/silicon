@@ -328,6 +328,9 @@ describe('learning a skill', () => {
     expect(Number(better.rates.operationsMilli)).toBe(Math.floor(15_000 * 1.625 * 1.375))
     expect(better.partPrices).toBe(plain.partPrices)
     expect(Number(better.away.rates.operationsMilli)).toBe(Math.floor(15_000 * 1.625 * 1.375 * (1 + 1333 * 1.25 / 10_000))) // 1,333 become 1,666.25, not 1,666
+    // Nothing in this list does so, but a later project may raise Operations alone.
+    const later = edited(c => { c.research.find(p => p.feature === 'pipelining')!.raises = 'operations' })
+    expect(Number(present({ ...s, skills: knows('thorough') }, later).rates.operationsMilli)).toBe(Math.floor(15_000 * 1.625 * 1.375))
   })
   // @spec ECO-SKILL-013
   test('Refinement and Refined process multiply', () => {
