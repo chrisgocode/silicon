@@ -119,7 +119,7 @@ The numbers come from three kinds of players simulated with the real engine. A p
 
 Nothing brightens and dims more than twice a second, so that no one with photosensitive epilepsy is at risk.
 
-**A purchase arrives** as soon as the decision is saved on the device. A bright frame closes in on its place within a second: the newest filled place for a part, every place of a section for an upgrade, the new mark for a design, its block for a research project, the channels for a cooler and the whole machine for a skill. A tap that buys a million parts makes one arrival. Fast taps overlap, and only the newest six are drawn. A refused tap shows nothing here.
+**A purchase arrives** as soon as the decision is saved on the device. A bright frame, at least 2 points thick at every size, closes in on its place within a second: the newest filled place for a part, every place of a section for an upgrade, the new mark for a design, its block for a research project, the channels for a cooler and the whole machine for a skill. A tap that buys a million parts makes one arrival. Fast taps overlap, and only the newest six are drawn. A refused tap shows nothing here.
 
 **Zooming out.** Reaching a stage moves from the old picture into the new one within two seconds. If several stages were reached, one zoom passes through the pictures between them. The buttons work during it. When a stage was reached out of sight, such as while away or while the picture is scrolled off, the zoom waits for the large picture to be seen and then plays once. The strip described below zooms at once. A waiting zoom is dropped when the app is closed. A stage that came from another device or by a move to other rules changes the picture without a zoom.
 
