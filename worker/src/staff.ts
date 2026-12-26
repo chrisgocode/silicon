@@ -32,6 +32,8 @@ const work = (env: Env, id: string, type: string, player: string | null, payload
 /** What the operator can propose. Each kind is checked when proposed and checked again when confirmed. */
 const KINDS: Record<string, Kind> = {
   stage: {
+    // Its shape was already compared with the contract.
+    // @spec CAT-PUB-034, CAT-PUB-039
     role: 'release', target: b => b.catalog.catalogId, check: (env, b) => checkCatalog(env, b.catalog, b.digest),
     apply: async (env, b) => ({ after: b.digest, statements: [env.DB.prepare(`insert or ignore into catalog(id, digest, body, state) values (?, ?, ?, 'staged')`).bind(b.catalog.catalogId, b.digest, canonical(b.catalog))] })
   },

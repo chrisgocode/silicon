@@ -758,14 +758,14 @@ impl<'a> Skills<'a> {
     }
     /// Reaches every stage whose threshold is met, one after the other, and then records the steps. A machine that enters
     /// these rules is told of its steps in one effect.
-    // @spec ECO-STEP-002, ECO-STEP-003, ECO-MOVE-017, ECO-GOAL-001
+    // @spec ECO-STEP-002, ECO-STEP-003, ECO-MOVE-017, ECO-GOAL-001, ECO-REB-002
     fn stages(&mut self, entering: bool) -> Result<(), Fault> {
         for (index, stage) in self.rules.catalog.stages.iter().enumerate() {
             let met = self.rules.ladder.iter().any(|r| r.number == 1 && r.stage == stage.feature && self.books.operations >= r.goal);
             if met && !self.reached(&stage.feature) {
                 self.s.unlocks.push(Unlock { catalog_id: self.rules.catalog.catalog_id.clone(), feature: stage.feature.clone(), source: stage.feature.clone(), tick: self.s.tick });
                 self.arrive(stage)?;
-                self.s.rebuild |= index >= self.rules.rebuilds; // @spec ECO-REB-002
+                self.s.rebuild |= index >= self.rules.rebuilds;
             }
         }
         self.s.goal = self.rules.heading(|stage| self.reached(stage));
@@ -913,7 +913,7 @@ impl Machine for Skills<'_> {
         &self.books
     }
     /// Reasons are checked in the order the contract gives.
-    // @spec ECO-SKILL-004, ECO-SKILL-005, ECO-SKILL-006, ECO-REB-005, ECO-REB-006, ECO-REB-007, ECO-SLOT-002, ECO-AUTO-021
+    // @spec ECO-SKILL-004, ECO-SKILL-005, ECO-SKILL-006, ECO-REB-005, ECO-REB-006, ECO-REB-007, ECO-SLOT-002, ECO-AUTO-021, ECO-CON-024
     fn refusal(&self, action: &Action) -> Option<&'static str> {
         let c = self.rules.catalog;
         let insights = |quoted: &Option<u64>, cost: u64, have: u64| if quoted.is_some_and(|q| q != cost) { Some("priceChanged") } else if have < cost { Some("insufficientInsights") } else { None };
@@ -1114,7 +1114,7 @@ fn through_designs<S: designs::Start>(state: S, c: &SkillsCatalog, initial_tick:
     Ok((convert(state, c)?, effects))
 }
 
-// @spec ECO-VER-012
+// @spec ECO-VER-012, ECO-VER-014, ECO-VER-015, ECO-GOAL-006, CAT-MIG-019, CAT-MIG-020, CAT-MIG-021
 pub fn evaluate<S: Start>(input: EvaluateSkills<S>, digest: String) -> Result<Evaluated<SkillsState>, Fault> {
     let EvaluateInput { catalog, context, continuation, events, state } = input;
     let rules = Rules::new(&catalog)?;
@@ -1133,7 +1133,7 @@ pub fn evaluate<S: Start>(input: EvaluateSkills<S>, digest: String) -> Result<Ev
             fresh.books.effects = before;
             if let Some(by) = fresh.follow()? {
                 let stage = fresh.s.goal.feature.clone();
-                fresh.emit(&stage, "goal", &stage, None, by); // @spec ECO-GOAL-006
+                fresh.emit(&stage, "goal", &stage, None, by);
             }
             fresh.raise();
             fresh.stages(entering)?;

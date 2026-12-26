@@ -6,7 +6,7 @@ import Testing
 /// The real app code, engine and web requests against the real Worker. `scripts/live-server.mjs` starts it, and `SILICON_SERVER` names it.
 private let server = ProcessInfo.processInfo.environment["SILICON_SERVER"].flatMap(URL.init)
 private let games = Int(ProcessInfo.processInfo.environment["GAMES"] ?? "") ?? 6, firstSeed = Int(ProcessInfo.processInfo.environment["SEED"] ?? "") ?? 1
-/// `RULES=machines` publishes the Machines rules on that server first and plays on them, and `RULES=designs` goes on to the rules with designs. Without it the server stays on the first rules.
+/// `RULES=machines` publishes the Machines rules on that server first and plays on them, `RULES=designs` goes on to the rules with designs, and `RULES=skills` to the ones with skills. Without it the server stays on the first rules.
 private let era = ProcessInfo.processInfo.environment["RULES"] ?? "foundation"
 
 private let trace = ProcessInfo.processInfo.environment["TRACE"] != nil
@@ -66,8 +66,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     var game: Game!
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
-    /// Installs the app that came with the Machines rules, or the one with designs.
-    func update(_ to: String = "machines") { ships = Array(try! Catalog.bundled().prefix(to == "machines" ? 2 : 3)); build = to == "machines" ? 20_261_223 : 20_261_224 }
+    /// Installs the app that came with the Machines rules, the one with designs or the one with skills.
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
@@ -285,7 +285,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
 /// Phones round to whole seconds on their own, so one can be a second ahead. With equal time everything is equal.
 @MainActor private func same(_ p: Handset, _ q: Handset) -> Bool {
     let a = p.state, b = q.state
-    return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && Item.fixed.allSatisfy { a.level($0) == b.level($0) } && a.researchLevel == b.researchLevel && a.research == b.research && a.upgrades == b.upgrades && a.designs == b.designs
+    return a.tick == b.tick ? a == b : abs(a.tick - b.tick) == 1 && Item.fixed.allSatisfy { a.level($0) == b.level($0) } && a.researchLevel == b.researchLevel && a.research == b.research && a.upgrades == b.upgrades && a.designs == b.designs && a.skills == b.skills && a.orders == b.orders && a.rebuild == b.rebuild
 }
 /// Two signed-in phones with one save on the first rules.
 @MainActor private func pair() async throws -> (Handset, Handset) {
@@ -440,6 +440,113 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         for x in phones where x.build < 20_261_224 { x.update("designs"); try await x.open() }
         try await agree(p, q, seed)
         #expect(p.state.stateVersion == 3)
+    }
+}
+/// The same with the rules that have skills. A save can come from any of the older ones.
+@Suite(.enabled(if: server != nil && era == "skills"), .serialized) @MainActor struct LiveSkillsTests {
+    /// The older rules were live first, as on the real server.
+    private func history(_ owner: Handset) async throws {
+        for (i, id) in ["machines.1", "machines.2"].enumerated() where !Handset.published(id) { try await owner.publish(id, Catalog.bundled()[i + 1]) }
+        try await owner.publish("foundation.1", canonical(foundation))
+    }
+    /// Every skill that can be learned now.
+    private func open(_ x: Handset) -> [SkillRow] { (x.game.screen.tree?.branches ?? []).flatMap(\.places).flatMap(\.skills).filter { $0.standing == .available } }
+    // @spec CLI-UI-031, CLI-UI-109, CAT-MIG-015, CAT-MIG-020
+    @Test(arguments: [false, true]) func anUpdatedAppMovesTheSaveAndTheOtherPhoneFollows(_ skipping: Bool) async throws {
+        let owner = Handset("Owner"); try await history(owner)
+        let (p, q) = try await pair()
+        await p.play(1500); try await p.settle()
+        // One pair keeps the first app the whole time and skips two sets of rules.
+        if !skipping {
+            try await p.publish("machines.2", Catalog.bundled()[2])
+            for x in [p, q] { x.update("designs"); try await x.open(); try await x.settle() }
+            await p.play(600); #expect(await p.buy(.core) == .saved); try await p.settle(); try await q.settle(); p.game.closeCard(); q.game.closeCard()
+        }
+        try await p.publish("machines.3", Catalog.bundled()[3]); try await p.settle()
+        #expect(p.state.stateVersion == (skipping ? 1 : 3))
+        #expect(p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
+        await p.play(30); #expect(await p.buy(.memory) == .saved)
+        let before = p.state, rate = p.game.screen.panel.rate
+        for x in [p, q] { x.update("skills"); try await x.open(); try await x.settle() }
+        for x in [p, q] { await x.game.refresh() }
+        for x in [p, q] {
+            #expect(x.game.screen.status == .synced)
+            #expect(x.state.stateVersion == 4)
+            #expect(x.game.screen.card?.kind == .newRules, "\(x.name)")
+        }
+        #expect((p.state.cores, p.state.memory) == (before.cores, before.memory))
+        #expect(Digits.atLeast(p.game.screen.panel.rate.exact, rate.exact))
+        #expect(same(p, q), "\(p.state) \(q.state)")
+        #expect(p.line.wrong == [] && q.line.wrong == [])
+    }
+    // @spec CLI-UI-091, CLI-SYNC-030
+    @Test func aSkillLearnedOnOnePhoneIsLearnedOnTheOther() async throws {
+        let (p, q) = try await learners()
+        p.game.openSkills()
+        let skill = try #require(open(p).first)
+        #expect(await p.game.tap(.learn(skill.item, quoted: skill.cost)) == .saved)
+        await p.game.closeSkills(); try await p.settle(); try await q.settle(); await p.game.refresh(); await q.game.refresh()
+        #expect(p.game.screen.status == .synced && q.game.screen.status == .synced)
+        #expect(q.state.skills.map(\.item) == [skill.item.rawValue])
+        #expect(same(p, q), "\(p.state) \(q.state)")
+        #expect(p.line.wrong == [] && q.line.wrong == [])
+    }
+    /// Two signed-in phones on the rules with skills that have at least one Insight.
+    private func learners() async throws -> (Handset, Handset) {
+        let owner = Handset("Owner"); try await history(owner)
+        let (p, q) = try await pair()
+        try await owner.publish("machines.3", Catalog.bundled()[3])
+        for x in [p, q] { x.update("skills"); try await x.open(); try await x.settle(); x.game.closeCard() }
+        p.game.buy(.max)
+        for _ in 0..<60 where open(p).isEmpty {
+            await p.play(300)
+            for item in (p.game.rows + p.game.screen.panel.sections.flatMap(\.rows) + (p.game.screen.panel.designs?.rows ?? [])).filter(\.available).map(\.item).reversed() {
+                let now = p.game.rows + p.game.screen.panel.sections.flatMap(\.rows) + (p.game.screen.panel.designs?.rows ?? [])
+                if let u = now.first(where: { $0.item == item && $0.available }) { _ = await p.game.tap(.buy(item, levels: u.levels, quoted: u.price!.exact)) }
+            }
+        }
+        try #require(!open(p).isEmpty)
+        try await p.settle(); try await q.settle()
+        return (p, q)
+    }
+    /// Like the random play on the rules with designs, with skills, orders and rebuilding.
+    @Test(arguments: firstSeed..<(firstSeed + games)) func randomPlayOverABadNetwork(seed: Int) async throws {
+        var dice = Dice(seed)
+        let owner = Handset("Owner"); try await history(owner)
+        let (p, q) = try await pair(), phones = [p, q]
+        if seed % 2 == 0 { try await owner.publish("machines.2", Catalog.bundled()[2]); for x in phones { x.update("designs"); try await x.open(); try await x.settle() } }
+        for x in phones { x.line.loss = 15 }
+        for step in 0..<44 {
+            if step == 6 { try await owner.publish("machines.3", Catalog.bundled()[3]) }
+            let x = dice.pick(phones), panel = x.game.screen.panel
+            switch dice.below(18) {
+            case 0...4:
+                await x.play(dice.pick([3, 40, 600, 3000])); x.game.buy(dice.pick(Batch.allCases))
+                let row = dice.pick(x.game.rows + (x.game.screen.panel.designs?.rows ?? [])); if let price = row.price { _ = await x.game.tap(.buy(row.item, levels: row.levels, quoted: price.exact)) }
+            case 5: _ = await x.game.tap(.overclock)
+            case 6:
+                let project = panel.research ?? (panel.projects.isEmpty ? nil : dice.pick(panel.projects))
+                if let project, let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) }
+            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"], ceiling: "999999999999") : .stopPlan) }
+            case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
+            case 9: x.line.connected.toggle()
+            case 10: if step > 6 { x.update("skills") }; try await x.open() // The app was killed, perhaps by its update.
+            case 11: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            case 12, 13:
+                x.game.openSkills(); let all = open(x)
+                if !all.isEmpty { let skill = dice.pick(all); _ = await x.game.tap(.learn(skill.item, quoted: skill.cost)) }
+                await x.game.closeSkills()
+            case 14:
+                x.game.openSkills(); x.game.rearrange()
+                if let plan = x.game.screen.tree?.rearranging { for item in plan.marked.sorted(by: { $0.rawValue < $1.rawValue }) where dice.chance(60) { x.game.mark(item) }; _ = await x.game.confirmRebuild() }
+                await x.game.closeSkills()
+            case 15: if x.state.skills.contains(where: { $0.item == "orders" }) { x.game.change(orders: .init(parts: dice.chance(50), upgrades: dice.chance(50), designs: dice.chance(50), reserveBps: dice.pick(OrdersPanel.reserves))) }
+            default: try await x.settle(2)
+            }
+        }
+        for x in phones where x.build < 30_000_007 { x.update("skills"); try await x.open() }
+        try await agree(p, q, seed)
+        #expect(p.state.stateVersion == 4)
     }
 }
 #endif

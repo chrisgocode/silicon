@@ -30,6 +30,7 @@ struct SkillSheet: View {
     @State private var asked: SkillRow?
     @State private var problem: String?
     @SwiftUI.Environment(\.dismiss) private var dismiss
+    @SwiftUI.Environment(\.colorScheme) private var scheme
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     private var large: Bool { textSize.isAccessibilitySize }
 
@@ -42,18 +43,18 @@ struct SkillSheet: View {
             .navigationTitle("Skill tree").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("tree.close") } }
         }
-        .tint(Layer.metal.fill)
+        .tint(Layer.metal.line(scheme == .dark))
         // A choice between two is the only one that asks.
         .alert(asked.map { "Learn \($0.name)?" } ?? "", isPresented: Binding { asked != nil } set: { if !$0 { asked = nil } }, presenting: asked) { skill in
             Button("Learn \(skill.name)") { learn(skill) }; Button("Cancel", role: .cancel) {}
         } message: { Text($0.question ?? "") }
     }
     private func page(_ tree: SkillTree) -> some View {
-        ScrollView {
+        ScrollViewReader { view in ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let plan = tree.rearranging { PlanOfSkills(plan: plan); if large { controls(plan) } } else { head(tree) }
                 branches(tree)
-                if let b = tree.branches.first(where: { $0.id == tree.open }) { branch(b, tree.rearranging) }
+                if let b = tree.branches.first(where: { $0.id == tree.open }) { branch(b, tree.rearranging).id("branch") }
                 if tree.rearranging == nil, tree.canRearrange {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("You can choose your skills again once in every stage.").font(.subheadline).foregroundStyle(Color.faint)
@@ -61,18 +62,25 @@ struct SkillSheet: View {
                     }
                 }
             }
-            .padding(.horizontal, 20).padding(.vertical, 16).frame(maxWidth: 640).frame(maxWidth: .infinity)
+            .padding(.horizontal, 20).padding(.vertical, 16).frame(maxWidth: 640).frame(maxWidth: .infinity).id("page")
         }
+        // What a rebuild changes and what it did stand at the top, and its button stands at the end of a branch.
+        .onChange(of: tree.rearranging == nil) { view.scrollTo("page", anchor: .top) }
+        // The list of branches fills the screen at large text sizes, so the opened one would stay out of sight.
+        .onChange(of: tree.open) { if large { view.scrollTo("branch", anchor: .top) } }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.callout).accessibilityIdentifier("tree.problem") }
-                if game.screen.held != nil { HeldRow() }
-                // At large text sizes these buttons would cover the tree, so they stand at its top.
-                if let plan = tree.rearranging, !large { controls(plan) }
+            // At large text sizes the buttons would cover the tree, so they stand at its top.
+            let plan = large ? nil : tree.rearranging
+            if problem != nil || game.screen.held != nil || plan != nil {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.callout).accessibilityIdentifier("tree.problem") }
+                    if game.screen.held != nil { HeldRow() }
+                    if let plan { controls(plan) }
+                }
+                .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity).background(Color.wafer)
+                .overlay(alignment: .top) { Rectangle().fill(Color.ink).frame(height: 1) }
             }
-            .padding(.horizontal, 20).padding(.vertical, problem == nil && game.screen.held == nil && (tree.rearranging == nil || large) ? 0 : 12)
-            .frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity).background(Color.wafer)
-        }
+        } }
     }
     private func head(_ tree: SkillTree) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -88,10 +96,10 @@ struct SkillSheet: View {
                 Button { game.show(branch: b.id) } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(b.name).font(.headline)
-                        Text("\(b.learned) learned" + (b.canLearn && tree.rearranging == nil ? ", can learn" : "")).font(.footnote.weight(.medium))
+                        Text(tree.rearranging.map { "\($0.chosen(b)) chosen" } ?? "\(b.learned) learned" + (b.canLearn ? ", can learn" : "")).font(.footnote.weight(.medium))
                     }
                 }
-                .buttonStyle(Tab(layer: .output, open: b.id == tree.open)).accessibilityLabel(b.spoken).accessibilityAddTraits(b.id == tree.open ? .isSelected : []).accessibilityIdentifier("branch.\(b.id)")
+                .buttonStyle(Tab(layer: .output, open: b.id == tree.open)).accessibilityLabel(tree.rearranging.map { "\(b.name). \($0.chosen(b)) \($0.chosen(b) == 1 ? "skill" : "skills") chosen." } ?? b.spoken).accessibilityAddTraits(b.id == tree.open ? .isSelected : []).accessibilityIdentifier("branch.\(b.id)")
             }
         }
     }
@@ -107,11 +115,12 @@ struct SkillSheet: View {
                         ForEach(place.skills, id: \.item) { skill in
                             SkillView(skill: skill, marked: plan.map { $0.marked.contains(skill.item) }, learn: { if skill.question == nil { learn(skill) } else { asked = skill } }, mark: { game.mark(skill.item) })
                         }
+                        // The settings stand below the skill that they belong to.
+                        if let orders = b.orders, orders.place == i, plan == nil { OrdersView(orders: orders) { game.change(orders: $0) }.padding(.top, 8) }
                     }
                     .padding(.bottom, 22)
                 }
             }
-            if let orders = b.orders, plan == nil { OrdersView(orders: orders) { game.change(orders: $0) } }
         }
     }
     // @spec CLI-UI-094, CLI-UI-095
@@ -178,7 +187,7 @@ private struct SkillView: View {
                 Text(skill.about).font(.subheadline)
                 if let note = skill.note { Text(note).font(.subheadline) }
                 if marked == nil {
-                    ForEach(skill.changes, id: \.value) { Text($0.text).font(.subheadline.weight(.medium)) }
+                    if !skill.changes.isEmpty { VStack(alignment: .leading, spacing: 4) { ForEach(skill.changes, id: \.value) { ChangeRow(change: $0) } }.padding(.top, 6) }
                     if skill.standing != .available { Text(skill.status).font(.subheadline.weight(.semibold)) }
                 }
             }
@@ -202,6 +211,23 @@ private struct SkillView: View {
         }
     }
 }
+/// One value before and after. VoiceOver reads it as a sentence.
+private struct ChangeRow: View {
+    let change: Change
+    @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
+    var body: some View {
+        let large = textSize.isAccessibilitySize, same = change.before == change.after
+        (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))) {
+            Text(change.name)
+            if !large { Spacer(minLength: 4) }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if !same { Text(change.was).foregroundStyle(Color.faint); Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(Color.faint) }
+                Text(change.now).fontWeight(same ? .regular : .semibold)
+            }
+        }
+        .font(.subheadline).foregroundStyle(same ? Color.faint : Color.ink).accessibilityElement(children: .ignore).accessibilityLabel(change.text)
+    }
+}
 /// What the machine would be with the marked skills.
 // @spec CLI-UI-093
 private struct PlanOfSkills: View {
@@ -210,7 +236,7 @@ private struct PlanOfSkills: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Choose the skills you want").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
             Text("Nothing changes until you rebuild.").font(.subheadline).foregroundStyle(Color.faint)
-            ForEach(plan.changes, id: \.value) { c in Text(c.text).font(.subheadline.weight(c.before == c.after ? .regular : .medium)).foregroundStyle(c.before == c.after ? Color.faint : Color.ink) }
+            ForEach(plan.changes, id: \.value) { ChangeRow(change: $0) }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("rebuild.changes")
     }
@@ -222,7 +248,7 @@ private struct OrdersView: View {
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Automatic orders").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Text("What the machine may buy").font(.headline).accessibilityAddTraits(.isHeader)
             Text(orders.text).font(.subheadline).accessibilityIdentifier("orders.text")
             toggle("Buy parts", \.parts, "orders.parts")
             toggle("Buy upgrades", \.upgrades, "orders.upgrades")

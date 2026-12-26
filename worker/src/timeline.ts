@@ -37,7 +37,7 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 export interface Trace { key: string; source: string; kind: string }
 export const trace = (e: { kind: string; sourceId: string; targetId: string; level: number; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level, e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */
-// @spec MCH-TIME-004
+// @spec MCH-TIME-004, MCH-TIME-015
 export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
   for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i]?.key !== b[i]?.key) return (a[i] ?? b[i])!.source
   return undefined

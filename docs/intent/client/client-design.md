@@ -83,7 +83,7 @@ Each skill shows its name, what it does, its cost and one state in words: learne
 
 **Rebuild.** While one is available, the sheet offers "Rearrange skills". The player marks the wanted skills on the same tree. The sheet shows the Insights left and the production, income while away and Overclock before and after, and one button confirms everything. Leaving without confirming changes nothing. The button stays off while nothing changed. Afterwards it says that the next stage brings the next chance, or that none is left in this era.
 
-**Automation settings** stand in the Automation branch once Automatic orders is learned: three switches for parts, upgrades and designs, and a reserve of 0, 10, 25, 50 or 75%. A line says what happens: "Once an hour while you are away, the machine buys designs, then cheap upgrades, then parts, and keeps 25% of your Cycles." With all three off it says that nothing will be ordered. Save a changed setting as one decision when the player leaves the sheet or the app, not for every tap.
+**Automation settings** stand in the Automation branch directly below Automatic orders once it is learned: three switches for parts, upgrades and designs, and a reserve of 0, 10, 25, 50 or 75%. A line says what happens: "Once an hour while you are away, the machine buys designs, then cheap upgrades, then parts, and keeps 25% of your Cycles." With all three off it says that nothing will be ordered. Save a changed setting as one decision when the player leaves the sheet or the app, not for every tap.
 
 **Reaching a step** shows one line with the other messages, such as "Server III reached, 4 Insights". It opens no card. If a stage was reached at the same time, its card names the Insights. Steps reached while away stand in the return summary.
 

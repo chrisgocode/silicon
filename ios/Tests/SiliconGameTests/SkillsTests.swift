@@ -315,7 +315,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     // @spec CLI-UI-088, CLI-UI-106
     @Test func everySkillSaysWhatItDoes() async throws {
         let (_, g) = try await Phone.learner(workshop()); g.openSkills()
-        let words = ["dense": "3 times", "wide": "Memory", "planes": "Power", "masks": "50%", "twin": "Production", "scaling": "doubl", "longBurst": "75%", "hotBurst": "stronger", "nightMode": "away", "recovery": "Cycles", "deepSleep": "away", "redline": "Overclock",
+        let words = ["dense": "3 times", "wide": "Memory", "planes": "3.25 times", "masks": "50%", "twin": "Production", "scaling": "doubl", "longBurst": "75%", "hotBurst": "stronger", "nightMode": "away", "recovery": "Cycles", "deepSleep": "away", "redline": "Overclock",
             "labs": "Research", "notes": "research level", "refinement": "Upgrades", "secondLab": "project", "quick": "Research", "thorough": "project", "orders": "buys", "autoclock": "Overclock", "tuning": "design", "rhythm": "Overclock", "autopilot": "Production", "teamwork": "skill"]
         #expect(words.count == everySkill.count)
         for s in everySkill { let about = try g.skill(s.item).about; #expect(says(about, words[s.item]!), "\(s.name): \(about)") }
@@ -331,7 +331,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let row = try g.skill(item), want = try differences(s, proposal("learn", item))
         #expect(Set(want.keys) == kinds)
         #expect(values(row.changes) == want)
-        for change in row.changes { #expect(says(row.spoken, change.text) && !change.text.isEmpty) }
+        for change in row.changes { #expect(says(row.spoken, change.text) && !change.text.isEmpty && says(change.text, change.was, change.now) && change.was != change.now) }
     }
     // Pins: intervals and research slots (economy, Skills).
     // @spec CLI-UI-090
@@ -481,6 +481,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     @Test func theValuesFollowTheMachine() async throws {
         let (p, g, _) = try await open(); g.rearrange(); g.mark(Item("wide")); g.mark(Item("longBurst"))
         let before = try draft(g)
+        #expect(try g.tree().branches.map(before.chosen) == g.tree().branches.map { b in b.places.flatMap(\.skills).filter { before.marked.contains($0.item) }.count } && g.tree().branches.map(before.chosen).reduce(0, +) == before.marked.count)
         let more = workshop { $0.skills = Self.known; $0.cores = 9000 }
         p.become(more); await p.connect(g)
         let now = try draft(g), q = try SkillsRules.quote(more, proposal("rebuild", skills: ["dense", "longBurst", "labs"]))
@@ -510,7 +511,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let (_, g) = try await open()
         #expect(OrdersPanel.reserves == [0, 1000, 2500, 5000, 7500])
         #expect(try panel(g).settings == OrderSettings())
-        #expect(try g.tree().branches.map { $0.orders != nil } == [false, false, false, true])
+        #expect(try g.tree().branches.map { $0.orders != nil } == [false, false, false, true] && panel(g).place == 0)
         #expect(try says(panel(g).text, "once an hour", "away", "designs", "upgrades", "parts", "50%"))
         g.change(orders: .init(parts: false, upgrades: true, designs: false, reserveBps: 2500))
         #expect(try says(panel(g).text, "upgrades", "25%") && !says(panel(g).text, "parts") && !says(panel(g).text, "designs"))

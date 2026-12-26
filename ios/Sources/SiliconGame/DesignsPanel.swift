@@ -243,7 +243,7 @@ extension Words {
     /// What an entry does, from what it raises.
     // @spec CLI-UI-063, CLI-UI-066
     static func about(_ raises: String, _ bonus: Int, _ grows: DesignsCatalog.Growth? = nil) -> String {
-        let times = grows == nil && bonus % 10_000 == 0 ? "\(bonus / 10_000 + 1) times as" : nil, more = percent(bonus)
+        let times = grows == nil && bonus >= 10_000 ? "\(factor(bonus + 10_000)) times as" : nil, more = percent(bonus)
         let what = switch raises {
         case "core": "Cores make \(times.map { $0 + " much" } ?? more + " more")"
         case "memory": "Memory makes \(times.map { $0 + " much" } ?? more + " more")"

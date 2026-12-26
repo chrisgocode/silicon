@@ -403,6 +403,7 @@ private let rich = String(repeating: "9", count: 20)
     // @spec CLI-UI-043
     @Test func overclockCanBeStartedAgainWhileItRuns() async throws {
         let (p, g) = try await Phone.machine(at("processor") { $0.upgrades = [.init(item: "capacitor", level: 5, bonus: 300)] })
+        p.connection = .none // Ten seconds that pass during one reply only count with the next one.
         #expect(await g.tap(.overclock) == .saved)
         await p.play(g, 60)
         #expect((g.screen.panel.overclock.active, g.screen.panel.overclock.ready, g.screen.panel.overclock.seconds) == (true, false, 250))
@@ -462,6 +463,7 @@ private let rich = String(repeating: "9", count: 20)
         #expect(all.map(\.seconds) == [720, 600])
         #expect(says(all.first?.bonus, "5%", "production") && says(all.last?.bonus, "5%", "power"))
         #expect(all.allSatisfy { !$0.busy && $0.running == nil && $0.available })
+        p.connection = .none
         #expect(await g.tap(.research("lowPower", quoted: "81920000000")) == .saved); await p.play(g, 100)
         let later = g.screen.panel.projects
         #expect(later.map(\.running) == [nil, 500])

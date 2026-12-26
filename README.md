@@ -37,4 +37,4 @@ Without Xcode Cloud, `node scripts/testflight.mjs` sends a build to TestFlight. 
 | `scripts/test-app.sh` | Tests the app's logic on Linux, and checks that all Swift files parse. Its first lines say which Swift it needs |
 | `swift test --package-path ios` | The same tests on a Mac, with the Keychain test |
 | `node scripts/live-server.mjs` | Runs the real server on this computer with test keys and empty storage |
-| `SILICON_SERVER=http://127.0.0.1:8799 swift test --package-path ios --filter Live` | Plays the real app against that server. Add `RULES=machines` for the Machines rules or `RULES=designs` for the rules with designs, on a fresh server and with at most five random games (`GAMES=5`), because the server limits staff changes |
+| `SILICON_SERVER=http://127.0.0.1:8799 swift test --package-path ios --filter Live` | Plays the real app against that server. Add `RULES=machines` for the Machines rules, `RULES=designs` for the rules with designs or `RULES=skills` for the ones with skills, on a fresh server and with at most five random games (`GAMES=5`, or `GAMES=3` with skills), because the server limits staff changes |

@@ -12,6 +12,8 @@ public struct Change: Sendable, Equatable {
     /// Rates are in thousandths, times in seconds, strength in basis points, and prices and research time in millionths of what is left.
     public enum Value: String, Sendable, CaseIterable { case operations, cycles, away, awaySeconds, overclock, overclockSeconds, partPrices, researchTime }
     public var value: Value, before: String, after: String, text: String
+    /// The same in three pieces, for a line that shows the two values beside each other.
+    public var name: String, was: String, now: String
 }
 public enum SkillStanding: Sendable, Equatable {
     case learned, available, missing(insights: Int), needsAbove, notChosen
@@ -34,6 +36,8 @@ public struct SkillPlace: Sendable, Equatable { public var skills: [SkillRow], h
 public struct OrdersPanel: Sendable, Equatable {
     public static let reserves = [0, 1000, 2500, 5000, 7500]
     public var settings: OrderSettings, text: String
+    /// Which place of the branch, counted from 0, holds the skill that the settings belong to.
+    public var place: Int
 }
 public struct SkillBranch: Sendable, Equatable { public var id: String, name: String, learned: Int, skills: Int, spoken: String, places: [SkillPlace], orders: OrdersPanel?
     public var canLearn: Bool { places.contains { $0.skills.contains { $0.standing == .available } } }
@@ -42,6 +46,8 @@ public struct SkillBranch: Sendable, Equatable { public var id: String, name: St
 public struct Rearranging: Sendable, Equatable { public var marked: Set<Item>, left: Int, changes: [Change], ready: Bool, why: String?
     /// Said when the last tap could not mark a skill.
     public var refusal: String? = nil
+    /// How many skills of a branch are marked.
+    public func chosen(_ b: SkillBranch) -> Int { b.places.flatMap(\.skills).filter { marked.contains($0.item) }.count }
 }
 public struct SkillTree: Sendable, Equatable {
     /// `next` is the next step that pays, or missing if none does.
@@ -93,7 +99,7 @@ struct Skills {
     func summary() throws -> SkillsRow? {
         guard s.insights > 0 else { return nil }
         let left = s.spendable, can = try c.tree.contains { try $0.places.contains { try $0.contains { try $0.cost <= left && quote($0)?.after != nil } } }
-        return SkillsRow(insights: left, affordable: can, isNew: false, text: "\(Words.insights(left)) to spend", spoken: "Skill tree. \(Words.insights(left)) to spend." + (can ? " You can learn a skill." : ""), earned: s.insights)
+        return SkillsRow(insights: left, affordable: can, isNew: false, text: Words.insights(left), spoken: "Skill tree. \(Words.insights(left)) to spend." + (can ? " You can learn a skill." : ""), earned: s.insights)
     }
     // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-106
     private func row(_ skill: Skill) throws -> SkillRow {
@@ -148,11 +154,11 @@ struct Skills {
     }
     // @spec CLI-UI-098, CLI-UI-110
     private func orders(_ b: SkillsCatalog.Branch, _ draft: OrderSettings?) -> OrdersPanel? {
-        guard let interval, b.places.joined().contains(where: { s.knows($0.item) && $0.effects.contains { $0.raises == "orders" } }) else { return nil }
+        guard let interval, let place = b.places.firstIndex(where: { $0.contains { s.knows($0.item) && $0.effects.contains { $0.raises == "orders" } } }) else { return nil }
         let o = draft ?? s.orders, buys = (o.designs ? ["designs"] : []) + (o.upgrades ? ["cheap upgrades"] : []) + (o.parts ? ["parts"] : []), when = Words.every(interval)
         let text = buys.isEmpty ? "Every switch is off, so nothing will be ordered."
             : "\(when.prefix(1).uppercased() + when.dropFirst()) while you are away, the machine buys \(buys.joined(separator: ", then ")), and \(o.reserveBps == 0 ? "may spend all your Cycles" : "keeps \(Words.percent(o.reserveBps)) of your Cycles")."
-        return OrdersPanel(settings: o, text: text)
+        return OrdersPanel(settings: o, text: text, place: place)
     }
 
     // MARK: Rebuilding
@@ -217,9 +223,9 @@ extension Change {
             (.operations, a.operationsMilli, b.operationsMilli), (.cycles, a.cyclesMilli, b.cyclesMilli), (.away, before.away.rates.operationsMilli, after.away.rates.operationsMilli), (.awaySeconds, String(before.away.seconds), String(after.away.seconds)),
             (.overclock, String(before.overclock.opsBps), String(after.overclock.opsBps)), (.overclockSeconds, String(before.overclock.seconds), String(after.overclock.seconds)), (.partPrices, String(before.partPrices), String(after.partPrices)), (.researchTime, String(before.researchTime), String(after.researchTime))
         ]
-        return pairs.map { Change(value: $0, before: $1, after: $2, text: text($0, $1, $2)) }
+        return pairs.map(change)
     }
-    private static func text(_ v: Value, _ a: String, _ b: String) -> String {
+    private static func change(_ v: Value, _ a: String, _ b: String) -> Change {
         let show: (String) -> String = switch v {
         case .operations, .cycles, .away: { Amount(milli: $0).short + " a second" }
         case .awaySeconds, .overclockSeconds: { Words.fine(Int($0)!) }
@@ -227,7 +233,9 @@ extension Change {
         case .partPrices, .researchTime: { Words.left(Int($0)!) }
         }
         let name = switch v { case .operations: "Operations"; case .cycles: "Cycles"; case .away: "Operations while away"; case .awaySeconds: "Paid time away"; case .overclock: "Strength of Overclock"; case .overclockSeconds: "Length of Overclock"; case .partPrices: "Part prices"; case .researchTime: "Research time" }
-        return a == b ? "\(name): still \(show(a))" : "\(name): \(show(b)) instead of \(show(a))"
+        let text = a == b ? "\(name): still \(show(a))" : "\(name): \(show(b)) instead of \(show(a))", rate = [.operations, .cycles, .away].contains(v)
+        let short = { (x: String) in rate ? Amount(milli: x).short : show(x) }
+        return Change(value: v, before: a, after: b, text: text, name: v == .away ? "Operations away" : rate ? name + " a second" : name, was: short(a), now: short(b))
     }
 }
 extension Panel {
