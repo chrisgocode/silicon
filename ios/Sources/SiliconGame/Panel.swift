@@ -9,18 +9,18 @@ enum Words {
     static func several(_ feature: String) -> String { ["supply": "Power supplies", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
     static func list(_ words: [String]) -> String { words.count < 2 ? words.joined() : words.dropLast().joined(separator: ", ") + " and " + words.last! }
     static func levels(_ n: Int) -> String { n == 1 ? "1 level" : "\(grouped(String(n))) levels" }
-    /// Every part that holds production back. Nil if there is none to name.
-    // @spec CLI-UI-014
     /// What a part is called where it stands for everything that belongs to it.
     static func part(_ item: Item) -> String { item == .supply ? "Power" : name(item.rawValue) }
     /// What each part makes of production, for VoiceOver.
     static func circuit(_ shares: [Rules.Quote.Share]) -> String { shares.enumerated().map { i, share in "\(i == 0 ? part(share.item) : part(share.item).lowercased()) \(share.bps / 100)%" }.joined(separator: ", ") }
+    /// Every part that holds production back. Nil if there is none to name.
+    // @spec CLI-UI-014
     static func limit(_ parts: [Item]) -> String? {
         parts.isEmpty ? nil : list(parts.map(part)) + (parts.count == 1 ? " is the limit" : " are the limit")
     }
     static func limit(_ parts: [Item], balanced: Bool) -> String { balanced ? list(parts.map(part)) + " are balanced" : limit(parts)! }
     static func refusal(_ reason: String) -> String {
-        ["locked": "This is not unlocked yet.", "maxLevel": "This is at its highest level.", "slotBusy": "Research is already running.", "cooling": "Overclock is still cooling down.", "insufficientCycles": "You need more Cycles."][reason] ?? "This is not possible right now."
+        ["locked": "This is not unlocked yet.", "maxLevel": "This is at its highest level.", "slotBusy": "Research is already running.", "cooling": "Overclock is still cooling down.", "insufficientCycles": "You need more Cycles.", "insufficientInsights": "You need more Insights."][reason] ?? "This is not possible right now."
     }
     static func grouped(_ digits: String) -> String {
         let parts = digits.split(separator: "."), whole = Array(parts[0]); var out = ""
@@ -32,8 +32,9 @@ enum Words {
         return Duration.seconds(seconds).formatted(.units(allowed: units, width: .wide, maximumUnitCount: 2))
     }
     /// Prices and limits that differ, in one short line each.
-    // @spec CAT-MIG-011, CAT-MIG-016
-    static func changes(from: Rulebook, _ was: MachineState, to: Rulebook, _ s: MachineState) -> [String] {
+    // @spec CAT-MIG-011, CAT-MIG-016, CAT-MIG-022
+    static func changes(from: Rulebook, _ was: MachineState, to: Rulebook, _ s: MachineState, factor: Int?) -> [String] {
+        if case .skills(let a) = from, case .skills(let b) = to { return news(a, was, b, s, factor: factor) }
         if case .designs(let a) = from, case .designs(let b) = to { return news(a, was, b, s, further: to.further(s, than: from)) }
         guard case .foundation(let a) = from, case .foundation(let b) = to else { return [] }
         let pairs: [(String, String, String)] = [
@@ -77,6 +78,7 @@ extension Panel {
         case .foundation(let c): try self.init(s, c, rules, status)
         case .machines(let c): try self.init(s, c, rules, status, batch)
         case .designs(let c): try self.init(s, c, rules, status, batch)
+        case .skills(let c): try self.init(s, c, rules, status, batch)
         }
     }
     /// The parts of the screen that look the same under every rule version. `limits` are the parts that hold production back, which only rule 1 has.

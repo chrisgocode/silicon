@@ -7,6 +7,16 @@ final class Lifetime: Sendable {
     var ended: Bool { over.withLock { $0 } }
     func end() { over.withLock { $0 = true } }
 }
+/// Opens once. Whoever waits for it goes on then, or after the given time.
+final class Latch: Sendable {
+    private struct State { var open = false, waiting: [CheckedContinuation<Void, Never>] = [] }
+    private let state = OSAllocatedUnfairLock(initialState: State())
+    func open() { state.withLock { s in s.open = true; defer { s.waiting = [] }; return s.waiting }.forEach { $0.resume() } }
+    func wait(atMost seconds: Double, _ clock: any DeviceClock) async {
+        Task { try? await clock.sleep(seconds: seconds); open() }
+        await withCheckedContinuation { c in if state.withLock({ s in if !s.open { s.waiting.append(c) }; return s.open }) { c.resume() } }
+    }
+}
 /// Something the player asked for could not finish. Nothing was lost.
 public struct NotNow: Error, LocalizedError, Equatable {
     public var errorDescription: String?
@@ -25,7 +35,7 @@ actor Courier {
     }
     let store: Store, vault: Vault, environment: Environment, saveId: String, life = Lifetime()
     private let allowed: @Sendable () -> Bool, changed: @Sendable () async -> Void
-    private var running: Task<Void, Never>?, everything = false, wakeAt: Double?, notBefore = 0.0, serverWait = 0.0, failures = 0, pollAgain = false
+    private var running: Task<Void, Never>?, everything = false, asked: [Latch] = [], wakeAt: Double?, notBefore = 0.0, serverWait = 0.0, failures = 0, pollAgain = false
     private var evidence: AppEvidence?, askAppStoreAt = 0.0
     /// How long decisions are collected while the app is open. The server may change it.
     private var pause = 30.0
@@ -40,7 +50,8 @@ actor Courier {
 
     /// A decision waits for those after it, so they travel in one upload. Opening the app or a new connection syncs at once.
     // @spec CLI-SYNC-001, CLI-SYNC-002, CLI-SYNC-003, CLI-SYNC-024
-    func sync(everything all: Bool) {
+    func sync(everything all: Bool, answered: Latch? = nil) {
+        if let answered { asked.append(answered) }
         let now = environment.clock.continuous
         if all { everything = true }
         schedule(all ? max(now, serverWait) : max(now + max(0.25, pause), notBefore))
@@ -88,9 +99,13 @@ actor Courier {
             }
             if !life.ended { await changed() }
         }
+        answer()
         running = nil
         arm()
     }
+    /// Whoever waits for the newest save goes on, whether there was one or the server cannot be reached.
+    // @spec CLI-SYNC-030
+    private func answer() { asked.forEach { $0.open() }; asked = [] }
     // @spec CLI-SYNC-011
     private func backOff(_ after: Double?) {
         failures += 1
@@ -228,7 +243,7 @@ actor Courier {
         let a = try await authorized("GET", "/v1/sync"), s: SyncAnswer = try a.read(), raw = rawField("head", in: a.body)!
         for _ in 0..<6 {
             switch try await store.consider(s, raw: raw, heard: a.heard) {
-            case .ignored, .adopted, .waiting: return
+            case .ignored, .adopted, .waiting: return answer()
             case .needsCatalog(let ref): guard try await download(ref) else { return }
             case .sendProof: try await prove(store.newestProof()); try await askRecovery()
             case .checkHeld: guard try await checkHeld(s, raw: raw, heard: a.heard) else { return }

@@ -1,6 +1,6 @@
 import Foundation
 
-// The main screen under rule version 3. Names come from the catalog and every number from the engine.
+// The main screen under rule version 3, and all of it that rule 4 shares. Names come from the catalog and every number from the engine.
 extension Panel {
     // @spec CLI-UI-051, CLI-UI-052, CLI-UI-053, CLI-UI-059, CLI-UI-065, CLI-UI-067
     init(_ s: MachineState, _ c: DesignsCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
@@ -24,17 +24,17 @@ extension Panel {
             upgrades = try [Item.core, .memory].map { try shop.row($0).row }
             self.designs = designs
         }
-        projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules) }
-        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects) }
+        projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules, labs: extra.labs ?? 1) }
+        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects, full: s.running.count >= extra.labs ?? 1) }
         if c.owns(s, raising: "away") {
             let rate = Amount(milli: extra.away.rates.operationsMilli)
             away = AwayLine(rate: rate, seconds: extra.away.seconds, text: "While away \(rate.short) a second, for up to \(Words.span(extra.away.seconds))")
             spoken["away"] = "While away \(rate.spoken) Operations per second, for up to \(Words.span(extra.away.seconds))"
         }
     }
-    /// Marks the open designs that the player has not looked at on this device.
-    // @spec CLI-UI-057
-    mutating func mark(seen: Set<String>) {
+    /// Marks the open designs that the player has not looked at on this device, and Insights that came since the skill tree was open.
+    // @spec CLI-UI-057, CLI-UI-084
+    mutating func mark(seen: Set<String>, insights: Int) {
         func marked(_ p: SectionPanel) -> SectionPanel {
             var p = p
             for i in p.rows.indices where !seen.contains(p.rows[i].item.rawValue) { p.rows[i].isNew = true; p.rows[i].spoken += " New."; p.isNew = true }
@@ -42,6 +42,7 @@ extension Panel {
         }
         designs = designs.map(marked)
         if let i = sections.firstIndex(where: { $0.section == .designs }) { sections[i] = marked(sections[i]) }
+        if let earned = skills?.earned, earned > insights { skills!.isNew = true; skills!.spoken += " New." }
     }
     /// The open designs, wherever they stand.
     var openDesigns: [String] { ((designs ?? sections.first { $0.section == .designs })?.rows ?? []).map(\.item.rawValue) }
@@ -164,14 +165,16 @@ extension PartGroup {
     init(raising: String) { self = ["core", "operations"].contains(raising) ? .compute : ["memory", "cycles"].contains(raising) ? .memory : .power }
 }
 extension Research {
-    // @spec CLI-UI-051, CLI-UI-062, CLI-UI-066
-    init(_ p: DesignsCatalog.Project, _ s: MachineState, _ rules: Rules) throws {
-        let mine = s.job?.feature == p.feature, level = s.studied(p.feature), reached = mine ? s.job!.level : level
-        var idle = s; idle.job = nil // While one level runs the engine refuses another, so ask for the price without it.
-        if mine { idle.research = rules.catalog.projects.compactMap { name in name == p.feature ? .init(feature: name, level: reached, bonusBps: 0) : s.research.first { $0.feature == name } } }
-        let q = try rules.offer(idle, Move(kind: "startResearch", item: p.feature)), effect: Effect? = if !mine, let before = q.before, let after = q.after { Effect(p.raises, before, after) } else { nil }
-        self.init(name: p.name, level: level, price: q.price.map { Amount($0) }, running: mine ? s.job!.dueTick - s.tick : nil, bonus: Words.bonus(p.raises, p.bonusBps),
-            available: s.job == nil && q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: q.seconds, busy: s.job != nil && !mine, effect: effect)
+    /// `labs` is how many projects can run at once.
+    // @spec CLI-UI-051, CLI-UI-062, CLI-UI-066, CLI-UI-103
+    init(_ p: DesignsCatalog.Project, _ s: MachineState, _ rules: Rules, labs: Int) throws {
+        let own = s.running.filter { $0.feature == p.feature }, mine = !own.isEmpty, level = s.studied(p.feature), reached = own.map(\.level).max() ?? level, full = s.running.count >= labs
+        var idle = s
+        if full { idle.job = nil; idle.jobs = [] } // While every lab works the engine refuses another level, so ask for the price without them.
+        if full && mine { idle.research = rules.catalog.projects.compactMap { name in name == p.feature ? .init(feature: name, level: reached, bonusBps: 0) : s.research.first { $0.feature == name } } }
+        let q = try rules.offer(idle, Move(kind: "startResearch", item: p.feature)), effect: Effect? = if !(full && mine), let before = q.before, let after = q.after { Effect(p.raises, before, after) } else { nil }
+        self.init(name: p.name, level: level, price: q.price.map { Amount($0) }, running: own.map { $0.dueTick - s.tick }.min(), bonus: Words.bonus(p.raises, p.bonusBps),
+            available: !full && q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: q.seconds, busy: full && !mine, effect: effect, ahead: own.count, free: !full)
     }
 }
 extension Effect {
@@ -216,7 +219,8 @@ extension Words {
         return (percent >= 1 ? percent.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US"))) : percent.formatted(.number.precision(.significantDigits(1...3)).locale(Locale(identifier: "en_US")))) + "%"
     }
     /// What a design counts, in the plural.
-    static func counted(_ what: String) -> String { ["core": "cores", "memory": "memory banks", "supply": "power supplies", "research": "research levels"][what] ?? name(what) }
+    static func counted(_ what: String) -> String { ["core": "cores", "memory": "memory banks", "supply": "power supplies", "research": "research levels", "designs": "designs", "skills": "skills"][what] ?? name(what) }
+    static func one(_ what: String) -> String { ["core": "core", "memory": "memory bank", "supply": "power supply", "research": "research level", "designs": "design", "skills": "skill"][what] ?? name(what) }
     /// The part or number that something raises, where a row names it.
     static func raised(_ raises: String) -> String {
         ["core": "Core", "memory": "Memory", "supply": "Power", "production": "all production", "operations": "Operations", "cycles": "Cycles", "away": "income while away", "overclock": "Overclock", "overclockLength": "Overclock", "partPrices": "lower part prices", "researchTime": "faster research", "levels": "upgrades"][raises] ?? name(raises)
@@ -252,20 +256,25 @@ extension Words {
         case "overclockLength": "Overclock lasts \(times.map { $0 + " long" } ?? more + " longer")"
         case "partPrices": "Part prices fall by \(more)"
         case "researchTime": "Research takes \(more) less time"
+        case "doublings": "Each time a part has doubled, it makes \(more) more"
+        case "projects": "Finished projects give \(more) more"
+        case "labs": bonus == 1 ? "One more project can run at once" : "\(grouped(String(bonus))) more projects can run at once"
+        case "orders": "The machine buys by itself while you are away"
+        case "autoOverclock": "Overclock starts by itself while you are away"
         case "levels": "Upgrades give \(times.map { $0 + " much" } ?? more + " more")"
         case "awaySeconds": "The machine runs \(span(bonus)) longer while you are away"
         case "overclockSeconds": "Overclock lasts \(span(bonus)) longer"
         default: "It improves the machine"
         }
         guard let g = grows else { return what }
-        let one = ["core": "core", "memory": "memory bank", "supply": "power supply", "research": "research level"][g.with] ?? name(g.with)
-        return what + (g.every == 1 ? " for each \(one)" : " for every \(grouped(String(g.every))) \(counted(g.with))") + (g.most.map { ", up to \(percent($0))" } ?? "")
+        return what + (g.every == 1 ? " for each \(one(g.with))" : " for every \(grouped(String(g.every))) \(counted(g.with))") + (g.most.map { ", up to \(percent($0))" } ?? "")
     }
     /// What a new list with the same rules brings to a machine that was on the old one.
+    /// The last three add what only rules with skills have.
     // @spec CAT-MIG-016
-    static func news(_ a: DesignsCatalog, _ was: MachineState, _ b: DesignsCatalog, _ s: MachineState, further: Catalog.Milestone?) -> [String] {
-        let known = Set(a.upgrades.map(\.item) + a.designs.map(\.item) + a.research.map(\.feature) + a.parts.map(\.item))
-        let new = (b.upgrades.map { ($0.item, $0.name) } + b.designs.map { ($0.item, $0.name) } + b.research.map { ($0.feature, $0.name) }).filter { !known.contains($0.0) }.map(\.1)
+    static func news(_ a: DesignsCatalog, _ was: MachineState, _ b: DesignsCatalog, _ s: MachineState, further: Catalog.Milestone?, new skills: [String] = [], stronger known: [String] = [], more: [String] = []) -> [String] {
+        let owned = Set(a.upgrades.map(\.item) + a.designs.map(\.item) + a.research.map(\.feature) + a.parts.map(\.item))
+        let new = (b.upgrades.map { ($0.item, $0.name) } + b.designs.map { ($0.item, $0.name) } + b.research.map { ($0.feature, $0.name) }).filter { !owned.contains($0.0) }.map(\.1) + skills
         // A bonus once bought never falls, so only what it was worth on this device counts.
         let upgrades = b.upgrades.filter { u in let i = Item(u.item), n = min(was.level(i) > 0 ? was.level(i) : s.level(i), u.limit); return n > 0 && (was.level(i) > 0 ? was.bonus(i) : n * (a.upgrades.first { $0.item == u.item }?.bonus ?? .max / n)) < n * u.bonus }.map(\.name)
         let designs = b.designs.filter { d in
@@ -273,7 +282,7 @@ extension Words {
             return (was.designs.first { $0.item == d.item }?.bonus ?? old.bonus) < d.bonus || (old.grows.map { o in d.grows.map { $0.every < o.every || o.most != nil && $0.most ?? .max > o.most! } ?? false } ?? false)
         }.map(\.name)
         let projects = b.research.filter { p in let n = min(was.studied(p.feature) > 0 ? was.studied(p.feature) : s.studied(p.feature), p.limit); return n > 0 && (was.research.first { $0.feature == p.feature }?.bonusBps ?? n * (a.research.first { $0.feature == p.feature }?.bonusBps ?? .max / n)) < n * p.bonusBps }.map(\.name)
-        let parts = b.parts.filter { p in s.level(Item(p.item)) > 0 && a.parts.first { $0.item == p.item }?.rate ?? .max < p.rate }.map { part(Item($0.item)) }, stronger = parts + upgrades + designs + projects
-        return (new.isEmpty ? [] : ["New: \(list(new))."]) + (stronger.isEmpty ? [] : ["Stronger now: \(list(stronger))."]) + (further.map { ["\(name($0.feature)) now needs \(Amount($0.operations).short) Operations."] } ?? []) + ["Nothing was taken away."]
+        let parts = b.parts.filter { p in s.level(Item(p.item)) > 0 && a.parts.first { $0.item == p.item }?.rate ?? .max < p.rate }.map { part(Item($0.item)) }, stronger = parts + upgrades + designs + projects + known
+        return (new.isEmpty ? [] : ["New: \(list(new))."]) + (stronger.isEmpty ? [] : ["Stronger now: \(list(stronger))."]) + (further.map { ["\(name($0.feature)) now needs \(Amount($0.operations).short) Operations."] } ?? []) + more + ["Nothing was taken away."]
     }
 }

@@ -30,6 +30,10 @@ private func differences(_ s: MachineState, _ m: TestEngine.Move, _ c: SkillsCat
     let q = try SkillsRules.quote(s, m, c), before = try #require(q.present), after = try #require(q.after)
     return Dictionary(uniqueKeysWithValues: Change.Value.allCases.map { ($0, [raw($0, before), raw($0, after)]) }.filter { $0.1[0] != $0.1[1] })
 }
+/// Rules whose steps pay this much in total. A state holds at least what its steps pay, so fewer Insights need another catalog.
+private func paying(_ insights: Int) -> SkillsCatalog {
+    adjusted { c in for i in c.stages.indices { c.stages[i].insights = i == 0 ? insights : 0; for j in c.stages[i].steps.indices { c.stages[i].steps[j].insights = 0 } } }
+}
 private func threshold(_ stage: String, _ step: Int = 1) -> String { steps().first { $0.stage == stage && $0.number == step }!.operations }
 private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.subtract(threshold(stage, step), "1") }
 
@@ -286,7 +290,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     // @spec CLI-UI-088
     @Test(arguments: states.indices) func eachSkillHasExactlyOneState(_ i: Int) async throws {
         let (learned, insights, item, standing) = Self.states[i]
-        let (_, g) = try await Phone.learner(workshop { s in s.insights = insights; s.skills = everySkill.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) } })
+        let (_, g) = try await Phone.learner(workshop { s in s.insights = insights; s.skills = everySkill.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) } }, paying(insights))
         g.openSkills()
         let row = try g.skill(item), data = everySkill.first { $0.item == item }!
         #expect(row.standing == standing && row.name == data.name && row.cost == data.cost)
@@ -410,8 +414,8 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
 @MainActor @Suite(.timeLimit(.minutes(1))) struct Rebuilding {
     private static let known = knows("dense", "wide", "labs")
     /// The workshop with three skills for 7 of its 22 Insights.
-    private func open(_ change: (inout MachineState) -> Void = { _ in }) async throws -> (Phone, Game, MachineState) {
-        let s = workshop { $0.skills = Self.known; change(&$0) }, (p, g) = try await Phone.learner(s); g.openSkills()
+    private func open(_ change: (inout MachineState) -> Void = { _ in }, _ c: SkillsCatalog = skills) async throws -> (Phone, Game, MachineState) {
+        let s = workshop { $0.skills = Self.known; change(&$0) }, (p, g) = try await Phone.learner(s, c); g.openSkills()
         return (p, g, s)
     }
     private func draft(_ g: Game) throws -> Rearranging { try #require(try g.tree().rearranging, "the player rearranges skills") }
@@ -436,7 +440,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     }
     // @spec CLI-UI-094
     @Test func theButtonSaysWhyItIsOff() async throws {
-        let (_, g, _) = try await open { $0.insights = 16 }; g.rearrange()
+        let (_, g, _) = try await open({ $0.insights = 16 }, paying(16)); g.rearrange()
         #expect(try !draft(g).ready && says(draft(g).why, "nothing", "changed"))
         g.mark(Item("dense")) // Wide memory needs it.
         #expect(try !draft(g).ready && says(draft(g).why, "Wide memory", "above"))
@@ -604,7 +608,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         for name in names.prefix(3) { #expect(says(summary.orders.first, name)) }
         for name in names.dropFirst(3) { #expect(!says(text, name)) }
         #expect(says(summary.orders.first, "\(names.count - 3)"))
-        for part in ["core", "memory", "supply"] { let n = Amount(String(bought[part]!)); #expect(summary.orders.filter { says($0, n.short) || says($0, n.spoken) }.count == 1, "\(part) \(n)") }
+        for (part, word) in [("core", "core"), ("memory", "memory"), ("supply", "power suppl")] { let n = Amount(String(bought[part]!)); #expect(summary.orders.filter { says($0, word) && (says($0, n.short) || says($0, n.spoken)) }.count == 1, "\(part) \(n) \(summary.orders)") }
         #expect(says(summary.orders.last, Words.grouped(String(upgrades)), "upgrade"))
         #expect(summary.overclocks == nil && summary.steps == nil)
     }
@@ -670,10 +674,11 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     @Test(arguments: [true, false]) func nothingWaitsWithoutAReason(_ alone: Bool) async throws {
         // Either no other device ever played this save, or there is no connection.
         let p: Phone, g: Game
-        if alone { let (q, first) = try await Phone.learner(workshop()); _ = await first.tap(.overclock); await q.sync(first); await first.enterBackground(); await first.idle(); q.cloud.hold("GET /v1/sync"); p = q; g = try await q.launch() }
+        if alone { let q = Phone(); q.offerSkills(); let first = try await q.launchSynced(); _ = await first.tap(.overclock); await q.sync(first); await first.enterBackground(); await first.idle(); q.cloud.hold("GET /v1/sync"); p = q; g = try await q.launch() }
         else { let (q, first) = try await Phone.learner(workshop()); q.cloud.playElsewhere(q.save.id, [event(5)]); await q.connect(first); await first.enterBackground(); q.connection = .none; p = q; g = try await q.launch() }
-        #expect(await g.tap(.learn(Item("dense"), quoted: 2)) == .saved)
-        #expect(g.screen.state.skills == knows("dense")); p.cloud.release("GET /v1/sync")
+        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "1")) != .notSaved && g.screen.held == nil)
+        if !alone { #expect(await g.tap(.learn(Item("dense"), quoted: 2)) == .saved && g.screen.state.skills == knows("dense")) }
+        p.cloud.release("GET /v1/sync")
     }
     // @spec CLI-SYNC-031
     @Test(arguments: [true, false]) func aHeldDecisionThatNoLongerFitsChargesNothing(_ bought: Bool) async throws {

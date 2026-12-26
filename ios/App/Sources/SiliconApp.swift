@@ -53,7 +53,14 @@ import SwiftUI
 /// The published rules with the first thresholds lowered, for tests of the screen only.
 private func quick(_ catalog: Data, to stage: String) throws -> Data {
     var rules = try JSONSerialization.jsonObject(with: catalog) as! [String: Any], stages = rules["stages"] as! [[String: Any]]
-    for i in stages.indices where i <= stages.firstIndex(where: { $0["feature"] as? String == stage }) ?? -1 { stages[i]["operations"] = String(i + 1) }
+    let last = stages.firstIndex { $0["feature"] as? String == stage } ?? -1
+    var goal = 0
+    func next() -> String { goal += 1; return String(goal) }
+    for i in stages.indices where i <= last {
+        stages[i]["operations"] = next()
+        // The steps of the named stage stay out of reach too.
+        if i < last, let steps = stages[i]["steps"] as? [[String: Any]] { stages[i]["steps"] = steps.map { step in var step = step; step["operations"] = next(); return step } }
+    }
     rules["stages"] = stages
     return try JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys, .withoutEscapingSlashes])
 }

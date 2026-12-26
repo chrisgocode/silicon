@@ -84,6 +84,8 @@ public struct Overclock: Sendable, Equatable { public var active: Bool, ready: B
 /// `running` is the time left on the current level. `price` is missing at the highest level.
 public struct Research: Sendable, Equatable { public var name: String, level: Int, price: Amount?, running: Int?, bonus: String, available: Bool, repeating: String?
     public var feature = "parallelism", seconds: Int? = nil, busy = false, effect: Effect? = nil
+    /// Levels of this project that run now, and whether another one can start beside them.
+    public var ahead = 0, free = false
 }
 /// Automatic research under rule 2. `several` says whether the plan can hold more than one project.
 public struct PlanPanel: Sendable, Equatable {

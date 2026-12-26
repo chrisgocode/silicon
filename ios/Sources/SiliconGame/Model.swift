@@ -84,7 +84,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -127,27 +127,30 @@ public struct SkillsCatalog: Codable, Sendable, Equatable {
 
 /// One published catalog under any rule version. The rest of the app asks it what a machine has open and what comes next.
 enum Rulebook: Decodable, Sendable, Equatable {
-    case foundation(Catalog), machines(MachinesCatalog), designs(DesignsCatalog)
+    case foundation(Catalog), machines(MachinesCatalog), designs(DesignsCatalog), skills(SkillsCatalog)
     private enum Key: String, CodingKey { case ruleVersion }
     init(from decoder: any Decoder) throws {
         self = switch try decoder.container(keyedBy: Key.self).decode(Int.self, forKey: .ruleVersion) {
         case ..<2: .foundation(try Catalog(from: decoder))
         case 2: .machines(try MachinesCatalog(from: decoder))
-        default: .designs(try DesignsCatalog(from: decoder))
+        case 3: .designs(try DesignsCatalog(from: decoder))
+        default: .skills(try SkillsCatalog(from: decoder))
         }
     }
-    var catalogId: String { switch self { case .foundation(let c): c.catalogId; case .machines(let c): c.catalogId; case .designs(let c): c.catalogId } }
-    var minimumBuild: Int { switch self { case .foundation(let c): c.minimumBuild; case .machines(let c): c.minimumBuild; case .designs(let c): c.minimumBuild } }
-    var ruleVersion: Int { switch self { case .foundation(let c): c.ruleVersion; case .machines(let c): c.ruleVersion; case .designs(let c): c.ruleVersion } }
+    var catalogId: String { switch self { case .foundation(let c): c.catalogId; case .machines(let c): c.catalogId; case .designs(let c): c.catalogId; case .skills(let c): c.catalogId } }
+    var minimumBuild: Int { switch self { case .foundation(let c): c.minimumBuild; case .machines(let c): c.minimumBuild; case .designs(let c): c.minimumBuild; case .skills(let c): c.minimumBuild } }
+    var ruleVersion: Int { switch self { case .foundation(let c): c.ruleVersion; case .machines(let c): c.ruleVersion; case .designs(let c): c.ruleVersion; case .skills(let c): c.ruleVersion } }
+    /// Parts, upgrades, designs and projects, which rules 3 and 4 list in the same way.
+    var shop: DesignsCatalog? { switch self { case .foundation, .machines: nil; case .designs(let c): c; case .skills(let c): c.shop } }
     /// The stages of these rules that a machine has reached, in their order.
     func stages(_ s: MachineState) -> [String] { stages.map(\.feature).filter { s.has($0) } }
     /// Rule 1 has goals but no stages.
-    var stages: [MachinesCatalog.Stage] { switch self { case .foundation: []; case .machines(let c): c.stages; case .designs(let c): c.stages } }
-    var projects: [String] { switch self { case .foundation(let c): [c.research.feature]; case .machines(let c): c.research.map(\.feature); case .designs(let c): c.research.map(\.feature) } }
-    /// Rule 3 names what it sells. Everything else has its name in the app.
+    var stages: [MachinesCatalog.Stage] { switch self { case .foundation: []; case .machines(let c): c.stages; case .designs, .skills: shop!.stages } }
+    var projects: [String] { switch self { case .foundation(let c): [c.research.feature]; case .machines(let c): c.research.map(\.feature); case .designs, .skills: shop!.research.map(\.feature) } }
+    /// From rule 3 on a catalog names what it sells. Everything else has its name in the app.
     // @spec CLI-UI-066
     func name(_ id: String) -> String {
-        guard case .designs(let c) = self else { return Words.name(id) }
+        guard let c = shop else { return Words.name(id) }
         return c.upgrades.first { $0.item == id }?.name ?? c.designs.first { $0.item == id }?.name ?? c.research.first { $0.feature == id }?.name ?? Words.name(id)
     }
     /// The first goal this machine has not reached.
@@ -164,8 +167,8 @@ enum Rulebook: Decodable, Sendable, Equatable {
         switch self {
         case .foundation: return nil
         case .machines(let c): return s.has(c.cooler.from) ? ("Coolers", s.coolers < c.cooler.limit) : nil
-        case .designs(let c):
-            let open = c.upgrades.filter { $0.raises == "awaySeconds" && s.has($0.from) }, left = open.first { s.level(Item($0.item)) < $0.limit }
+        case .designs, .skills:
+            let open = shop!.upgrades.filter { $0.raises == "awaySeconds" && s.has($0.from) }, left = open.first { s.level(Item($0.item)) < $0.limit }
             return (left ?? open.first).map { ($0.name, left != nil) }
         }
     }
@@ -173,7 +176,7 @@ enum Rulebook: Decodable, Sendable, Equatable {
     var goals: [Catalog.Milestone] {
         switch self {
         case .foundation(let c): [.init(feature: c.research.feature, operations: c.research.unlock)] + c.milestones
-        case .machines, .designs: stages.map { .init(feature: $0.feature, operations: $0.operations) }
+        case .machines, .designs, .skills: stages.map { .init(feature: $0.feature, operations: $0.operations) }
         }
     }
 }
@@ -191,7 +194,28 @@ extension DesignsCatalog {
     }
     func limit(_ item: Item) -> Int { parts.first { $0.item == item.rawValue }?.limit ?? upgrades.first { $0.item == item.rawValue }?.limit ?? 1 }
 }
+extension SkillsCatalog {
+    /// The same list without steps and skills. The whole part of the screen that sells things is the one of rule 3.
+    var shop: DesignsCatalog {
+        .init(catalogId: catalogId, ruleVersion: ruleVersion, stateVersion: stateVersion, minimumBuild: minimumBuild, startCycles: startCycles, awaySeconds: awaySeconds, boost: boost, milestones: milestones,
+            parts: parts, upgrades: upgrades, designs: designs, research: research, planFrom: planFrom, stages: stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices) })
+    }
+    /// One step of the list that runs through all stages. A stage is the first of its own steps, and `of` counts them.
+    struct Rung: Equatable {
+        var stage: String, number: Int, of: Int, operations: String, insights: Int
+        /// How it is called once it is reached, such as Adder II.
+        var name: String { Words.name(stage) + (of > 1 ? " " + Words.roman(number) : "") }
+    }
+    var ladder: [Rung] {
+        stages.flatMap { s in ([.init(operations: s.operations, insights: s.insights)] + s.steps).enumerated().map { Rung(stage: s.feature, number: $0 + 1, of: s.steps.count + 1, operations: $1.operations, insights: $1.insights) } }
+    }
+}
 extension MachineState {
+    /// Every level of a project that runs now.
+    var running: [Job] { stateVersion > 3 ? jobs : job.map { [$0] } ?? [] }
+    func knows(_ skill: String) -> Bool { skills.contains { $0.item == skill } }
+    /// Insights that no learned skill holds.
+    var spendable: Int { max(0, insights - skills.reduce(0) { $0 + $1.cost }) }
     /// A stage once reached stays reached, whatever its threshold becomes.
     func has(_ stage: String?) -> Bool { stage == nil || unlocks.contains { $0.feature == stage } }
     func level(_ item: Item) -> Int {

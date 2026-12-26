@@ -23,7 +23,7 @@ private struct RustEngine: SimulationEngine {
 
 /// A decision or a stretch of time, as the engine and the server read it.
 struct Move: Codable, Sendable, Equatable {
-    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Int? = nil, order: [String]? = nil
+    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Int? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil
     static let wait = Move(kind: "wait")
     var decides: Bool { kind != "wait" }
 }
@@ -38,29 +38,32 @@ struct Rules: Sendable {
         struct Rates: Decodable, Equatable { var operationsMilli: String, cyclesMilli: String }
         struct Share: Decodable { var item: Item, bps: Int }
         struct Output: Decodable { var rates: Rates, shares: [Share] }
-        /// Everything that rule 3 entries can change besides production. Prices and research time are what is left of them, in millionths.
+        /// Everything that entries of rules 3 and 4 can change besides production. Prices and research time are what is left of them, in millionths.
         struct Extra: Decodable {
             struct Away: Decodable, Equatable { var rates: Rates, seconds: Int }
             struct Overclock: Decodable, Equatable { var seconds: Int, cyclesBps: Int, opsBps: Int }
             struct Grown: Decodable { var item: String, bonus: Int }
             var away: Away, overclock: Overclock, partPrices: Int, researchTime: Int, growing: [Grown]
+            /// How many projects can run at once. Only from rule 4 on.
+            var labs: Int?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonus ?? 0 }
         }
-        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil, seconds: Int? = nil
-        /// Only under rule 3: the same values before and after the action.
+        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil, seconds: Int? = nil, insights: Int? = nil
+        /// Only from rule 3 on: the same values before and after the action.
         var before: Extra? = nil, after: Extra? = nil
-        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, growing }
+        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing }
         init() {}
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             reason = try c.decodeIfPresent(String.self, forKey: .reason); price = try c.decodeIfPresent(String.self, forKey: .price); rates = try c.decodeIfPresent(Rates.self, forKey: .rates)
             limiting = try c.decodeIfPresent([Item].self, forKey: .limiting); present = try c.decodeIfPresent(Output.self, forKey: .present)
-            most = try c.decodeIfPresent(Int.self, forKey: .most); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds)
+            most = try c.decodeIfPresent(Int.self, forKey: .most); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds); insights = try c.decodeIfPresent(Int.self, forKey: .insights)
             if c.contains(.growing) { after = try Extra(from: decoder); before = try c.decode(Extra.self, forKey: .present) }
         }
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
-    private struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String? }
+    /// `levels` counts what an automatic order bought.
+    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int? }
     let engine: any SimulationEngine, catalog: Rulebook, text: String
 
     init(engine: any SimulationEngine, catalog data: Data) throws {
@@ -75,7 +78,7 @@ struct Rules: Sendable {
     }
     /// Leave out `state` to create a new machine.
     func run(_ state: MachineState?, _ entries: [Entry] = []) throws -> Run { try run(state, entries, { _ in }) }
-    private func run(_ state: MachineState?, _ entries: [Entry], _ happened: (Effect) -> Void) throws -> Run {
+    func run(_ state: MachineState?, _ entries: [Entry], _ happened: (Effect) -> Void) throws -> Run {
         // A very long history is split, because one engine input has a size limit.
         if entries.count > 2000 {
             let first = try run(state, Array(entries.prefix(2000)), happened)
@@ -114,6 +117,13 @@ struct Rules: Sendable {
         let q = try quote(cool, Move(kind: "overclock"))
         guard let now = q.present else { throw EngineFailure(cause: "no present rates") }
         return (now, q.before)
+    }
+    /// How many times larger the numbers of a machine become when it moves to these rules, because its goal rose.
+    // @spec CLI-UI-104, CAT-MIG-022
+    func growth(_ old: MachineState) throws -> Int? {
+        var factor: Int?
+        _ = try run(old, []) { if $0.kind == "goal" { factor = $0.level } }
+        return factor
     }
     /// Production in one second from now, in thousandths.
     func rate(_ state: MachineState) throws -> String {

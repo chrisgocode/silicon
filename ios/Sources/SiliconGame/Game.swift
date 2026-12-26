@@ -6,15 +6,15 @@ import Observation
     /// Choices about this device rather than about one save.
     private struct Device: Codable { var selected: String?, wifiOnly = false, ignored: [String] = [] }
 
-    public private(set) var screen: Screen
+    public internal(set) var screen: Screen
     /// What account settings offers this player.
     public private(set) var accountOffers: Set<Offer> = []
 
-    @ObservationIgnored private let environment: Environment
+    @ObservationIgnored let environment: Environment
     @ObservationIgnored private let vault: Vault
     @ObservationIgnored private let settings: Settings
-    @ObservationIgnored private var store: Store
-    @ObservationIgnored private var courier: Courier
+    @ObservationIgnored private(set) var store: Store
+    @ObservationIgnored private(set) var courier: Courier
     @ObservationIgnored private var device: Device
     /// Offers that are not about the open save, such as a cloud save this device can load.
     @ObservationIgnored private var extra: Set<Offer> = []
@@ -30,7 +30,14 @@ import Observation
     @ObservationIgnored private var closed: Card?
     /// The number of the look at the open save that is on screen.
     @ObservationIgnored private var latest = 0
-    @ObservationIgnored private var rules: Rules?
+    @ObservationIgnored private(set) var rules: Rules?
+    /// The skill tree: whether it is open, what the player began there, and the Insights that were on screen in it.
+    @ObservationIgnored var treeOpen = false
+    @ObservationIgnored var view = TreeView()
+    @ObservationIgnored var seenInsights = 0
+    /// Opens with the first answer about a newer save, while another device may have played this one.
+    @ObservationIgnored private var newer: Latch?
+    @ObservationIgnored private var spokenStep: String?
     /// Open designs the player has seen on this device, and those on screen since the section was opened.
     @ObservationIgnored private var seenDesigns: Set<String> = []
     @ObservationIgnored private var looked: Set<String> = []
@@ -97,10 +104,19 @@ import Observation
         courier.life.end()
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
         dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
+        treeOpen = false; view = TreeView(); seenInsights = await store.record.seenInsights ?? 0
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
         try await display()
-        if damaged == nil { await courier.sync(everything: true) }
+        if damaged == nil { await ask() }
+    }
+    /// Asks for the newest save. If another device has played this one, the first decision waits a moment for the answer.
+    // @spec CLI-SYNC-030
+    private func ask() async {
+        let online = environment.connection() == .wifi || environment.connection() == .mobile && !wifiOnly
+        let shared = await store.record.elsewhere == true
+        newer = online && shared ? Latch() : nil
+        await courier.sync(everything: true, answered: newer)
     }
     /// A sign-in this device still has for a save whose file is gone, as after a reinstall.
     private func orphan() throws -> String? {
@@ -122,7 +138,8 @@ import Observation
         if next.card == closed { next.card = nil }
         // Once the machine has sections, designs no longer stand below the parts.
         if screen.panel.designs != nil && next.panel.designs == nil { leaveDesigns() }
-        next.panel.mark(seen: seenDesigns)
+        next.tree = tree(next.state); next.held = screen.held
+        next.panel.mark(seen: seenDesigns, insights: seenInsights)
         let sections = next.panel.sections
         // The first look goes to where something can be bought. After that only the player switches.
         if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.affordable } ?? sections.first)?.section }
@@ -133,9 +150,11 @@ import Observation
         let news = next.card.flatMap { card in card.stages.count > (screen.card?.stages.count ?? -1) ? card.spoken : nil }
         if next != screen { screen = next }
         if let news { environment.announce(news) } // @spec CLI-UI-030
+        let step = next.notices.lazy.compactMap { if case .stepReached(let what) = $0 { what } else { nil } }.first
+        if step != spokenStep { spokenStep = step; if let step { environment.announce(Words.aloud(step)) } } // @spec CLI-UI-100
         if account != accountOffers { accountOffers = account }
     }
-    private func show() async { try? await display() }
+    func show() async { try? await display() }
     /// What was on screen is no longer new.
     // @spec CLI-UI-057
     private func leaveDesigns() {
@@ -159,12 +178,21 @@ import Observation
         case .repeatOff: Move(kind: "repeatOff")
         case .plan(let order, let ceiling): Move(kind: "planOn", ceiling: ceiling, order: order)
         case .stopPlan: Move(kind: "planOff")
-        case .learn: Move(kind: "learn") // Not built yet: phase 6 of the skill tree.
+        case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
         }
-        let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
+        if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
+        let outcome = await decide(move)
         if outcome == .saved { await courier.sync(everything: false) }
         await show()
         return outcome
+    }
+    func decide(_ move: Move) async -> TapOutcome { (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.") }
+    /// Waits at most one second for the first answer about a newer save. The decision then meets the save that is current.
+    // @spec CLI-SYNC-030, CLI-SYNC-031
+    func letAnswer() async {
+        guard let newer else { return }
+        await newer.wait(atMost: 1, environment.clock)
+        self.newer = nil
     }
     /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
     // @spec CLI-UI-038, CLI-UI-039
@@ -177,7 +205,7 @@ import Observation
     public func buy(_ batch: Batch) {
         self.batch = batch
         guard let rules, var panel = try? Panel(screen.state, rules, screen.status, batch: batch) else { return }
-        panel.mark(seen: seenDesigns)
+        panel.mark(seen: seenDesigns, insights: seenInsights)
         screen.batch = batch; screen.panel = panel
     }
     // @spec CLI-UI-029
@@ -186,15 +214,15 @@ import Observation
         closed = card; screen.card = nil
         Task { try? await store.close(card); if closed == card { closed = nil } }
     }
-    // @spec CLI-SYNC-025
-    public func enterBackground() async { leaveDesigns(); await store.saw(seenDesigns); await store.enterBackground(); await courier.hurry(); await show() }
+    // @spec CLI-SYNC-025, CLI-UI-099
+    public func enterBackground() async { await saveOrders(); leaveDesigns(); await store.saw(seenDesigns); await store.enterBackground(); await courier.hurry(); await show() }
     /// Syncs because the player asked for it. If the App Store has to be asked first, the screen offers that instead.
     // @spec CLI-SYNC-029
     public func syncNow() async throws {
         do { try await courier.alone { try await $0.syncNow() } } catch { try await display(); if !screen.offers.contains(.retryAppCheck) { throw error } }
         try await display()
     }
-    public func enterForeground() async { await store.enterForeground(); await show(); await courier.sync(everything: true) }
+    public func enterForeground() async { await store.enterForeground(); await show(); await ask() }
     public func connectionChanged() async { await courier.sync(everything: true) }
     // @spec CLI-SYNC-003
     public var wifiOnly: Bool {
@@ -261,15 +289,16 @@ import Observation
     // MARK: Two saves
 
     /// Loads the current comparison. Fields that differ from the one shown before are named in `changed`.
-    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007, CLI-REV-016
+    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007, CLI-REV-016, CLI-REV-017
     public func openReview() async throws -> Review {
         let c = try await courier.alone { try await $0.comparison() }
         if c.comparisonId != seen?.comparisonId { previous = shown }
         let sides = [(Choice.cloud, c.cloud as BranchAnswer?), (.proposed, c.proposed), (.bounded, c.bounded)]
         let newest = sides.compactMap { $0.1?.state.stateVersion }.max()!
         let versions = sides.compactMap { choice, b in b.map { b in
-            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.job.map { ["\(rules?.catalog.name($0.feature ?? "parallelism") ?? "Research") level \($0.level)"] } ?? [],
-                olderRules: b.state.stateVersion < newest ? "This save is on older rules. Its production and Cycles will be raised when it moves to the new ones." : nil)
+            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.running.map { "\(rules?.catalog.name($0.feature ?? "parallelism") ?? "Research") level \($0.level)" },
+                olderRules: b.state.stateVersion < newest ? "This save is on older rules. Its production and Cycles will be raised when it moves to the new ones." : nil,
+                insights: b.state.stateVersion > 3 ? b.state.insights : nil, skills: b.state.stateVersion > 3 ? b.state.skills.count : nil)
         } }
         let clock = c.reason == "clock"
         var r = Review(comparisonId: c.comparisonId, versions: versions, choices: Set(c.choices.compactMap(Choice.init)), lastSharedSync: instant(c.lastSyncAt), timeAdjustment: max(0, c.claimedSeconds - (c.availableSeconds ?? c.claimedSeconds)),

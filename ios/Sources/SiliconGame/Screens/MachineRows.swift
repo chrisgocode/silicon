@@ -177,9 +177,10 @@ struct DesignRows: View {
     }
 }
 /// Every open project, and below them what automatic research does.
-// @spec CLI-UI-022, CLI-UI-062, CLI-UI-026, CLI-UI-027, CLI-UI-044
+// @spec CLI-UI-022, CLI-UI-062, CLI-UI-026, CLI-UI-027, CLI-UI-044, CLI-UI-102, CLI-UI-103
 struct ResearchRows: View {
-    let projects: [Research], plan: PlanPanel, tap: (Tap) -> Void, edit: () -> Void
+    /// `running` holds every running level from rule 4 on. Before that a project carries its own.
+    let projects: [Research], running: [RunningProject], plan: PlanPanel, tap: (Tap) -> Void, edit: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Research").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
@@ -187,9 +188,11 @@ struct ResearchRows: View {
                 Button { if let price = p.price { tap(.research(p.feature, quoted: price.exact)) } } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(p.name), level \(p.level)").font(.headline)
-                        if let left = p.running { Text("Level \(p.level + 1) is ready in \(fineSpan(left))").font(.subheadline) }
-                        else if let price = p.price { Text("\(price.short) Cycles and \(span(p.seconds ?? 0)) for \(p.bonus)").font(.subheadline); if let effect = p.effect { Text(effect.text()).font(.subheadline) }; if p.busy { Text("Another project is running").font(.subheadline) } }
-                        else { Text("Highest level reached").font(.subheadline) }
+                        let mine = running.isEmpty ? p.running.map { [(p.level + 1, $0)] } ?? [] : running.filter { $0.feature == p.feature }.map { ($0.level, $0.seconds) }
+                        ForEach(mine, id: \.0) { level, left in Text("Level \(level) is ready in \(fineSpan(left))").font(.subheadline) }
+                        // With a free lab the next level can start beside a running one.
+                        if mine.isEmpty || p.free, let price = p.price { Text("\(mine.isEmpty ? "" : "Level \(p.nextLevel): ")\(price.short) Cycles and \(span(p.seconds ?? 0)) for \(p.bonus)").font(.subheadline); if let effect = p.effect { Text(effect.text()).font(.subheadline) }; if p.busy { Text(running.count > 1 ? "Every lab is working" : "Another project is running").font(.subheadline) } }
+                        else if mine.isEmpty { Text("Highest level reached").font(.subheadline) }
                     }
                 }
                 .buttonStyle(Slab(layer: .output, enabled: p.available)).accessibilityIdentifier("research.\(p.feature)")

@@ -33,7 +33,7 @@ extension Panel {
         } else { upgrades = try [Item.core, .memory].map { try row($0).0 } }
 
         projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules) }
-        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects) }
+        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects, full: s.job != nil) }
     }
 }
 extension MachinesCatalog {
@@ -47,19 +47,20 @@ extension Research {
         if mine { idle.research = s.research.filter { $0.feature != p.feature } + [.init(feature: p.feature, level: reached, bonusBps: 0)] }
         let price = try rules.offer(idle, move).price
         self.init(name: Words.name(p.feature), level: level, price: price.map { Amount($0) }, running: mine ? s.job!.dueTick - s.tick : nil, bonus: "+\(Words.percent(p.bonusBps)) \(p.raises == "efficiency" ? "power" : "production")",
-            available: s.job == nil && price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: p.seconds * (reached + 1), busy: s.job != nil && !mine)
+            available: s.job == nil && price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: p.seconds * (reached + 1), busy: s.job != nil && !mine, ahead: mine ? 1 : 0)
     }
     /// The level that a start would reach.
-    var nextLevel: Int { level + (running == nil ? 1 : 2) }
+    var nextLevel: Int { level + ahead + 1 }
 }
 extension PlanPanel {
     // @spec CLI-UI-023, CLI-UI-026, CLI-UI-027, CLI-UI-044
-    init(_ s: MachineState, planFrom: String, _ open: [Research]) {
+    /// `full` says that no other project can start now.
+    init(_ s: MachineState, planFrom: String, _ open: [Research], full: Bool) {
         let several = s.has(planFrom)
         guard let plan = s.plan else { self.init(order: [], ceiling: nil, several: several, text: "Automatic research is off. You start every level yourself.", next: nil, missing: []); return }
         let listed = plan.order.compactMap { name in open.first { $0.feature == name } }, unfinished = listed.filter { $0.price != nil }
         let next = unfinished.first { Digits.atLeast(plan.ceiling, $0.price!.exact) }, ceiling = Amount(plan.ceiling)
-        let text = if let next { "Next: \(next.name), level \(next.nextLevel) for \(next.price!.short) Cycles" + (s.job != nil ? ", after the running level" : next.available ? "" : ", once you have them") }
+        let text = if let next { "Next: \(next.name), level \(next.nextLevel) for \(next.price!.short) Cycles" + (full ? ", after the running level" : next.available ? "" : ", once you have them") }
             else if !unfinished.isEmpty { "Nothing starts. Every next level costs more than your highest price of \(ceiling.short) Cycles." }
             else if listed.isEmpty { "Nothing starts until a project in the plan opens." }
             else { "Nothing is left to start. Every open project in the plan is at its highest level." }
@@ -85,24 +86,30 @@ extension Rulebook {
         switch self {
         case .foundation: return []
         case .machines(let c): return Item.fixed.filter { c.opening($0) == stage }.map { Words.several($0.rawValue) } + c.research.filter { $0.from == stage }.map { "\(Words.name($0.feature)) research" } + several(c.planFrom)
-        case .designs(let c):
+        case .designs, .skills:
+            let c = shop!
             return c.parts.filter { $0.from == stage }.map { Words.several($0.item) } + c.upgrades.filter { $0.from == stage }.map(\.name) + c.research.filter { $0.from == stage }.map { "\($0.name) research" } + several(c.planFrom) + (c.designs.contains { $0.from == stage } ? ["new designs"] : [])
         }
     }
 }
 extension Card {
     /// `s` is on the rules in `c`. `before` and `after` are rates in thousandths and only belong to a change of rules.
-    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073
+    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105
     init(_ told: Record.Told, _ c: Rulebook) {
         let stages = c.stages.filter { told.stages.contains($0.feature) }.map { Stage(feature: $0.feature, name: Words.name($0.feature), speed: $0.speed, opens: c.opens($0.feature)) }
         let each = stages.map { "\($0.name) reached." + ($0.speed > 1 ? " Production is \($0.speed) times faster." : "") + ($0.opens.isEmpty ? "" : " It opens \(Words.list($0.opens)).") }
         let grew = "Prices and saved Cycles grew together, so your Cycles buy as much as before."
         if let before = told.before, let after = told.after {
             let from = Amount(milli: before), to = Amount(milli: after), again = told.plan ? " Automatic research was turned off, because prices changed. Set it again if you want it." : ""
-            let news = c.ruleVersion > 2 ? " Every part now doubles when you own certain numbers of it, and there are designs to build." : ""
+            let news = c.ruleVersion > 2 && told.from ?? 0 < 3 ? " Every part now doubles when you own certain numbers of it, and there are designs to build." : ""
             let further = c.stages.first { $0.feature == told.further }.map { " \(Words.name($0.feature)) now needs \(Amount($0.operations).short) Operations." } ?? ""
-            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing was taken away.\(news)\(further)\(again)" }
+            let larger = told.factor.map { " Your Operations, Cycles, production and prices are \(Words.grouped(String($0))) times larger than before, because later goals are higher now." + (told.from == 3 ? " Your progress to the next stage stayed the same." : "") } ?? ""
+            let tree = c.ruleVersion < 4 ? "" : told.insights.map { " You received \(Words.insights($0)) to spend in the new skill tree." } ?? " There is also a skill tree. Further steps will bring the first Insights for it."
+            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing was taken away.\(larger)\(news)\(tree)\(further)\(again)" }
             self.init(kind: .newRules, stages: stages, before: from, after: to, text: text(from.short, to.short), spoken: (["Your machine has new rules.", text(from.spoken, to.spoken)] + each).joined(separator: " "))
-        } else { self.init(kind: .stages, stages: stages, before: nil, after: nil, text: grew, spoken: (each + [grew]).joined(separator: " ")) }
+        } else {
+            let text = grew + (told.insights.map { " You also received \(Words.insights($0))." } ?? "")
+            self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
+        }
     }
 }
