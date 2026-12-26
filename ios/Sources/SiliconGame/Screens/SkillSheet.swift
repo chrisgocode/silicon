@@ -220,21 +220,18 @@ private struct SkillView: View {
 /// One value before and after. VoiceOver reads it as a sentence.
 private struct ChangeRow: View {
     let change: Change
-    /// One line when it fits, otherwise the values stand below their name.
+    @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
-        let same = change.before == change.after
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) { Text(change.name); Spacer(minLength: 4); values(same) }.lineLimit(1)
-            VStack(alignment: .leading, spacing: 0) { Text(change.name).fixedSize(horizontal: false, vertical: true); values(same) }
+        let large = textSize.isAccessibilitySize, same = change.before == change.after
+        (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))) {
+            Text(change.name)
+            if !large { Spacer(minLength: 4) }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if !same { Text(change.was).foregroundStyle(Color.faint); Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(Color.faint) }
+                Text(change.now).fontWeight(same ? .regular : .semibold)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .font(.subheadline).foregroundStyle(same ? Color.faint : Color.ink).accessibilityElement(children: .ignore).accessibilityLabel(change.text)
-    }
-    private func values(_ same: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if !same { Text(change.was).foregroundStyle(Color.faint); Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(Color.faint) }
-            Text(change.now).fontWeight(same ? .regular : .semibold)
-        }
     }
 }
 /// What the machine would be with the marked skills.
