@@ -227,11 +227,11 @@ private struct ChangeRow: View {
             Text(change.name)
             if !large { Spacer(minLength: 4) }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if !same { Text(change.was).foregroundStyle(Color.faint); Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(Color.faint) }
+                if !same { Text(change.was); Image(systemName: "arrow.right").font(.caption2.weight(.bold)).foregroundStyle(Color.faint) }
                 Text(change.now).fontWeight(same ? .regular : .semibold)
             }
         }
-        .font(.subheadline).foregroundStyle(same ? Color.faint : Color.ink).accessibilityElement(children: .ignore).accessibilityLabel(change.text)
+        .font(.subheadline).foregroundStyle(Color.ink).accessibilityElement(children: .ignore).accessibilityLabel(change.text) // Small thin digits in the faint color nearly fail Apple's contrast check.
     }
 }
 /// What the machine would be with the marked skills.
