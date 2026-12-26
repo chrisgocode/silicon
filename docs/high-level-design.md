@@ -63,6 +63,29 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 
 **When an update moves a goal further away, the machine moves with it.** Its Operations, production, prices and Cycles are multiplied by the same number as its next goal. Progress towards that goal stays at the same percentage and the time to reach it stays the same. What the update adds then makes it faster. With the skill tree, a machine receives the Insights of every step it has passed at once.
 
+### The living picture
+
+**Every stage has its own picture, and the whole earlier machine is one part of it.** A transistor becomes one of four in a logic gate, and the processor becomes one chip on the board of a computer. Reaching a stage zooms out from the old picture into the new one. The machine that once filled the screen is still there, too small to see. Later eras continue the same way, up to universes.
+
+**The picture shows the player's own machine.** It answers to these things and to nothing else:
+
+| In the game | In the picture |
+|---|---|
+| Parts of a section | Its places fill up. Places that are still empty are outlined. Within a stage the picture only grows |
+| Any purchase | It is seen arriving at the moment of the tap, also when one part among millions no longer fills a place |
+| Share of production | The width of each section's line, as before |
+| Growth since the stage began | More pulses on the lines |
+| Coolers | Blue channels, from Processor on |
+| Running research | One block that works until the project is done |
+| Built designs | One mark for each |
+| Overclock | The whole machine glows for as long as it lasts |
+
+**The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The picture therefore has one dark look on every phone. Text and controls around it follow the light or dark setting of the phone.
+
+**The picture decides nothing.** It is drawn from the state that the app already has. It changes no rule, no save and nothing on the server, and it never delays a tap. Everything it shows is also said in words on the same screen. With Reduce Motion it stands still and changes without a zoom. In Low Power Mode it draws less often, and out of sight it does not draw.
+
+**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and one for a few first times, such as the first night alone. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with artificial intelligence. Which messages a machine has reached follows from its save, so every device shows the same ones.
+
 ### One authoritative history
 
 The native app renders a projection of the last confirmed machine. A player sends an intention such as buying memory. The server derives identity, time, prices, eligibility and rewards, then records a decision. The phone can explain a predicted result immediately. Only confirmed outcomes establish ownership. Support tools use the same authority for corrections and leave an audit trail.
@@ -223,9 +246,10 @@ These examples count prospective design areas whose behavior changes. They do no
 | Add an era with a new section | **4 · Economy, Content, Machine, Client** | Define the section, its part and the stages in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show the section beside the others. Old histories stay on their rules |
 | Add a kind of purchase, such as designs | **4 · Economy, Content, Machine, Client** | Define its price, condition and effects in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show it beside the sections. A new design with a known effect needs Content alone |
 | Add a skill with a known effect | **1 · Content** | Publish a new catalog. Saves keep their skills and can learn the new one with the Insights they have |
+| Change how the machine looks, or what it says | **1 · Client** | Redraw a picture or rewrite a line. Rules, saves and the server stay as they are |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
-The first five changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
+The first six changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
 
 ## Relies on
 
@@ -244,6 +268,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
 | Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
+| Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
 | Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |

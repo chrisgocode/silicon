@@ -1,6 +1,6 @@
 # The full game · Proposal
 
-**Status: order approved on 24 December 2026. Nothing here is built.** The skill tree comes first and works without a reset of the game. Dark or light is decided with pictures at the start of the living machine. Each update still goes through all six phases. The document sorts the ideas from [the vision document](ideas/full-game-vision.md) into what to take, what to change and what to leave out, and puts them in an order. All effects and durations are first drafts. The design phases set the real numbers.
+**Status: order approved on 24 December 2026. The skill tree is live on staging since 26 December 2026.** The living machine is in [phase 1](living-machine-phase-1-review.md), where dark or light is decided with pictures. Each update still goes through all six phases. The document sorts the ideas from [the vision document](ideas/full-game-vision.md) into what to take, what to change and what to leave out, and puts them in an order. All effects and durations are first drafts. The design phases set the real numbers.
 
 ## In short
 
@@ -54,7 +54,7 @@ The picture is the weakest part of the app compared with the vision. This update
 
 - Every part you buy can be seen. Cores and memory grow, and the pulses follow the real production.
 - Overclock lights up the whole machine, and coolers show as blue channels.
-- **At each new era the picture zooms out**, and the old machine becomes a small piece of the new one.
+- **At each new stage the picture zooms out**, and the old machine becomes a small piece of the new one. The first draft did this only at a new era.
 - **Short messages from the machine**, from "Awaiting instructions" to "I have discovered evidence of a computational layer above my own".
 
 ### Era 3: Networks and workloads

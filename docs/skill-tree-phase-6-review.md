@@ -1,6 +1,6 @@
 # Skill tree · Phase 6 review
 
-**Status: built, tested and live on staging since 26 December 2026. The app is TestFlight build 30000011. Waiting for approval.**
+**Status: built, tested and live on staging since 26 December 2026. The app is TestFlight build 30000011. Approved on 26 December 2026.**
 
 ## What was checked
 
