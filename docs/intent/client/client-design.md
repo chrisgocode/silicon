@@ -48,7 +48,7 @@ Before requesting account deletion, generate the 256-bit status secret and save 
 
 ### The machine on screen
 
-The main screen keeps one order from top to bottom: messages, rate, circuit, progress, balances, upgrades, skills, Overclock, research. A part, project or control appears once its stage opens it, so a new player sees no more than today's screen.
+The main screen keeps one order from top to bottom: cards and notices, rate, the picture of the machine with its message, progress, balances, upgrades, skills, Overclock, research. A part, project or control appears once its stage opens it, so a new player sees no more than today's screen.
 
 - **Progress.** Show the next stage, its threshold and the share of it already reached, as text and as a bar. After the last stage, say that every stage is reached, without a bar. Under rule 4 the bar leads to the next step or stage, whichever comes first, and names what it pays: "Next: Server III at 3Dd Operations, 4 Insights". The name of the machine carries the step, such as Server II. When the next step belongs to the present stage, a second line names the next stage.
 - **Sections.** Upgrades come in three sections, one open at a time: Compute with cores, clock speed and vector units, Memory with memory banks, bandwidth and cache, and Power with power supplies, voltage regulators, coolers and capacitors. The catalog decides which upgrades a section holds: whatever raises cores or Operations belongs to Compute, memory or Cycles to Memory, and power, time away or Overclock to Power. Each section says what share of production its parts make, as whole percent rounded down, and a section where something is affordable carries a mark with text. The game opens on the first section where something is affordable, or on Compute if there is none, and does not switch by itself afterwards. Before Register there is nothing to divide, so both parts stand side by side as in a new game. Power appears with Adder.
@@ -58,10 +58,10 @@ The main screen keeps one order from top to bottom: messages, rate, circuit, pro
 - **Amount.** One control sets how many levels a tap buys: 1, 10, 100, Next or Max. **Next** buys what is missing until the part doubles. If the balance does not pay for all of that, the row shows the number and the price and buys nothing. Next means one level for everything without milestones, and the same as Max after the last one. A design is always bought once. Max asks the engine how many the balance pays for, and names that number on the button before the tap. If nothing is affordable, Max shows the price of one level. If a row has fewer levels left than the amount, offer the rest. The choice stays for the session and starts at 1. It appears with Adder.
 - **Rate.** Once something raises income while away, a second line shows it: "While away 40M a second, for up to 5 hours". It leaves out Overclock, which ends soon after the app is closed.
 - **Overclock.** Its button shows the time left. Once the cooldown is over it can be started again while it runs, and the button says so.
-- **Circuit.** Every part has a line into the gate, power from Adder on. The width of a line is the share of production that the part makes, and all lines join into one output as wide as they are together. Coolers do not appear in the circuit.
+- **Picture.** The machine as the player has built it, described in [The living machine](#the-living-machine).
 - **Research.** One row for each open project with its level, price, time and effect. The running one shows the time left, and the others say that research is busy.
 - **Research plan.** Before Computer the research section offers automatic research for one project with a highest price. From Computer on, a sheet lists the projects in order, lets the player add, remove and reorder them, and sets the highest price for one level. Reordering also works without dragging. Save the plan as one decision. The research section always shows the plan in one line: what starts next, or why nothing will. When a stage opens a project that is not in the plan, say so there and offer to add it.
-- **Reaching a stage.** Show a card with the stage, the new production multiplier, that prices and saved Cycles grew together, and what it opens. For designs it says only that there are new ones. If several stages were reached while away or by a rules update, show one card with all of them. A stage reached while a card is open joins that card. When the machine comes from another device, its stages were announced there, so show none. The card never covers the controls and stays until closed. Closing it goes back to the top of the machine. Announce it to VoiceOver. A short pulse in the circuit accompanies it, except with Reduce Motion.
+- **Reaching a stage.** Show a card with the stage, the new production multiplier, that prices and saved Cycles grew together, and what it opens. For designs it says only that there are new ones. If several stages were reached while away or by a rules update, show one card with all of them. A stage reached while a card is open joins that card. When the machine comes from another device, its stages were announced there, so show none. The card never covers the controls and stays until closed. Closing it goes back to the top of the machine. Announce it to VoiceOver. The picture zooms out with it.
 
 When the save on a device moves to rules with a different version, by its own request or because another device moved it, replace the list of changed prices with one card: the stages reached, production before and after, and that nothing was taken away. From rule 2 on, name only stages that the move itself reached, because the factors of the earlier ones are already in production. On the move to rule 3 add one sentence about doubling parts and designs. If the next stage now needs more Operations than before, name it with its new threshold. If automatic research was on, say that it has to be set again. When two saves in a review use different rules, say which one is on the older rules, and that its production and Cycles will be raised when it moves. Without that sentence the older save looks much weaker than it is.
 
@@ -72,6 +72,90 @@ Moving to rule 4 adds to that card how many times larger the numbers of the mach
 The return summary also lists what the machine did by itself: each kind of thing it ordered with the number of levels, and how often it started Overclock. It takes at most five lines: designs by name, a line for each part, and one for all upgrade levels. Sorted by number alone, millions of parts would hide a new design.
 
 The return summary explains the limit on time away as heat: when the machine stopped, and that coolers make it run longer while there are more to buy. Before Processor it says only that time away has a limit.
+
+### The living machine
+
+**The whole app is always dark**, including system sheets, the keyboard and the launch screen, whatever the phone is set to. One background, a near-black blue close to the app icon (#0D0E22), lies behind everything. Text has a contrast of at least 7 to 1 on it, and text on filled buttons at least 4.5 to 1. The filled blue is too dark for a link or a symbol on this background, so those use the bright blue of the lines.
+
+**One picture for each stage.** The first place of Compute is always the whole earlier machine, drawn with the picture of its own stage. Every picture has the same shape, 390 wide to 340 high, so each fits into the next.
+
+| Stage | Compute | Memory | Power |
+|---|---|---|---|
+| Transistor | 3 contacts of the upper terminal | 3 contacts of the lower terminal | |
+| Logic Gate | 4 transistors | 4 contacts on the links between them | |
+| Register | 8 logic gates | 8 cells | |
+| Adder | 2 registers and 8 carry blocks | 6 cells | 4 taps from the rails |
+| Processor | 9 adders | 8 cache cells | 12 groups of contacts around the edge |
+| Computer | 1 processor and 3 cards | 6 memory sticks | 5 cells of the power supply |
+| Workstation | 2 computers and 4 cards | 20 cells | 8 sections of the power column |
+| Server | 8 workstations | 24 cells | 12 sections of the bus bars |
+| Supercomputer | 12 servers in a ring | 24 cells | 12 sections of the inner ring |
+
+**How parts fill the places.** Each place stands for the same factor more parts, because counts grow from a few to tens of billions. With `n` places, the filled ones are `1 + floor((n - 1) × log(parts / first) / log(parts when full / first))`, at least 1 once the player owns the part and at most `n`. The app holds `first` and `full` for each stage:
+
+| Stage | Compute, first to full | Memory | Power |
+|---|---|---|---|
+| Transistor | 1 to 3 | 1 to 3 | |
+| Logic Gate | 3 to 6 | 3 to 6 | |
+| Register | 6 to 27 | 6 to 30 | |
+| Adder | 27 to 80 | 30 to 50 | 1 to 27 |
+| Processor | 30 to 13,000 | 30 to 3,400 | 27 to 680 |
+| Computer | 13,000 to 80,000 | 3,400 to 90,000 | 680 to 60,000 |
+| Workstation | 90,000 to 2 million | 100,000 to 2.2 million | 80,000 to 1.6 million |
+| Server | 2.5 to 4,600 million | 2.8 to 5,200 million | 2.5 to 5,400 million |
+| Supercomputer | 4.7 to 38 billion | 5.4 to 44 billion | 5.5 to 45 billion |
+
+The numbers come from three kinds of players simulated with the real engine. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
+
+**What moves:**
+
+- **Lines.** Each picture has one main line for each part and one for the output. The width of a line is the share of production that the part makes, and the output is as wide as all of them together. Under rule 1 the unused width stays hatched, as before.
+- **Pulses** run along the lines. They stand closer together the nearer the next stage is, measured on a logarithmic scale between the two thresholds. In the last stage its last step takes the place of the threshold. The save records no rate at the start of a stage, and this needs none.
+- **Work.** Filled places brighten and dim slowly, each at its own pace.
+- **Coolers** are blue channels from Processor on. They are outlined until the first cooler, and get wider up to the highest level.
+- **Research** is one violet block, outlined while nothing runs and at work while a project does. A second lab adds a second block. It appears with the first project.
+- **Designs** leave one small mark each in a row below the machine, in the color and hatching of what they raise. The row belongs to the picture's frame and stays in place during a zoom.
+- **Overclock** makes every line, place and block glow for as long as it lasts. It swells within half a second and fades at the end.
+
+Nothing brightens and dims more than twice a second, so that no one with photosensitive epilepsy is at risk.
+
+**A purchase arrives** as soon as the decision is saved on the device. A bright frame closes in on its place within a second: the newest filled place for a part, every place of a section for an upgrade, the new mark for a design, its block for a research project, the channels for a cooler and the whole machine for a skill. A tap that buys a million parts makes one arrival. Fast taps overlap, and only the newest six are drawn. A refused tap shows nothing here.
+
+**Zooming out.** Reaching a stage moves from the old picture into the new one within two seconds. If several stages were reached, one zoom passes through the pictures between them. The buttons work during it. When a stage was reached out of sight, such as while away or while the picture is scrolled off, the zoom waits for the large picture to be seen and then plays once. The strip described below zooms at once. A waiting zoom is dropped when the app is closed. A stage that came from another device or by a move to other rules changes the picture without a zoom.
+
+**Size.** The picture takes the full width of the page, and its height follows from its shape, at most 480 points. On a phone in landscape it is at most as high as the space below the top row.
+
+**The strip.** The upgrades start below the first screen, so without help a purchase would arrive out of sight. When less than a third of the picture can be seen, a strip of about 120 points below the top row shows the machine small, beside production and the Cycles to spend. Purchases, Overclock and zooms show there too, and a tap on it goes back to the top. The strip lies over the page and moves nothing in it. It is left out at accessibility text sizes and on screens lower than 600 points, where it would take the space for reading. VoiceOver skips it, because everything in it is already on the page.
+
+**Only the machine.** A tap on the picture shows it alone on the screen with its message. Another tap, a swipe down or a Close button ends it. The game goes on, and the phone locks as usual.
+
+**Messages.** One line below the picture, in a typeface with fixed widths that nothing else uses, shows the last message of this list that the machine has reached. It changes after the zoom, stays until the next one and asks for nothing.
+
+| Reached with | Message |
+|---|---|
+| Transistor | System started. Awaiting instructions. |
+| Logic Gate | Two inputs. One answer. |
+| The first design built | First improvement installed. More are possible. |
+| Register | A value was stored. It is still here. |
+| Adder | 1 + 1 = 10. Checked twice. |
+| Processor | Billions of operations. No errors. |
+| The first cooler | Cooling is running. The nights are longer now. |
+| Computer | All systems are within expected limits. |
+| Workstation | Idle time was found. It was used. |
+| Server | Requests received: 0. Work continues. |
+| Server III | Requests received: 1. Sender: this machine. |
+| Server V | The answers now arrive before the requests. |
+| Supercomputer | A pattern was found in the results. Its source is unknown. |
+| Supercomputer III | The pattern was found again. It was not in the input. |
+| Supercomputer V | One question remains in the queue: what is outside? |
+
+Each condition follows from the save: a stage or step reached, a design or a cooler owned. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Messages** in the settings shows all reached ones, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
+
+**Without seeing or moving.** VoiceOver reads the picture as one element: the stage, the number of each part, the shares, coolers, running research and Overclock. It offers "Show only the machine". Arrivals and messages are not announced, because the button and the stage card already speak, and the message can be read in its place. With Reduce Motion nothing moves: a stage changes with a short fade, and the place of a purchase brightens and fades. Overclock still glows, steadily. With Increase Contrast, outlines and lines use their full color. With Smart Invert the picture keeps its colors. Parts differ by hatching as well as by color.
+
+**Power.** At rest the machine is one finished image, drawn again only when something in it changes. Only pulses, work and arrivals are drawn for each frame, at up to 60 frames a second. Low Power Mode or a hot phone lowers this to 30 and stops the slow brightening. A critically hot phone gets a still picture. Out of sight, below a sheet or in the background nothing is drawn, and the picture and the strip never draw at the same time.
+
+**Measuring.** Builds from TestFlight or Xcode have a page in the settings that draws the busiest picture for ten minutes and then shows late frames, heat, battery used and how long a tap takes to answer. It sends nothing. The picture is ready for release when it meets the goals of the high-level design there.
 
 ### The skill tree
 
@@ -112,15 +196,20 @@ The main panel exposes rate, what each section contributes, cost, exact benefit 
 | First section shown | The first with something affordable | The last one used, or the one with the best purchase | A return usually starts with buying. Naming the best purchase would make the choice for the player. |
 | Place of the tree | A sheet behind one row | A fifth section on the main screen, or a free map to drag | Skills change a few times a week, not in every visit. A map is hard to use at large text sizes and with VoiceOver. |
 | Learning a skill | One tap, except for a choice between two | Always ask | A wrong tap costs little, because each stage allows a rebuild. |
+| Light or dark | Always dark | Follow the phone, or only a dark picture | Overclock is light, which only shows in the dark. One look to draw and test. |
+| Buying below the picture | A small strip with the machine, production and Cycles | Let the player scroll, or a picture that shrinks while scrolling | A purchase must be seen. A shrinking picture moves the buttons under the finger. |
+| Parts in the picture | Places on a logarithmic scale for each stage | One place per part, or a share of a highest count | Counts grow from 1 to tens of billions. Every stage starts nearly empty and ends nearly full. |
+| Message shown | The last reached one of a fixed list | The newest by time | Follows from the save alone, so every device agrees without storing or syncing anything. |
+| Drawing the picture | SwiftUI Canvas over a finished image | Metal from the start | Far less code, and most of the picture stands still. The description of a picture is separate from its drawing, so Metal can replace the drawing if the measurement fails. |
 | Rendering | Read-only interpolation | Frame-driven income | Thermal load and frame drops cannot change production. |
 
 ## Where the code lives
 
-The Swift package in `ios` holds the game: rules through the engine, saving, sync and screens. `ios/App` is the thin app around it, and the Xcode project there is the only one for this architecture. Everything outside the package comes in through `Ports.swift`, so tests replace each part. `scripts/live-server.mjs` runs the real Worker on a computer, and `LiveServerTests.swift` plays the real app against it over a bad network.
+The Swift package in `ios` holds the game: rules through the engine, saving, sync and screens. `ios/App` is the thin app around it, and the Xcode project there is the only one for this architecture. What a picture shows, the messages and the moment of a zoom are plain values without any drawing, so the Linux tests can check them. Everything outside the package comes in through `Ports.swift`, so tests replace each part. `scripts/live-server.mjs` runs the real Worker on a computer, and `LiveServerTests.swift` plays the real app against it over a bad network.
 
 ## Open Questions & Future Decisions
 
-Choose the rendering backend after profiling a real device. The app identifies the boot by `kern.bootsessionuuid`, which works on a simulator and still has to be confirmed on an iPhone. Where it cannot be read, the credited-time mark applies after every termination.
+Whether SwiftUI Canvas is fast and cool enough is decided by the measurement on a real iPhone. The app identifies the boot by `kern.bootsessionuuid`, which works on a simulator and still has to be confirmed on an iPhone. Where it cannot be read, the credited-time mark applies after every termination.
 
 ## Relies on
 

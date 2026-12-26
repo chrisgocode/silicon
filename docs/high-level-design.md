@@ -72,7 +72,7 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 | In the game | In the picture |
 |---|---|
 | Parts of a section | Its places fill up. Places that are still empty are outlined. Within a stage the picture only grows |
-| Any purchase | It is seen arriving at the moment of the tap, also when one part among millions no longer fills a place |
+| Any purchase | It is seen arriving at the moment of the tap, also when one part among billions no longer fills a place. The machine stays in view while the player buys |
 | Share of production | The width of each section's line, as before |
 | Growth since the stage began | More pulses on the lines |
 | Coolers | Blue channels, from Processor on |
@@ -80,11 +80,11 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 | Built designs | One mark for each |
 | Overclock | The whole machine glows for as long as it lasts |
 
-**The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The picture therefore has one dark look on every phone. Text and controls around it follow the light or dark setting of the phone.
+**The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The whole app is therefore always dark, whatever the phone is set to. Its text stays readable in sunlight through high contrast.
 
 **The picture decides nothing.** It is drawn from the state that the app already has. It changes no rule, no save and nothing on the server, and it never delays a tap. Everything it shows is also said in words on the same screen. With Reduce Motion it stands still and changes without a zoom. In Low Power Mode it draws less often, and out of sight it does not draw.
 
-**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and one for a few first times, such as the first night alone. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with artificial intelligence. Which messages a machine has reached follows from its save, so every device shows the same ones.
+**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with artificial intelligence. Which messages a machine has reached follows from its save, so every device shows the same ones.
 
 ### One authoritative history
 

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SILICON · The living machine, three screens</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* A throwaway drawing for the phase 2 decision. Nothing here is part of the app. */
+  body { font-family: var(--font-sans, -apple-system, system-ui, sans-serif); color: var(--foreground); }
+  .looks { display: grid; grid-template-columns: repeat(3, minmax(215px, 1fr)); gap: 16px; overflow-x: auto; }
+  figure { margin: 0; min-width: 0; } figcaption { font-size: 14px; line-height: 1.4; margin-top: 10px; } figcaption b { display: block; } figcaption span { color: var(--muted-foreground, #777); }
+  .phone { container-type: inline-size; }
+  .screen { --u: calc(100cqw / 390); height: calc(800 * var(--u)); border-radius: calc(44 * var(--u)); overflow: hidden; background: var(--page); color: var(--ink); position: relative;
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; border: 1px solid #8885; box-sizing: border-box; }
+  .unused { --page: #ECF0FA; --ink: #141733; --faint: #474D70; --metal: #2B50D8; --green: #0E7048; --copper: #96470A; --violet: #5B3FC4; }
+  .dark { --page: #0D0E22; --ink: #EDF0FF; --faint: #B8BDE0; --metal: #86A2FF; --green: #55D6A2; --copper: #FFB37A; --violet: #B7A4FF; }
+  .pad { padding: 0 calc(20 * var(--u)); }
+  .top { display: flex; justify-content: space-between; font-size: calc(15 * var(--u)); font-weight: 500; padding-top: calc(22 * var(--u)); }
+  .rate { text-align: right; margin-top: calc(6 * var(--u)); }
+  .rate b { font-size: calc(36 * var(--u)); line-height: 1.1; font-stretch: 125%; font-variant-numeric: tabular-nums; display: block; }
+  .small { font-size: calc(15 * var(--u)); line-height: 1.35; color: var(--faint); }
+  canvas { display: block; width: 100%; height: calc(340 * var(--u)); margin-top: calc(8 * var(--u)); }
+  .voice { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: calc(14.5 * var(--u)); line-height: 1.4; height: calc(42 * var(--u)); margin-top: calc(10 * var(--u)); }
+  .name { font-size: calc(17 * var(--u)); font-weight: 600; margin-top: calc(8 * var(--u)); }
+  .bar { height: calc(10 * var(--u)); border: 1px solid var(--ink); margin: calc(6 * var(--u)) 0; box-sizing: border-box; }
+  .bar i { display: block; height: 100%; background: var(--violet); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: calc(8 * var(--u)); margin-top: calc(12 * var(--u)); }
+  .tabs div { border: calc(1.5 * var(--u)) solid var(--c); padding: calc(8 * var(--u)) calc(10 * var(--u)); font-size: calc(16 * var(--u)); font-weight: 600; }
+  .tabs small { display: block; font-size: calc(13 * var(--u)); font-weight: 500; }
+  .tabs .open { background: var(--fill); color: #fff; }
+  .marks { display: flex; gap: calc(4 * var(--u)); margin-top: calc(6 * var(--u)); height: calc(9 * var(--u)); } .marks i { width: calc(9 * var(--u)); background: var(--c); }
+  .strip { display: grid; grid-template-columns: calc(138 * var(--u)) 1fr; gap: calc(14 * var(--u)); align-items: center; padding: calc(4 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) calc(14 * var(--u)); border-bottom: 1px solid #B8BDE055; }
+  .strip canvas { height: calc(120 * var(--u)); margin: 0; } .strip b { display: block; font-size: calc(24 * var(--u)); font-stretch: 125%; line-height: 1.15; } .strip .small + b { margin-top: calc(8 * var(--u)); }
+  .rows { padding-top: calc(2 * var(--u)); } .row { border: calc(1.5 * var(--u)) solid var(--c); padding: calc(11 * var(--u)) calc(14 * var(--u)); margin-top: calc(10 * var(--u)); font-size: calc(15 * var(--u)); line-height: 1.4; }
+  .row b { display: flex; justify-content: space-between; font-size: calc(17 * var(--u)); } .row.on { background: #2B50D8; border-color: #2B50D8; color: #fff; }
+  .only { display: flex; flex-direction: column; justify-content: center; height: 100%; } .only canvas { margin: 0; } .only .voice { text-align: center; }
+  button.row { font-family: inherit; color: inherit; text-align: left; width: 100%; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="looks">
+  <figure><div class="phone"><div class="screen dark"><div class="pad top"><span>Synced</span><span>Settings</span></div>
+    <div class="pad rate"><b>940M</b><span class="small">Operations per second</span></div><canvas role="img" aria-label="The machine as a Processor"></canvas>
+    <div class="pad"><div class="marks" aria-hidden="true"></div><div class="voice">Billions of operations. No errors.</div><div class="name">Processor II</div><div class="bar"><i style="width:46%"></i></div><div class="small">Next: Processor III, 1 Insight</div>
+    <div class="tabs"><div class="open" style="--c:#2B50D8;--fill:#2B50D8">Compute<small>41%</small></div><div style="--c:var(--green)">Memory<small>33%</small></div><div style="--c:var(--copper)">Power<small>26%</small></div></div></div></div></div>
+    <figcaption><b>The top of the page</b><span>The picture is as wide as the phone. The small marks below it are built designs.</span></figcaption></figure>
+  <figure><div class="phone"><div class="screen dark"><div class="pad top" style="padding-bottom:calc(6 * var(--u))"><span>Synced</span><span>Settings</span></div>
+    <div class="strip"><canvas role="img" aria-label="The machine, small"></canvas><div><b>940M</b><span class="small">Operations per second</span><b>12.6B</b><span class="small">Cycles to spend</span></div></div>
+    <div class="pad rows"><button class="row on" id="buy"><b><span>Core, 812</span><span>1.9B</span></b>Adds 41M per second<br>Doubles at 2,500, 1,688 to go</button>
+    <div class="row" style="--c:var(--metal)"><b><span>Clock speed, level 31</span><span>14.2B</span></b>Adds 96M per second</div>
+    <div class="row" style="--c:var(--metal)"><b><span>Vector units, level 12</span><span>38B</span></b>Adds 120M per second</div>
+    <div class="row" style="--c:#C4243F;background:#C4243F"><b><span>Overclock</span><span>Start</span></b>3× Operations and 3× Cycles for 45 s</div></div></div></div>
+    <figcaption><b>While you buy</b><span>Tap Core: the new part arrives in the strip above.</span></figcaption></figure>
+  <figure><div class="phone"><div class="screen dark"><div class="only"><canvas role="img" aria-label="Only the machine"></canvas><div class="pad"><div class="voice">Billions of operations. No errors.</div></div></div></div></div>
+    <figcaption><b>Only the machine</b><span>A tap on the picture opens this, another tap closes it.</span></figcaption></figure>
+</div>
+<script>
+const W = 390, H = 340, TAU = Math.PI * 2
+const LOOK = {
+  dark: { paper: '#0D0E22', metal: '#86A2FF', diffusion: '#55D6A2', contact: '#FFB37A', gate: '#FF7489', output: '#B7A4FF', cool: '#4FD8FF', hot: '#FFFFFF', tint: .13, hatch: .55, base: .32 }
+}
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), box = (x, y, w, h) => ({ x, y, w, h })
+const tile = (x, y, w) => box(x, y, w, w * H / W) // Every machine has the shape of the picture, so it can become the whole picture.
+
+/** Draws one machine into its own 390 × 340 space. Small ones lose their detail. `px` is its width on the screen. */
+class Pen {
+  constructor(c, look, px, depth, fill, out) { Object.assign(this, { c, look, px, depth, fill, out, one: W / px }) }
+  hatch(r, layer, space = 6, slope = 1) {
+    const c = this.c, s = Math.max(space, 3.2 * this.one); if (r.w / this.one < 7 || space > 300) return
+    c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); c.beginPath()
+    for (let x = r.x - r.h; x < r.x + r.w + r.h; x += s) { c.moveTo(x, r.y + r.h); c.lineTo(x + r.h * slope, r.y) }
+    c.globalAlpha *= this.look.hatch; c.strokeStyle = this.look[layer]; c.lineWidth = Math.min(1.4, 1.1 * this.one); c.stroke(); c.restore()
+  }
+  block(r, layer, { solid = false, slope = 1, on = true, space } = {}) {
+    const c = this.c; c.save(); c.strokeStyle = c.fillStyle = this.look[layer]
+    if (!on) { c.globalAlpha *= .4; c.setLineDash([3 * this.one, 3 * this.one]); c.lineWidth = this.one; c.strokeRect(r.x, r.y, r.w, r.h); c.restore(); return }
+    c.save(); c.globalAlpha *= solid ? .92 : this.look.tint; c.fillRect(r.x, r.y, r.w, r.h); c.restore()
+    if (!solid) { this.hatch(r, layer, space, slope); c.lineWidth = 1.2 * this.one; c.strokeRect(r.x, r.y, r.w, r.h) }
+    c.restore()
+    if (this.depth === 0) this.out.cells.push({ r, layer })
+  }
+  trace(pts, layer, width = 4, { flow = true } = {}) {
+    const c = this.c; c.save(); c.strokeStyle = this.look[layer]; c.globalAlpha *= this.depth ? .6 : this.look.base; c.lineWidth = Math.max(width, .8 * this.one); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.restore()
+    if (this.depth === 0 && flow) this.out.paths.push({ pts, layer, width })
+  }
+  child(stage, r, on = true, turn = 0) {
+    const c = this.c, px = this.px * r.w / W
+    if (this.depth === 0) this.out.tiles.push({ r, on, turn })
+    c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.rotate(turn); c.translate(-r.w / 2, -r.h / 2)
+    if (!on) { new Pen(c, this.look, this.px, this.depth + 1, 1, this.out).block(box(0, 0, r.w, r.h), 'metal', { on: false }); c.restore(); return }
+    const seen = clamp((px - 26) / 30)
+    c.save(); c.globalAlpha *= 1 - seen * .75; c.fillStyle = c.strokeStyle = this.look.metal; c.save(); c.globalAlpha *= .3; c.fillRect(0, 0, r.w, r.h); c.restore(); c.lineWidth = this.one; c.strokeRect(0, 0, r.w, r.h); c.restore()
+    if (seen > 0 && !this.hidden(r)) { c.save(); c.globalAlpha *= seen; c.scale(r.w / W, r.w / W); SCENE[stage](new Pen(c, this.look, px, this.depth + 1, 1, this.out)); c.restore() }
+    c.restore()
+  }
+  hidden(r) { const m = this.c.getTransform(), cv = this.c.canvas, a = m.transformPoint(new DOMPoint(0, 0)), s = Math.hypot(m.a, m.b) * Math.max(r.w, r.h) * 1.5; return a.x > cv.width + s || a.y > cv.height + s || a.x < -s || a.y < -s }
+  /** How many of n are filled at this point of the stage. The rest are empty places. */
+  has(i, n) { return i < Math.max(1, Math.ceil(this.fill * n)) }
+}
+
+const SCENE = [
+  g => { // Transistor: a gate crosses a strip of silicon.
+    g.trace([[195, 0], [195, 60]], 'metal', 16); g.trace([[0, 170], [70, 170]], 'gate', 16); g.trace([[195, 280], [195, 306], [390, 306]], 'output', 16)
+    g.block(box(145, 34, 100, 256), 'diffusion', { slope: -1, space: 9 }); g.block(box(62, 148, 266, 44), 'gate', { solid: true })
+    for (const y of [48, 214]) { g.block(box(159, y, 72, 62), 'metal', { space: 8 }); for (const x of [172, 200]) g.block(box(x, y + 22, 18, 18), 'contact', { solid: true }) }
+  },
+  g => { // Logic gate: four transistors.
+    const at = [[44, 34], [218, 34], [44, 186], [218, 186]]
+    g.trace([[0, 14], [108, 14], [108, 40]], 'metal', 9); g.trace([[108, 14], [282, 14], [282, 40]], 'metal', 9)
+    g.trace([[0, 90], [195, 90], [195, 242], [218, 242]], 'gate', 9); g.trace([[108, 144], [108, 190]], 'diffusion', 9); g.trace([[282, 144], [282, 190]], 'diffusion', 9)
+    g.trace([[108, 294], [108, 324], [282, 324], [390, 324]], 'output', 9); g.trace([[282, 294], [282, 324]], 'output', 9)
+    at.forEach(([x, y], i) => g.child(0, tile(x, y, 128), g.has(i, 4)))
+  },
+  g => { // Register: eight gates, each with a cell that keeps its value.
+    g.trace([[0, 322], [390, 322]], 'gate', 7); g.trace([[0, 14], [357, 14]], 'metal', 7)
+    for (let i = 0; i < 4; i++) { const x = 57 + i * 92; g.trace([[x, 14], [x, 206]], 'metal', 6); g.trace([[x, 300], [x, 322]], 'gate', 6, { flow: false }) }
+    g.trace([[57, 194], [390, 194]], 'output', 8)
+    for (let i = 0; i < 8; i++) g.child(1, tile(16 + (i % 4) * 92, 24 + (i >> 2) * 84, 82), g.has(i, 8))
+    for (let i = 0; i < 8; i++) g.block(box(16 + i * 46, 212, 36, 88), 'diffusion', { slope: -1, on: g.has(i, 8) })
+  },
+  g => { // Adder: two registers, and a carry that runs down the diagonal. Power arrives as rails at the sides.
+    g.trace([[15, 0], [15, 340]], 'contact', 14); g.trace([[375, 0], [375, 340]], 'contact', 14)
+    for (const y of [60, 240]) { g.trace([[15, y], [44, y]], 'contact', 6); g.trace([[375, y], [346, y]], 'contact', 6) }
+    g.trace([[118, 140], [118, 214]], 'metal', 8); g.trace([[272, 140], [272, 262]], 'metal', 8)
+    const step = i => [50 + i * 38, 172 + i * 15]
+    g.trace([...Array(8)].flatMap((_, i) => { const [x, y] = step(i); return [[x + 14, y + 13], [x + 38, y + 13]] }).concat([[390, 290]]), 'output', 7)
+    g.child(2, tile(44, 14, 146), true); g.child(2, tile(200, 14, 146), g.has(1, 2))
+    for (let i = 0; i < 8; i++) { const [x, y] = step(i); g.block(box(x, y, 28, 28), 'gate', { solid: true, on: g.has(i, 8) }) }
+    for (let i = 0; i < 6; i++) g.block(box(44 + i * 34, 288, 26, 40), 'diffusion', { slope: -1, on: g.has(i, 6) })
+  },
+  g => { // Processor: a die with contacts around its edge.
+    for (let i = 0; i < 9; i++) { const p = 74 + i * 29; for (const y of [2, 322]) g.block(box(p, y, 15, 16), 'contact', { solid: true }); const q = 38 + i * 29; for (const x of [28, 346]) g.block(box(x, q, 16, 15), 'contact', { solid: true }) }
+    g.block(box(52, 26, 286, 288), 'metal', { space: 400 })
+    g.trace([[44, 74], [66, 74], [66, 270], [254, 270]], 'contact', 6); g.trace([[254, 60], [254, 270], [346, 270], [390, 270]], 'output', 7)
+    for (const y of [74, 142, 210]) g.trace([[72, y], [262, y]], 'metal', 5)
+    g.trace([[52, 114], [252, 114], [252, 182], [60, 182], [60, 242], [338, 242]], 'cool', 5)
+    for (let i = 0; i < 9; i++) g.child(3, tile(72 + (i % 3) * 60, 48 + Math.floor(i / 3) * 68, 54), g.has(i, 9))
+    for (let i = 0; i < 8; i++) g.block(box(266 + (i % 2) * 34, 40 + (i >> 1) * 48, 28, 42), 'diffusion', { slope: -1, on: g.has(i, 8) })
+    g.block(box(78, 256, 150, 44), 'gate', { slope: 0, space: 400 }); g.block(box(250, 256, 76, 44), 'output', {})
+  },
+  g => { // Computer: the processor on a board.
+    g.block(box(8, 8, 374, 324), 'metal', { space: 600 })
+    for (let i = 0; i < 6; i++) g.trace([[196, 78 + i * 16], [222 + i * 5, 78 + i * 16], [246, 54 + i * 26], [350, 54 + i * 26]], 'metal', 4)
+    for (let i = 0; i < 4; i++) g.trace([[60 + i * 24, 268], [60 + i * 24, 232 - i * 6], [66 + i * 24, 206]], 'contact', 6)
+    g.trace([[150, 206], [150, 244], [226, 244], [226, 292], [390, 292]], 'output', 8)
+    g.trace([[8, 34], [218, 34], [218, 226], [24, 226], [24, 34]], 'cool', 6)
+    g.child(4, tile(36, 48, 168), true)
+    for (let i = 0; i < 6; i++) g.block(box(252 + i * 20, 34, 13, 190), 'diffusion', { slope: -1, space: 7, on: g.has(i, 6) })
+    g.block(box(28, 262, 132, 54), 'contact', { slope: 0, space: 500 }); for (let i = 0; i < 5; i++) g.block(box(38 + i * 24, 272, 15, 34), 'contact', { solid: true, on: g.has(i, 5) })
+    for (let i = 0; i < 3; i++) g.block(box(244, 250 + i * 26, 124, 15), 'output', { on: g.has(i, 3) })
+  },
+  g => { // Workstation: several computers around one power column.
+    g.trace([[202, 0], [202, 340]], 'contact', 16)
+    for (const y of [82, 250]) { g.trace([[202, y], [176, y]], 'contact', 7); g.trace([[178, y + 24], [230, y + 24], [390, y + 24]], 'metal', 7) }
+    g.trace([[178, 40], [222, 40], [222, 170], [390, 170]], 'output', 9)
+    g.trace([[0, 168], [184, 168], [184, 8], [10, 8], [10, 332], [184, 332], [184, 178], [0, 178]], 'cool', 6)
+    g.child(5, tile(20, 18, 158), true); g.child(5, tile(20, 184, 158), g.has(1, 2))
+    for (let i = 0; i < 20; i++) { const r = Math.floor(i / 5); g.block(box(232 + (i % 5) * 30, 16 + r * 36 + (r > 1 ? 114 : 0), 23, 29), 'diffusion', { slope: -1, on: g.has(i, 20) }) }
+    for (let i = 0; i < 4; i++) g.block(box(232 + i * 38, 112, 30, 42), 'gate', { slope: 0, space: 9, on: g.has(i, 4) })
+    for (let i = 0; i < 4; i++) g.block(box(232 + i * 38, 188, 30, 14), 'output', { on: g.has(i, 4) })
+  },
+  g => { // Server: a rack of workstations between two bus bars.
+    g.trace([[62, 0], [62, 340]], 'contact', 14); g.trace([[328, 0], [328, 340]], 'contact', 14); g.trace([[195, 340], [195, 0]], 'output', 12)
+    for (let i = 0; i < 4; i++) { const y = 46 + i * 82; g.trace([[62, y], [88, y]], 'contact', 6); g.trace([[328, y], [302, y]], 'contact', 6); g.trace([[176, y + 8], [195, y + 8]], 'metal', 6); g.trace([[214, y + 8], [195, y + 8]], 'metal', 6) }
+    g.trace([[78, 0], [78, 340]], 'cool', 5); g.trace([[312, 340], [312, 0]], 'cool', 5)
+    for (let i = 0; i < 8; i++) g.child(6, tile(i % 2 ? 210 : 88, 11 + (i >> 1) * 82, 88), g.has(i, 8))
+    for (let i = 0; i < 24; i++) g.block(box([8, 29, 342, 363][i % 4], 12 + (i >> 2) * 54, 17, 46), 'diffusion', { slope: -1, on: g.has(i, 24) })
+  },
+  g => { // Supercomputer: twelve racks in a ring, all answering to one centre.
+    const cx = 195, cy = 170, on = i => g.has((i * 5) % 12, 12), at = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)]
+    const ring = (r, layer, w) => g.trace([...Array(49)].map((_, i) => at(r, i / 48 * TAU)), layer, w)
+    ring(92, 'cool', 6); ring(58, 'diffusion', 7)
+    for (let i = 0; i < 12; i++) { const a = TAU / 4 + i / 12 * TAU; if (on(i)) g.trace([at(106, a), at(30, a)], ['metal', 'contact', 'metal'][i % 3], 6) }
+    for (let i = 0; i < 24; i++) { const [x, y] = at(74, (i + .5) / 24 * TAU); g.block(box(x - 5, y - 5, 10, 10), 'diffusion', { slope: -1, on: g.has(i, 24) }) }
+    for (let i = 0; i < 12; i++) { const a = TAU / 4 + i / 12 * TAU, [x, y] = at(133, a); g.child(7, tile(x - 31, y - 27, 62), on(i), a - TAU / 4) }
+    g.trace([[195, 170], [262, 170]], 'output', 9); g.trace([[360, 170], [390, 170]], 'output', 9); const c = g.c; for (const [r, l] of [[30, 'gate'], [19, 'output']]) { c.save(); c.fillStyle = g.look.paper; c.strokeStyle = g.look[l]; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); c.stroke(); c.restore() }
+  }
+]
+function scene(c, look, st, px, amount) { const out = { paths: [], tiles: [], cells: [] }; SCENE[st](new Pen(c, look, px, 0, amount, out)); return out }
+/** Everything that moves: pulses on the lines, work in the tiles, new parts arriving, and Overclock. */
+function live(c, p, t, px) {
+  const { look, dark, out } = p, one = W / px
+  c.save(); if (dark) c.globalCompositeOperation = 'lighter'
+  out.tiles.forEach(({ r, on, turn }, i) => {
+    if (!on) return
+    const busy = Math.max(0, Math.sin(t * (1.1 + (i * 7 % 5) * .23) * (1 + over * 2) + i * 2.4)) ** 3
+    c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.rotate(turn); c.globalAlpha = busy * (dark ? .2 : .16) * (1 + over) + over * (dark ? .16 : .22); c.fillStyle = look.metal; c.fillRect(-r.w / 2, -r.h / 2, r.w, r.h)
+    if (over > .02) for (const [grow, a] of dark ? [[1, .9], [4, .3], [9, .16], [16, .08]] : [[0, 1]]) { c.globalAlpha = over * a; c.strokeStyle = dark && grow < 2 ? look.hot : look.metal; c.lineWidth = dark ? grow * 1.6 : 3; c.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h) }
+    c.restore()
+  })
+  if (over > .02) for (const { r, layer } of out.cells) { c.globalAlpha = over * (dark ? .42 : .6); c.fillStyle = look[layer]; c.fillRect(r.x, r.y, r.w, r.h) }
+  c.lineCap = 'butt'
+  out.paths.forEach(({ pts, layer, width }, i) => {
+    const cool = layer === 'cool', speed = cool ? 26 : 62 + 190 * over, line = () => { c.beginPath(); pts.forEach((q, j) => j ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
+    c.lineDashOffset = -(t * speed) - i * 17
+    if (dark) { c.setLineDash(cool ? [40, 22] : [14, 34]); c.strokeStyle = look[layer]; for (const glow of [12, 7, 3]) { c.globalAlpha = (cool ? .05 : .08) * (1 + over); c.lineWidth = width + glow; line() } }
+    c.setLineDash(cool ? [40, 22] : [14, 34]); c.strokeStyle = over > .5 && !cool ? look.hot : look[layer]; c.globalAlpha = cool ? .55 : .95; c.lineWidth = Math.max(width * (cool ? .5 : .8), 1.2 * one); line()
+  })
+  c.setLineDash([])
+  spark = spark.filter(s => t - s.t < 1.1)
+  for (const s of spark) { const a = t - s.t, o = out.cells[Math.floor(s.at * out.cells.length)]; if (!o || a < 0) continue; const r = o.r, g = (1 - a / 1.1), m = 3 + a * 16; c.globalAlpha = g; c.strokeStyle = look.hot; c.lineWidth = 2; c.strokeRect(r.x - m, r.y - m, r.w + 2 * m, r.h + 2 * m) }
+  c.restore()
+}
+
+let spark = [], over = 0
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+document.querySelector('.marks').innerHTML = ['metal', 'green', 'green', 'metal', 'copper', 'violet', 'copper', 'copper'].map(c => `<i style="--c:var(--${c})"></i>`).join('')
+const all = [...document.querySelectorAll('canvas')].map(cv => ({ cv, look: LOOK.dark, dark: true }))
+function frame(ms) {
+  for (const p of all) {
+    const r = p.cv.getBoundingClientRect(); if (!r.width) continue
+    const w = Math.round(r.width * Math.min(2, devicePixelRatio || 1)), c = p.cv.getContext('2d')
+    if (p.cv.width !== w) { p.cv.width = w; p.cv.height = Math.round(w * H / W) }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = p.look.paper; c.fillRect(0, 0, w, p.cv.height); c.setTransform(w / W, 0, 0, w / W, 0, 0)
+    p.out = scene(c, p.look, 4, r.width, .62); p.out.cells.push({ r: p.out.tiles.filter(t => t.on).pop().r, layer: 'metal' }); live(c, p, calm ? 1 : ms / 1000, r.width)
+  }
+  requestAnimationFrame(frame)
+}
+document.getElementById('buy').onclick = () => { const cells = all[1].out.cells.length; for (let i = 0; i < 2; i++) spark.push({ t: performance.now() / 1000 + i * .12, at: (cells - .5) / cells }) }
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

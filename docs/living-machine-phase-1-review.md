@@ -1,6 +1,6 @@
 # The living machine · Phase 1 review
 
-**Status: waiting for approval.** This phase changes the [high-level design](high-level-design.md#the-living-picture) only. No requirement and no code has changed.
+**Status: approved on 26 December 2026, with look A and the other three recommendations.** The whole app will always be dark. This phase changes the [high-level design](high-level-design.md#the-living-picture) only. No requirement and no code has changed.
 
 The [moving drawing](ideas/living-machine-pictures.html) shows the idea. It is a sketch for this decision and will not be part of the app.
 
@@ -67,7 +67,7 @@ A few first times get a message too, such as the first night alone. The machine 
 ## What is not certain
 
 - **Battery and warmth.** Moving pictures cost power. The goal is in the design, but only a real iPhone can show it. I would measure on yours before this goes to TestFlight for good.
-- **How parts fill the places.** You own hundreds of millions of parts by Supercomputer, so one place stands for many. Phase 2 sets the exact scale.
+- **How parts fill the places.** You own tens of billions of parts by the end of Supercomputer, so one place stands for many. Phase 2 sets the exact scale.
 - **Sound** is not part of this update.
 
 ## Next
