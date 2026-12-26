@@ -42,9 +42,15 @@ export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
   for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i]?.key !== b[i]?.key) return (a[i] ?? b[i])!.source
   return undefined
 }
-/** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. */
-// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010
+/** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage, a step or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. */
+// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-MERGE-011, MCH-MERGE-013, MCH-MERGE-014, MCH-MERGE-016, MCH-MERGE-017
 export function keepsAll(combined: Trace[], running: string | undefined, ...branches: Trace[][]): boolean {
   const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().filter(t => t.kind !== 'boostEnded' || t.source !== running).map(t => t.key))
-  return [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'grant', 'boostEnded', 'jobFinished'].includes(t.kind))
+  return !rebuiltApart(branches) && [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'step', 'grant', 'boostEnded', 'jobFinished'].includes(t.kind))
+}
+/** Whether one branch rebuilt the tree while another changed it too. Which tree was wanted cannot be told then. What both share is not a difference. */
+// @spec MCH-MERGE-012
+function rebuiltApart(branches: Trace[][]): boolean {
+  const own = branches.map((b, i) => { const others = new Set(branches.filter((_, j) => j !== i).flat().map(t => t.key)); return b.filter(t => (t.kind === 'learned' || t.kind === 'rebuilt') && !others.has(t.key)) })
+  return own.every(b => b.length) && own.flat().some(t => t.kind === 'rebuilt')
 }

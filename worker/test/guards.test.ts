@@ -2,7 +2,7 @@ import { runInDurableObject } from 'cloudflare:test'
 import { expect, test } from 'vitest'
 import { authenticate } from '../src/access'
 import type { Event, State } from '../../engine/src/contract'
-import { Device, active, alarm, backedUp, bindings, buy, clock, damage, expected, foundation, got, outage, pair, player, repeatOn, research, second, staff, workUntil } from './support/world'
+import { Device, active, alarm, backedUp, bindings, buy, clock, damage, expected, foundation, got, outage, pair, player, repeatOff, repeatOn, research, second, staff, workUntil } from './support/world'
 
 /** Rules that only matter in rare moments. Each test fails when its check is taken out of the server. */
 
@@ -60,7 +60,7 @@ test('a level that repeated on one device is not silently lost to purchases on t
   expect(expected([active(181)], start).job).toMatchObject({ level: 2 })
   clock.advance(181)
   expect(await phone.upload([wait, ...purchases])).toMatchObject({ status: 'committed' })
-  expect((await ipad.upload([active(181)])).status).toBe('review')
+  expect((await ipad.upload([active(181), repeatOff()])).status).toBe('review') // A device with nothing but time never asks (MCH-MERGE-015).
 })
 // @spec MCH-CONF-009, MCH-ARCH-002, MCH-ARCH-003
 test('a save that claimed too much time can be restored only after that time has passed', async () => {

@@ -337,7 +337,7 @@ export class Replays {
 
   // ---- Outcomes --------------------------------------------------------------------------------------------------
 
-  // @spec ECO-CON-011
+  // @spec ECO-CON-011, MCH-MERGE-015
   private async finish(run: Run) {
     const { core } = this, p = run.plan!, claimed = p.done.claimed!, lastUpload = run.task.upload ? this.upload(run.task.upload)! : undefined
     if (p.goal === 'verify') {
@@ -353,10 +353,17 @@ export class Replays {
       if (this.stopped(core.row(p.common)!.catalog) && lastUpload) { this.drop('id', run.task.id); return this.hold(lastUpload, 'catalogDisabled') }
       const disputed = this.disputed(run), pass: PassName | undefined = claimed.refused || disputed || p.why ? undefined : p.head === p.common ? (p.done.bounded ? 'bounded' : 'claimed')
         : !p.done.union!.refused && keepsAll(run.traces('union'), (p.done.union!.state as { boost?: { startId: string } }).boost?.startId, run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
-      if (pass && !this.stopped(core.row(p.common)!.catalog)) this.commit(run, pass); else this.compare(run, disputed)
+      if (pass && !this.stopped(core.row(p.common)!.catalog)) return this.commit(run, pass)
+      // Nobody has to choose between a decision and time alone, also when automatic orders of both cannot be combined.
+      const quiet = (branch: PassName) => run.all(branch).every(i => i.action.kind === 'wait'), pending: PassName = p.done.bounded ? 'bounded' : 'claimed'
+      if (lastUpload && p.done.union) {
+        if (quiet(pending)) return this.repeatOnly(run.task)
+        if (quiet('cloud')) return this.commit(run, pending)
+      }
+      this.compare(run, disputed)
     })
   }
-  /** The uploaded history was confirmed before, so there is nothing to add. */
+  /** The uploaded history adds nothing: it was confirmed before, or holds nothing but time. */
   private repeatOnly(task: Task) {
     const { core } = this, head = core.head(), done = (u: Upload) => { core.run(`update upload set status = 'committed', reason = null, checkpoint = ? where id = ?`, head.id, u.id); this.moveStream(u) }
     if (task.upload) done(this.upload(task.upload)!)
@@ -513,7 +520,9 @@ export class Replays {
   // @spec MCH-CONF-016
   wake() { for (const c of this.core.all<Conflict>(`select * from conflict where status = 'open' and due <= ?`, Date.now())) this.core.atomic(() => { this.core.run('update conflict set due = null where id = ?', c.id); if (!this.core.one('select 1 from task where conflict = ?', c.id)) this.enqueue(null, c.id) }) }
 }
-const purchases = (all: Trace[]) => all.filter(t => t.kind === 'purchase' || t.kind === 'jobStarted').length
+/** Only what the player bought. The machine's own orders do not make a save the busier one. */
+// @spec MCH-MERGE-018
+const purchases = (all: Trace[]) => all.filter(t => (t.kind === 'purchase' && !t.source.startsWith('auto.')) || t.kind === 'jobStarted').length
 
 /** The working memory of one task. Pages are written only when the task needs another slice. */
 class Run {
