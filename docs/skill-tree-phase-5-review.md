@@ -1,6 +1,6 @@
 # Skill tree · Phase 5 review
 
-**Status: written on 26 December 2026, waiting for your approval.** Phase 5 wrote the tests for the skill tree before the skill tree itself. They fail now, as they should. Phase 6 builds the update until they pass. Your save, the server and the released app have not changed.
+**Status: approved on 26 December 2026. Strengths, prices, the numbers at which stages and steps open, and the Insights that skills cost and steps pay may be adjusted if the real engine asks for it, and every change is reported.** Phase 5 wrote the tests for the skill tree before the skill tree itself. They fail now, as they should. Phase 6 builds the update until they pass. Your save, the server and the released app have not changed.
 
 **All 887 active requirements are covered:** 876 have a test, and 11 need a measurement on a real iPhone or a running server ([list](evidence.md)). 178 of them are new in this update.
 
