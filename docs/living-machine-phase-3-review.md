@@ -1,6 +1,6 @@
 # The living machine · Phase 3 review
 
-**Status: waiting for approval.** This phase turns the approved design into numbered, testable [requirements](intent/client/client-specs.md#the-living-machine). No code has changed, and there are no new tests yet. Rules, prices, saves and the server stay as they are.
+**Status: approved on 27 December 2026.** This phase turns the approved design into numbered, testable [requirements](intent/client/client-specs.md#the-living-machine). No code has changed, and there are no new tests yet. Rules, prices, saves and the server stay as they are.
 
 ## What changed
 

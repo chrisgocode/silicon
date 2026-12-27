@@ -254,7 +254,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-110**: If all three switches for orders are off, then the app shall say that nothing will be ordered.
 - [x] **CLI-UI-111**: When several updates of the screen overlap, the app shall never replace a newer state of the open save by an older one, or by a state of another save.
 - [ ] **CLI-UI-112**: The app shall show every screen, system sheet, keyboard and its launch screen in dark colors, whatever appearance the device is set to.
-- [ ] **CLI-UI-113**: The app shall give its own text and symbols a contrast of at least 7 to 1 on the background and at least 4.5 to 1 on filled controls.
+- [ ] **CLI-UI-113**: The app shall give its own text and symbols a contrast of at least 7 to 1 on the background they stand on and at least 4.5 to 1 on filled controls.
 
 ## The living machine
 
@@ -265,10 +265,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-PIC-001**: While the main machine is visible, the app shall draw the picture of the highest stage it has reached, with the places that the design gives for that stage.
 - [ ] **CLI-PIC-002**: While a stage has an earlier one, the first place of Compute shall show the whole picture of that earlier stage.
 - [ ] **CLI-PIC-003**: The picture shall fill as many places of each part as the formula and the table of the design give for the number owned.
-- [ ] **CLI-PIC-004**: While a place is empty, the picture shall outline it with dashes, and shall close the outline of the next one in proportion to the way from the last filled place.
+- [ ] **CLI-PIC-004**: While a place is empty, the picture shall outline it with dashes, and shall close the outline of the next one in proportion to the way from the last filled place, or leave it open below the first number of the design's table.
 - [ ] **CLI-PIC-005**: While the stage and the rules stay the same and the number of a part does not fall, the picture shall not empty a place of that part.
 - [ ] **CLI-PIC-006**: While a rule 1 machine is visible, the picture shall hatch the width of a line that production does not use.
-- [ ] **CLI-PIC-007**: While a stage or step is left to reach, the pulses shall stand closer together the more of the way to the next stage, or to the last step in the last stage, is done on a logarithmic scale that starts at the threshold of the present stage, or at 1 Operation in Transistor.
+- [ ] **CLI-PIC-007**: While a stage or step is left to reach, the pulses shall stand closer together the more of the way to the next stage, or to the last step in the last stage, is done on a logarithmic scale between the thresholds of the progress line, starting at that of the present stage, or at 1 Operation in Transistor, and shall stand farthest apart below it.
 - [ ] **CLI-PIC-008**: While no stage and no step is left to reach, the pulses shall stand as close together as they can.
 - [ ] **CLI-PIC-009**: While coolers are open, the picture shall show their channels, outlined while the player owns none and otherwise wider with each level up to the highest one.
 - [ ] **CLI-PIC-010**: While a project is open, the picture shall show one block for each research slot, at work while a project runs in it and outlined otherwise.
@@ -279,7 +279,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ### Purchases
 
-- [ ] **CLI-PIC-015**: When a purchase, a started project or a change of skills is saved on the device, the picture shall close a bright frame, at least 2 points thick, on what the design names for it within one second.
+- [ ] **CLI-PIC-015**: When a purchase, a project started by a tap or a change of skills is saved on the device, the picture shall close a bright frame, at least 2 points thick, on what the design names for it within one second.
 - [ ] **CLI-PIC-016**: When one tap buys several levels, the picture shall show one arrival.
 - [ ] **CLI-PIC-017**: While more than six arrivals overlap, the picture shall draw the newest six.
 - [ ] **CLI-PIC-018**: If a tap is refused or not saved, then the picture shall show no arrival.
@@ -290,14 +290,14 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-PIC-020**: When a machine reaches a stage in any other way than those of CLI-PIC-025 (no zoom), the picture shall zoom out from the earlier stage to the new one within two seconds.
 - [ ] **CLI-PIC-021**: When several stages were reached together, the picture shall make one zoom through the pictures between them within two seconds.
 - [ ] **CLI-PIC-022**: While the picture zooms, the app shall keep every control usable.
-- [ ] **CLI-PIC-023**: If less than a third of the picture can be seen when a stage is reached, then the picture shall zoom once when a third of it is seen, unless the app was closed in between.
+- [ ] **CLI-PIC-023**: If less than half of the picture can be seen when a stage is reached, then the picture shall zoom once when half of it is seen, also if the app was closed in between.
 - [ ] **CLI-PIC-024**: When a stage is reached during a zoom, the picture shall finish it and then zoom on to the newest stage.
-- [ ] **CLI-PIC-025**: When a stage changes by adopting a save of another device, by a move to another rule version or by choosing another save, the app shall change the picture without a zoom.
+- [ ] **CLI-PIC-025**: When a stage changes by adopting a save of another device, by a move to another rule version or by choosing another save, the app shall change the picture without a zoom and end one that waits or runs.
 
 ### Size, strip and the machine alone
 
 - [ ] **CLI-PIC-026**: The picture shall take the full width of the page in its fixed shape, but at most 480 points of height and at most the height below the top row.
-- [ ] **CLI-PIC-027**: While less than a third of the picture can be seen, the app shall show a strip below the top row with the machine, its production rate and the Cycles to spend.
+- [ ] **CLI-PIC-027**: While no more than 120 points of the picture's height can be seen, the app shall show a strip below the top row that covers the rest of it, with the machine, its production rate and the Cycles to spend.
 - [ ] **CLI-PIC-028**: While the strip is shown, it shall show arrivals, Overclock and zooms as they happen.
 - [ ] **CLI-PIC-029**: When the player taps the strip, the app shall go back to the top of the page.
 - [ ] **CLI-PIC-030**: When the strip appears or disappears, the app shall not move the page below it.
@@ -309,7 +309,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [ ] **CLI-PIC-034**: The app shall describe the picture to VoiceOver as one element with the stage, the number of each part, the coolers, the running projects, the number of built designs and whether Overclock runs, and with the action to show only the machine.
 - [ ] **CLI-PIC-035**: When an arrival or a new message is shown, the app shall not announce it to VoiceOver.
-- [ ] **CLI-PIC-036**: Where Reduce Motion is enabled, the picture shall change to a new stage with a fade of at most half a second, brighten the place of an arrival without moving it, and glow steadily during Overclock.
+- [ ] **CLI-PIC-036**: Where Reduce Motion is enabled, the picture shall change to a new stage without waiting, with a fade of at most half a second, brighten the place of an arrival without moving it, and glow steadily during Overclock.
 - [ ] **CLI-PIC-037**: Where Increase Contrast is enabled, the picture shall draw outlines and lines in their full color.
 - [ ] **CLI-PIC-038**: Where Smart Invert is enabled, the app shall leave the colors of the picture as they are.
 
@@ -317,14 +317,23 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [ ] **CLI-PIC-039**: While the phone reports a critical thermal state, the app shall draw the picture still.
 - [ ] **CLI-PIC-040**: While the picture is scrolled away, covered by a sheet or in the background, the app shall not draw it.
-- [ ] **CLI-PIC-041**: The app shall never draw the picture and the strip for the same moment.
-- [ ] **CLI-PIC-042**: While the busiest picture is drawn for ten minutes on a supported iPhone without Low Power Mode, at least 99 of 100 frames shall appear on time at 60 a second and the phone shall report no more than a fair thermal state.
-- [ ] **CLI-PIC-043**: While the busiest picture is drawn on a supported iPhone, the app shall show feedback to 95 of 100 taps within 100 milliseconds.
-- [ ] **CLI-PIC-044**: Where the app was installed through TestFlight or Xcode, the settings shall offer a page that measures CLI-PIC-042 (frames and heat) and CLI-PIC-043 (taps), and otherwise shall not offer it.
+- [ ] **CLI-PIC-041**: The app shall never draw the picture and the strip of one window for the same moment.
+- [ ] **CLI-PIC-042**: While the busiest picture, a Supercomputer with every place filled, every design, two projects and Overclock running, is drawn for ten minutes on a supported iPhone without Low Power Mode, at least 99 of 100 frames shall appear on time at 60 a second and the phone shall report no more than a fair thermal state.
+- [ ] **CLI-PIC-043**: While the picture of CLI-PIC-042 (the busiest one) is drawn on a supported iPhone, the app shall show feedback to 95 of 100 taps within 100 milliseconds.
+- [ ] **CLI-PIC-044**: Where the app was installed through TestFlight or Xcode, the settings shall offer a page that measures CLI-PIC-042 (frames and heat) and CLI-PIC-043 (taps), and shall not offer it otherwise or while the app cannot tell.
 - [ ] **CLI-PIC-045**: While the measurement runs, the app shall keep the screen on.
 - [ ] **CLI-PIC-046**: When the measurement is complete, the page shall show the share of late frames, the thermal state at the start and at its highest, the battery used, the time within which 95 of 100 taps were answered, the model of the iPhone, the build of the app and whether Low Power Mode was on.
-- [ ] **CLI-PIC-047**: If the player leaves the page during the measurement, then the app shall end it without a result.
+- [ ] **CLI-PIC-047**: If the player leaves the page or the app during the measurement, then the app shall end it without a result.
 - [ ] **CLI-PIC-048**: The measurement shall change no save and send nothing.
+
+### Found in the audit
+
+- [ ] **CLI-PIC-049**: The app shall remember on the device, for each save, the stage whose picture was last shown, and shall start the zoom of CLI-PIC-020 (a new stage) there.
+- [ ] **CLI-PIC-050**: If the app remembers no stage for a save, then it shall show the picture of the present stage without a zoom.
+- [ ] **CLI-PIC-051**: The app shall show the cards of CLI-UI-028 (stages reached) and CLI-UI-031 (new rule version) directly below the picture and its message.
+- [ ] **CLI-PIC-052**: When the picture comes into sight, it shall show the machine and Overclock as they are at that moment, without repeating what happened out of sight, except for a waiting zoom.
+- [ ] **CLI-PIC-053**: The picture shall draw the line of every part that the player owns at least 3 points wide.
+- [ ] **CLI-PIC-054**: When the size of the window changes during a zoom, the picture shall go on with it at the new size.
 
 ### Messages
 
