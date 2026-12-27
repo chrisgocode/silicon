@@ -102,7 +102,7 @@ struct Stuck: Error {}
     var connection: Connection { get { box.connection } set { box.connection = newValue } }
     var beforeCommit: (@Sendable () throws -> Void)? { get { box.commit } set { box.commit = newValue } }
     /// Where the App Store says the app comes from.
-    var origin = Origin.unknown
+    var origin = Origin.unknown; let originAsked = Flag()
     var random: Double { get { box.random } set { box.random = newValue } }
 
     init(online: Bool = true, cloud: FakeCloud? = nil) {
@@ -116,7 +116,7 @@ struct Stuck: Error {}
         let box = box, voice = voice, shipped = try ships.map { try canonical($0) }
         var outside = Environment(engine: engine, transport: Gate(cloud: cloud, connected: { box.connection != .none }), clock: clock, secrets: secrets, appStore: store, apple: apple,
             connection: { box.connection }, directory: directory, build: self.build, deviceName: "Test iPhone", catalogs: { shipped }, announce: { voice.say($0) }, beforeCommit: { try box.commit?() }, random: { box.random })
-        outside.origin = { [origin] in origin }
+        outside.origin = { [origin, originAsked] in originAsked.set(); return origin }
         let game = try await Game.launch(outside)
         return game
     }

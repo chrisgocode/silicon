@@ -1,6 +1,6 @@
 # The living machine · Phase 4 review
 
-**Status: waiting for approval.** Phase 4 looked for requirements that could be built in two ways, clash when combined, or do not fit today's app. No code has changed.
+**Status: approved on 27 December 2026, with both recommendations.** Phase 4 looked for requirements that could be built in two ways, clash when combined, or do not fit today's app. No code has changed.
 
 There are **6 new requirements** and 13 reworded ones. The update now has 62 new requirements in total, and 4 existing ones are open again.
 

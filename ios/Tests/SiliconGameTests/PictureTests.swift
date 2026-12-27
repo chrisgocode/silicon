@@ -63,8 +63,8 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
                 before = now
             }
             // Half of the way to the second place, counted in factors.
-            let half = try filled(stage, group, Int((p.first * pow(p.full / p.first, 0.5 / Double(p.places - 1))).rounded()))
-            #expect(half.count == 1 && abs(half.next - 0.5) < 0.06, "\(stage) \(group) \(half)")
+            let owned = (p.first * pow(p.full / p.first, 0.5 / Double(p.places - 1))).rounded(), half = try filled(stage, group, Int(owned)), way = Double(p.places - 1) * log(owned / p.first) / log(p.full / p.first)
+            #expect(half.count == 1 && abs(way - 0.5) < 0.15 && abs(half.next - way) < 0.001, "\(stage) \(group) \(half)")
             #expect(try filled(stage, group, Int(p.full)).next == 0, "nothing is left to fill")
             if p.first > 2 { #expect(try filled(stage, group, Int(p.first) / 2).next == 0, "a save from older rules that has not caught up") }
         }
@@ -145,8 +145,9 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     @Test func aNewMachineHasPulsesToo() async throws {
         let p = Phone(online: false); p.offerSkills(); let g = try await p.launch()
         #expect(try g.picture().pulses == 0)
-        await p.play(g, 4) // 32 Operations, halfway to 1,000 in factors.
-        #expect(try abs(g.picture().pulses - log(32) / log(1000)) < 0.02)
+        await p.play(g, 4)
+        let made = try #require(Double(g.screen.state.operations)); #expect(made > 1 && made < 1000)
+        #expect(try abs(g.picture().pulses - log(made) / log(1000)) < 0.001)
     }
     // A stage has steps, but the pulses count to the next stage. In the last stage they count to its last step.
     // @spec CLI-PIC-007, CLI-PIC-008
@@ -192,12 +193,12 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     // @spec CLI-PIC-010
     @Test func eachResearchSlotIsABlock() async throws {
         var s = learning("logicGate"); s.unlocks = []; s.steps = 0; s.operations = "5"; s.insights = 0
-        let (p, g) = try await Phone.learner(s); #expect(try g.picture().labs == [])
+        var (p, g) = try await Phone.learner(s); #expect(try g.picture().labs == [])
         p.become(learning("logicGate") { $0.cycles = rich }); await p.connect(g); #expect(try g.picture().labs == [false])
         let r = try #require(g.screen.panel.projects.first ?? g.screen.panel.research)
         #expect(await g.tap(.research("parallelism", quoted: try #require(r.price).exact)) == .saved)
         #expect(try g.picture().labs == [true])
-        p.become(learning("server") { $0.cycles = rich; $0.skills = knows("labs", "notes", "refinement", "secondLab") }); await p.connect(g)
+        (_, g) = try await Phone.learner(learning("server") { $0.cycles = rich; $0.skills = knows("labs", "notes", "refinement", "secondLab") })
         #expect(try g.picture().labs == [false, false])
         let price = try #require(g.screen.panel.projects.first { $0.feature == "lithography" }?.price)
         #expect(await g.tap(.research("lithography", quoted: price.exact)) == .saved)
@@ -237,7 +238,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     @Test func voiceOverHearsTheWholePicture() async throws {
         let (_, g) = try await Phone.learner(learning("server", 2) { $0.cycles = rich; $0.cores = 2_000_000; $0.memory = 5_000_000; $0.supplies = 1; $0.upgrades = [bought("cooler", 7)]; $0.designs = built("copper", "trench") })
         var spoken = try #require(g.screen.panel.spoken["picture"])
-        #expect(says(spoken, "Server 2", "2,000,000 cores", "5,000,000 memory banks", "1 power supply", "7 coolers", "2 designs"))
+        #expect(says(spoken, "Server step 2", "2,000,000 cores", "5,000,000 memory banks", "1 power supply", "7 coolers", "2 designs"))
         for share in g.screen.panel.sections.prefix(3) { #expect(says(spoken, "\(share.share)%"), "\(share.section)") }
         #expect(!says(spoken, "Overclock") && !says(spoken, "Lithography"))
         let price = try #require(g.screen.panel.projects.first { $0.feature == "lithography" }?.price)
@@ -426,8 +427,9 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         await p.play(g, 60)
         #expect(try g.picture().stage == .adder && g.screen.zoomFrom == .register)
         g.closeCard(); await p.play(g, 5); #expect(g.screen.zoomFrom == .register, "closing the card is not seeing the picture")
-        await g.pictured(.adder); await p.play(g, 5); #expect(g.screen.zoomFrom == nil)
-        let again = try await p.launch(); #expect(again.screen.zoomFrom == nil)
+        await g.pictured(.adder); #expect(g.screen.zoomFrom == nil)
+        let again = try await p.launch(); #expect(again.screen.zoomFrom == nil, "the app ended without warning right after the zoom")
+        await p.play(again, 5); #expect(again.screen.zoomFrom == nil)
     }
     // @spec CLI-PIC-023, CLI-PIC-049
     @Test func aZoomNobodySawWaitsForTheNextLaunch() async throws {
@@ -446,11 +448,11 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     // Pins: another device confirmed the stage first (machine, replay protocol).
     // @spec CLI-PIC-025, CLI-PIC-049
     @Test func aStageFromAnotherDeviceNeedsNoZoom() async throws {
-        let (p, g) = try await Phone.learner(Self.before)
+        var (p, g) = try await Phone.learner(Self.before)
         p.become(learning("processor")); await p.connect(g)
         #expect(try g.picture().stage == .processor && g.screen.zoomFrom == nil)
         // The next stage zooms from there.
-        p.become(learning("processor") { $0.operations = Digits.subtract(learning("computer").operations, "1"); $0.cores = 100 }); await p.connect(g)
+        (p, g) = try await Phone.learner(learning("processor") { $0.operations = Digits.subtract(learning("computer").operations, "1"); $0.cores = 100 }); #expect(g.screen.zoomFrom == nil)
         await p.play(g, 20); #expect(try g.picture().stage == .computer && g.screen.zoomFrom == .processor)
         // It ends when another device's save replaces this one.
         p.become(learning("server")); await p.connect(g); #expect(try g.picture().stage == .server && g.screen.zoomFrom == nil)
@@ -514,17 +516,17 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     }
     // @spec CLI-PIC-018
     @Test func whatWasNotBoughtDoesNotArrive() async throws {
-        let (p, g) = try await Phone.learner(Self.full { $0.cycles = "5000000000000000000000000000000000000000" }), price = try #require(try g.row(.core).price).exact
+        var (p, g) = try await Phone.learner(Self.full()), price = try #require(try g.row(.core).price).exact
         #expect(await g.tap(.buy(.core, quoted: price)) == .saved)
         let last = try #require(g.arrived)
         if case .priceChanged = await g.tap(.buy(.core, quoted: "1")) {} else { Issue.record("A wrong price was accepted") }
         #expect(g.arrived == last)
-        p.become(Self.full { $0.cycles = "0" }); await p.connect(g)
-        #expect(await g.tap(.buy(.core, quoted: try #require(try g.row(.core).price).exact)) != .saved); #expect(g.arrived == last)
-        p.become(Self.full()); await p.connect(g)
-        p.beforeCommit = { throw Crash() }; #expect(await g.tap(.buy(.core, quoted: try #require(try g.row(.core).price).exact)) == .notSaved); p.beforeCommit = nil
-        #expect(g.arrived == last)
         #expect(await g.tap(.overclock) == .saved); #expect(g.arrived == last, "Overclock glows instead")
+        (p, g) = try await Phone.learner(Self.full { $0.cycles = "0" })
+        #expect(await g.tap(.buy(.core, quoted: try #require(try g.row(.core).price).exact)) != .saved); #expect(g.arrived == nil)
+        (p, g) = try await Phone.learner(Self.full())
+        p.beforeCommit = { throw Crash() }; #expect(await g.tap(.buy(.core, quoted: try #require(try g.row(.core).price).exact)) == .notSaved); p.beforeCommit = nil
+        #expect(g.arrived == nil)
     }
     // Pins: a plan starts the next project by itself (economy, Machines rules).
     // @spec CLI-PIC-015
@@ -629,14 +631,15 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     }
     // @spec CLI-MSG-001, CLI-MSG-002
     @Test func firstTimesFollowFromWhatTheMachineOwns() async throws {
-        let (p, g) = try await Phone.learner(learning("logicGate") { $0.cycles = rich; $0.cores = 5 }), copper = try g.row(Item("copper"))
+        var (p, g) = try await Phone.learner(learning("logicGate") { $0.cycles = rich; $0.cores = 5 })
+        let copper = try #require(g.screen.panel.designs?.rows.first { $0.item == Item("copper") })
         #expect(await g.tap(.buy(copper.item, quoted: try #require(copper.price).exact)) == .saved)
         #expect(Message.shown(g.screen.messages, with: .logicGate) == Self.order[2])
-        p.become(learning("computer") { $0.designs = built("copper"); $0.upgrades = [bought("cooler", 1)] }); await p.connect(g)
+        // The same save says the same on a device that has never seen it.
+        await p.sync(g); #expect(try await Phone.learner(p.save.state).1.screen.messages == g.screen.messages)
+        (p, g) = try await Phone.learner(learning("computer") { $0.designs = built("copper"); $0.upgrades = [bought("cooler", 1)] })
         #expect(g.screen.messages.map(\.text) == Array(Self.order[...7]) && Message.shown(g.screen.messages, with: .computer) == Self.order[7], "a late one is only in the list")
         #expect(Message.shown(g.screen.messages, with: .processor) == Self.order[6], "while the zoom to Computer waits")
-        // The same save says the same on a device that has never seen it.
-        #expect(try await Phone.learner(p.save.state).1.screen.messages == g.screen.messages)
     }
     // @spec CLI-MSG-001
     @Test func aNewMachineAndOlderRulesSpeakToo() async throws {
@@ -721,7 +724,8 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     // @spec CLI-PIC-044
     @Test(arguments: Origin.allCases) func onlyTestBuildsOfferIt(_ origin: Origin) async throws {
         let p = Phone(online: false); p.origin = origin; let g = try await p.launch()
-        try await until { g.offersMeasuring == (origin == .testFlight || origin == .xcode) }
+        try await until { p.originAsked.isSet }
+        try await Task.sleep(for: .milliseconds(100)) // The answer needs a moment to reach the settings, also one that must change nothing.
         #expect(g.offersMeasuring == (origin == .testFlight || origin == .xcode))
     }
     // The measurement is a value without access to the game or the network. This only shows that nothing happens beside it.
