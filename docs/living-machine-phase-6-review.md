@@ -1,6 +1,6 @@
 # The living machine · Phase 6 review
 
-**Status: built and tested on 27 December 2026. Waiting for the measurement on your iPhone and your approval.** The server, the rules, prices and your save's progress have not changed. Only the app is new.
+**Status: built and tested on 27 December 2026. The app is TestFlight build 30000014. Waiting for the measurement on your iPhone and your approval.** The server, the rules, prices and your save's progress have not changed. Only the app is new.
 
 ## What was checked
 
