@@ -454,6 +454,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         await p.play(g, 20); #expect(try g.picture().stage == .computer && g.screen.zoomFrom == .processor)
         // It ends when another device's save replaces this one.
         p.become(learning("server")); await p.connect(g); #expect(try g.picture().stage == .server && g.screen.zoomFrom == nil)
+        await g.pictured(.computer); #expect(g.screen.zoomFrom == nil, "a zoom that ended meanwhile reports too late")
     }
     // Pins: older saves move to the active rules at the same moment (content, moving saves).
     // @spec CLI-PIC-025
