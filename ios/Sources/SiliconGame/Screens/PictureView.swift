@@ -12,7 +12,7 @@ import SwiftUI
     // @spec CLI-PIC-001, CLI-PIC-037
     func image(_ p: Picture, width: Double, scale: Double, contrast: Bool, inside: Bool = false) -> UIImage {
         draw(width, scale, opaque: true) { c, one in
-            c.setFillColor(color(Palette.page)); c.fill(CGRect(x: 0, y: 0, width: Picture.width, height: Picture.height))
+            c.setFillColor(self.color(Palette.page)); c.fill(CGRect(x: 0, y: 0, width: Picture.width + 2, height: Picture.height + 2)) // The last row of pixels too.
             for ink in p.still(contrast: contrast) { self.draw(ink, c, one, scale, contrast, inside) }
         }
     }
@@ -89,10 +89,13 @@ private extension Box { var rect: CGRect { CGRect(x: x, y: y, width: width, heig
 /// The machine as one view shows it at the moment. The page, the strip and the machine alone have one each.
 @MainActor @Observable final class LiveMachine {
     private(set) var show: PictureShow?
-    private(set) var arrivals = Arrivals(), glow = Glow(false)
+    private(set) var arrivals = Arrivals()
+    private(set) var glow = Glow(false)
     /// True for a moment after something has changed, so that a picture without steady motion draws this and then rests.
     private(set) var awake = false
-    @ObservationIgnored private var save = "", ends: Task<Void, Never>?, rests: Task<Void, Never>?
+    @ObservationIgnored private var save = ""
+    @ObservationIgnored private var ends: Task<Void, Never>?
+    @ObservationIgnored private var rests: Task<Void, Never>?
     @ObservationIgnored fileprivate var flow = Flow()
     @ObservationIgnored private var made: [Kind: (from: Made, image: UIImage)] = [:]
     @ObservationIgnored private var steps: (of: Picture, still: [Ink])?
@@ -137,7 +140,7 @@ private extension Box { var rect: CGRect { CGRect(x: x, y: y, width: width, heig
 }
 
 /// The machine without its marks. At rest it is one finished image. Only pulses, work, arrivals and a zoom are drawn for each frame.
-// @spec CLI-UI-001, CLI-UI-004, CLI-UI-006, CLI-UI-011, CLI-UI-021, CLI-UI-048
+// @spec CLI-UI-001, CLI-UI-004, CLI-UI-006, CLI-UI-011, CLI-UI-021, CLI-UI-048, CLI-PIC-022, CLI-PIC-035, CLI-PIC-038
 struct MachineView: View {
     let live: LiveMachine, picture: Picture, width: Double, drawn: Bool, motion: PictureMotion
     @SwiftUI.Environment(\.displayScale) private var scale
@@ -150,7 +153,7 @@ struct MachineView: View {
                 if drawn {
                     TimelineView(.animation(minimumInterval: 1 / Double(max(1, motion.framesPerSecond)), paused: !still)) { t in
                         // A picture at rest shows how everything ends.
-                        frame(show, still ? t.date.timeIntervalSinceReferenceDate : .infinity, contrast)
+                        ZStack { frame(show, still ? t.date.timeIntervalSinceReferenceDate : .infinity, contrast) }
                     }
                 }
             }
@@ -170,7 +173,8 @@ struct MachineView: View {
             c.blendMode = .plusLighter; c.translateBy(x: framing.x, y: framing.y); c.scaleBy(x: framing.scale, y: framing.scale)
             let one = 1 / framing.scale, ink = live.still(next)
             if motion.moves { pulses(&c, ink, next.pulses, time, one, glow) }
-            if motion.brightens, resting { work(&c, ink, next, time) }
+            // While it zooms, the work of the new machine begins gently.
+            if motion.brightens { work(&c, ink, next, time, resting ? 1 : show.done(at: time)) }
             if resting { arrivals(&c, ink, next, time, one) }
         }
         .blendMode(.plusLighter)
@@ -193,7 +197,7 @@ struct MachineView: View {
         let way = live.flow.run(to: time, share: share, glow: glow)
         for (i, ink) in still.enumerated() {
             guard case .line(let width) = ink.style, ink.subject != .other else { continue }
-            let cool = ink.subject == .coolers, tone = Color(hex: Palette.line(ink.layer)), dash = cool ? [40, 22] : [Flow.pulse, Flow.gap(share)]
+            let cool = ink.subject == .coolers, tone = Color(hex: Palette.line(ink.layer)), dash: [CGFloat] = cool ? [40, 22] : [CGFloat(Flow.pulse), CGFloat(Flow.gap(share))]
             var path = Path(); path.addLines(ink.points.map { CGPoint(x: $0.x, y: $0.y) })
             // Cooling flows slowly and at the same speed at all times.
             let phase = cool ? -(time * 26).truncatingRemainder(dividingBy: 62) : -way - Double(i % 7) * 17
@@ -205,7 +209,7 @@ struct MachineView: View {
         c.opacity = 1
     }
     /// Filled places brighten and dim, each at its own pace.
-    private func work(_ c: inout GraphicsContext, _ still: [Ink], _ p: Picture, _ time: Double) {
+    private func work(_ c: inout GraphicsContext, _ still: [Ink], _ p: Picture, _ time: Double, _ share: Double) {
         for (i, ink) in still.enumerated() {
             switch ink.subject {
             case .place(let group, let n) where n < p.places[group]!.count: break
@@ -213,7 +217,7 @@ struct MachineView: View {
             default: continue
             }
             let light = max(0, sin(time * (0.9 + Double(i * 7 % 5) * 0.18) + Double(i) * 2.4))
-            c.opacity = light * light * light * 0.22; draw(ink, &c) { c, box in c.fill(Path(box), with: .color(Color(hex: Palette.line(ink.layer)))) }
+            c.opacity = light * light * light * 0.22 * share; draw(ink, &c) { c, box in c.fill(Path(box), with: .color(Color(hex: Palette.line(ink.layer)))) }
         }
         c.opacity = 1
     }
@@ -296,7 +300,7 @@ struct Strip: View {
             .padding(.horizontal, 20).frame(maxWidth: 640).frame(maxWidth: .infinity).frame(height: PictureLayout.stripHeight).background(Color.wafer)
             .overlay(alignment: .bottom) { Rectangle().fill(Color.faint.opacity(0.3)).frame(height: 1) }.contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityIdentifier("strip")
+        .buttonStyle(.plain).accessibilityIdentifier("strip")
         .accessibilityLabel("\(s.panel.spoken["rate"]!). \(s.panel.spoken["cycles"]!) to spend. Back to the top")
         .onChange(of: Watched(s, motion, 1), initial: true) { live.update(game.screen, large: false, seen: 1, motion) }
         .onChange(of: game.arrived) { if let a = game.arrived { live.add(a.target, seen: drawn) } }
@@ -340,7 +344,9 @@ struct MachineAlone: View {
 /// What the phone says about itself and the pictures depend on.
 @MainActor @Observable final class PhoneState {
     static let shared = PhoneState()
-    private(set) var lowPower = false, heat = Heat.nominal, contrast = false
+    private(set) var lowPower = false
+    private(set) var heat = Heat.nominal
+    private(set) var contrast = false
     private init() {
         read()
         for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification] {

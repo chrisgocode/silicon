@@ -579,6 +579,28 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
 }
 
 @Suite struct MovingAndResting {
+    // @spec CLI-PIC-015
+    @Test func aPurchaseLightsUpWhatItChanged() {
+        var p = Picture.busiest; p.places[.memory] = Filled(count: 5, of: 24, next: 0.5)
+        let still = p.still(), lit = { (t: Target) in p.lit(t, in: still).map(\.subject) }
+        #expect(lit(.place(.memory)) == [.place(.memory, 4)], "the newest filled place")
+        #expect(lit(.section(.memory)) == (0..<5).map { .place(.memory, $0) }, "no empty place")
+        #expect(lit(.lab(1)) == [.lab(1)] && Set(lit(.coolers)) == [.coolers])
+        #expect(lit(.mark(3)).isEmpty, "a design's mark stands below the picture")
+        #expect(p.lit(.machine, in: still).allSatisfy { $0.box.width > 0.9 * Picture.width })
+    }
+    // @spec CLI-PIC-007, CLI-PIC-012
+    @Test func pulsesNeverJump() {
+        #expect(Flow.gap(0) > Flow.gap(0.5) && Flow.gap(0.5) > Flow.gap(1) && Flow.gap(1) > Flow.pulse)
+        var flow = Flow(), last = flow.run(to: 1000, share: 0.3, glow: 0)
+        for i in 1...600 { // Overclock starts in the middle, and the next stage comes closer.
+            let share = 0.3 + Double(i) / 6000, glow = i < 300 ? 0 : min(1, Double(i - 300) / 30), way = flow.run(to: 1000 + Double(i) / 60, share: share, glow: glow), period = Flow.pulse + Flow.gap(share)
+            let step = way - last < -period / 2 ? way - last + period : way - last
+            #expect(step > 0 && step < 5, "step \(i) is \(step)"); last = way
+        }
+        // After a pause they go on where they were.
+        #expect(abs(flow.run(to: 5000, share: 0.4, glow: 0) - last) < 7)
+    }
     // @spec CLI-UI-006, CLI-UI-011, CLI-PIC-036, CLI-PIC-039
     @Test func thePictureCalmsDownWhenAsked() {
         for reduced in [false, true] { for low in [false, true] { for heat in Heat.allCases {

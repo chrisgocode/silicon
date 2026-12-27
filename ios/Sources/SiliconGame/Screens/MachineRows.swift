@@ -234,15 +234,15 @@ struct PlanSheet: View {
     }
     var body: some View {
         NavigationStack {
-            List {
+            Rows {
                 Section { Text("When research is free, the first project below that can still improve and is not too expensive starts next. The machine saves Cycles for it.") }
-                Section("Order") {
+                Part("Order") {
                     if draft.order.isEmpty { Text("No projects. Saving turns automatic research off.") }
                     ForEach(draft.order, id: \.self) { p in row(p) }.onMove { draft.order.move(fromOffsets: $0, toOffset: $1) }
                 }
                 let rest = projects.filter { !draft.order.contains($0.feature) }
-                if !rest.isEmpty { Section("Not in the plan") { ForEach(rest, id: \.feature) { p in Button("Add \(p.name)") { withAnimation { draft.add(p.feature) } }.frame(minHeight: 44).accessibilityIdentifier("plan.add.\(p.feature)") } } }
-                Section("Highest price for one level") {
+                if !rest.isEmpty { Part("Not in the plan") { ForEach(rest, id: \.feature) { p in Button("Add \(p.name)") { withAnimation { draft.add(p.feature) } }.frame(minHeight: 44).accessibilityIdentifier("plan.add.\(p.feature)") } } }
+                Part("Highest price for one level") {
                     ForEach(choices, id: \.self) { c in
                         Button { draft.ceiling = c } label: {
                             HStack { Text("\(Amount(c).short) Cycles").monospacedDigit(); Spacer(); if c == draft.ceiling { Image(systemName: "checkmark").fontWeight(.semibold) } }.foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
@@ -252,7 +252,7 @@ struct PlanSheet: View {
                 }
                 if running { Section { Button("Turn automatic research off", role: .destructive) { tap(.stopPlan); dismiss() }.foregroundStyle(Color.danger).frame(minHeight: 44) } }
             }
-            .onWafer().navigationTitle("Research plan").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Research plan").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { tap(draft.tap); dismiss() }.accessibilityIdentifier("plan.save") }

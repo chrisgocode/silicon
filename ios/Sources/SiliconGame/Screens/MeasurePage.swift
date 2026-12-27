@@ -36,14 +36,17 @@ struct MeasurePage: View {
             }
             .padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
-        .onWafer().navigationTitle("Measure the picture").navigationBarTitleDisplayMode(.inline)
+        .onWafer().foregroundStyle(Color.ink).navigationTitle("Measure the picture").navigationBarTitleDisplayMode(.inline)
         .onChange(of: phase) { if phase == .background { end() } }
         .onChange(of: [state.heat.rawValue, state.lowPower ? 1 : 0]) { notice() }
         .onChange(of: measuring?.keepsScreenOn ?? false) { _, on in UIApplication.shared.isIdleTimerDisabled = on; if !on { frames.stop() } }
         .onDisappear { end() }
     }
     private var busiest: some View {
-        GeometryReader { g in MachineView(live: live, picture: .busiest, width: g.size.width, drawn: true, motion: state.motion(reduceMotion: false)) }.aspectRatio(Picture.width / Picture.height, contentMode: .fit).padding(.horizontal, -20)
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { g in MachineView(live: live, picture: .busiest, width: g.size.width, drawn: true, motion: state.motion(reduceMotion: false)) }.aspectRatio(Picture.width / Picture.height, contentMode: .fit).padding(.horizontal, -20)
+            Marks(live: live, marks: Picture.busiest.marks, drawn: true)
+        }
     }
     private func start(_ title: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {

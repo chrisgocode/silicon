@@ -102,15 +102,15 @@ struct ReviewSheet: View {
     @SwiftUI.Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            List {
+            Rows {
                 if let r = review {
                     Section { if let note { Text(note).font(.headline) }; Text(r.why ?? ""); if let d = r.lastSharedSync { Text("Both saves were last the same on \(d.formatted(date: .abbreviated, time: .shortened)).") }; if r.timeAdjustment > 0 { Text("\(span(r.timeAdjustment)) on this device could not be confirmed.") } }
-                    ForEach(r.versions, id: \.choice) { v in Section(title(v, r)) { version(v, r) } }
+                    ForEach(r.versions, id: \.choice) { v in Part(title(v, r)) { version(v, r) } }
                     if r.choices.contains(.recheck) { Section { ActionButton("Check the time again") { try await choose(.recheck) } } }
                     Section { Text("The save you do not choose stays recoverable for 90 days. You can also decide later and keep playing.") }
                 } else if let problem { Text(problem); ActionButton("Try again") { await load() } } else { ProgressView("Loading both saves") }
             }
-            .onWafer().navigationTitle("Review two saves").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Review two saves").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Decide later") { game.postponeReview(); dismiss() } } }
         }
         .task { await load() }
@@ -121,9 +121,9 @@ struct ReviewSheet: View {
     }
     @ViewBuilder private func version(_ v: SaveVersion, _ r: Review) -> some View {
         ForEach([("Operations", Words.grouped(v.operations), "operations"), ("Cycles", Words.grouped(v.cycles), "cycles"), ("Purchases", String(v.purchases), "purchases"), ("Research running", v.jobs.isEmpty ? "None" : v.jobs.joined(separator: ", "), "jobs")], id: \.0) { name, value, field in
-            LabeledContent(name) { HStack { if r.changed.contains(field) { Text("Changed").font(.subheadline.weight(.semibold)) }; Text(value).monospacedDigit() } }
+            LabeledContent(name) { HStack { if r.changed.contains(field) { Text("Changed").font(.subheadline.weight(.semibold)) }; Text(value).monospacedDigit() }.foregroundStyle(Color.faint) }
         }
-        if let insights = v.insights, let skills = v.skills { LabeledContent("Insights earned", value: String(insights)); LabeledContent("Skills learned", value: String(skills)) } // @spec CLI-REV-017
+        if let insights = v.insights, let skills = v.skills { LabeledContent("Insights earned") { Text(String(insights)).foregroundStyle(Color.faint) }; LabeledContent("Skills learned") { Text(String(skills)).foregroundStyle(Color.faint) } } // @spec CLI-REV-017
         if let older = v.olderRules { Text(older) }
         if r.choices.contains(v.choice) { ActionButton("Keep this save") { try await choose(v.choice) } }
     }
@@ -150,14 +150,14 @@ struct SettingsSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("Save") {
-                    LabeledContent("Status", value: game.screen.status.rawValue)
+            Rows {
+                Part("Save") {
+                    LabeledContent("Status") { Text(game.screen.status.rawValue).foregroundStyle(Color.faint) }
                     if game.screen.offers.isDisjoint(with: [.signInWithApple, .eraseLocalSave]) { ActionButton("Sync now") { try await game.syncNow() } }
                     Toggle("Sync over Wi-Fi only", isOn: $wifiOnly).onChange(of: wifiOnly) { game.wifiOnly = wifiOnly; Task { await game.connectionChanged() } }
                 }
                 Section { NavigationLink("Messages") { MessageList(messages: game.screen.messages) }.accessibilityIdentifier("messages") }
-                Section("Account") {
+                Part("Account") {
                     if game.accountOffers.contains(.linkApple) { Text("Link an Apple Account to open this machine on your other devices."); AppleRow { try await game.accept(.linkApple) } }
                     if game.accountOffers.contains(.signInWithApple) { Text("Sign in to sync this machine."); AppleRow { try await game.signInWithApple() } }
                     if game.screen.status != .onDevice || game.accountOffers.isEmpty {
@@ -165,7 +165,7 @@ struct SettingsSheet: View {
                         guarded("Delete account", "Delete account") { try await game.deleteAccount(confirmed: $0) }
                     }
                 }
-                Section("Recoverable saves") {
+                Part("Recoverable saves") {
                     if saves.isEmpty { Text("None. When two saves disagree, the one you do not choose is kept here.") }
                     ForEach(saves, id: \.id) { s in
                         VStack(alignment: .leading) {
@@ -175,15 +175,15 @@ struct SettingsSheet: View {
                         }
                     }
                 }
-                Section("Machines on this device") {
+                Part("Machines on this device") {
                     ForEach(Array(local.enumerated()), id: \.element) { i, id in
                         if id == game.screen.saveId { Text("Machine \(i + 1), open now") } else { ActionButton("Open machine \(i + 1)") { try await game.open(save: id); await load() } }
                     }
                     guarded("Erase this machine from this device", "Erase") { try await game.eraseLocalSave(confirmed: $0) }
                 }
-                if game.offersMeasuring { Section("Test build") { NavigationLink("Measure the picture") { MeasurePage(build: game.environment.build) }.accessibilityIdentifier("measure") } } // @spec CLI-PIC-044
+                if game.offersMeasuring { Part("Test build") { NavigationLink("Measure the picture") { MeasurePage(build: game.environment.build) }.accessibilityIdentifier("measure") } } // @spec CLI-PIC-044
             }
-            .onWafer().navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .alert(question?.title ?? "", isPresented: Binding { question != nil } set: { if !$0 { question = nil } }, presenting: question) { q in
                 Button(q.action, role: .destructive) { Task { try? await q.work(); await load() } }; Button("Cancel", role: .cancel) {}
@@ -203,8 +203,8 @@ struct SettingsSheet: View {
 struct MessageList: View {
     let messages: [Message]
     var body: some View {
-        List { ForEach(Array(messages.reversed().enumerated()), id: \.offset) { i, m in Text(m.text).font(.voice).foregroundStyle(Color.ink).accessibilityIdentifier("message.\(i)").listRowBackground(Color.raised) } }
-            .onWafer().navigationTitle("Messages").navigationBarTitleDisplayMode(.inline)
+        Rows { ForEach(Array(messages.reversed().enumerated()), id: \.offset) { i, m in Text(m.text).font(.voice).foregroundStyle(Color.ink).accessibilityIdentifier("message.\(i)") } }
+            .navigationTitle("Messages").navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

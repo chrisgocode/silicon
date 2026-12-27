@@ -191,7 +191,7 @@ import Observation
         await show()
         return outcome
     }
-    // @spec CLI-PIC-013
+    // @spec CLI-PIC-015, CLI-PIC-016, CLI-PIC-018
     func decide(_ move: Move) async -> TapOutcome {
         let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
         if outcome == .saved, let target = target(move, await store.record.state) { arrived = Arrived(number: (arrived?.number ?? 0) + 1, target: target) }

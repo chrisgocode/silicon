@@ -98,7 +98,7 @@ private struct Plan {
 
     /// A gate crosses a strip of silicon between two terminals.
     private static let transistor = Plan(
-        ground: [shape(145, 34, 100, 256, .diffusion), shape(159, 48, 72, 62, .metal), shape(159, 214, 72, 62, .metal), shape(62, 148, 266, 44, .gate, .solid)],
+        ground: [shape(145, 34, 100, 256, .diffusion), shape(159, 48, 72, 62, .metal, .hatched, 0.55), shape(159, 214, 72, 62, .metal, .hatched, 0.55), shape(62, 148, 266, 44, .gate, .solid)],
         wires: [Wire(layer: .gate, width: 16, points: path(0, 170, 62, 170))],
         core: path(195, 0, 195, 48), memory: path(0, 308, 180, 308, 180, 276), output: path(210, 276, 210, 308, 390, 308),
         compute: row(3) { part(165 + $0 * 22, 71, 16, 16, .contact, solid: true) }, cells: row(3) { part(165 + $0 * 22, 237, 16, 16, .contact, solid: true) })

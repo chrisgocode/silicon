@@ -220,7 +220,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     }
     // @spec CLI-UI-112, CLI-MSG-001, CLI-MSG-004, CLI-MSG-005
     func testTheAppStaysDarkAndListsItsMessages() {
-        XCUIDevice.shared.appearance = .light; defer { XCUIDevice.shared.appearance = .unspecified }
+        XCUIDevice.shared.appearance = .light
         let app = reach("processor"), whole = CGRect(x: 0, y: 0, width: 1, height: 1), said = app.staticTexts["message"], picture = app.buttons["picture"]
         XCTAssertLessThan(light(app, whole), 0.45)
         XCTAssertTrue(appears(app.staticTexts.matching(NSPredicate(format: "identifier == 'message' AND label == 'Billions of operations. No errors.'")).firstMatch, within: 5))

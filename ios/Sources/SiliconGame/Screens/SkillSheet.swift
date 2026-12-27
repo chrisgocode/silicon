@@ -38,7 +38,7 @@ struct SkillSheet: View {
             if let tree = game.screen.tree { page(tree) } else { Color.wafer.onAppear { dismiss() } }
         }
         .safeAreaInset(edge: .top, spacing: 0) { header }
-        .onWafer()
+        .onWafer().foregroundStyle(Color.ink)
         // A choice between two is the only one that asks.
         .alert(asked.map { "Learn \($0.name)?" } ?? "", isPresented: Binding { asked != nil } set: { if !$0 { asked = nil } }, presenting: asked) { skill in
             Button("Learn \(skill.name)") { learn(skill) }; Button("Cancel", role: .cancel) {}

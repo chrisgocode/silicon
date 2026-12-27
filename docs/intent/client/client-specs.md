@@ -297,7 +297,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ### Size, strip and the machine alone
 
 - [ ] **CLI-PIC-026**: The picture shall take the full width of the page in its fixed shape, but at most 480 points of height and at most the height below the top row.
-- [ ] **CLI-PIC-027**: While no more than 120 points of the picture's height can be seen, the app shall show a strip below the top row that covers the rest of it, with the machine, its production rate and the Cycles to spend.
+- [ ] **CLI-PIC-027**: While no more than 120 points of the picture's height are left below the top row, the app shall show a strip below the top row that covers the rest of it, with the machine, its production rate and the Cycles to spend.
 - [ ] **CLI-PIC-028**: While the strip is shown, it shall show arrivals, Overclock and zooms as they happen.
 - [ ] **CLI-PIC-029**: When the player taps the strip, the app shall go back to the top of the page.
 - [ ] **CLI-PIC-030**: When the strip appears or disappears, the app shall not move the page below it.

@@ -23,9 +23,20 @@ extension Color {
     static let faint = Color(hex: Palette.faint)
 }
 extension View {
-    /// Apple's lists and bars on the same background and in the same colors as the game.
+    /// Apple's lists and bars on the same background as the game.
     // @spec CLI-UI-112, CLI-UI-113
-    func onWafer() -> some View { listRowBackground(Color.raised).scrollContentBackground(.hidden).background(Color.wafer).foregroundStyle(Color.ink).tint(Layer.metal.line) }
+    func onWafer() -> some View { scrollContentBackground(.hidden).background(Color.wafer).tint(Layer.metal.line) }
+}
+/// A list whose rows have the color of the game.
+struct Rows<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View { List { Group { content }.listRowBackground(Color.raised) }.onWafer() }
+}
+/// A part of such a list. Apple's own grey for headings is too weak on this background.
+struct Part<Content: View>: View {
+    let title: String, content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
+    var body: some View { Section { content } header: { Text(title).foregroundStyle(Color.faint) } }
 }
 extension Font {
     /// Only the machine speaks in this typeface.
