@@ -1,6 +1,6 @@
 # The living machine · Phase 6 review
 
-**Status: built and tested. CLOUDSTATUS** The server, the rules, prices and your save's progress have not changed. Only the app is new.
+**Status: built and tested on 27 December 2026. Waiting for the measurement on your iPhone and your approval.** The server, the rules, prices and your save's progress have not changed. Only the app is new.
 
 ## What was checked
 
@@ -8,7 +8,7 @@
 |---|---|
 | App, logic | 321 of 321 passed, three times. 60 are the tests you approved, and two are new |
 | Engine and server | All passed. Nothing in them changed |
-| Screens on a simulator, with Apple's accessibility audit | CLOUDRESULT |
+| Screens on a simulator, with Apple's accessibility audit | 19 of 19 passed on an iPhone 18 Pro with iOS 27.3 (Xcode Cloud build 30000013, 7:29) |
 | Looked at by eye | Seven of the nine pictures, a zoom, purchases, Overclock, the strip, the machine alone, settings, messages, the measuring page, landscape, an iPad and reduced motion |
 | Requirements | 949 active: 939 built and tested or shown, 10 still to measure or do before release ([Evidence](evidence.md)) |
 
@@ -48,6 +48,10 @@ The nine pictures, the number of places, the colors, the zoom and the messages a
 | New: pulses never jump when Overclock starts | | The same |
 
 No expected result of the 60 approved tests changed.
+
+## The cloud check needed two runs
+
+Build 30000012 failed in one audit, on text half below the edge of the screen. While correcting that, I found that the Designs row held an invisible blank text, which Apple's audit now and then could not name. It is gone. The five new tests make the check 7:29 long. The goal is under 5 minutes, so the tests need a better split over the two simulators.
 
 ## Not done
 
