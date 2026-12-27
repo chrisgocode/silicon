@@ -111,12 +111,20 @@ public final class NetworkWatch: Sendable {
     }
     public var changes: AsyncStream<Void> { AsyncStream { c in monitor.pathUpdateHandler = { _ in c.yield() } } }
 }
+/// Where this copy of the app came from. Apple signs the answer, so nobody can open the measurement in the App Store's copy.
+// @spec CLI-PIC-044
+@Sendable private func installedFrom() async -> Origin {
+    guard case .verified(let app)? = try? await AppTransaction.shared else { return .unknown }
+    return switch app.environment { case .production: .appStore; case .sandbox: .testFlight; case .xcode: .xcode; default: .unknown }
+}
 extension Environment {
     /// Without a server address the app is a complete offline game.
     public static func live(server: URL?, network: NetworkWatch, build: Int, deviceName: String) throws -> Environment {
         let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("Silicon", isDirectory: true)
-        return Environment(engine: try shippedEngine(), transport: WebTransport(server: server ?? URL(string: "https://localhost")!), clock: SystemClock(), secrets: Keychain(), appStore: StoreKitEvidence(), apple: AppleIdAuthorizer(),
+        var live = Environment(engine: try shippedEngine(), transport: WebTransport(server: server ?? URL(string: "https://localhost")!), clock: SystemClock(), secrets: Keychain(), appStore: StoreKitEvidence(), apple: AppleIdAuthorizer(),
             connection: { server == nil ? .none : network.connection }, directory: folder, build: build, deviceName: String(deviceName.prefix(60)), announce: { AccessibilityNotification.Announcement($0).post() })
+        live.origin = installedFrom
+        return live
     }
 }
 #endif

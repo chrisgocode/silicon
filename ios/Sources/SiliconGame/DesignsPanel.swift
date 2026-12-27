@@ -24,8 +24,8 @@ extension Panel {
             upgrades = try [Item.core, .memory].map { try shop.row($0).row }
             self.designs = designs
         }
-        projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules, labs: extra.labs ?? 1) }
-        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects, full: s.running.count >= extra.labs ?? 1) }
+        labs = extra.labs ?? 1; projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules, labs: labs) }
+        if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects, full: s.running.count >= labs) }
         if c.owns(s, raising: "away") {
             let rate = Amount(milli: extra.away.rates.operationsMilli)
             away = AwayLine(rate: rate, seconds: extra.away.seconds, text: "While away \(rate.short) a second, for up to \(Words.span(extra.away.seconds))")

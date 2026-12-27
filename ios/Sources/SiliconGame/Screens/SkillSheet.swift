@@ -30,7 +30,6 @@ struct SkillSheet: View {
     @State private var asked: SkillRow?
     @State private var problem: String?
     @SwiftUI.Environment(\.dismiss) private var dismiss
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     private var large: Bool { textSize.isAccessibilitySize }
 
@@ -39,8 +38,7 @@ struct SkillSheet: View {
             if let tree = game.screen.tree { page(tree) } else { Color.wafer.onAppear { dismiss() } }
         }
         .safeAreaInset(edge: .top, spacing: 0) { header }
-        .background(Color.wafer).foregroundStyle(Color.ink)
-        .tint(Layer.metal.line(scheme == .dark))
+        .onWafer()
         // A choice between two is the only one that asks.
         .alert(asked.map { "Learn \($0.name)?" } ?? "", isPresented: Binding { asked != nil } set: { if !$0 { asked = nil } }, presenting: asked) { skill in
             Button("Learn \(skill.name)") { learn(skill) }; Button("Cancel", role: .cancel) {}
@@ -51,7 +49,7 @@ struct SkillSheet: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("Skill tree").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            Button { dismiss() } label: { Text("Done").font(.headline).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.foregroundStyle(Layer.metal.line(scheme == .dark)).accessibilityIdentifier("tree.close")
+            Button { dismiss() } label: { Text("Done").font(.headline).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.foregroundStyle(Layer.metal.line).accessibilityIdentifier("tree.close")
         }
         .padding(.horizontal, 20).padding(.top, 12).frame(maxWidth: 640).frame(maxWidth: .infinity).background(Color.wafer)
     }
@@ -179,9 +177,8 @@ struct HeldRow: View {
 /// The piece of a branch beside one place: a contact, and the trace that joins it to its neighbors. It repeats what the words say, so VoiceOver skips it.
 private struct Trace: View {
     let filled: Bool, first: Bool, last: Bool, reached: Bool, leaves: Bool
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     var body: some View {
-        let color = Layer.output.line(scheme == .dark), side = 20.0, top = 16.0
+        let color = Layer.output.line, side = 20.0, top = 16.0
         GeometryReader { g in
             let x = side / 2
             if !first { line(x, 0, top, reached, color) }
@@ -198,10 +195,9 @@ private struct Trace: View {
 // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-107
 private struct SkillView: View {
     let skill: SkillRow, marked: Bool?, learn: () -> Void, mark: () -> Void
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
-        let filled = marked ?? (skill.standing == .learned), open = marked != nil || skill.standing == .available, color = Layer.output.line(scheme == .dark)
+        let filled = marked ?? (skill.standing == .learned), open = marked != nil || skill.standing == .available, color = Layer.output.line
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))) {

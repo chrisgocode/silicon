@@ -3,7 +3,7 @@ import SwiftUI
 
 // The rows that appear once a machine has stages, from rule version 2 on.
 
-/// Stages that were reached, or a move to new rules. It stands above the machine and never covers it.
+/// Stages that were reached, or a move to new rules. It stands below the machine and never covers it.
 // @spec CLI-UI-028, CLI-UI-029, CLI-UI-031, CLI-UI-032
 struct StageCard: View {
     let card: Card, close: () -> Void
@@ -50,10 +50,9 @@ struct SectionTab: View {
 /// A choice among several. The chosen one is filled.
 struct Tab: ButtonStyle {
     let layer: Layer, open: Bool
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.multilineTextAlignment(.leading).padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .foregroundStyle(open ? Color.white : Color.ink).background(open ? layer.fill : Color.clear).overlay { Rectangle().strokeBorder(layer.line(scheme == .dark), lineWidth: 1.5) }
+            .foregroundStyle(open ? Color.white : Color.ink).background(open ? layer.fill : Color.clear).overlay { Rectangle().strokeBorder(layer.line, lineWidth: 1.5) }
             .contentShape(Rectangle()).opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
@@ -144,7 +143,6 @@ struct UpgradeRow: View {
 // @spec CLI-UI-054, CLI-UI-056, CLI-UI-063
 struct DesignNote: View {
     let design: Upgrade
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     var body: some View {
         let closed = !design.needs.isEmpty
         VStack(alignment: .leading, spacing: 2) {
@@ -154,7 +152,7 @@ struct DesignNote: View {
             ForEach(design.needs, id: \.item) { Text("Needs \($0.text)").font(.subheadline.weight(.medium)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(closed ? 14 : 0)
-        .overlay { if closed { Rectangle().strokeBorder(Layer.output.line(scheme == .dark), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])) } }
+        .overlay { if closed { Rectangle().strokeBorder(Layer.output.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])) } }
         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(design.spoken).accessibilityIdentifier("\(closed ? "closed" : "built").\(design.item.rawValue)")
     }
 }
@@ -252,9 +250,9 @@ struct PlanSheet: View {
                         .accessibilityLabel("\(Words.grouped(c)) Cycles").accessibilityAddTraits(c == draft.ceiling ? .isSelected : [])
                     }
                 }
-                if running { Section { Button("Turn automatic research off", role: .destructive) { tap(.stopPlan); dismiss() }.frame(minHeight: 44) } }
+                if running { Section { Button("Turn automatic research off", role: .destructive) { tap(.stopPlan); dismiss() }.foregroundStyle(Color.danger).frame(minHeight: 44) } }
             }
-            .navigationTitle("Research plan").navigationBarTitleDisplayMode(.inline)
+            .onWafer().navigationTitle("Research plan").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { tap(draft.tap); dismiss() }.accessibilityIdentifier("plan.save") }

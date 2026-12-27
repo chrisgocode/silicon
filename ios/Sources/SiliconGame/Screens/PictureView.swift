@@ -1,0 +1,358 @@
+#if os(iOS)
+import SwiftUI
+
+// Turns the drawing steps of a picture into colors. Everything about what is drawn, where and when is decided in Picture.swift, PictureDrawing.swift and PictureMotion.swift.
+
+/// Draws pictures as finished images. An earlier machine inside a later one is drawn once and then stamped, turned where needed.
+@MainActor private final class Painter {
+    static let shared = Painter()
+    private struct Key: Hashable { let stage: MachineStage, pixels: Int, contrast: Bool }
+    private var small: [Key: UIImage] = [:]
+
+    // @spec CLI-PIC-001, CLI-PIC-037
+    func image(_ p: Picture, width: Double, scale: Double, contrast: Bool, inside: Bool = false) -> UIImage {
+        draw(width, scale, opaque: true) { c, one in
+            c.setFillColor(color(Palette.page)); c.fill(CGRect(x: 0, y: 0, width: Picture.width, height: Picture.height))
+            for ink in p.still(contrast: contrast) { self.draw(ink, c, one, scale, contrast, inside) }
+        }
+    }
+    /// Only the light of Overclock, to lie over the picture.
+    // @spec CLI-PIC-012
+    func glow(_ p: Picture, width: Double, scale: Double) -> UIImage {
+        let glowing = p.glowing
+        return draw(width, scale, opaque: false) { c, one in
+            for ink in p.still() where glowing.contains(ink.subject) {
+                c.saveGState(); defer { c.restoreGState() }
+                let tone = self.color(Palette.line(ink.layer))
+                c.setShadow(offset: .zero, blur: 9 * scale / max(1, one), color: tone); c.setStrokeColor(tone); c.setFillColor(tone); self.turn(ink, c)
+                if case .line(let w) = ink.style { self.trace(ink.points, c); c.setAlpha(0.75); c.setLineWidth(max(w, one)); c.strokePath() } else {
+                    c.setAlpha(0.3); c.fill(ink.box.rect); c.setAlpha(0.9); c.stroke(ink.box.rect, width: 1.6 * one)
+                }
+            }
+        }
+    }
+    /// `one` is one point of the screen, measured in the picture.
+    private func draw(_ width: Double, _ scale: Double, opaque: Bool, _ steps: @escaping (CGContext, Double) -> Void) -> UIImage {
+        let unit = max(1, width) / Picture.width, format = UIGraphicsImageRendererFormat(); format.opaque = opaque; format.scale = scale; format.preferredRange = .standard
+        return UIGraphicsImageRenderer(size: CGSize(width: Picture.width * unit, height: Picture.height * unit), format: format).image { c in c.cgContext.scaleBy(x: unit, y: unit); steps(c.cgContext, 1 / unit) }
+    }
+    private func draw(_ ink: Ink, _ c: CGContext, _ one: Double, _ scale: Double, _ contrast: Bool, _ inside: Bool) {
+        c.saveGState(); defer { c.restoreGState() }
+        // Lines inside a small machine are thin, so they are brighter.
+        let tone = color(Palette.line(ink.layer)), box = ink.box.rect
+        var opacity = ink.opacity
+        if case .line = ink.style, inside { opacity = max(0.6, opacity) }
+        c.setStrokeColor(tone); c.setFillColor(tone); c.setAlpha(opacity); turn(ink, c)
+        switch ink.style {
+        case .solid: c.setAlpha(opacity * 0.92); c.fill(box)
+        case .line(let width): trace(ink.points, c); c.setLineWidth(max(width, 0.8 * one)); c.strokePath()
+        case .dashed(let closed):
+            c.setLineWidth(one); c.setLineDash(phase: 0, lengths: [3 * one, 3 * one])
+            if ink.points.isEmpty { c.stroke(box, width: one) } else { trace(ink.points, c); c.strokePath() }
+            if closed > 0, closed < 1 { // The part of the outline that is already closed.
+                trace([Point(x: box.minX, y: box.minY), Point(x: box.maxX, y: box.minY), Point(x: box.maxX, y: box.maxY), Point(x: box.minX, y: box.maxY), Point(x: box.minX, y: box.minY)], c)
+                c.setAlpha(1); c.setLineWidth(1.6 * one); c.setLineDash(phase: 0, lengths: [2 * (box.width + box.height) * closed, 1e4]); c.strokePath()
+            }
+        case .hatched where !ink.points.isEmpty: // A line whose width is not used.
+            c.setAlpha(0.8); trace(ink.points, c); c.setLineWidth(10); c.replacePathWithStrokedPath(); let area = c.path!; c.clip(); hatch(area.boundingBox, ink.layer, c, one)
+        case .hatched:
+            c.setAlpha(opacity * 0.13); c.fill(box)
+            if box.width / one >= 7 { c.saveGState(); c.clip(to: box); c.setAlpha(opacity * 0.55); hatch(box, ink.layer, c, one); c.restoreGState() }
+            c.setAlpha(opacity); c.stroke(box, width: 1.2 * one)
+        case .machine(let stage):
+            let width = box.width / one
+            if width >= 13 { nested(stage, width, scale, contrast).draw(in: box) } else { c.setAlpha(0.35); c.fill(box) }
+            c.setAlpha(contrast ? 1 : 0.8); c.stroke(box, width: 1.2 * one)
+        }
+    }
+    private func nested(_ stage: MachineStage, _ width: Double, _ scale: Double, _ contrast: Bool) -> UIImage {
+        let key = Key(stage: stage, pixels: Int((width * scale).rounded()), contrast: contrast)
+        if let made = small[key] { return made }
+        if small.count > 40 { small = [:] } // The window has changed its size several times.
+        let made = image(.full(stage), width: width, scale: scale, contrast: contrast, inside: true)
+        small[key] = made; return made
+    }
+    private func hatch(_ box: CGRect, _ layer: Layer, _ c: CGContext, _ one: Double) {
+        let lean = box.height * layer.slope
+        for x in stride(from: box.minX - abs(lean), to: box.maxX + abs(lean), by: max(6, 3.2 * one)) { c.move(to: CGPoint(x: x, y: box.maxY)); c.addLine(to: CGPoint(x: x + lean, y: box.minY)) }
+        c.setLineWidth(1.1 * one); c.strokePath()
+    }
+    private func trace(_ points: [Point], _ c: CGContext) { c.beginPath(); c.addLines(between: points.map { CGPoint(x: $0.x, y: $0.y) }) }
+    private func turn(_ ink: Ink, _ c: CGContext) {
+        guard ink.turn != 0 else { return }
+        let b = ink.box.rect; c.translateBy(x: b.midX, y: b.midY); c.rotate(by: ink.turn); c.translateBy(x: -b.midX, y: -b.midY)
+    }
+    private func color(_ hex: UInt32) -> CGColor { UIColor(Color(hex: hex)).cgColor }
+}
+private extension Box { var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) } }
+
+/// The machine as one view shows it at the moment. The page, the strip and the machine alone have one each.
+@MainActor @Observable final class LiveMachine {
+    private(set) var show: PictureShow?
+    private(set) var arrivals = Arrivals(), glow = Glow(false)
+    /// True for a moment after something has changed, so that a picture without steady motion draws this and then rests.
+    private(set) var awake = false
+    @ObservationIgnored private var save = "", ends: Task<Void, Never>?, rests: Task<Void, Never>?
+    @ObservationIgnored fileprivate var flow = Flow()
+    @ObservationIgnored private var made: [Kind: (from: Made, image: UIImage)] = [:]
+    @ObservationIgnored private var steps: (of: Picture, still: [Ink])?
+    fileprivate enum Kind: Hashable { case still, glow, stage(MachineStage) }
+    fileprivate struct Made: Equatable { let picture: Picture, width: Double, scale: Double, contrast: Bool }
+    static var now: Double { Date.now.timeIntervalSinceReferenceDate }
+
+    /// `zoomFrom` is the stage the large picture last showed. A strip passes nothing for `shown` and starts with the present stage.
+    // @spec CLI-PIC-020, CLI-PIC-023, CLI-PIC-025, CLI-PIC-028, CLI-PIC-052
+    func update(_ screen: Screen, large: Bool, seen: Double, _ motion: PictureMotion, shown: @escaping @MainActor (MachineStage) -> Void = { _ in }) {
+        guard let p = screen.panel.picture else { return }
+        let now = Self.now, first = large ? screen.zoomFrom ?? p.stage : p.stage
+        if save != screen.saveId { save = screen.saveId; show = PictureShow(first); glow = Glow(p.overclock); arrivals = Arrivals() }
+        else if large, let from = screen.zoomFrom, from > show!.stage { show = PictureShow(from) } // Another device had already shown the stages before it.
+        let lit = glow; glow.update(p.overclock, at: now)
+        if show!.update(at: now, to: p.stage, zooms: screen.zoomFrom != nil && motion.framesPerSecond > 0, seen: seen, reduceMotion: !motion.moves) { shown(show!.stage) }
+        if lit != glow || show!.ends != nil { wake() }
+        ends?.cancel()
+        if let end = show!.ends { ends = Task { [weak self] in try? await Task.sleep(for: .seconds(max(0, end - now) + 0.01)); if !Task.isCancelled { self?.update(screen, large: large, seen: seen, motion, shown: shown) } } }
+    }
+    /// For a picture that belongs to no save.
+    func hold(_ p: Picture) { save = "-"; show = PictureShow(p.stage); glow = Glow(p.overclock) }
+    func add(_ target: Target, seen: Bool) { arrivals.add(target, at: Self.now, seen: seen); if seen { wake() } }
+    private func wake() {
+        awake = true; rests?.cancel()
+        rests = Task { [weak self] in try? await Task.sleep(for: .seconds(1.3)); if !Task.isCancelled { self?.awake = false } }
+    }
+    fileprivate func still(_ p: Picture) -> [Ink] {
+        if let steps, steps.of == p { return steps.still }
+        let still = p.still(); steps = (p, still); return still
+    }
+    /// The last image, unless something in it has changed. Pulses move over it, so their distance does not matter.
+    // @spec CLI-PIC-040
+    fileprivate func image(_ kind: Kind, _ picture: Picture, _ width: Double, _ scale: Double, _ contrast: Bool, drawn: Bool = true) -> UIImage {
+        var p = picture; p.pulses = 0; p.overclock = kind == .glow // The light still fades when Overclock is over.
+        let from = Made(picture: p, width: width, scale: scale, contrast: contrast)
+        if let last = made[kind], last.from == from || !drawn { return last.image }
+        let image = kind == .glow ? Painter.shared.glow(p, width: width, scale: scale) : Painter.shared.image(p, width: width, scale: scale, contrast: contrast)
+        made[kind] = (from, image); return image
+    }
+    fileprivate func forgetStages() { made = made.filter { if case .stage = $0.key { false } else { true } } }
+}
+
+/// The machine without its marks. At rest it is one finished image. Only pulses, work, arrivals and a zoom are drawn for each frame.
+// @spec CLI-UI-001, CLI-UI-004, CLI-UI-006, CLI-UI-011, CLI-UI-021, CLI-UI-048
+struct MachineView: View {
+    let live: LiveMachine, picture: Picture, width: Double, drawn: Bool, motion: PictureMotion
+    @SwiftUI.Environment(\.displayScale) private var scale
+    var body: some View {
+        if let show = live.show, width > 0 {
+            let size = CGSize(width: width, height: width * Picture.height / Picture.width), contrast = PhoneState.shared.contrast
+            let still = drawn && motion.framesPerSecond > 0 && (motion.moves || live.awake), now = picture.at(show.stage)
+            ZStack {
+                Image(uiImage: live.image(.still, now, width, scale, contrast, drawn: drawn)).resizable()
+                if drawn {
+                    TimelineView(.animation(minimumInterval: 1 / Double(max(1, motion.framesPerSecond)), paused: !still)) { t in
+                        // A picture at rest shows how everything ends.
+                        frame(show, still ? t.date.timeIntervalSinceReferenceDate : .infinity, contrast)
+                    }
+                }
+            }
+            .frame(width: size.width, height: size.height).clipped().accessibilityHidden(true).accessibilityIgnoresInvertColors()
+        }
+    }
+    @ViewBuilder private func frame(_ show: PictureShow, _ time: Double, _ contrast: Bool) -> some View {
+        let glow = live.glow.level(at: time), next = picture.at(show.next), framing = show.framing(at: time, width: width)
+        switch show.phase {
+        case .zooming(let from, let to): zoom(show, from, to, framing, time, contrast)
+        case .fading: Image(uiImage: live.image(.stage(show.next), next, width, scale, contrast)).resizable().opacity(show.done(at: time))
+        case .resting, .waiting: Color.clear.onAppear { live.forgetStages() }
+        }
+        let resting = show.phase == .resting || show.phase == .waiting
+        if resting, glow > 0 { Image(uiImage: live.image(.glow, next, width, scale, contrast)).resizable().opacity(glow).blendMode(.plusLighter) }
+        Canvas { c, _ in
+            c.blendMode = .plusLighter; c.translateBy(x: framing.x, y: framing.y); c.scaleBy(x: framing.scale, y: framing.scale)
+            let one = 1 / framing.scale, ink = live.still(next)
+            if motion.moves { pulses(&c, ink, next.pulses, time, one, glow) }
+            if motion.brightens, resting { work(&c, ink, next, time) }
+            if resting { arrivals(&c, ink, next, time, one) }
+        }
+        .blendMode(.plusLighter)
+    }
+    /// Every picture between the two stages lies in the next one, each as a sharp image.
+    // @spec CLI-PIC-020, CLI-PIC-021
+    private func zoom(_ show: PictureShow, _ from: MachineStage, _ to: MachineStage, _ f: Framing, _ time: Double, _ contrast: Bool) -> some View {
+        let stages = MachineStage.allCases.filter { $0 >= from && $0 <= to }.reversed()
+        return Canvas(opaque: true) { c, _ in
+            for stage in stages {
+                let b = Picture.place(of: stage, in: to), box = CGRect(x: f.x + b.x * f.scale, y: f.y + b.y * f.scale, width: b.width * f.scale, height: b.height * f.scale)
+                // At the end the finished machine of the new picture takes over.
+                c.opacity = stage == to ? 1 : min(1, (1 - show.done(at: time)) * 5)
+                c.draw(Image(uiImage: live.image(.stage(stage), picture.at(stage), width, scale, contrast)), in: box)
+            }
+        }
+    }
+    // @spec CLI-PIC-007, CLI-PIC-008
+    private func pulses(_ c: inout GraphicsContext, _ still: [Ink], _ share: Double, _ time: Double, _ one: Double, _ glow: Double) {
+        let way = live.flow.run(to: time, share: share, glow: glow)
+        for (i, ink) in still.enumerated() {
+            guard case .line(let width) = ink.style, ink.subject != .other else { continue }
+            let cool = ink.subject == .coolers, tone = Color(hex: Palette.line(ink.layer)), dash = cool ? [40, 22] : [Flow.pulse, Flow.gap(share)]
+            var path = Path(); path.addLines(ink.points.map { CGPoint(x: $0.x, y: $0.y) })
+            // Cooling flows slowly and at the same speed at all times.
+            let phase = cool ? -(time * 26).truncatingRemainder(dividingBy: 62) : -way - Double(i % 7) * 17
+            func stroke(_ w: Double, _ color: Color, _ opacity: Double) { c.opacity = opacity; c.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: w, dash: dash, dashPhase: phase)) }
+            stroke(width + 7 * one, tone, (cool ? 0.06 : 0.12) * (1 + glow))
+            stroke(max(width * (cool ? 0.5 : 0.8), 1.2 * one), tone, cool ? 0.5 : 0.9)
+            if glow > 0, !cool { stroke(max(width * 0.5, one), .white, glow * 0.8) }
+        }
+        c.opacity = 1
+    }
+    /// Filled places brighten and dim, each at its own pace.
+    private func work(_ c: inout GraphicsContext, _ still: [Ink], _ p: Picture, _ time: Double) {
+        for (i, ink) in still.enumerated() {
+            switch ink.subject {
+            case .place(let group, let n) where n < p.places[group]!.count: break
+            case .lab(let n) where p.labs[n]: break
+            default: continue
+            }
+            let light = max(0, sin(time * (0.9 + Double(i * 7 % 5) * 0.18) + Double(i) * 2.4))
+            c.opacity = light * light * light * 0.22; draw(ink, &c) { c, box in c.fill(Path(box), with: .color(Color(hex: Palette.line(ink.layer)))) }
+        }
+        c.opacity = 1
+    }
+    // @spec CLI-PIC-013, CLI-PIC-015, CLI-PIC-036
+    private func arrivals(_ c: inout GraphicsContext, _ still: [Ink], _ p: Picture, _ time: Double, _ one: Double) {
+        for a in live.arrivals.now(at: time) {
+            let light = a.target.isLarge ? live.arrivals.light(at: time) : min(1, a.progress * 10, (1 - a.progress) * 3)
+            // The frame starts outside and closes in. Without motion it stands on its place from the start.
+            let open = motion.moves ? pow(1 - min(1, a.progress * 1.6), 2) * 22 * one : 0, line = Arrivals.line * one
+            var targets = p.lit(a.target, in: still)
+            if case .mark = a.target, width < 200 { targets = p.lit(.machine, in: still) } // The strip has no room for marks.
+            for ink in targets {
+                c.opacity = light
+                if ink.points.isEmpty { draw(ink, &c) { c, box in
+                    c.stroke(Path(box.insetBy(dx: -open, dy: -open)), with: .color(.white), lineWidth: line)
+                    if a.target != .machine { c.opacity = light * 0.35; c.fill(Path(box), with: .color(Color(hex: Palette.line(ink.layer)))) }
+                } } else {
+                    var path = Path(); path.addLines(ink.points.map { CGPoint(x: $0.x, y: $0.y) }); c.stroke(path, with: .color(.white), lineWidth: line + open)
+                }
+            }
+        }
+        c.opacity = 1
+    }
+    private func draw(_ ink: Ink, _ c: inout GraphicsContext, _ steps: (inout GraphicsContext, CGRect) -> Void) {
+        var turned = c; let b = ink.box.rect
+        if ink.turn != 0 { turned.translateBy(x: b.midX, y: b.midY); turned.rotate(by: .radians(ink.turn)); turned.translateBy(x: -b.midX, y: -b.midY) }
+        steps(&turned, b)
+    }
+}
+/// One small square for each built design. The row belongs to the frame of the picture and stays in place during a zoom.
+// @spec CLI-PIC-011
+struct Marks: View {
+    let live: LiveMachine, marks: [Layer], drawn: Bool
+    var body: some View {
+        if !marks.isEmpty {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !drawn || !live.awake)) { t in
+                let time = drawn && live.awake ? t.date.timeIntervalSinceReferenceDate : .infinity, new = live.arrivals.now(at: time).compactMap { a in if case .mark(let i) = a.target { (i, a.progress) } else { nil } }
+                Canvas { c, size in
+                    let side = 9.0, step = min(side + 4, (size.width - side) / Double(max(1, marks.count - 1)))
+                    for (i, layer) in marks.enumerated() {
+                        let box = CGRect(x: Double(i) * step + 0.5, y: 2.5, width: side - 1, height: side - 1), tone = GraphicsContext.Shading.color(layer.line)
+                        c.fill(Path(box), with: .color(layer.line.opacity(0.35)))
+                        var lines = Path(); let lean = box.height * layer.slope
+                        for x in stride(from: box.minX - abs(lean), to: box.maxX + abs(lean), by: 3) { lines.move(to: CGPoint(x: x, y: box.maxY)); lines.addLine(to: CGPoint(x: x + lean, y: box.minY)) }
+                        var inner = c; inner.clip(to: Path(box)); inner.stroke(lines, with: tone, lineWidth: 1); c.stroke(Path(box), with: tone, lineWidth: 1)
+                        if let (_, p) = new.last(where: { $0.0 == i }) { c.stroke(Path(box.insetBy(dx: -1, dy: -1)), with: .color(.white.opacity(min(1, (1 - p) * 3))), lineWidth: Arrivals.line) }
+                    }
+                }
+            }
+            .frame(height: 13).accessibilityHidden(true).accessibilityIgnoresInvertColors()
+        }
+    }
+}
+/// What the machine said last.
+// @spec CLI-MSG-001, CLI-MSG-003, CLI-MSG-004
+struct Voice: View {
+    let live: LiveMachine, messages: [Message]
+    @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
+    var body: some View {
+        // Two lines are kept free, so nothing below moves when the message changes.
+        Text(Message.shown(messages, with: live.show?.stage ?? .transistor)).font(.voice).foregroundStyle(Color.faint).lineLimit((textSize.isAccessibilitySize ? 1 : 2)...).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("message")
+    }
+}
+/// The small machine that stays in sight while the player buys.
+// @spec CLI-PIC-027, CLI-PIC-028, CLI-PIC-029, CLI-PIC-030
+struct Strip: View {
+    let game: Game, motion: PictureMotion, drawn: Bool, top: () -> Void
+    @State private var live = LiveMachine()
+    var body: some View {
+        let s = game.screen, height = PictureLayout.stripHeight - 16
+        Button(action: top) {
+            HStack(spacing: 16) {
+                if let p = s.panel.picture { MachineView(live: live, picture: p, width: height * Picture.width / Picture.height, drawn: drawn, motion: motion) }
+                VStack(alignment: .leading, spacing: 2) {
+                    number(s.panel.rate, "Operations per second"); number(s.panel.cycles, "Cycles to spend").padding(.top, 4)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20).frame(maxWidth: 640).frame(maxWidth: .infinity).frame(height: PictureLayout.stripHeight).background(Color.wafer)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.faint.opacity(0.3)).frame(height: 1) }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityIdentifier("strip")
+        .accessibilityLabel("\(s.panel.spoken["rate"]!). \(s.panel.spoken["cycles"]!) to spend. Back to the top")
+        .onChange(of: Watched(s, motion, 1), initial: true) { live.update(game.screen, large: false, seen: 1, motion) }
+        .onChange(of: game.arrived) { if let a = game.arrived { live.add(a.target, seen: drawn) } }
+    }
+    private func number(_ a: Amount, _ name: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) { Text(a.short).font(.figure(.headline)); Text(name).font(.footnote).foregroundStyle(Color.faint) }.lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+/// Everything after which a machine on screen has to look again.
+struct Watched: Equatable {
+    let save: String, picture: Picture?, from: MachineStage?, motion: PictureMotion, seen: Double
+    init(_ s: Screen, _ motion: PictureMotion, _ seen: Double) { save = s.saveId; picture = s.panel.picture; from = s.zoomFrom; self.motion = motion; self.seen = seen }
+}
+/// Only the machine and its message on the whole screen. The game goes on.
+// @spec CLI-PIC-032, CLI-PIC-033
+struct MachineAlone: View {
+    let game: Game, motion: PictureMotion
+    @State private var live = LiveMachine()
+    @SwiftUI.Environment(\.dismiss) private var dismiss
+    @SwiftUI.Environment(\.scenePhase) private var phase
+    var body: some View {
+        let s = game.screen
+        VStack(spacing: 0) {
+            Button("Close", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).font(.body.weight(.semibold)).foregroundStyle(Layer.metal.line).frame(width: 44, height: 44).contentShape(Rectangle()).accessibilityIdentifier("picture.close")
+                .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 12)
+            GeometryReader { g in
+                let width = min(g.size.width, 900, max(0, g.size.height - 90) * Picture.width / Picture.height)
+                VStack(alignment: .leading, spacing: 12) {
+                    if let p = s.panel.picture { MachineView(live: live, picture: p, width: width, drawn: phase != .background, motion: motion).accessibilityElement().accessibilityHidden(false).accessibilityAddTraits(.isImage).accessibilityLabel(s.panel.spoken["picture"] ?? "") }
+                    Group { Marks(live: live, marks: s.panel.picture?.marks ?? [], drawn: true); Voice(live: live, messages: s.messages) }.padding(.horizontal, 20)
+                }
+                .frame(width: width).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Color.wafer.ignoresSafeArea()).foregroundStyle(Color.ink).contentShape(Rectangle()).onTapGesture { dismiss() }
+        .gesture(DragGesture(minimumDistance: 30).onEnded { if $0.translation.height > 60, $0.translation.height > abs($0.translation.width) { dismiss() } })
+        .accessibilityElement(children: .contain).accessibilityIdentifier("picture.alone").accessibilityAction(.escape) { dismiss() }
+        .onChange(of: Watched(s, motion, 1), initial: true) { live.update(game.screen, large: true, seen: 1, motion) { stage in Task { await game.pictured(stage) } } }
+    }
+}
+/// What the phone says about itself and the pictures depend on.
+@MainActor @Observable final class PhoneState {
+    static let shared = PhoneState()
+    private(set) var lowPower = false, heat = Heat.nominal, contrast = false
+    private init() {
+        read()
+        for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in MainActor.assumeIsolated { PhoneState.shared.read() } }
+        }
+    }
+    private func read() {
+        let i = ProcessInfo.processInfo
+        lowPower = i.isLowPowerModeEnabled; contrast = UIAccessibility.isDarkerSystemColorsEnabled
+        heat = switch i.thermalState { case .nominal: .nominal; case .fair: .fair; case .serious: .serious; case .critical: .critical; @unknown default: .fair }
+    }
+    // @spec CLI-UI-006, CLI-UI-011, CLI-PIC-039
+    func motion(reduceMotion: Bool) -> PictureMotion { PictureMotion(reduceMotion: reduceMotion, lowPower: lowPower, heat: heat) }
+}
+#endif

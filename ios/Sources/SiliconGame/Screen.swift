@@ -125,6 +125,8 @@ public struct Panel: Sendable, Equatable {
     public var batches: [Batch] = []
     /// Open projects under rule 2.
     public var projects: [Research] = [], plan: PlanPanel? = nil
+    /// How many projects can run at once.
+    public var labs = 1
     /// Only under rule 3. `designs` is here until the machine has sections.
     public var away: AwayLine? = nil, designs: SectionPanel? = nil
     /// Only under rule 4. `nextStage` is there while a step comes before it.
@@ -167,6 +169,3 @@ public enum ChoiceOutcome: Sendable, Equatable { case accepted, chooseAgain, alr
 public struct RecoveredSave: Sendable, Equatable { public var date: Date, operations: String, cycles: String, upgrades: Int, warning: String }
 public struct RecoverableSave: Sendable, Equatable { public var id: String, deviceName: String, operations: String, cycles: String, expires: Date?, onThisDevice: Bool }
 public enum Guarded: Sendable, Equatable { case done, needsConfirmation(losing: String) }
-
-/// How the circuit moves. It only draws and never changes production.
-public struct CircuitMotion: Sendable, Equatable { public var movesSignals: Bool, framesPerSecond: Int, showsStatus: Bool }

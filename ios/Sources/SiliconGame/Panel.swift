@@ -80,6 +80,8 @@ extension Panel {
         case .designs(let c): try self.init(s, c, rules, status, batch)
         case .skills(let c): try self.init(s, c, rules, status, batch)
         }
+        let picture = Picture(s, rules.catalog, self)
+        self.picture = picture; spoken["picture"] = Words.picture(picture, s, self, rules.catalog)
     }
     /// The parts of the screen that look the same under every rule version. `limits` are the parts that hold production back, which only rule 1 has.
     init(_ s: MachineState, _ rules: Rules, _ status: SaveStatus, rate now: String, limits: [Item]?, circuit: [CircuitLine], overclock: Overclock, finished: String) {
@@ -157,9 +159,4 @@ extension Gain {
 extension Item {
     /// The limit that this part or upgrade raises.
     var capacity: Item? { switch self { case .core, .clock: .core; case .memory, .bandwidth: .memory; case .supply, .regulator: .supply; default: nil } }
-}
-
-extension CircuitMotion {
-    // @spec CLI-UI-006, CLI-UI-011
-    public init(reduceMotion: Bool, lowPower: Bool) { self.init(movesSignals: !reduceMotion, framesPerSecond: lowPower ? 15 : 60, showsStatus: true) }
 }

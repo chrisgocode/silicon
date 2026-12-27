@@ -9,23 +9,44 @@ public struct GameScreen: View {
     @State private var summaryClosed: ReturnSummary?
     @SwiftUI.Environment(\.accessibilityReduceMotion) private var reduceMotion
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
-    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    @State private var pulses = 0
+    @SwiftUI.Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @SwiftUI.Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    @SwiftUI.Environment(\.scenePhase) private var phase
+    @State private var live = LiveMachine()
+    @State private var alone = false
+    /// The whole window, and the part of it below the top row.
+    @State private var window = CGSize(width: 390, height: 844)
+    @State private var page = CGRect(x: 0, y: 100, width: 390, height: 710)
+    @State private var sight = Sight()
     enum Sheet: Identifiable { case review, settings, plan, skills; var id: Self { self } }
 
     /// `calm` forces reduced motion on or off for tests.
     public init(game: Game, calm: Bool? = nil) { self.game = game; self.calm = calm }
     private var s: Screen { game.screen }
+    private var motion: PictureMotion { PhoneState.shared.motion(reduceMotion: calm ?? reduceMotion) }
+    private var strip: Bool { PictureLayout.showsStrip(seen: sight.left, window: window.height, largeText: textSize.isAccessibilitySize, assisted: voiceOver || switchControl) }
+    private var drawn: PictureLayout.Drawn { PictureLayout.drawn(seen: sight.any ? 1 : 0, strip: strip, hidden: sheet != nil || alone || phase == .background) }
+    /// How much of the picture can be seen. Only what matters is kept, so scrolling does not draw the page again at every step.
+    struct Sight: Equatable {
+        /// The height of the picture below the top row, either none or enough to do without the strip.
+        var left = Double.infinity, any = true, half = true
+        init() {}
+        init(_ picture: CGRect, in page: CGRect) {
+            let seen = min(picture.maxY, page.maxY) - max(picture.minY, page.minY)
+            left = picture.maxY - page.minY > PictureLayout.stripHeight ? .infinity : 0; any = seen > 0; half = seen >= picture.height / 2
+        }
+    }
 
     public var body: some View {
-        ScrollViewReader { page in
+        ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    messages(page)
+                    messages
                     output
                     away
-                    CircuitView(panel: s.panel, state: s.state, motion: CircuitMotion(reduceMotion: calm ?? reduceMotion, lowPower: lowPower), pulse: pulses).frame(height: s.panel.circuit.count > 2 ? 240 : 210)
-                        .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { pulses += 1 } }
+                    picture
+                    // A long card leaves the player far down the page, so closing it goes back to the machine.
+                    if let card = s.card { StageCard(card: card) { game.closeCard(); reader.scrollTo("machine", anchor: .top) } } // @spec CLI-PIC-051
                     progress
                     wallet
                     upgrades
@@ -36,6 +57,8 @@ public struct GameScreen: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 32).frame(maxWidth: 640).frame(maxWidth: .infinity).id("machine")
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page = $0 }
+            .overlay(alignment: .top) { if strip { Strip(game: game, motion: motion, drawn: drawn == .strip) { withAnimation { reader.scrollTo("machine", anchor: .top) } } } }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // The save status and an open review stay in reach wherever the player scrolls.
@@ -50,9 +73,11 @@ public struct GameScreen: View {
                     .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity).background(Color.wafer)
             }
         }
-        .foregroundStyle(Color.ink).tint(Layer.metal.fill).background(Color.wafer)
+        .foregroundStyle(Color.ink).tint(Layer.metal.line).background { Color.wafer.ignoresSafeArea().onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 } }
         .sheet(item: $sheet, onDismiss: { if s.tree != nil { Task { await game.closeSkills() } } }) { which in switch which { case .review: ReviewSheet(game: game); case .settings: SettingsSheet(game: game); case .plan: PlanSheet(projects: s.panel.projects, plan: s.panel.plan, tap: tap); case .skills: SkillSheet(game: game) } }
-        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled }
+        .fullScreenCover(isPresented: $alone) { MachineAlone(game: game, motion: motion) }
+        .onChange(of: Watched(s, motion, drawn == .picture && sight.half ? 1 : 0), initial: true) { _, now in live.update(game.screen, large: true, seen: now.seen, motion) { stage in Task { await game.pictured(stage) } } }
+        .onChange(of: game.arrived) { if let a = game.arrived { live.add(a.target, seen: drawn == .picture) } }
     }
 
     // MARK: Parts, from top to bottom
@@ -63,9 +88,7 @@ public struct GameScreen: View {
         return Button { sheet = s.status == .review ? .review : .settings } label: { Label(s.status.rawValue, systemImage: icon).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading).frame(minHeight: 44) }
             .foregroundStyle(Color.ink).accessibilityIdentifier("status").accessibilityLabel(s.panel.spoken["status"]!)
     }
-    @ViewBuilder private func messages(_ page: ScrollViewProxy) -> some View {
-        // A long card leaves the player far down the page, so closing it goes back to the machine.
-        if let card = s.card { StageCard(card: card) { game.closeCard(); page.scrollTo("machine", anchor: .top) } }
+    @ViewBuilder private var messages: some View {
         if let summary = s.summary, summary.awaySeconds >= 60, summary != summaryClosed { ReturnCard(summary: summary) { summaryClosed = summary } }
         ForEach(Array(s.notices.enumerated()), id: \.offset) { _, n in NoticeRow(notice: n) }
         OfferRows(game: game)
@@ -81,6 +104,27 @@ public struct GameScreen: View {
     // @spec CLI-UI-065
     @ViewBuilder private var away: some View {
         if let a = s.panel.away { Text(a.text).font(.subheadline).foregroundStyle(Color.faint).multilineTextAlignment(.trailing).modifier(Said(id: "away", text: s.panel.spoken["away"]!)).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, -14) }
+    }
+    // @spec CLI-PIC-026, CLI-PIC-032, CLI-PIC-034
+    @ViewBuilder private var picture: some View {
+        if let p = s.panel.picture {
+            // The full width of the page, beyond the margins of the text.
+            let height = PictureLayout.height(width: min(page.width, 640), room: window.height - page.minY)
+            VStack(alignment: .leading, spacing: 10) {
+                Button { alone = true } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        MachineView(live: live, picture: p, width: height * Picture.width / Picture.height, drawn: drawn == .picture, motion: motion).frame(height: height)
+                            .onGeometryChange(for: Sight.self) { [page] in Sight($0.frame(in: .global), in: page) } action: { sight = $0 }
+                            .frame(maxWidth: .infinity).padding(.horizontal, -20)
+                        Marks(live: live, marks: p.marks, drawn: drawn == .picture)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(Still()).accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityIdentifier("picture").accessibilityLabel(s.panel.spoken["picture"] ?? "")
+                .accessibilityValue(motion.moves ? "" : "still").accessibilityAction { alone = true }.accessibilityAction(named: "Show only the machine") { alone = true }
+                Voice(live: live, messages: s.messages)
+            }
+        }
     }
     // @spec CLI-UI-001, CLI-UI-013, CLI-UI-077, CLI-UI-078, CLI-UI-079
     private var progress: some View {
@@ -187,14 +231,15 @@ struct Figure: View {
             .contentShape(Rectangle()).onTapGesture { exact.toggle() }.accessibilityRemoveTraits(.isButton)
     }
 }
+/// The picture does not fade under a finger, because it moves by itself.
+struct Still: ButtonStyle { func makeBody(configuration: Configuration) -> some View { configuration.label } }
 /// A solid block in one layer color. An action that is not possible yet is only outlined, and still says why when tapped.
 struct Slab: ButtonStyle {
     let layer: Layer, enabled: Bool
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.multilineTextAlignment(.leading).padding(14).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .foregroundStyle(enabled ? Color.white : Color.ink)
-            .background { if enabled { Rectangle().fill(layer.fill) } else { Rectangle().strokeBorder(layer.line(scheme == .dark), lineWidth: 1.5) } }
+            .background { if enabled { Rectangle().fill(layer.fill) } else { Rectangle().strokeBorder(layer.line, lineWidth: 1.5) } }
             .contentShape(Rectangle()).opacity(configuration.isPressed ? 0.75 : 1)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, now in now }
     }

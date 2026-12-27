@@ -9,7 +9,8 @@ struct ActionButton: View {
     init(_ title: String, role: ButtonRole? = nil, _ work: @escaping () async throws -> Void) { self.title = title; self.role = role; self.work = work }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Button(title, role: role) { attempt.start(work) }.disabled(attempt.working).frame(minHeight: 44)
+            // Apple's red is too dark on this background.
+            Button(role: role) { attempt.start(work) } label: { if role == .destructive { Text(title).foregroundStyle(Color.danger) } else { Text(title) } }.disabled(attempt.working).frame(minHeight: 44)
             if let problem = attempt.problem { Text(problem).font(.subheadline).foregroundStyle(Color.ink) }
         }
     }
@@ -28,10 +29,9 @@ struct ChoiceStyle: ButtonStyle {
 /// Apple's own sign-in button.
 struct AppleButton: UIViewRepresentable {
     let action: () -> Void
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     func makeCoordinator() -> Target { Target(action) }
     func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
-        let b = ASAuthorizationAppleIDButton(type: .signIn, style: scheme == .dark ? .white : .black); b.cornerRadius = 0
+        let b = ASAuthorizationAppleIDButton(type: .signIn, style: .white); b.cornerRadius = 0
         b.addTarget(context.coordinator, action: #selector(Target.tapped), for: .touchUpInside); return b
     }
     func updateUIView(_ v: ASAuthorizationAppleIDButton, context: Context) { context.coordinator.action = action }
@@ -86,9 +86,8 @@ struct OfferRows: View {
 struct AppleRow: View {
     let work: () async throws -> Void
     @State private var attempt = Attempt()
-    @SwiftUI.Environment(\.colorScheme) private var scheme
     var body: some View {
-        AppleButton { attempt.start(work) }.id(scheme).frame(height: 50).frame(maxWidth: 360).disabled(attempt.working).opacity(attempt.working ? 0.5 : 1)
+        AppleButton { attempt.start(work) }.frame(height: 50).frame(maxWidth: 360).disabled(attempt.working).opacity(attempt.working ? 0.5 : 1)
         if attempt.working { HStack(spacing: 8) { ProgressView(); Text("Connecting. This can take a moment on a slow connection.").font(.subheadline) }.accessibilityElement(children: .combine) }
         else if let problem = attempt.problem { Text(problem).font(.subheadline) }
     }
@@ -111,7 +110,7 @@ struct ReviewSheet: View {
                     Section { Text("The save you do not choose stays recoverable for 90 days. You can also decide later and keep playing.") }
                 } else if let problem { Text(problem); ActionButton("Try again") { await load() } } else { ProgressView("Loading both saves") }
             }
-            .navigationTitle("Review two saves").navigationBarTitleDisplayMode(.inline)
+            .onWafer().navigationTitle("Review two saves").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Decide later") { game.postponeReview(); dismiss() } } }
         }
         .task { await load() }
@@ -157,6 +156,7 @@ struct SettingsSheet: View {
                     if game.screen.offers.isDisjoint(with: [.signInWithApple, .eraseLocalSave]) { ActionButton("Sync now") { try await game.syncNow() } }
                     Toggle("Sync over Wi-Fi only", isOn: $wifiOnly).onChange(of: wifiOnly) { game.wifiOnly = wifiOnly; Task { await game.connectionChanged() } }
                 }
+                Section { NavigationLink("Messages") { MessageList(messages: game.screen.messages) }.accessibilityIdentifier("messages") }
                 Section("Account") {
                     if game.accountOffers.contains(.linkApple) { Text("Link an Apple Account to open this machine on your other devices."); AppleRow { try await game.accept(.linkApple) } }
                     if game.accountOffers.contains(.signInWithApple) { Text("Sign in to sync this machine."); AppleRow { try await game.signInWithApple() } }
@@ -181,8 +181,9 @@ struct SettingsSheet: View {
                     }
                     guarded("Erase this machine from this device", "Erase") { try await game.eraseLocalSave(confirmed: $0) }
                 }
+                if game.offersMeasuring { Section("Test build") { NavigationLink("Measure the picture") { MeasurePage(build: game.environment.build) }.accessibilityIdentifier("measure") } } // @spec CLI-PIC-044
             }
-            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .onWafer().navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .alert(question?.title ?? "", isPresented: Binding { question != nil } set: { if !$0 { question = nil } }, presenting: question) { q in
                 Button(q.action, role: .destructive) { Task { try? await q.work(); await load() } }; Button("Cancel", role: .cancel) {}
@@ -195,6 +196,15 @@ struct SettingsSheet: View {
         ActionButton(title, role: action == "Restore this save" ? nil : .destructive) {
             if case .needsConfirmation(let losing) = try await run(false) { question = Question(title: title + "?", losing: losing, action: action) { _ = try await run(true) } } else { await load() }
         }
+    }
+}
+/// Everything the machine has said, the last one first.
+// @spec CLI-MSG-005
+struct MessageList: View {
+    let messages: [Message]
+    var body: some View {
+        List { ForEach(Array(messages.reversed().enumerated()), id: \.offset) { i, m in Text(m.text).font(.voice).foregroundStyle(Color.ink).accessibilityIdentifier("message.\(i)").listRowBackground(Color.raised) } }
+            .onWafer().navigationTitle("Messages").navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

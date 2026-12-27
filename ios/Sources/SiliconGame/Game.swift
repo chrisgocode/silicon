@@ -112,6 +112,8 @@ import Observation
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
         try await display()
         if damaged == nil { await ask() }
+        // The App Store may answer late or never, so nothing waits for it.
+        Task { [environment] in offersMeasuring = await environment.origin().isTest }
     }
     /// Asks for the newest save. If another device has played this one, the first decision waits a moment for the answer.
     // @spec CLI-SYNC-030
@@ -189,7 +191,29 @@ import Observation
         await show()
         return outcome
     }
-    func decide(_ move: Move) async -> TapOutcome { (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.") }
+    // @spec CLI-PIC-013
+    func decide(_ move: Move) async -> TapOutcome {
+        let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
+        if outcome == .saved, let target = target(move, await store.record.state) { arrived = Arrived(number: (arrived?.number ?? 0) + 1, target: target) }
+        return outcome
+    }
+    /// What a saved decision changed in the picture. Overclock glows instead.
+    private func target(_ m: Move, _ s: MachineState) -> Target? {
+        switch m.kind {
+        case "learn", "rebuild": return .machine
+        case "startResearch": return .lab(max(0, s.running.count - 1))
+        case "buy":
+            guard let item = m.item.map({ Item($0) }), let book = rules?.catalog else { return nil }
+            if let part = [Item.core: PartGroup.compute, .memory: .memory, .supply: .power][item] { return .place(part) }
+            if let mark = book.built(s).firstIndex(where: { $0.item == item.rawValue }) { return .mark(mark) }
+            guard let shop = book.shop else { return item == .cooler ? .coolers : PartGroup.allCases.first { $0.items.contains(item) }.map { .section($0) } }
+            return shop.upgrades.first { $0.item == item.rawValue }.map { $0.raises == "awaySeconds" ? .coolers : .section(PartGroup(raising: $0.raises)) }
+        default: return nil
+        }
+    }
+    /// The large picture has shown this stage completely. The next zoom starts there.
+    // @spec CLI-PIC-049
+    public func pictured(_ stage: MachineStage) async { await store.pictured(stage); await show() }
     /// Waits at most one second for the first answer about a newer save. The decision then meets the save that is current.
     // @spec CLI-SYNC-030, CLI-SYNC-031
     func letAnswer() async {

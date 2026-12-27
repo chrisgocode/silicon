@@ -27,13 +27,16 @@ import SwiftUI
                 environment.connection = { .none }
                 environment.directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 // The machine passes every stage up to the named one in its first second. The later ones stay out of reach.
-                if let i = arguments.firstIndex(of: "-uiTestStage"), arguments.indices.contains(i + 1) { environment.catalogs = { [stage = arguments[i + 1]] in try [quick(Catalog.bundled().last!, to: stage)] } }
+                // `-uiTestNext 120` puts the stage after that at 120 Operations.
+                if let stage = value("-uiTestStage") ?? (value("-uiTestNext") == nil ? nil : "transistor") { environment.catalogs = { [next = value("-uiTestNext")] in try [quick(Catalog.bundled().last!, to: stage, next: next)] } }
+                if value("-uiTestOrigin") == "xcode" { environment.origin = { .xcode } }
             }
             let game = try await Game.launch(environment)
             opened = .success(game)
             for await _ in network.changes { await game.connectionChanged() }
         } catch { opened = .failure(error) }
     }
+    private func value(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } }
     /// Counts time once a second while the app is open. Leaving the app ends the active time.
     private func run(_ game: Game) async {
         if arguments.contains("-trace") { print("SILICON phase", phase, "status", game.screen.status.rawValue, "Wi-Fi only", game.wifiOnly) }
@@ -51,7 +54,7 @@ import SwiftUI
 }
 
 /// The published rules with the first thresholds lowered, for tests of the screen only.
-private func quick(_ catalog: Data, to stage: String) throws -> Data {
+private func quick(_ catalog: Data, to stage: String, next later: String?) throws -> Data {
     var rules = try JSONSerialization.jsonObject(with: catalog) as! [String: Any], stages = rules["stages"] as! [[String: Any]]
     let last = stages.firstIndex { $0["feature"] as? String == stage } ?? -1
     var goal = 0
@@ -61,6 +64,7 @@ private func quick(_ catalog: Data, to stage: String) throws -> Data {
         // The steps of the named stage stay out of reach too.
         if i < last, let steps = stages[i]["steps"] as? [[String: Any]] { stages[i]["steps"] = steps.map { step in var step = step; step["operations"] = next(); return step } }
     }
+    if let later, stages.indices.contains(last + 1) { stages[last + 1]["operations"] = later }
     rules["stages"] = stages
     return try JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys, .withoutEscapingSlashes])
 }

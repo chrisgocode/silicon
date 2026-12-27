@@ -29,6 +29,8 @@ struct Record: Codable, Sendable {
     var registered: Date?, limited: Bool?
     /// Saved with the machine, so a stage reached or a move made just before the app ends is still told.
     var told: Told?
+    /// The stage whose picture this device last showed completely. The next zoom starts there.
+    var pictured: String? = nil
     /// Open designs the player has looked at on this device.
     var seen: Set<String>? = nil
     /// Insights earned when the player last opened the skill tree on this device.
@@ -68,6 +70,7 @@ actor Store {
         db = try SaveStore.open(url)
         guard let body = try db.rows("select body from record").first?["body"] as? String else { throw Database.Failure(code: 0, message: "empty") }
         record = try JSONDecoder().decode(Record.self, from: Data(body.utf8))
+        if record.pictured == nil { record.pictured = MachineStage(of: record.state).rawValue } // A save from before the pictures does not zoom.
         rules = try Self.rules(record.catalogId, db, environment)
         base = try Self.checkpoint("base", db); newest = try Self.checkpoint("newest", db)
     }
@@ -77,6 +80,7 @@ actor Store {
         environment = e; let file = try SaveStore.open(url), data = try e.catalogs().last!, rules = try Rules(engine: e.engine, catalog: data)
         guard case .complete(let state) = try rules.run(nil) else { throw EngineFailure(cause: "no first machine") }
         var r = Record(saveId: saveId, catalogId: rules.catalog.catalogId, state: state, mark: e.clock.wall.addingTimeInterval(offset ?? 0), continuous: e.clock.continuous, boot: e.clock.bootSession, offset: offset, since: .init(tick: 0, operations: "0"))
+        r.pictured = MachineStage(of: state).rawValue
         if let session { r.profileId = session.profileId; r.deviceId = session.deviceId; r.linked = session.linked; r.awaiting = true }
         try file.transaction {
             try file.rows("insert into catalog(id, body) values (?, ?)", r.catalogId, data)
@@ -252,6 +256,12 @@ actor Store {
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
+    /// The stage from which the next zoom starts, once another save has been taken in. What this device reached itself still zooms. What another device reached does not.
+    // @spec CLI-PIC-025
+    private func picture(adopting head: MachineState, _ next: MachineState, quiet: Bool) -> MachineStage {
+        let was = MachineStage(of: record.state), theirs = MachineStage(of: head), now = MachineStage(of: next)
+        return quiet || record.awaiting || now < was ? now : theirs > was ? max(pictured, theirs) : pictured
+    }
     /// The open card once a confirmed save replaces the present machine.
     // @spec CLI-UI-031, CLI-UI-032, CLI-UI-046, CLI-UI-069, CLI-UI-101, CLI-UI-104, CLI-UI-105
     private func told(adopting head: MachineState, _ next: MachineState, _ rules: Rules) throws -> Record.Told? {
@@ -281,6 +291,10 @@ actor Store {
     /// Remembers designs the player has looked at. If it cannot be saved they only stay marked as new.
     // @spec CLI-UI-057
     func saw(_ designs: Set<String>) { if !designs.isSubset(of: record.seen ?? []) { try? commit { r in r.seen = (r.seen ?? []).union(designs) } } }
+    private var pictured: MachineStage { record.pictured.flatMap(MachineStage.init) ?? MachineStage(of: record.state) }
+    /// The large picture has shown a stage completely. If this cannot be saved, the zoom only comes again.
+    // @spec CLI-PIC-049, CLI-PIC-050
+    func pictured(_ stage: MachineStage) { if stage > pictured, stage <= MachineStage(of: project()) { try? commit { r in r.pictured = stage.rawValue } } }
     /// The machine at this moment, without saving anything.
     private func project() -> MachineState { measured == 0 ? record.state : (try? after(record.state, [wait(measured, away: !active)], rules)) ?? record.state }
 
@@ -445,7 +459,9 @@ actor Store {
         if gap > 0 { state = try after(state, [rest], rules) }
         let told = try told(adopting: head.state, state, rules), was = record.state, renewed = rules.catalog != self.rules.catalog && rules.catalog.ruleVersion == self.rules.catalog.ruleVersion
         let factor = renewed && rules.catalog.ruleVersion > 3 ? try rules.growth(was) : nil
+        let picture = picture(adopting: head.state, state, quiet: puttingAside || rules.catalog.ruleVersion != self.rules.catalog.ruleVersion)
         try commit { r in
+            r.pictured = picture.rawValue
             if puttingAside { try putAside() }
             if let through { try db.rows("delete from journal where n <= ?", through); try db.rows("delete from upload where last <= ?", through) } else { try db.rows("delete from journal"); try db.rows("delete from upload") }
             for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n) }
@@ -516,7 +532,7 @@ actor Store {
             try db.rows("delete from aside where id = ?", id)
             for e in a.entries { try append(e, frozen: true) }
             if let raw = a.base { try db.rows("insert or replace into checkpoint(name, body) values ('base', ?)", Data(raw.utf8)) } else { try db.rows("delete from checkpoint where name = 'base'") }
-            r.told = nil; r.state = a.state; r.catalogId = a.catalogId; r.refusedBuild = a.refusedBuild; r.reviewing = false; r.conflict = nil
+            r.pictured = MachineStage(of: a.state).rawValue; r.told = nil; r.state = a.state; r.catalogId = a.catalogId; r.refusedBuild = a.refusedBuild; r.reviewing = false; r.conflict = nil
             r.since = .init(tick: a.state.tick, operations: a.state.operations)
         }
         base = try Self.checkpoint("base", db); rules = try Self.rules(record.catalogId, db, environment)
@@ -584,6 +600,8 @@ actor Store {
         if record.cannotSync { shown.append(.cannotSync) }
         if let b = record.requiredBuild, b > environment.build { shown.append(.updateRequired(build: b)) }
         let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.purchases, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
-        return Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch)
+        let stage = MachineStage(of: state)
+        return Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch,
+            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog))
     }
 }
