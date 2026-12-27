@@ -1,6 +1,6 @@
 # The living machine · Phase 5 review
 
-**Status: waiting for approval.** Phase 5 wrote the tests for the living machine before the living machine itself. They fail now, as they should. Phase 6 builds the update until they pass. Your save, the server and the released app have not changed.
+**Status: approved on 27 December 2026. Positions, sizes, line patterns and the strength of the glow may be adjusted on a real screen. The nine pictures, the number of places, the colors, the zoom and the messages stay.** Phase 5 wrote the tests for the living machine before the living machine itself. They fail now, as they should. Phase 6 builds the update until they pass. Your save, the server and the released app have not changed.
 
 **All 949 active requirements are covered:** 938 have a test and 11 are shown in another way, such as a measurement on a real iPhone ([list](evidence.md)). 62 of them are new in this update. Two of the new ones, smooth frames without heat and quick answers to taps, also need the measuring page on your iPhone, because no test on a computer can prove them.
 
