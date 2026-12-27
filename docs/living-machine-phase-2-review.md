@@ -1,6 +1,6 @@
 # The living machine · Phase 2 review
 
-**Status: waiting for approval.** This phase writes the [detailed design of the app](intent/client/client-design.md#the-living-machine). No requirement, test or code has changed. Rules, prices, saves and the server stay as they are.
+**Status: approved on 27 December 2026, with all three recommendations.** This phase writes the [detailed design of the app](intent/client/client-design.md#the-living-machine). No requirement, test or code has changed. Rules, prices, saves and the server stay as they are.
 
 The [three screens](ideas/living-machine-screens.html) show the idea with a Processor. They are a sketch and will not be part of the app.
 

@@ -1,6 +1,6 @@
 # The full game · Proposal
 
-**Status: order approved on 24 December 2026. The skill tree is live on staging since 26 December 2026.** The living machine is in [phase 2](living-machine-phase-2-review.md). The whole app will always be dark. Each update still goes through all six phases. The document sorts the ideas from [the vision document](ideas/full-game-vision.md) into what to take, what to change and what to leave out, and puts them in an order. All effects and durations are first drafts. The design phases set the real numbers.
+**Status: order approved on 24 December 2026. The skill tree is live on staging since 26 December 2026.** The living machine is in [phase 3](living-machine-phase-3-review.md). The whole app will always be dark. Each update still goes through all six phases. The document sorts the ideas from [the vision document](ideas/full-game-vision.md) into what to take, what to change and what to leave out, and puts them in an order. All effects and durations are first drafts. The design phases set the real numbers.
 
 ## In short
 
