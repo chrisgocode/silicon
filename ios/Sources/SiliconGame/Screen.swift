@@ -129,6 +129,8 @@ public struct Panel: Sendable, Equatable {
     public var away: AwayLine? = nil, designs: SectionPanel? = nil
     /// Only under rule 4. `nextStage` is there while a step comes before it.
     public var stage: StageLine? = nil, nextStage: String? = nil, skills: SkillsRow? = nil, running: [RunningProject] = []
+    /// What the picture of the machine shows.
+    public var picture: Picture? = nil
     /// One spoken description for every control and status on the main screen.
     public var spoken: [String: String]
 }
@@ -139,6 +141,8 @@ public struct Screen: Sendable, Equatable {
     public var card: Card? = nil, section: PartGroup? = nil, batch = Batch.one
     /// The skill tree while it is open, and a decision that waits for the first answer of the server.
     public var tree: SkillTree? = nil, held: Tap? = nil
+    /// The stage whose picture was last shown here, if the present one has still to zoom out of it. The messages reached stand in the order of the game.
+    public var zoomFrom: MachineStage? = nil, messages: [Message] = []
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.

@@ -66,7 +66,7 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
     // @spec CLI-UI-005
     func testTheFullMachinePassesAppleAccessibilityAudit() throws {
         let app = reach("workstation")
-        sleep(1) // The circuit swells for 0.9 s when a stage is reached.
+        sleep(3) // The picture zooms out for two seconds when a stage is reached.
         try audit(app)
         app.buttons["card.close"].tap()
         for section in ["compute", "memory", "power"] {
@@ -122,16 +122,14 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
 }
 
 @MainActor final class MainScreenUITests: XCTestCase {
-    // @spec CLI-UI-006
-    func testReducedMotionKeepsTheStatus() {
-        let app = launch(["-uiTestReduceMotion", "YES"])
-        XCTAssertEqual(app.otherElements["circuit"].value as? String, "still")
-        XCTAssertTrue(app.descendants(matching: .any)["status"].exists)
-    }
-    // @spec CLI-UI-029
+    // @spec CLI-UI-029, CLI-PIC-022, CLI-PIC-051
     func testAnOpenCardLeavesTheControlsUsable() {
-        let app = reach("adder")
-        for id in ["buy.core", "overclock"] { XCTAssertTrue(bring(id, in: app).isEnabled) }
+        let app = reach("adder"), core = app.descendants(matching: .any)["buy.core"], picture = app.buttons["picture"], card = app.descendants(matching: .any)["card"]
+        XCTAssertGreaterThanOrEqual(card.frame.minY, picture.frame.maxY, "The card must not push the picture away")
+        let before = core.label
+        bring("buy.core", in: app).tap() // The picture still zooms.
+        XCTAssertTrue(appears(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'buy.core' AND label != %@", before)).firstMatch, within: 3), "Nothing was bought")
+        XCTAssertTrue(bring("overclock", in: app).isEnabled)
         tap("section.power", in: app)
         _ = bring("buy.supply", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["card"].exists, "Only the player closes the card")
@@ -206,5 +204,90 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         XCTAssertTrue(confirm.isEnabled)
         tap("rebuild.cancel", in: app)
         XCTAssertTrue(appears(app.buttons["learn.longBurst"], within: 5), "Leaving without confirming changes nothing")
+    }
+}
+
+/// The living machine. Everything that needs no screen is checked in PictureTests.swift.
+@MainActor final class PictureUITests: XCTestCase {
+    /// The average brightness of a part of the screen, from 0 to 1.
+    private func light(_ app: XCUIApplication, _ part: CGRect) -> CGFloat {
+        let image = app.screenshot().image.cgImage!, w = CGFloat(image.width), h = CGFloat(image.height)
+        let cut = image.cropping(to: CGRect(x: part.minX * w, y: part.minY * h, width: part.width * w, height: part.height * h))!
+        var pixel: UInt8 = 0
+        let c = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+        c.interpolationQuality = .medium; c.draw(cut, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return CGFloat(pixel) / 255
+    }
+    // @spec CLI-UI-112, CLI-MSG-001, CLI-MSG-004, CLI-MSG-005
+    func testTheAppStaysDarkAndListsItsMessages() {
+        XCUIDevice.shared.appearance = .light; defer { XCUIDevice.shared.appearance = .unspecified }
+        let app = reach("processor"), whole = CGRect(x: 0, y: 0, width: 1, height: 1), said = app.staticTexts["message"], picture = app.buttons["picture"]
+        XCTAssertLessThan(light(app, whole), 0.45)
+        XCTAssertTrue(appears(app.staticTexts.matching(NSPredicate(format: "identifier == 'message' AND label == 'Billions of operations. No errors.'")).firstMatch, within: 5))
+        XCTAssertGreaterThanOrEqual(said.frame.minY, picture.frame.maxY)
+        for other in ["card", "progress"] { XCTAssertGreaterThanOrEqual(app.descendants(matching: .any)[other].frame.minY, said.frame.maxY, "The message covers \(other)") }
+        app.buttons["Settings"].tap()
+        bring("messages", in: app).tap()
+        XCTAssertTrue(appears(app.staticTexts["message.0"], within: 5))
+        XCTAssertLessThan(light(app, whole), 0.45, "The settings are dark too")
+        let all = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'message.'")).allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(all, ["Billions of operations. No errors.", "1 + 1 = 10. Checked twice.", "A value was stored. It is still here.", "Two inputs. One answer.", "System started. Awaiting instructions."])
+    }
+    // @spec CLI-PIC-027, CLI-PIC-028, CLI-PIC-029, CLI-PIC-030
+    func testTheStripKeepsTheMachineInSight() {
+        let app = reach("adder"); tap("card.close", in: app)
+        let strip = app.descendants(matching: .any)["strip"], core = app.descendants(matching: .any)["buy.core"], wallet = app.descendants(matching: .any)["cycles"]
+        XCTAssertFalse(strip.exists, "The picture itself is in sight")
+        let apart = core.frame.minY - wallet.frame.minY
+        scroll(app, by: 0.6 * height)
+        XCTAssertTrue(appears(strip, within: 3))
+        XCTAssertEqual(core.frame.minY - wallet.frame.minY, apart, accuracy: 1, "The strip moves nothing")
+        XCTAssertEqual(strip.frame.height, 120, accuracy: 1)
+        XCTAssertLessThanOrEqual(app.buttons["picture"].exists ? app.buttons["picture"].frame.maxY : 0, strip.frame.maxY + 1, "The strip covers the rest of the picture")
+        XCTAssertTrue(core.isHittable)
+        strip.tap()
+        XCTAssertTrue(app.staticTexts["rate"].waitForExistence(timeout: 3) && app.staticTexts["rate"].isHittable)
+    }
+    // At the largest text size the strip would take the space for reading.
+    // @spec CLI-PIC-031
+    func testNoStripAtTheLargestTextSize() {
+        let app = launch(largestText)
+        _ = bring("overclock", in: app)
+        XCTAssertFalse(app.descendants(matching: .any)["strip"].exists)
+    }
+    // `-uiTestNext 120` puts the stage after the named one at 120 Operations, about 15 seconds away.
+    // @spec CLI-PIC-032, CLI-PIC-033, CLI-PIC-034
+    func testTheMachineFillsTheScreenAlone() {
+        let app = launch(["-uiTestNext", "120"]), picture = app.buttons["picture"], alone = app.descendants(matching: .any)["picture.alone"], close = app.buttons["picture.close"]
+        XCTAssertTrue(picture.label.contains("Transistor") && picture.label.contains("1 core"))
+        picture.tap()
+        XCTAssertTrue(appears(alone, within: 3) && close.exists && app.staticTexts["message"].exists)
+        XCTAssertFalse(app.staticTexts["rate"].isHittable)
+        XCTAssertTrue(appears(app.staticTexts.matching(NSPredicate(format: "identifier == 'message' AND label == 'Two inputs. One answer.'")).firstMatch, within: 25), "The stage does not zoom here")
+        XCTAssertFalse(app.descendants(matching: .any)["card"].exists && app.descendants(matching: .any)["card"].isHittable, "The card waits on the page")
+        close.tap()
+        XCTAssertTrue(appears(app.descendants(matching: .any)["card"], within: 3))
+        for leave in [{ alone.tap() }, { app.swipeDown() }] { picture.tap(); XCTAssertTrue(appears(alone, within: 3)); leave(); XCTAssertTrue(alone.waitForNonExistence(timeout: 3)) }
+    }
+    // @spec CLI-UI-006, CLI-PIC-036
+    func testReducedMotionKeepsTheStatus() {
+        let app = launch(["-uiTestReduceMotion", "YES"])
+        XCTAssertEqual(app.buttons["picture"].value as? String, "still")
+        XCTAssertTrue(app.descendants(matching: .any)["status"].exists)
+    }
+    // An app from Xcode offers the page. Its numbers are checked in PictureTests.swift.
+    // @spec CLI-PIC-044, CLI-PIC-047
+    func testTheMeasurementStartsWithTaps() {
+        let app = launch(["-uiTestOrigin", "xcode"])
+        app.buttons["Settings"].tap()
+        bring("measure", in: app).tap()
+        tap("measure.start", in: app)
+        let button = app.buttons["measure.tap"]
+        XCTAssertTrue(appears(button, within: 5) && button.label.contains("20"))
+        button.tap()
+        XCTAssertTrue(appears(app.buttons.matching(NSPredicate(format: "identifier == 'measure.tap' AND label CONTAINS '19'")).firstMatch, within: 3))
+        app.navigationBars.buttons.firstMatch.tap()
+        bring("measure", in: app).tap()
+        XCTAssertTrue(appears(app.buttons["measure.start"], within: 5) && !app.descendants(matching: .any)["measure.result"].exists)
     }
 }

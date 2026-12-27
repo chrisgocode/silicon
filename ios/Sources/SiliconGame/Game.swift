@@ -9,6 +9,9 @@ import Observation
     public internal(set) var screen: Screen
     /// What account settings offers this player.
     public private(set) var accountOffers: Set<Offer> = []
+    /// The last purchase, for the picture, and whether the settings offer the measurement.
+    public private(set) var arrived: Arrived?
+    public private(set) var offersMeasuring = false
 
     @ObservationIgnored let environment: Environment
     @ObservationIgnored private let vault: Vault

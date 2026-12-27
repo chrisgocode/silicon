@@ -80,14 +80,6 @@ import Testing
         #expect(spoken["status"]!.contains(SaveStatus.onDevice.rawValue))
         for u in g.screen.panel.upgrades { #expect(u.spoken.contains(try #require(u.price).exact)) }
     }
-    // @spec CLI-UI-006, CLI-UI-011
-    @Test func theCircuitCalmsDownWhenAsked() throws {
-        let normal = try CircuitMotion(reduceMotion: false, lowPower: false), calm = try CircuitMotion(reduceMotion: true, lowPower: false), low = try CircuitMotion(reduceMotion: false, lowPower: true)
-        #expect(normal.movesSignals)
-        #expect(!calm.movesSignals)
-        #expect(normal.showsStatus && calm.showsStatus && low.showsStatus)
-        #expect(low.framesPerSecond < normal.framesPerSecond)
-    }
     // @spec CLI-UI-007
     @Test func aKeptUnlockSaysWhereItCameFrom() async throws {
         let (p, g) = try await Phone.synced()

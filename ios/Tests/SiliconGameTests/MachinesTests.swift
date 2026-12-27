@@ -180,18 +180,6 @@ private let rich = String(repeating: "9", count: 20)
         #expect(g.rows.allSatisfy { $0.blockedBy == nil && !says($0.spoken, "limit") && !says($0.spoken, "nothing") })
         #expect(panel.sections.allSatisfy { !says($0.spoken, "limit") })
     }
-    // Pins: a quote says how much of production each part makes (economy, Machines rules).
-    // @spec CLI-UI-021, CLI-UI-048
-    @Test func powerIsTheThirdLineOfTheCircuit() async throws {
-        let (p, g) = try await Phone.machine(at("register") { $0.cores = 3; $0.memory = 1 })
-        #expect(g.screen.panel.circuit.map(\.item) == [.core, .memory])
-        #expect(g.screen.panel.circuit.map(\.width) == [0.75, 0.25])
-        #expect(says(g.screen.panel.spoken["circuit"], "core", "75%", "memory", "25%"))
-        p.become(at("adder") { $0.cores = 3; $0.memory = 3; $0.supplies = 2 }); await p.connect(g)
-        #expect(g.screen.panel.circuit.map(\.item) == [.core, .memory, .supply])
-        #expect(g.screen.panel.circuit.map(\.width) == [0.375, 0.375, 0.25])
-        #expect(says(g.screen.panel.spoken["circuit"], "37%", "power", "25%"))
-    }
     // Pins: a stage raises speed, prices and Cycles together and opens parts (economy, Machines rules).
     // @spec CLI-UI-028, CLI-UI-029, CLI-UI-030
     @Test func reachingAStageShowsACardBesideTheControls() async throws {

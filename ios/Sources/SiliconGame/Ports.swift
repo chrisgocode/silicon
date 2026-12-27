@@ -14,6 +14,8 @@ public struct Environment: Sendable {
     public var deviceName: String
     /// The catalogs this build ships, oldest first. A new machine starts on the last one.
     public var catalogs: @Sendable () throws -> [Data]
+    /// Where the app was installed from.
+    public var origin: @Sendable () async -> Origin = { .unknown }
     /// Speaks to VoiceOver.
     public var announce: @Sendable (String) -> Void
     /// Called inside every local transaction, just before it commits. Tests use it to fill the disk or crash.

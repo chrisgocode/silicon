@@ -101,6 +101,8 @@ struct Stuck: Error {}
     private final class Box: @unchecked Sendable { var connection = Connection.wifi, commit: (@Sendable () throws -> Void)?, random = 0.5 }
     var connection: Connection { get { box.connection } set { box.connection = newValue } }
     var beforeCommit: (@Sendable () throws -> Void)? { get { box.commit } set { box.commit = newValue } }
+    /// Where the App Store says the app comes from.
+    var origin = Origin.unknown
     var random: Double { get { box.random } set { box.random = newValue } }
 
     init(online: Bool = true, cloud: FakeCloud? = nil) {
@@ -112,8 +114,10 @@ struct Stuck: Error {}
     func launch(build: Int? = nil) async throws -> Game {
         if let build { self.build = build }
         let box = box, voice = voice, shipped = try ships.map { try canonical($0) }
-        let game = try await Game.launch(Environment(engine: engine, transport: Gate(cloud: cloud, connected: { box.connection != .none }), clock: clock, secrets: secrets, appStore: store, apple: apple,
-            connection: { box.connection }, directory: directory, build: self.build, deviceName: "Test iPhone", catalogs: { shipped }, announce: { voice.say($0) }, beforeCommit: { try box.commit?() }, random: { box.random }))
+        var outside = Environment(engine: engine, transport: Gate(cloud: cloud, connected: { box.connection != .none }), clock: clock, secrets: secrets, appStore: store, apple: apple,
+            connection: { box.connection }, directory: directory, build: self.build, deviceName: "Test iPhone", catalogs: { shipped }, announce: { voice.say($0) }, beforeCommit: { try box.commit?() }, random: { box.random })
+        outside.origin = { [origin] in origin }
+        let game = try await Game.launch(outside)
         return game
     }
     /// Opens the app and lets its first sync finish.
