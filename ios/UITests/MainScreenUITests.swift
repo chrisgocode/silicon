@@ -28,7 +28,8 @@ private let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSi
         try app.performAccessibilityAudit(for: kinds) { issue in
             let e = issue.element
             // Text of the page behind the strip cannot be seen, but the audit measures it against the strip. What stands in front is still checked.
-            let hidden = issue.auditType == .contrast && e.map { $0.frame.minY < covered && !front.contains($0.frame) } ?? false
+            // Nor can text be measured that the lower edge of the screen cuts off.
+            let hidden = issue.auditType == .contrast && e.map { $0.frame.minY < covered && !front.contains($0.frame) || $0.frame.maxY > app.frame.maxY } ?? false
             print("AUDIT \(hidden ? "covered" : "error") \(issue.compactDescription): \(e.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? "no element")")
             return hidden
         }

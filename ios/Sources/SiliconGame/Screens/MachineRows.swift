@@ -30,6 +30,7 @@ struct StageCard: View {
 // @spec CLI-UI-036, CLI-UI-037
 struct SectionTab: View {
     let panel: SectionPanel, open: Bool, show: () -> Void
+    private var canBuy: some View { Text("Can buy").font(.footnote.weight(.medium)) }
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
         // Designs stand below the parts across the whole width, on one line where the text fits.
@@ -41,7 +42,7 @@ struct SectionTab: View {
                 if wide { Spacer(minLength: 0) }
                 if panel.isNew { NewMark() }
                 // The line stays when it is empty, so the sections do not jump. Under each other they may.
-                if panel.affordable || !textSize.isAccessibilitySize { Text(panel.affordable ? "Can buy" : " ").font(.footnote.weight(.medium)) }
+                if panel.affordable { canBuy } else if !wide, !textSize.isAccessibilitySize { canBuy.hidden() }
             }
         }
         .buttonStyle(Tab(layer: Layer(panel.section), open: open)).accessibilityLabel(panel.spoken).accessibilityAddTraits(open ? .isSelected : []).accessibilityIdentifier("section.\(panel.section.rawValue)")
