@@ -3,10 +3,15 @@ import XCTest
 @MainActor final class AuditUITests: XCTestCase {
     // @spec CLI-UI-005
     func testTheMainScreenPassesAppleAccessibilityAudit() throws { try audit(launch()) }
-    // @spec CLI-UI-005
+    // @spec CLI-UI-005, CLI-UI-113, CLI-NAV-029, CLI-LAY-006
     func testTheFullMachinePassesAppleAccessibilityAudit() throws {
         let app = reach("workstation")
         sleep(3) // The picture zooms out for two seconds when a stage is reached.
+        // The stage card and wrapped terminal message both take space from the room.
+        // A partially clipped status can still exist in the accessibility tree.
+        let status = app.staticTexts["status"], tab = app.buttons["tab.machine"]
+        XCTAssertTrue(status.exists && tab.exists)
+        XCTAssertLessThanOrEqual(status.frame.maxY, tab.frame.minY - 4)
         try audit(app)
         tap("card", in: app)
         tap("card.close", in: app)

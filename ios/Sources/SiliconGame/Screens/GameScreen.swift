@@ -11,6 +11,37 @@ private enum Destination: String, CaseIterable {
     var sprite: String { switch self { case .machine: "monitor"; case .build: "hammer"; case .lab: "flask"; case .skills: "tree" } }
     var color: Color { switch self { case .machine: .sky; case .build: .gold; case .lab: .sea; case .skills: .violet } }
 }
+// @spec CLI-LAY-006, CLI-NAV-029, CLI-PIC-026, CLI-UI-113
+// Reserve space for the actual card, wrapped text and actions before sizing the room.
+// When even the smallest room won't fit, the surrounding scroll view owns the overflow.
+private struct MachineStack: Layout {
+    struct Room: LayoutValueKey { static let defaultValue = false }
+    let viewport: CGFloat
+
+    private func heights(_ views: Subviews, width: CGFloat) -> [CGFloat] {
+        let proposal = ProposedViewSize(width: width, height: nil)
+        var heights = views.map { $0[Room.self] ? 0 : $0.sizeThatFits(proposal).height }
+        if let room = views.firstIndex(where: { $0[Room.self] }) {
+            heights[room] = min(420, max(100, viewport - heights.reduce(0, +)))
+        }
+        return heights
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        return CGSize(width: width, height: heights(subviews, width: width).reduce(0, +))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for (view, height) in zip(subviews, heights(subviews, width: bounds.width)) {
+            view.place(at: CGPoint(x: bounds.midX, y: y), anchor: .top,
+                       proposal: ProposedViewSize(width: bounds.width, height: height))
+            y += height
+        }
+    }
+}
+
 private struct Console: View {
     let game: Game, calm: Bool
     enum Page: String, Identifiable {
@@ -61,7 +92,10 @@ private struct Console: View {
                         header
                         warnings
                         HStack(spacing: 0) {
-                            if show { machine(g.size.height).frame(maxWidth: split ? g.size.width * 0.46 : 580) }
+                            if show {
+                                GeometryReader { area in machine(area.size.height) }
+                                    .frame(maxWidth: split ? g.size.width * 0.46 : 580)
+                            }
                             if split { Divider().overlay(Color.edge) }
                             if tab != .machine { task.frame(maxWidth: 680) }
                         }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -250,7 +284,7 @@ private struct Console: View {
     // @spec CLI-UI-001, CLI-UI-013, CLI-UI-077, CLI-UI-078, CLI-UI-079, CLI-MSG-001, CLI-MSG-003, CLI-MSG-004
     func machine(_ height: CGFloat) -> some View {
         ScrollView {
-            VStack(spacing: 0) {
+            MachineStack(viewport: height) {
                 if let c = s.card {
                     Button("★  " + (c.stages.last?.name ?? "New rules") + " reached  ›") { sheet = .card }
                         .frame(maxWidth: .infinity,minHeight: 44).background(Color.raised).foregroundStyle(Color.gold)
@@ -268,7 +302,7 @@ private struct Console: View {
                     Meter(share: p.progress?.share ?? 1)
                     Text(p.progress?.text ?? "Final stage").font(.pixel(19)).foregroundStyle(Color.faint)
                 }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.combine).accessibilityIdentifier("progress")
-                scene(height)
+                scene.layoutValue(key: MachineStack.Room.self, value: true)
                 let message = Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state))
                 Button { sheet = .messages } label: {
                     HStack { Text(">").foregroundStyle(Color.sea); Text(message); Spacer(); Sprite("book",20) }
@@ -306,7 +340,7 @@ private struct Console: View {
         return "\(job.name) \(job.level) · \(span(job.seconds)) · \(free) free"
     }
     // @spec CLI-PIC-057
-    func scene(_ height: CGFloat) -> some View {
+    var scene: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             ZStack {
@@ -329,7 +363,7 @@ private struct Console: View {
                     let rect = proxy.frame(in: .scrollView)
                     return max(0,min(1,rect.maxY/max(1,rect.height)))
                 } action: { seen = $0 }
-        }.frame(height:max(100,min(420,height - (s.card == nil ? 405 : 449))))
+        }
             .contentShape(Rectangle())
             .accessibilityElement(children:.ignore).accessibilityAddTraits(.isImage).accessibilityIdentifier("picture")
             .accessibilityLabel(p.spoken["picture"] ?? stage).accessibilityValue(motion.moves ? "" : "still")
