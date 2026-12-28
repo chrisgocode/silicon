@@ -4,6 +4,8 @@
 
 ## Status
 
+**In development · Four-tab navigation.** [Phase 1 is approved](docs/navigation-phase-1-review.md). [Phase 2 is approved](docs/navigation-phase-2-review.md). [Phase 3 is approved](docs/navigation-phase-3-review.md). [Phase 4 is approved](docs/navigation-phase-4-review.md). [Phase 5 is approved](docs/navigation-phase-5-review.md). [Phase 6 is approved](docs/navigation-phase-6-review.md) with 61 simulator tests passing. [Try the 8-bit game study](docs/ideas/pixel-navigation.html) with Machine, Build, Lab and Skills. Designs lives in Build. Tap the portrait for Profile and Settings. [Read the screen review](docs/navigation-screen-review.md).
+
 **The first version is built and runs on a staging server and an iPhone.** The Machines era, the update with more upgrades and the skill tree are built and live on staging: see the [Machines phase 6 review](docs/machines-phase-6-review.md), the [more upgrades phase 6 review](docs/more-upgrades-phase-6-review.md) and the [skill tree phase 6 review](docs/skill-tree-phase-6-review.md). The next update, the living machine, is built: see its reviews for phases [1](docs/living-machine-phase-1-review.md), [2](docs/living-machine-phase-2-review.md), [3](docs/living-machine-phase-3-review.md), [4](docs/living-machine-phase-4-review.md), [5](docs/living-machine-phase-5-review.md) and [6](docs/living-machine-phase-6-review.md), and the [plan for the full game](docs/full-game-proposal.md). To read about the first version, start with the [Phase 6 review](docs/phase-6-review.md). Earlier reviews: [2](docs/phase-2-review.md), [3](docs/phase-3-review.md), [4](docs/phase-4-review.md), [5](docs/phase-5-review.md). The [LID 1.5.0 workflow](docs/lid/workflow.md) is available offline.
 
 | Folder | What it holds |

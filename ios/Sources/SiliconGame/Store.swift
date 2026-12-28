@@ -50,7 +50,7 @@ actor Store {
     enum Ready: Sendable { case nothing, needsEvidence, send(Outgoing) }
     enum Step: Sendable { case ignored, adopted, waiting, sendProof, checkHeld, needsCatalog(CatalogRef) }
     /// What an answer said and when it arrived, by the server's clock and this device's clocks.
-    struct Heard: Sendable { var server: Date, continuous: Double, wall: Date }
+    struct Heard: Codable, Sendable { var server: Date, continuous: Double, wall: Date }
 
     let environment: Environment
     private let db: Database
@@ -118,7 +118,17 @@ actor Store {
         record = r; saveFailed = false
     }
     /// Time joins the last wait if no server has seen that one, so long play stays a short history.
+    #if DEBUG && os(iOS)
+    private var failingEntry: String?
+    func failNextEntry(_ kind: String) { failingEntry = kind }
+    #endif
     private func append(_ e: Entry, frozen: Bool = false) throws {
+        #if DEBUG && os(iOS)
+        if failingEntry == e.action.kind {
+            failingEntry = nil
+            throw CocoaError(.fileWriteOutOfSpace)
+        }
+        #endif
         var e = e
         if !frozen, let last = try rows("order by n desc limit 1").first, !last.frozen, !last.entry.action.decides, last.entry.activity == e.activity {
             e.deltaSeconds += last.entry.deltaSeconds
@@ -194,6 +204,9 @@ actor Store {
         let limit = capped == 0 ? nil : c.coolers(now).map { "The machine became too hot and stopped after \(Words.span(away - capped))." + ($0.left ? " \($0.name) make it run longer." : "") } ?? "The last \(Words.span(capped)) earned nothing, because time away has a limit."
         var all = ReturnSummary(activeSeconds: left.activeSeconds, activeOperations: left.activeOperations, awaySeconds: away, awayOperations: Digits.subtract(now.operations, left.state.operations),
             cappedSeconds: capped, completed: completed, limit: limit)
+        if left.state.knowsOrders(rules) { all.effectiveOrders = left.state.orders }
+        all.netCycles = Digits.atLeast(now.cycles, left.state.cycles)
+            ? Digits.subtract(now.cycles,left.state.cycles) : "-" + Digits.subtract(left.state.cycles,now.cycles)
         if case .skills(let skills) = c { try all.add(left.state, now, away, skills, rules) }
         return all
     }
@@ -214,10 +227,36 @@ actor Store {
     // MARK: Decisions
 
     // @spec CLI-SAVE-001, CLI-SAVE-002, CLI-SAVE-003, CLI-PLAY-003
-    func tap(_ move: Move) throws -> TapOutcome {
+    enum Preview: Sendable {
+        case project(Research), skill(SkillRow), rebuild(Rearranging), plan(MachineState.Plan?)
+    }
+    // Recheck what the player saw after any pending sync and in the same actor turn as the write.
+    // @spec CLI-LAB-007, CLI-TREE-019, CLI-TREE-020
+    private func matches(_ preview: Preview) throws -> Bool {
+        let state = project()
+        switch preview {
+        // @spec CLI-EDIT-013
+        case .plan(let displayed): return state.plan == displayed
+        case .project(let offer):
+            let panel = try Panel(state, rules, status, batch: .one)
+            guard let current = panel.projects.first(where: { $0.feature == offer.feature }) else { return false }
+            return current.price == offer.price && current.nextLevel == offer.nextLevel &&
+                current.effect == offer.effect && current.seconds == offer.seconds && current.available
+        case .skill(let offer):
+            guard case .skills(let book) = rules.catalog,
+                  let item = book.tree.flatMap(\.places).joined().first(where: { $0.item == offer.item.rawValue }) else { return false }
+            return try Skills(s:state,c:book,rules:rules).row(item) == offer
+        case .rebuild(let plan):
+            guard case .skills(let book) = rules.catalog, state.rebuild else { return false }
+            return try Skills(s:state,c:book,rules:rules).rearranging(plan.marked,plan.refusal) == plan
+        }
+    }
+    func tap(_ move: Move, checking preview: Preview? = nil) throws -> TapOutcome {
+        if let preview, try !matches(preview) { return .refused("Offer changed. Check the new details.") }
         if record.awaiting { return .refused("Load your cloud save or start playing separately first.") }
         if !active { enterForeground() }
-        guard active else { unsaved = move; return .notSaved }
+        let editor = ["planOn","planOff","rebuild","setOrders"].contains(move.kind)
+        guard active else { if !editor { unsaved = move }; return .notSaved }
         let n = measured, was = record.state, e = Entry(eventId: newId(), deltaSeconds: n, activity: "active", action: move)
         switch try rules.run(record.state, [e]) {
         case .refused("priceChanged"):
@@ -226,9 +265,9 @@ actor Store {
             return .priceChanged(to: try rules.offer(now, asked).price ?? "0")
         case .refused(let reason): return .refused(move.kind == "learn" && reason == "maxLevel" ? "You have already learned this skill." : move.kind == "learn" && reason == "locked" ? "This skill cannot be learned now." : Words.refusal(reason))
         case .complete(let next):
-            do { try commit(settling: n) { r in r.told = told(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { unsaved = move; return .notSaved }
+            do { try commit(settling: n) { r in r.told = told(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { if !editor { unsaved = move }; return .notSaved }
             announce(from: was)
-            unsaved = nil; summary = nil
+            unsaved = nil
             return .saved
         }
     }
@@ -431,7 +470,7 @@ actor Store {
     /// Replaces the confirmed save. History after row `through` is kept and applied again. Without `through` nothing is kept.
     /// Returns false when a later decision no longer fits. Then both versions stay and the save needs a review.
     // @spec CLI-SYNC-007, CLI-SYNC-008, CLI-SAVE-009, CLI-TIME-009, CLI-TIME-012, CLI-TIME-015, CLI-TIME-016, CLI-TIME-017
-    func adopt(_ raw: Data, heard: Heard, through: Int?, trimmed: Int = 0, puttingAside: Bool = false) throws -> Bool {
+    func adopt(_ raw: Data, heard: Heard, through: Int?, trimmed: Int = 0, puttingAside: Bool = false, finishing: String? = nil) throws -> Bool {
         try settle()
         let head = try JSONDecoder().decode(Checkpoint.self, from: raw), rules = try Self.rules(head.catalog.catalogId, db, environment), now = clock.continuous, server = heard.server + (now - heard.continuous)
         var tail = try through.map { try rows("where n > ? order by n", $0) } ?? [], mark = record.mark, continuous = record.continuous, gap = 0
@@ -462,7 +501,8 @@ actor Store {
         let picture = picture(adopting: head.state, state, quiet: puttingAside || rules.catalog.ruleVersion != self.rules.catalog.ruleVersion)
         try commit { r in
             r.pictured = picture.rawValue
-            if puttingAside { try putAside() }
+            if let finishing { try db.rows("delete from request where kind = ?", finishing) }
+            if puttingAside || (finishing == "restore" && decisions() > 0) { try putAside() }
             if let through { try db.rows("delete from journal where n <= ?", through); try db.rows("delete from upload where last <= ?", through) } else { try db.rows("delete from journal"); try db.rows("delete from upload") }
             for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n) }
             if gap > 0 { try append(rest) }
@@ -480,6 +520,28 @@ actor Store {
         if renewed { notices.append(.rulesChanged(Words.changes(from: self.rules.catalog, was, to: rules.catalog, state, factor: factor))) }
         self.rules = rules
         return true
+    }
+    // @spec CLI-ARCH-002, CLI-ARCH-007, CLI-ARCH-009, CLI-ARCH-013
+    func restorePosition() throws -> Position {
+        guard let base, base.position == newest?.position, decisions() == 0, !uploading,
+              !record.reviewing, !record.recovering, !record.closed, record.conflict == nil,
+              try saved("restore") == nil else { throw NotNow.gone }
+        return base.position
+    }
+    func submitRestore(_ preview: Courier.Preview) throws {
+        guard try restorePosition() == preview.position, record.saveId == preview.save else { throw NotNow.gone }
+        struct Body: Encodable { var expected: Position }
+        _ = try request("restore", path: "/v1/archives/\(preview.id)/restore", body: Data(compact(Body(expected: preview.position)).utf8))
+    }
+    // @spec CLI-DEL-018
+    struct Delayed: Codable { var raw: Data, heard: Heard, last: Int, trimmed: Int }
+    func holdCommit(_ raw: Data, _ heard: Heard, _ last: Int, _ trimmed: Int) throws {
+        _ = try request("heldCommit", path: "", body: JSONEncoder().encode(Delayed(raw: raw, heard: heard, last: last, trimmed: trimmed)))
+    }
+    func reconcileHeld() throws {
+        guard let r = try saved("heldCommit") else { return }
+        let held = try JSONDecoder().decode(Delayed.self, from: r.body)
+        _ = try adopt(held.raw, heard: held.heard, through: held.last, trimmed: held.trimmed, finishing: "heldCommit")
     }
     func adoptRestored(_ raw: Data, heard: Heard) throws { _ = try adopt(raw, heard: heard, through: nil, puttingAside: decisions(unsent: true) > 0) }
 
@@ -517,14 +579,46 @@ actor Store {
 
     // MARK: Recoverable saves
 
+    #if DEBUG && os(iOS)
+    private var nextOffer: (@Sendable (inout Upgrade) -> Void)?
+    func replaceNextOffer(_ adjust:@escaping @Sendable (inout Upgrade) -> Void) { nextOffer = adjust }
+    func removeJourneyRegulator() throws {
+        // Keep fields that Swift does not decode but the simulation needs.
+        let data = Data(rules.text.utf8)
+        var raw = try JSONSerialization.jsonObject(with:data) as! [String:Any]
+        var upgrades = raw["upgrades"] as! [[String:Any]]
+        guard let index = upgrades.firstIndex(where:{ $0["item"] as? String == "regulator" }) else { throw NotNow.gone }
+        upgrades[index]["from"] = "supercomputer"
+        raw["upgrades"] = upgrades
+        rules = try Rules(engine:environment.engine,catalog:JSONSerialization.data(withJSONObject:raw,options:[.sortedKeys,.withoutEscapingSlashes]))
+        _ = try look(.one)
+    }
+    func replaceJourneySibling() throws {
+        let text = rules.text.replacingOccurrences(of:"\"scaling\"",with:"\"replacement\"")
+        guard text != rules.text else { throw NotNow.gone }
+        rules = try Rules(engine:environment.engine,catalog:Data(text.utf8))
+        _ = try look(.one)
+    }
+    func seedRecovery() throws {
+        try putAside()
+        try change { $0.recovering = true }
+    }
+    #endif
     private func putAside() throws {
         let a = Aside(id: "local-" + newId(), deviceName: environment.deviceName, state: record.state, catalogId: record.catalogId, base: try Self.raw("base", db).map { String(decoding: $0, as: UTF8.self) }, entries: try rows("order by n").map(\.entry), refusedBuild: record.refusedBuild)
         try db.rows("insert into aside(id, body) values (?, ?)", a.id, Data(compact(a).utf8))
     }
     func asides() throws -> [Aside] { try db.rows("select body from aside order by rowid").map { try JSONDecoder().decode(Aside.self, from: $0["body"] as! Data) } }
     /// Plays on from a save that was put aside. Unsent play takes its place. The server compares both when it arrives.
+    // @spec CLI-REV-033, CLI-REV-034, CLI-REV-035, CLI-REV-036
+    func canBringBack() throws -> Bool {
+        guard !record.recovering, !record.reviewing, record.conflict == nil, !record.closed, !uploading,
+              try db.rows("select 1 from request limit 1").isEmpty,
+              try !Vault(store:environment.secrets).blocked(record.saveId, record.profileId) else { return false }
+        return true
+    }
     func bringBack(_ id: String) throws -> Bool {
-        guard let a = try asides().first(where: { $0.id == id }) else { return false }
+        guard try canBringBack(), let a = try asides().first(where: { $0.id == id }) else { return false }
         try settle()
         try commit { r in
             if decisions(unsent: true) > 0 { try putAside() }
@@ -587,10 +681,10 @@ actor Store {
         return all
     }
     /// Also returns the rules, so that another choice of levels can be shown without asking again.
-    struct Look: Sendable { var store: Store, number: Int, screen: Screen, rules: Rules, record: Record, confirmed: Bool }
+    struct Look: Sendable { var generation: Int; var store: Store, number: Int, screen: Screen, rules: Rules, record: Record, confirmed: Bool }
     func look(_ batch: Batch) throws -> Look {
         looks += 1
-        return Look(store: self, number: looks, screen: try screen(batch), rules: rules, record: record, confirmed: confirmed)
+        return Look(generation: base?.position.generation ?? 0, store: self, number: looks, screen: try screen(batch), rules: rules, record: record, confirmed: confirmed)
     }
     private func screen(_ batch: Batch) throws -> Screen {
         let state = project(), status = status
@@ -603,5 +697,58 @@ actor Store {
         let stage = MachineStage(of: state)
         return Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch,
             zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog))
+    }
+}
+
+extension Store {
+    // @spec CLI-EDIT-014, CLI-EDIT-015, CLI-EDIT-016, CLI-EDIT-017, CLI-EDIT-018, CLI-EDIT-020
+    struct OrderBase: Equatable, Sendable {
+        let save: String, generation: Int, catalog: String, settings: OrderSettings, learned: [MachineState.Learned]
+        init(_ record: Record, _ generation: Int, _ rules: Rules) {
+            save = record.saveId; self.generation = generation; catalog = record.catalogId; settings = record.state.orders
+            if case let .skills(book) = rules.catalog {
+                let ids = book.tree.flatMap(\.places).joined().filter { $0.effects.contains { $0.raises == "orders" } }.map(\.item)
+                learned = record.state.skills.filter { ids.contains($0.item) }
+            } else { learned = [] }
+        }
+    }
+    func apply(_ orders: OrderSettings, _ expected: OrderBase) throws -> TapOutcome {
+        if record.state.orders == orders { return .saved }
+        guard record.state.knowsOrders(rules), expected == OrderBase(record, base?.position.generation ?? 0, rules) else {
+            return .refused("Review your changes before applying.")
+        }
+        // Only the order editor can retry this draft against a freshly reviewed base.
+        let previous = unsaved
+        let result = try tap(Move(kind: "setOrders", orders: orders))
+        if result == .notSaved { unsaved = previous }
+        return result
+    }
+}
+
+extension Upgrade {
+    func matches(_ other: Upgrade) -> Bool {
+        item == other.item && level == other.level && levels == other.levels && price == other.price &&
+        available == other.available && gain == other.gain && effect == other.effect && change == other.change &&
+        rateAfter == other.rateAfter && blockedBy == other.blockedBy
+    }
+}
+extension Panel {
+    func quote(_ item: Item) -> Upgrade? {
+        (upgrades + sections.flatMap(\.rows) + (designs?.rows ?? [])).first { $0.item == item }
+    }
+}
+extension Store {
+    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-012, CLI-BUY-022
+    func purchase(_ offered: Upgrade, _ batch: Batch) throws -> TapOutcome {
+        let panel = try Panel(project(), rules, status, batch: batch)
+        guard var actual = panel.quote(offered.item) else { return .refused("Offer changed. Check the available parts.") }
+        #if DEBUG && os(iOS)
+        nextOffer?(&actual)
+        nextOffer = nil
+        #endif
+        guard actual.matches(offered), let price = actual.price else {
+            return .refused("Offer changed. Check the new price and gain.")
+        }
+        return try tap(Move(kind: "buy",item: actual.item.rawValue,quotedCost:price.exact,levels:record.state.stateVersion > 1 ? actual.levels : nil))
     }
 }

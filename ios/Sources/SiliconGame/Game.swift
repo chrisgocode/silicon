@@ -51,6 +51,42 @@ import Observation
         var wifiOnly: Bool { get { lock.withLock { value } } set { lock.withLock { value = newValue } } }
     }
 
+    @ObservationIgnored var profiles: Profiles?
+    var profile: Profiles.Card?
+    var closedAccount = false
+    private(set) var closedNumber: Int?
+    private var profileIdentity: String?
+    private var resetTarget: Profiles.Reset?
+    private var profileSave: String?
+    @ObservationIgnored private var browsingOpen = false
+    // @spec CLI-OWN-011, CLI-OWN-028, CLI-PROF-005
+    func reloadProfile() {
+        resetTarget = nil
+        do {
+            if profiles == nil { profiles = try Profiles(environment.directory) }
+            guard let save = device.selected else { return }
+            closedNumber = nil
+            if closedAccount {
+                try profiles?.remove(save, entire: true)
+                closedNumber = try profiles?.closedNumber(save)
+                profile = nil
+            }
+            else { profile = try profiles?.open(save, verified: profileIdentity) }
+        } catch {
+            profile = nil
+            if let save = device.selected, !closedAccount { resetTarget = try? profiles?.resetTarget(save) }
+        }
+    }
+    func resetProfile() throws {
+        guard let resetTarget, let profiles, !closedAccount, resetTarget.save == device.selected else { throw NotNow.gone }
+        try profiles.reset(resetTarget)
+        reloadProfile()
+        guard profile != nil else { throw NotNow.gone }
+    }
+    func saveProfile(_ value: Appearance, original: Profiles.Card, choosing: Bool = false) throws {
+        guard let profiles, !closedAccount, original.save == screen.saveId else { throw NotNow.gone }
+        profile = try profiles.write(value, for: original, choosing: choosing)
+    }
     // MARK: Opening
 
     /// Opens the selected save. It never waits for a server.
@@ -104,9 +140,17 @@ import Observation
     /// Starts the sync for the open save and shows it.
     private func begin() async throws {
         let id = device.selected!, environment = environment, settings = settings
+        // A sibling save may have been retired by an accepted deletion while
+        // this one was inactive. Check before starting the next courier.
+        if profiles == nil { profiles = try? Profiles(environment.directory) }
+        if (try? profiles?.closedNumber(id)) != nil, await !store.record.closed {
+            try await store.change { $0.closed = true }
+            try vault.keep(nil,for:id)
+        }
         courier.life.end()
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
-        dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
+        profile = nil; profileSave = nil; browsingOpen = false; profileIdentity = nil; closedAccount = false
+        draftBase = nil; reviewOrders = false; orderWriteFailed = false; skippedOrders = false; batch = .one; arrived = nil; restorePreview = nil; dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
         treeOpen = false; view = TreeView(); seenInsights = await store.record.seenInsights ?? 0
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
@@ -138,7 +182,13 @@ import Observation
         latest = look.number
         var next = look.screen
         let rules = look.rules, r = look.record
+        if r.closed != closedAccount || profileSave != r.saveId || profileIdentity != r.profileId {
+            profileSave = r.saveId; closedAccount = r.closed; profileIdentity = r.profileId
+            reloadProfile()
+        }
         self.rules = rules
+        orderBase = Store.OrderBase(r, look.generation, rules)
+        if draftBase != nil && draftBase != orderBase { reviewOrders = true }
         if next.batch != batch { next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch) } // Chosen while the store was busy.
         if next.card == closed { next.card = nil }
         // Once the machine has sections, designs no longer stand below the parts.
@@ -149,12 +199,13 @@ import Observation
         // The first look goes to where something can be bought. After that only the player switches.
         if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.affordable } ?? sections.first)?.section }
         next.section = section
-        if section == .designs || next.panel.designs != nil { looked.formUnion(next.panel.openDesigns) }
+        if browsingOpen { looked.formUnion(next.panel.openDesigns) }
         next.offers = next.offers.union(extra).subtracting(dismissed)
         let account: Set<Offer> = r.closed || r.linked && !r.signedOut && !r.needsApple ? [] : !r.linked && look.confirmed ? [.linkApple] : [.signInWithApple]
         let news = next.card.flatMap { card in card.stages.count > (screen.card?.stages.count ?? -1) ? card.spoken : nil }
         if next != screen { screen = next }
-        if let news { environment.announce(news) } // @spec CLI-UI-030
+        // @spec CLI-UI-030
+        if let news { environment.announce(news) }
         let step = next.notices.lazy.compactMap { if case .stepReached(let what) = $0 { what } else { nil } }.first
         if step != spokenStep { spokenStep = step; if let step { environment.announce(Words.aloud(step)) } } // @spec CLI-UI-100
         if account != accountOffers { accountOffers = account }
@@ -162,18 +213,41 @@ import Observation
     func show() async { try? await display() }
     /// What was on screen is no longer new.
     // @spec CLI-UI-057
+    func browseOpen() {
+        browsingOpen = true
+        looked.formUnion(screen.panel.openDesigns)
+    }
+    func finishBrowsing() {
+        browsingOpen = false
+        guard !looked.isEmpty else { return }
+        leaveDesigns()
+        // Returning before the next clock refresh must show the same read state.
+        buy(batch)
+    }
+    func sawBuilt(_ item: Item) { looked.insert(item.rawValue) }
     private func leaveDesigns() {
         guard !looked.isEmpty else { return }
         seenDesigns.formUnion(looked); looked = []
         Task { [store, seenDesigns] in await store.saw(seenDesigns) }
     }
 
+    var orderBase: Store.OrderBase?
+    var draftBase: Store.OrderBase?
+    var reviewOrders = false
+    var orderWriteFailed = false
+    var skippedOrders = false
+    var savingOrders: Task<Void, Never>?
+    #if DEBUG && os(iOS)
+    @ObservationIgnored var beforeOrderWrite: (() async -> Void)?
+    #endif
     // MARK: Playing
 
     /// Settles elapsed time. The app calls it while visible, at any rate.
     // @spec CLI-PLAY-007
     public func refresh() async { await store.refresh(); await show() }
-    public func tap(_ tap: Tap) async -> TapOutcome {
+    public func tap(_ tap: Tap) async -> TapOutcome { await self.tap(tap,checking:nil) }
+    func tap(_ tap: Tap, checking preview: Store.Preview?) async -> TapOutcome {
+        let origin = store
         guard damaged == nil else { return .refused("This save is damaged. Choose what to do with it first.") }
         let move: Move = switch tap {
         case .buy(let item, let levels, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: screen.state.stateVersion > 1 ? levels : nil)
@@ -186,14 +260,26 @@ import Observation
         case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
         }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
-        let outcome = await decide(move)
-        if outcome == .saved { await courier.sync(everything: false) }
+        guard origin === store else { return .refused("Machine changed.") }
+        let outcome = await decide(move, checking:preview)
+        if outcome == .saved {
+            // @spec CLI-BUY-018
+            if case let .buy(item, levels, _) = tap {
+                environment.announce("Bought \(levels) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
+            }
+            await courier.sync(everything: false)
+        }
         await show()
         return outcome
     }
     // @spec CLI-PIC-015, CLI-PIC-016, CLI-PIC-018
-    func decide(_ move: Move) async -> TapOutcome {
-        let outcome = (try? await store.tap(move)) ?? .refused("The game could not work this out. Nothing was changed.")
+    func decide(_ move: Move, checking preview: Store.Preview? = nil) async -> TapOutcome {
+        #if DEBUG && os(iOS)
+        let update = beforeDecision
+        beforeDecision = nil
+        do { try await update?() } catch { assertionFailure("Journey update failed") }
+        #endif
+        let outcome = (try? await store.tap(move,checking:preview)) ?? .refused("The game could not work this out. Nothing was changed.")
         if outcome == .saved, let target = target(move, await store.record.state) { arrived = Arrived(number: (arrived?.number ?? 0) + 1, target: target) }
         return outcome
     }
@@ -223,10 +309,11 @@ import Observation
     }
     /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
     // @spec CLI-UI-038, CLI-UI-039
+    func selectSection(_ section: PartGroup) { self.section = section; screen.section = section }
     public func show(_ section: PartGroup) {
-        if self.section == .designs && section != .designs { leaveDesigns() }
-        self.section = section; screen.section = section
-        if section == .designs { looked.formUnion(screen.panel.openDesigns) }
+        if section != .designs { finishBrowsing() }
+        selectSection(section)
+        if section == .designs { browseOpen() }
     }
     // @spec CLI-UI-017, CLI-UI-020
     public func buy(_ batch: Batch) {
@@ -242,15 +329,41 @@ import Observation
         Task { try? await store.close(card); if closed == card { closed = nil } }
     }
     // @spec CLI-SYNC-025, CLI-UI-099
-    public func enterBackground() async { await saveOrders(); leaveDesigns(); await store.saw(seenDesigns); await store.enterBackground(); await courier.hurry(); await show() }
+    // @spec CLI-EDIT-019
+    public func enterBackground() async {
+        let source = store, endpoint = courier
+        if screen.status == .review && view.orders != nil { reviewOrders = true }
+        await saveOrders()
+        guard source === store else { return }
+        skippedOrders = view.orders != nil && reviewOrders
+        leaveDesigns()
+        await source.saw(seenDesigns)
+        await source.enterBackground()
+        #if DEBUG && os(iOS)
+        do { try await afterBackground?() } catch { assertionFailure("Could not advance the isolated journey") }
+        #endif
+        await endpoint.hurry()
+        await show()
+    }
     /// Syncs because the player asked for it. If the App Store has to be asked first, the screen offers that instead.
     // @spec CLI-SYNC-029
     public func syncNow() async throws {
+        #if DEBUG && os(iOS)
+        await (environment.transport as? JourneyService)?.manualSync()
+        #endif
         do { try await courier.alone { try await $0.syncNow() } } catch { try await display(); if !screen.offers.contains(.retryAppCheck) { throw error } }
         try await display()
     }
-    public func enterForeground() async { await store.enterForeground(); await show(); await ask() }
-    public func connectionChanged() async { await courier.sync(everything: true) }
+    public func enterForeground() async {
+        await store.enterForeground()
+        await show()
+        await ask()
+    }
+    private(set) var connectivityRevision = 0
+    public func connectionChanged() async {
+        connectivityRevision += 1
+        await courier.sync(everything: true)
+    }
     // @spec CLI-SYNC-003
     public var wifiOnly: Bool {
         get { device.wifiOnly }
@@ -314,11 +427,16 @@ import Observation
     }
 
     // MARK: Two saves
+    private var restorePreview: Courier.Preview?
+    var restoreStage: String? { restorePreview?.stage }
+    public private(set) var archivesUnavailable = false
 
     /// Loads the current comparison. Fields that differ from the one shown before are named in `changed`.
     // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007, CLI-REV-016, CLI-REV-017
     public func openReview() async throws -> Review {
+        let source = store
         let c = try await courier.alone { try await $0.comparison() }
+        guard source === store, !Task.isCancelled else { throw NotNow.gone }
         if c.comparisonId != seen?.comparisonId { previous = shown }
         let sides = [(Choice.cloud, c.cloud as BranchAnswer?), (.proposed, c.proposed), (.bounded, c.bounded)]
         let newest = sides.compactMap { $0.1?.state.stateVersion }.max()!
@@ -331,16 +449,17 @@ import Observation
         var r = Review(comparisonId: c.comparisonId, versions: versions, choices: Set(c.choices.compactMap(Choice.init)), lastSharedSync: instant(c.lastSyncAt), timeAdjustment: max(0, c.claimedSeconds - (c.availableSeconds ?? c.claimedSeconds)),
             recommended: clock ? nil : .cloud, why: clock ? "This device counted more time than has really passed. You can wait, or keep what fits." : "The cloud save is already shared with your other devices. The purchases in the two saves cannot both be kept.", changed: [])
         if let old = previous {
-            let fields: [(String, (Review) -> [String])] = [("deviceName", { $0.versions.map(\.deviceName) }), ("operations", { $0.versions.map(\.operations) }), ("cycles", { $0.versions.map(\.cycles) }), ("purchases", { $0.versions.map { String($0.purchases) } }), ("jobs", { $0.versions.map { $0.jobs.joined() } }), ("timeAdjustment", { [String($0.timeAdjustment)] }), ("choices", { $0.choices.map(\.rawValue).sorted() })]
-            r.changed = Set(fields.filter { $0.1(old) != $0.1(r) }.map(\.0))
+            r.compare(with:old)
         }
         seen = c; shown = r
         return r
     }
-    // @spec CLI-REV-006
+    // @spec CLI-REV-006, CLI-REV-019, CLI-REV-021
     public func choose(_ choice: Choice) async throws -> ChoiceOutcome {
-        guard let seen else { return .chooseAgain }
+        guard screen.status == .review, let seen, shown?.choices.contains(choice) == true else { return .chooseAgain }
+        let source = store
         let outcome = try await courier.alone { try await $0.choose(choice, shown: seen) }
+        guard source === store else { throw NotNow.gone }
         if outcome != .chooseAgain { self.seen = nil; shown = nil; previous = nil }
         try await display()
         return outcome
@@ -348,19 +467,63 @@ import Observation
     // @spec CLI-REV-008
     public func postponeReview() {}
 
-    // @spec CLI-REV-010
+    // @spec CLI-REV-010, CLI-REV-027, CLI-REV-036
+    func deviceCopies() async throws -> (items:[RecoverableSave], ready:Bool) {
+        let origin = store
+        let items = try await origin.asides().map {
+            RecoverableSave(id:$0.id, deviceName:$0.deviceName, operations:$0.state.operations,
+                            cycles:$0.state.cycles, expires:nil, onThisDevice:true)
+        }
+        let ready = try await origin.canBringBack()
+        guard origin === store else { throw NotNow.gone }
+        return (items,ready)
+    }
+
+    // @spec CLI-REV-028, CLI-REV-029, CLI-REV-030, CLI-REV-031
+    func cloudCopies() async throws -> (items:[RecoverableSave], issue:String?) {
+        let origin = store, endpoint = courier
+        guard let id = device.selected else { throw NotNow.gone }
+        archivesUnavailable = true
+        guard environment.connection() != .none else { return ([],"Connect to Wi-Fi or mobile data to check the cloud.") }
+        if environment.connection() == .mobile && wifiOnly { return ([],"Connect to Wi-Fi or change Wi-Fi only in Preferences.") }
+        guard try vault.session(id) != nil else { return ([],"Sign in to check cloud saves.") }
+        let cloud = try await endpoint.alone { try await $0.archiveListing() }
+        guard origin === store, !Task.isCancelled else { throw NotNow.gone }
+        archivesUnavailable = !cloud.complete
+        let entries = cloud.items.map {
+            RecoverableSave(id:$0.archiveId, deviceName:$0.branch.deviceName, operations:$0.branch.state.operations,
+                            cycles:$0.branch.state.cycles, expires:instant($0.expiresAt), onThisDevice:false)
+        }
+        return (entries,cloud.complete ? nil : "Couldn’t finish checking the cloud. Check Wi-Fi or mobile data and retry.")
+    }
+
     public func recoverableSaves() async throws -> [RecoverableSave] {
-        let local = try await store.asides().map { RecoverableSave(id: $0.id, deviceName: $0.deviceName, operations: $0.state.operations, cycles: $0.state.cycles, expires: nil, onThisDevice: true) }
-        guard try vault.session(device.selected!) != nil, let cloud = try? await courier.alone({ try await $0.archives() }) else { return local }
-        return local + cloud.map { RecoverableSave(id: $0.archiveId, deviceName: $0.branch.deviceName, operations: $0.branch.state.operations, cycles: $0.branch.state.cycles, expires: instant($0.expiresAt), onThisDevice: false) }
+        let origin = store
+        let local = try await deviceCopies()
+        let remote = try await cloudCopies()
+        guard origin === store else { throw NotNow.gone }
+        return local.items + remote.items
     }
     // @spec CLI-REV-010, CLI-REV-012
     public func restore(_ id: String, confirmed: Bool) async throws -> Guarded {
-        guard confirmed else { return .needsConfirmation(losing: "This save replaces the current one. The current one stays recoverable for 90 days.") }
+        if !confirmed { restorePreview = nil }
         if id.hasPrefix("local-") {
+            let origin = store
+            guard try await origin.canBringBack(), origin === store else { throw NotNow.gone }
+            guard confirmed else { return .needsConfirmation(losing: "Restore this device copy? Your current progress stays on this device as a recovery copy.") }
             guard try await courier.alone({ try await $0.store.bringBack(id) }) else { throw NotNow.gone }
             await courier.sync(everything: true)
-        } else { try await courier.alone { try await $0.restore(archive: id) } }
+        } else if !confirmed {
+            let original = store
+            let preview = try await courier.alone { try await $0.prepare(id) }
+            guard store === original else { throw NotNow.gone }
+            restorePreview = preview
+            return .needsConfirmation(losing: preview.summary)
+        } else {
+            guard let preview = restorePreview, preview.id == id else { throw NotNow.gone }
+            restorePreview = nil
+            try await courier.alone { try await $0.restore(preview) }
+        }
         try await display()
         return .done
     }
@@ -394,18 +557,43 @@ import Observation
     /// Local saves on this device, by `saveId`.
     // @spec CLI-SAVE-006
     public func savesOnDevice() throws -> [String] { try Self.saves(environment) }
+    #if DEBUG && os(iOS)
+    @ObservationIgnored var afterBackground: (@MainActor () async throws -> Void)?
+    @ObservationIgnored var beforeDecision: (@MainActor () async throws -> Void)?
+    @ObservationIgnored var beforePurchase: (@MainActor () async -> Void)?
+    @ObservationIgnored var beforeSwitch: (@MainActor () async throws -> Void)?
+    #endif
+    // @spec CLI-NAV-020
     public func open(save: String) async throws {
+        guard save != device.selected, try savesOnDevice().contains(save) else { throw NotNow.gone }
         let next = try Store(url: Self.url(save, environment), environment: environment)
+        guard await next.record.saveId == save else { throw NotNow.gone }
+        let original = store
         await store.enterBackground(); await courier.handOver()
-        try await use(next, save)
+        guard original === store else { throw NotNow.gone }
+        do {
+            #if DEBUG && os(iOS)
+            try await beforeSwitch?()
+            #endif
+            try await use(next, save)
+        }
+        catch {
+            if original === store { await original.enterForeground() }
+            throw error
+        }
     }
     private func use(_ next: Store, _ id: String) async throws {
-        courier.life.end()
-        store = next; latest = 0; device.selected = id; try keepDevice()
         await next.launch()
         let r = await next.record
         // Opening a guest's save again continues it. Its lost sign-in is replaced as on a new phone.
         if r.signedOut, !r.linked { try await next.change { $0.signedOut = false } }
+        // Read the new projection and durably select it before detaching the current session.
+        _ = try await next.look(.one)
+        let previous = device.selected
+        device.selected = id
+        do { try keepDevice() } catch { device.selected = previous; throw error }
+        courier.life.end()
+        store = next; latest = 0
         try await begin()
     }
     private func create(_ id: String, _ session: Vault.Session?) async throws {
@@ -441,18 +629,69 @@ import Observation
         }
         let id = device.selected!
         courier.life.end()
+        try profiles?.remove(id, entire: false)
         try vault.leave(id)
         let next = newId(), new = try await Self.fresh(Self.url(next, environment), next, nil, environment, offset: r.offset)
         try await use(new, next)
         for f in try FileManager.default.contentsOfDirectory(at: Self.folder(environment), includingPropertiesForKeys: nil) where f.lastPathComponent.hasPrefix(id) { try FileManager.default.removeItem(at: f) }
         return .done
     }
-    // @spec CLI-ACCT-004, CLI-ACCT-006
+    // @spec CLI-ACCT-004, CLI-ACCT-006, CLI-DEL-015
     public func deleteAccount(confirmed: Bool) async throws -> Guarded {
         guard confirmed else { return .needsConfirmation(losing: "Your account, cloud save, rankings and devices are deleted for good. The save on this device stays until you erase it.") }
         defer { Task { await self.show() } }
         try await courier.alone { try await $0.deleteAccount() }
         try await display()
         return .done
+    }
+}
+
+extension Game {
+    // @spec CLI-BUY-017, CLI-BUY-018
+    func purchase(_ u: Upgrade) async -> TapOutcome {
+        let origin = store
+        await letAnswer()
+        guard origin === store, damaged == nil else { return .refused("Machine changed.") }
+        #if DEBUG && os(iOS)
+        await beforePurchase?()
+        #endif
+        let result = (try? await origin.purchase(u,screen.batch)) ?? .notSaved
+        guard origin === store else { return result }
+        if result == .saved {
+            let state = await origin.record.state
+            guard origin === store else { return result }
+            if let target = target(Move(kind: "buy", item: u.item.rawValue), state) {
+                arrived = Arrived(number: (arrived?.number ?? 0) + 1, target: target)
+            }
+            environment.announce("Bought \(u.levels) \(u.name). \(u.rateAfter.exact) Operations per second.")
+            await courier.sync(everything:false)
+        }
+        await show()
+        return result
+    }
+}
+
+extension Game {
+    struct MachineLabel: Identifiable {
+        let id: String, number: Int, stage: String, last: Date
+    }
+    // @spec CLI-SET-005, CLI-OWN-009, CLI-DEL-016
+    func machineLabels() async throws -> [MachineLabel] {
+        guard let profiles else { throw NotNow.gone }
+        var labels: [MachineLabel] = []
+        for id in try savesOnDevice() {
+            let deviceStore = id == screen.saveId ? store : try Store(url:Self.url(id,environment),environment:environment)
+            let r = await deviceStore.record
+            let number: Int
+            if let existing = try profiles.closedNumber(id) {
+                number = existing
+            } else if r.closed {
+                try profiles.remove(id,entire:true)
+                guard let retained = try profiles.closedNumber(id) else { continue }
+                number = retained
+            } else { number = try profiles.open(id,verified:r.profileId).number }
+            labels.append(.init(id:id,number:number,stage:Words.name(MachineStage(of:r.state).rawValue),last:r.mark))
+        }
+        return labels.sorted { $0.number < $1.number }
     }
 }

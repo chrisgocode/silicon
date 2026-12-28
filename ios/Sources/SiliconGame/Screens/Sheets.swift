@@ -47,8 +47,7 @@ struct OfferRows: View {
     var body: some View {
         if has(.retrySaving) { row("Your last action was not saved", "Free some space on this device. Everything before it is safe.", [("Try again", .retrySaving)]) }
         if has(.replaceDamagedSave) { row("This save is damaged", "The damaged file is kept. You can start a new machine now.", [("Start a new machine", .replaceDamagedSave)]) }
-        if has(.confirmDeletionAgain) { row("Your account was not deleted", "The server needs you to confirm it again.", [("Delete account", .confirmDeletionAgain)]) }
-        if has(.eraseLocalSave) { row("Your account is deleted", "This save is still on this device. It will not be uploaded again.", [("Erase this save", .eraseLocalSave)]) }
+        if has(.confirmDeletionAgain) { Text("Your account was not deleted. Choose Delete account below to review the request again.") }
         if let r = game.screen.recovery, has(.restoreRecovered) {
             row("A save from \(r.date.formatted(date: .abbreviated, time: .shortened)) can be restored", "It has \(Amount(r.operations).short) Operations, \(Amount(r.cycles).short) Cycles and \(r.upgrades) upgrades. \(r.warning)", [("Restore this save", .restoreRecovered)] + (has(.playSeparately) ? [("Start a new machine", .playSeparately)] : []), later: !has(.playSeparately))
         } else if has(.loadCloudSave) && has(.playSeparately) { row("You have a cloud save", "Load it here, or start a new machine beside it.", [("Load cloud save", .loadCloudSave), ("Start a new machine", .playSeparately)]) }
@@ -97,107 +96,113 @@ struct AppleRow: View {
 struct ReviewSheet: View {
     let game: Game
     @State private var review: Review?
+    @State private var submitting = false
+    @State private var resolved = false
     @State private var problem: String?
     @State private var note: String?
     @SwiftUI.Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            Rows {
-                if let r = review {
-                    Section { if let note { Text(note).font(.headline) }; Text(r.why ?? ""); if let d = r.lastSharedSync { Text("Both saves were last the same on \(d.formatted(date: .abbreviated, time: .shortened)).") }; if r.timeAdjustment > 0 { Text("\(span(r.timeAdjustment)) on this device could not be confirmed.") } }
-                    ForEach(r.versions, id: \.choice) { v in Part(title(v, r)) { version(v, r) } }
-                    if r.choices.contains(.recheck) { Section { ActionButton("Check the time again") { try await choose(.recheck) } } }
-                    Section { Text("The save you do not choose stays recoverable for 90 days. You can also decide later and keep playing.") }
-                } else if let problem { Text(problem); ActionButton("Try again") { await load() } } else { ProgressView("Loading both saves") }
-            }
+            ScrollView {
+                VStack(alignment:.leading,spacing:10) {
+                    if resolved {
+                        Text("This comparison was resolved on another device. Find retained play in Recoverable saves.")
+                            .accessibilityIdentifier("resolved")
+                    } else if let r = review {
+                        if let note { Text(note).foregroundStyle(Color.gold).accessibilityIdentifier("comparison.changed") }
+                        Text(r.why ?? "")
+                        if let d = r.lastSharedSync {
+                            Text("Last shared sync · " + d.formatted(date:.abbreviated,time:.shortened) + marker(r,"lastSyncAt")).accessibilityIdentifier("lastSync")
+                        } else if r.changed.contains("lastSyncAt") { Text("Last shared sync no longer reported") }
+                        if r.timeAdjustment > 0 || r.changed.contains("timeAdjustment") {
+                            Text(span(r.timeAdjustment) + " unconfirmed" + marker(r,"timeAdjustment"))
+                        }
+                        if r.changed.contains("choices") { Text("Available actions changed").foregroundStyle(Color.gold) }
+                        ForEach(r.removed,id:\.self) { role in
+                            Text((role == .bounded ? "Adjusted" : role.rawValue.capitalized) + " save no longer listed")
+                        }
+                        if r.choices.contains(.recheck) {
+                            ActionButton("Check the time again") { try await choose(.recheck) }.accessibilityIdentifier("recheck")
+                        }
+                        ForEach(r.versions,id:\.choice) { v in
+                            VStack(alignment:.leading,spacing:5) {
+                                Text(title(v,r)).font(.pixel(24)).foregroundStyle(Color.sky)
+                                version(v,r)
+                            }.padding(10).frame(maxWidth:.infinity,alignment:.leading).background(Color.deck)
+                        }
+                        Text("The save you do not choose stays recoverable for 90 days. You can also decide later and keep playing.")
+                    } else if let problem {
+                        Text(problem).accessibilityIdentifier("review.error")
+                        ActionButton("Try again") { await load() }.accessibilityIdentifier("review.retry")
+                    } else { ProgressView("Loading both saves") }
+                }.frame(maxWidth:560,alignment:.leading).padding()
+            }.onWafer()
+            .disabled(submitting)
             .navigationTitle("Review two saves").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Decide later") { game.postponeReview(); dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Decide later") { game.postponeReview(); dismiss() }.accessibilityIdentifier("decideLater") } }
         }
         .task { await load() }
+        // @spec CLI-REV-025
+        .onChange(of:game.screen.status) {
+            if game.screen.status != .review && !submitting {
+                resolved = true
+                review = nil
+            }
+        }
     }
+    // @spec CLI-REV-020, CLI-REV-022, CLI-REV-023
     private func title(_ v: SaveVersion, _ r: Review) -> String {
-        let name = switch v.choice { case .cloud: "In the cloud, from \(v.deviceName)"; case .proposed: "From \(v.deviceName)"; default: "From \(v.deviceName), with confirmed time only" }
+        let name = switch v.choice { case .cloud: "In the cloud, from \(v.deviceName)"; case .proposed: "Proposed save from \(v.deviceName)"; default: "Adjusted save from \(v.deviceName)" }
         return r.recommended == v.choice ? name + " (recommended)" : name
     }
+    private func marker(_ r: Review, _ key:String) -> String { r.changed.contains(key) ? " · Changed" : "" }
+
+    // @spec CLI-REV-004, CLI-REV-023
     @ViewBuilder private func version(_ v: SaveVersion, _ r: Review) -> some View {
-        ForEach([("Operations", Words.grouped(v.operations), "operations"), ("Cycles", Words.grouped(v.cycles), "cycles"), ("Purchases", String(v.purchases), "purchases"), ("Research running", v.jobs.isEmpty ? "None" : v.jobs.joined(separator: ", "), "jobs")], id: \.0) { name, value, field in
-            LabeledContent(name) { HStack { if r.changed.contains(field) { Text("Changed").font(.subheadline.weight(.semibold)) }; Text(value).monospacedDigit() }.foregroundStyle(Color.faint) }
+        let changed = r.byRole[v.choice] ?? []
+        if changed.contains("deviceName") { Text("Device changed").foregroundStyle(Color.gold) }
+        let fields = [
+            ("Operations",Words.grouped(v.operations),"operations"),
+            ("Cycles",Words.grouped(v.cycles),"cycles"),
+            ("Purchases",String(v.purchases),"purchases"),
+            ("Research",v.jobs.isEmpty ? "None" : v.jobs.joined(separator:", "),"jobs"),
+            ("Insights",v.insights.map(String.init),"insights"),
+            ("Skills",v.skills.map(String.init),"skills"),
+            ("Rules",v.olderRules,"rules")
+        ]
+        ForEach(fields,id:\.2) { name, value, key in
+            if value != nil || changed.contains(key) {
+                LabeledContent(name + (changed.contains(key) ? " · Changed" : ""),value:value ?? "No longer reported")
+                    .font(.callout).monospacedDigit()
+            }
         }
-        if let insights = v.insights, let skills = v.skills { LabeledContent("Insights earned") { Text(String(insights)).foregroundStyle(Color.faint) }; LabeledContent("Skills learned") { Text(String(skills)).foregroundStyle(Color.faint) } } // @spec CLI-REV-017
-        if let older = v.olderRules { Text(older) }
-        if r.choices.contains(v.choice) { ActionButton("Keep this save") { try await choose(v.choice) } }
+        if r.choices.contains(v.choice) { ActionButton("Keep " + title(v,r)) { try await choose(v.choice) }.accessibilityIdentifier("keep." + v.choice.rawValue) }
     }
-    private func load() async { do { review = try await game.openReview(); problem = nil } catch { problem = Attempt.words(error) } }
+    // @spec CLI-REV-024, CLI-REV-026
+    private func load() async {
+        do {
+            let current = try await game.openReview()
+            if let review, review.comparisonId != current.comparisonId {
+                note = "The saves changed. Review the current choices."
+                AccessibilityNotification.Announcement(note!).post()
+            }
+            review = current
+            problem = nil
+        } catch { review = nil; problem = Attempt.words(error) }
+    }
     private func choose(_ c: Choice) async throws {
+        guard !submitting, !resolved else { return }
+        submitting = true
+        defer { submitting = false }
         switch try await game.choose(c) {
         case .accepted where c == .recheck: note = "The time was checked again."; await load()
-        case .accepted, .alreadyResolved: dismiss()
+        case .accepted: dismiss()
+        case .alreadyResolved: resolved = true; review = nil
         case .chooseAgain: note = "One of the saves has changed since. Please choose again."; await load()
         }
     }
 }
 
-// @spec CLI-REV-010, CLI-ACCT-001, CLI-ACCT-002, CLI-ACCT-003, CLI-ACCT-004, CLI-SYNC-003, CLI-SYNC-029
-struct SettingsSheet: View {
-    let game: Game
-    @State private var saves: [RecoverableSave] = []
-    @State private var local: [String] = []
-    @State private var question: Question?
-    @State private var wifiOnly = false
-    @SwiftUI.Environment(\.dismiss) private var dismiss
-    /// Something that needs a second, informed tap.
-    struct Question { var title: String, losing: String, action: String, work: () async throws -> Void }
-
-    var body: some View {
-        NavigationStack {
-            Rows {
-                Part("Save") {
-                    LabeledContent("Status") { Text(game.screen.status.rawValue).foregroundStyle(Color.faint) }
-                    if game.screen.offers.isDisjoint(with: [.signInWithApple, .eraseLocalSave]) { ActionButton("Sync now") { try await game.syncNow() } }
-                    Toggle("Sync over Wi-Fi only", isOn: $wifiOnly).onChange(of: wifiOnly) { game.wifiOnly = wifiOnly; Task { await game.connectionChanged() } }
-                }
-                Section { NavigationLink("Messages") { MessageList(messages: game.screen.messages) }.accessibilityIdentifier("messages") }
-                Part("Account") {
-                    if game.accountOffers.contains(.linkApple) { Text("Link an Apple Account to open this machine on your other devices."); AppleRow { try await game.accept(.linkApple) } }
-                    if game.accountOffers.contains(.signInWithApple) { Text("Sign in to sync this machine."); AppleRow { try await game.signInWithApple() } }
-                    if game.screen.status != .onDevice || game.accountOffers.isEmpty {
-                        guarded("Sign out", "Sign out") { try await game.signOut(confirmed: $0) }
-                        guarded("Delete account", "Delete account") { try await game.deleteAccount(confirmed: $0) }
-                    }
-                }
-                Part("Recoverable saves") {
-                    if saves.isEmpty { Text("None. When two saves disagree, the one you do not choose is kept here.") }
-                    ForEach(saves, id: \.id) { s in
-                        VStack(alignment: .leading) {
-                            Text("\(s.deviceName), \(Amount(s.operations).short) Operations, \(Amount(s.cycles).short) Cycles")
-                            Text(s.expires.map { "Kept until \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "Kept on this device").font(.subheadline)
-                            guarded("Restore", "Restore this save") { try await game.restore(s.id, confirmed: $0) }
-                        }
-                    }
-                }
-                Part("Machines on this device") {
-                    ForEach(Array(local.enumerated()), id: \.element) { i, id in
-                        if id == game.screen.saveId { Text("Machine \(i + 1), open now") } else { ActionButton("Open machine \(i + 1)") { try await game.open(save: id); await load() } }
-                    }
-                    guarded("Erase this machine from this device", "Erase") { try await game.eraseLocalSave(confirmed: $0) }
-                }
-                if game.offersMeasuring { Part("Test build") { NavigationLink("Measure the picture") { MeasurePage(build: game.environment.build) }.accessibilityIdentifier("measure") } } // @spec CLI-PIC-044
-            }
-            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .alert(question?.title ?? "", isPresented: Binding { question != nil } set: { if !$0 { question = nil } }, presenting: question) { q in
-                Button(q.action, role: .destructive) { Task { try? await q.work(); await load() } }; Button("Cancel", role: .cancel) {}
-            } message: { Text($0.losing) }
-        }
-        .task { wifiOnly = game.wifiOnly; await load() }
-    }
-    private func load() async { local = ((try? game.savesOnDevice()) ?? []).sorted(); saves = (try? await game.recoverableSaves()) ?? [] }
-    private func guarded(_ title: String, _ action: String, _ run: @escaping (Bool) async throws -> Guarded) -> some View {
-        ActionButton(title, role: action == "Restore this save" ? nil : .destructive) {
-            if case .needsConfirmation(let losing) = try await run(false) { question = Question(title: title + "?", losing: losing, action: action) { _ = try await run(true) } } else { await load() }
-        }
-    }
-}
 /// Everything the machine has said, the last one first.
 // @spec CLI-MSG-005
 struct MessageList: View {

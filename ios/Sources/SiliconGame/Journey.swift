@@ -1,0 +1,436 @@
+#if DEBUG && os(iOS)
+import Foundation
+
+/// Used only by the isolated UI-test launcher. Each scenario is confined to a temporary save and an in-process transport.
+private struct StillClock: DeviceClock {
+    let wall = Date(timeIntervalSince1970: 1_800_000_000)
+    let continuous = 100.0
+    let bootSession: String? = "frozen"
+    func sleep(seconds: Double) async throws { try await Task.sleep(for:.seconds(seconds)) }
+}
+extension Environment {
+    public mutating func prepareJourney(_ name: String) throws {
+        try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
+        if ["powerCatalogRevisions","cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
+        if name.hasPrefix("changeDuringPress.") { clock = StillClock() }
+        if JourneyService.handles(name) {
+            clock = StillClock()
+            transport = JourneyService(name)
+            connection = { .wifi }
+        }
+        if name.hasPrefix("oldRules.") || name == "incompatibleBuild" {
+            let version = Int(name.suffix(1)) ?? 3
+            catalogs = { Array(try Catalog.bundled().prefix(version)) }
+        }
+    }
+}
+
+extension Game {
+    public func seedJourney(_ name: String) async throws {
+        if name == "incompatibleBuild" { try await store.require(build:environment.build+1) }
+        if case let .skills(book) = rules?.catalog {
+            let server = ["powerCatalogRevisions","cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","removeRefinementOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","twiceReplacedOrders","slowFirstOrderWriteFails"]
+            if server.contains(name) || name.hasPrefix("changeDuringPress.") {
+                try await seedMachine(store,book:book,name:name)
+            }
+        }
+        let source = store
+        switch name {
+        case "changeDuringPress.target":
+            await source.replaceNextOffer { $0.item = .memory }
+        case "changeDuringPress.gainBelowDisplayPrecision":
+            // An exact gain changes by a thousandth while the compact label stays the same.
+            await source.replaceNextOffer { row in
+                guard case .operations(var gain) = row.gain else { assertionFailure("Expected an Operations gain"); return }
+                gain.exact += ".001"
+                row.gain = .operations(gain)
+            }
+        case "changeDuringPress.count":
+            beforePurchase = { [weak self] in self?.buy(.ten); self?.beforePurchase = nil }
+        case "changeDuringPress.price","changeDuringPress.eligibility","changeDuringPress.expiry":
+            if name.hasSuffix("expiry") {
+                try await source.change { $0.state.boost = .init(startId:"boost",endTick:1,cyclesBps:30000,opsBps:30000) }
+            }
+            beforePurchase = { [weak self] in
+                self?.beforePurchase = nil
+                do {
+                    try await source.change { r in
+                        if name.hasSuffix("price") { r.state.priceLevel = Digits.times(r.state.priceLevel,2) }
+                        if name.hasSuffix("eligibility") { r.state.cycles = "0" }
+                        if name.hasSuffix("expiry") { r.state.boost = nil }
+                    }
+                } catch { assertionFailure("Could not update the offer") }
+            }
+        case "powerCatalogRevisions":
+            let fresh = screen.state
+            try await source.change { $0.state.unlocks.removeAll { $0.feature == "server" } }
+            afterBackground = { [weak self] in
+                guard let self, case .skills(let book) = self.rules?.catalog else { throw NotNow.gone }
+                try await self.seedMachine(source,book:book,name:"frozenServer")
+                self.afterBackground = { [weak self] in
+                    try await source.removeJourneyRegulator()
+                    self?.afterBackground = { try await source.change { $0.state = fresh } }
+                }
+            }
+        case "cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink":
+            guard case .skills(let book) = rules?.catalog, let order = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "orders" }) else { throw NotNow.gone }
+            let initial = screen.state
+            try await source.change { r in
+                r.state.cores = 4
+                r.state.skills = [.init(item:"orders",cost:order.cost,bonuses:order.effects.map(\.bonus))]
+                r.state.orders = .init(parts:false,upgrades:false,designs:true,reserveBps:0)
+            }
+            await source.enterForeground()
+            await source.enterBackground()
+            try await source.change { $0.mark -= 86400; $0.continuous -= 86400 }
+            await source.enterForeground()
+            try await source.change { r in
+                if name == "removeCopperOnReportLink" { r.state = initial }
+                else { r.reviewing = true; r.conflict = "expected" }
+            }
+        case "twiceReplacedOrders":
+            beforeOrderWrite = { [weak self] in
+                do { try await source.change { $0.state.orders.reserveBps = 1000 } }
+                catch { assertionFailure("Unable to commit the first remote order change") }
+                self?.beforeOrderWrite = {
+                    do { try await source.change { $0.state.orders.reserveBps = 7500 } }
+                    catch { assertionFailure("Unable to commit the second remote order change") }
+                }
+            }
+        case "replaceSiblingDuringConfirmation":
+            beforeDecision = { try await source.replaceJourneySibling() }
+        case "removeRefinementOnConfirm":
+            beforeDecision = { try await source.change { $0.state.upgrades = [] } }
+        case "durationChangesOnPress":
+            guard case .skills(let book) = rules?.catalog, let lab = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "labs" }) else { throw NotNow.gone }
+            beforeDecision = {
+                try await source.change { $0.state.skills.append(.init(item:lab.item,cost:lab.cost,bonuses:lab.effects.map(\.bonus))) }
+            }
+        case "ordersOffHourAway":
+            afterBackground = {
+                try await source.change { $0.continuous -= 3600; $0.mark -= 3600 }
+            }
+        case "oneOpenSlowCommit":
+            beforePurchase = { try? await Task.sleep(for:.seconds(2)) }
+            afterBackground = { try await source.change { $0.state.cores = 15 } }
+        case "planEligibilityChanges":
+            afterBackground = {
+                try await source.change { $0.state.research.append(.init(feature:"lowPower",level:10,bonusBps:20000)) }
+            }
+        case "tiedJobs":
+            afterBackground = { [weak self] in
+                // Hold both slots at the completion boundary until the next engine step.
+                try await source.change { $0.state.tick = 5 }
+                Task { [weak self] in
+                    do {
+                        try await Task.sleep(for:.seconds(4))
+                        try await source.change { $0.continuous -= 1; $0.mark -= 1 }
+                        await self?.show()
+                    } catch { assertionFailure("Could not advance the lab") }
+                }
+            }
+        default: break
+        }
+        if name == "adaServer", let profile {
+            try saveProfile(.init(name:"Ada",portrait:1,title:1),original:profile)
+        }
+        if name == "duplicateNameFrozenClock", let profiles {
+            let other = try profiles.open(newId(),verified:nil)
+            _ = try profiles.write(.init(name:"**Ada**"),for:other)
+        }
+        if name == "failFirstBuyCommit" {
+            try await store.change { $0.state.cycles = "500" }
+            await store.failNextEntry("buy")
+        }
+        if name == "slowFirstOrderWriteFails" {
+            await store.failNextEntry("setOrders")
+            beforeOrderWrite = { try? await Task.sleep(for:.seconds(2)) }
+        }
+        if let service = environment.transport as? JourneyService {
+            let session = Vault.Session(.init(profileId:"journey",deviceId:"device",sessionId:"session",linked:true,accessToken:"fake",refreshToken:"fake"))
+            try Vault(store:environment.secrets).keep(session,for:screen.saveId)
+            try await store.signedIn(session)
+            let data = try Catalog.bundled().last!
+            let latest = try Rules(engine:environment.engine,catalog:data)
+            var state = await store.record.state
+            if name.hasPrefix("oldRules."), case .skills(let book) = latest.catalog {
+                var env = environment
+                env.catalogs = { try Catalog.bundled() }
+                let other = try Store(creating:env.directory.appendingPathComponent("remote.sqlite"),saveId:newId(),session:nil,offset:nil,environment:env)
+                try await seedMachine(other,book:book,name:"threeInsights")
+                state = await other.record.state
+            }
+            var earlier = state
+            if name == "slowUploadThenSlowRestore", case .skills(let book) = latest.catalog {
+                let other = try Store(creating:environment.directory.appendingPathComponent("archive.sqlite"),saveId:newId(),session:nil,offset:nil,environment:environment)
+                try await seedMachine(other,book:book,name:"threeInsights")
+                earlier = await other.record.state
+            }
+            try await service.configure(state,earlier:earlier,catalog:data,id:latest.catalog.catalogId)
+            if name == "slowUploadThenSlowRestore" {
+                let now = environment.clock.wall
+                _ = try await store.adopt(service.checkpoint(),heard:.init(server:now,continuous:environment.clock.continuous,wall:now),through:nil)
+                await show()
+                if let profile { try saveProfile(.init(name:"Ada"),original:profile) }
+                guard await tap(.overclock) == .saved else { throw NotNow.gone }
+                await service.setUploaded(store.record.state)
+            }
+            if name == "firstComparisonUnavailable" || name == "sameDeviceNamesWithdrawThenResolve" || name == "twiceReplacedOrders" {
+                try await store.change { $0.reviewing = true; $0.conflict = "expected" }
+            }
+        }
+        try await seedProfiles(name)
+        await show()
+        if name == "frozenOverclock" { _ = await tap(.overclock) }
+    }
+
+    private func seedMachine(_ store:Store, book:SkillsCatalog, name:String) async throws {
+        let early = name == "threeInsights"
+        let stages = Array(book.stages.prefix { $0.feature != (early ? "processor" : "supercomputer") })
+        let ladder = book.ladder.prefix { $0.stage != (early ? "processor" : "server") || (!early && $0.number == 1 && $0.stage == "server") }
+        try await store.change { r in
+            var s = r.state
+            s.steps = ladder.count
+            s.insights = ladder.reduce(0) { $0 + $1.insights }
+            s.operations = ladder.last!.operations
+            s.unlocks = stages.map { .init(feature:$0.feature,source:$0.feature,catalogId:book.catalogId,tick:0) }
+            s.speed = stages.reduce("1") { Digits.times($0,$1.speed) }
+            s.priceLevel = stages.reduce("1") { Digits.times($0,$1.prices) }
+            let goal = book.stages[stages.count]
+            s.goal = .init(feature:goal.feature,operations:goal.operations)
+            s.rebuild = true; s.supplies = 4; s.cycles = String(repeating:"9",count:54)
+            if ["replaceSiblingDuringConfirmation","removeRefinementOnConfirm"].contains(name) {
+                let learned = name == "replaceSiblingDuringConfirmation" ? ["dense","wide","planes","masks"] : ["labs"]
+                s.cores = 100
+                s.upgrades = [.init(item:"clock",level:1,bonus:500)]
+                s.research = [.init(feature:"parallelism",level:4,bonusBps:2000)]
+                s.skills = book.tree.flatMap(\.places).joined().filter { learned.contains($0.item) }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) }
+            }
+            if name == "oneOpenSlowCommit" { s.cores = 4 }
+            if name == "durationChangesOnPress" || name == "tiedJobs" {
+                s.research = [.init(feature:"parallelism",level:4,bonusBps:2000)]
+            }
+            if name == "tiedJobs" {
+                s.skills = book.tree.flatMap(\.places).joined().filter { ["labs","notes","refinement","secondLab"].contains($0.item) }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) }
+                s.jobs = [.init(startId:"first",feature:"parallelism",level:5,dueTick:5,paid:"1",bonusBps:500),
+                          .init(startId:"second",feature:"lithography",level:1,dueTick:5,paid:"1",bonusBps:500)]
+            }
+            if name == "longBuild" {
+                s.cores = 100; s.memory = 100
+                s.designs = book.designs.filter { ["copper","bus","trench"].contains($0.item) }.map { .init(item:$0.item,bonus:$0.bonus) }
+            }
+            if name.lowercased().contains("order") {
+                s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == "orders" }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) }
+                s.orders = .init(parts:false,upgrades:false,designs:false)
+            }
+            r.state = s; r.pictured = stages.last!.feature; r.since = .init(tick:0,operations:s.operations)
+        }
+    }
+
+    private func seedProfiles(_ name: String) async throws {
+        guard let profiles, let profile else { return }
+        let ada = Appearance(name:"Ada",portrait:1,title:1)
+        let grace = Appearance(name:"Grace",portrait:2,title:2,showStage:true)
+        let player = "journey-player"
+        @discardableResult func bind(_ appearance: Appearance, proven: Bool = true) throws -> String {
+            let save = newId()
+            _ = try profiles.write(appearance,for:profiles.open(save,verified:nil))
+            if proven { _ = try profiles.open(save,verified:player) }
+            return save
+        }
+        switch name {
+        case "receiptForOtherPlayerOnForeground":
+            let original = store
+            let id = profile.save
+            try saveProfile(ada,original:profile)
+            try await original.change { $0.profileId = player; $0.linked = true }
+            await show()
+            let other = try bind(grace,proven:false)
+            let file = environment.directory.appendingPathComponent("saves/"+other+".sqlite")
+            let second = try Store(creating:file,saveId:other,session:nil,offset:nil,environment:environment)
+            guard case .skills(let book) = rules?.catalog else { throw NotNow.gone }
+            try await seedMachine(second,book:book,name:"frozenServer")
+            try await open(save:other)
+            let vault = Vault(store:environment.secrets)
+            afterBackground = { [weak self] in
+                self?.afterBackground = nil
+                var receipt = Vault.Deletion(saveId:id,request:.init(path:"/v1/account/deletion",key:newId(),body:""),statusSecret:"fixture-status-secret",profile:player)
+                try vault.update(receipt)
+                receipt.deletionId = "receipt"
+                try vault.update(receipt)
+                try await original.change { $0.closed = true }
+            }
+        case "firstSwitchFailsThenSucceeds":
+            try saveProfile(ada,original:profile)
+            let other = try bind(grace,proven:false)
+            let file = environment.directory.appendingPathComponent("saves/"+other+".sqlite")
+            let second = try Store(creating:file,saveId:other,session:nil,offset:nil,environment:environment)
+            guard case .skills(let book) = rules?.catalog else { throw NotNow.gone }
+            try await seedMachine(second,book:book,name:"frozenServer")
+            beforeSwitch = { [weak self] in
+                self?.beforeSwitch = { try await Task.sleep(for:.seconds(2)) }
+                throw NotNow.gone
+            }
+        case "signedInUnsentAccountWarning":
+            try await store.change { $0.linked = true; $0.profileId = player; $0.askDeletion = true }
+            _ = await tap(.overclock)
+        case "serverRecoveryHold":
+            try await store.seedRecovery()
+        case "twoEditedMatchesThenThirdAndDuplicate","choice.diskFull","choice.thirdMatch","choice.erasedMachine":
+            try saveProfile(ada,original:profile)
+            try await store.change { $0.profileId = player; $0.state.cycles = "500" }
+            await show()
+            let second = try bind(grace)
+            reloadProfile()
+            switch name {
+            case "twoEditedMatchesThenThirdAndDuplicate":
+                guard case .skills(let book) = rules?.catalog else { throw NotNow.gone }
+                let file = environment.directory.appendingPathComponent("saves/"+second+".sqlite")
+                let other = try Store(creating:file,saveId:second,session:nil,offset:nil,environment:environment)
+                try await seedMachine(other,book:book,name:"frozenServer")
+                try await other.change { $0.profileId = player }
+                // The active window still holds the first two candidates. Two more
+                // verified arrivals will be visible when the database is reopened.
+                try bind(Appearance(name:"Lin",portrait:3))
+                try bind(grace)
+            case "choice.diskFull":
+                try profiles.db.rows("""
+                    create temp trigger reject_choice before update on appearance
+                    begin select raise(abort,'Storage full'); end
+                    """)
+            case "choice.thirdMatch": try bind(Appearance(name:"Lin",portrait:3))
+            default: try profiles.remove(second,entire:false)
+            }
+        case _ where name.hasPrefix("deletion."):
+            try saveProfile(ada,original:profile)
+            try await store.change { $0.profileId = player }
+            await show()
+            let duplicate = name == "deletion.duplicateReceiptAfterConsolidation"
+            let retiring = duplicate ? try bind(ada) : profile.save
+            reloadProfile()
+            let source = store
+            let retire = { [weak self, weak profiles] () throws -> Void in
+                guard let profiles else { throw NotNow.gone }
+                if name == "deletion.interruptedCleanup" {
+                    // The machine closes durably. The first removal rolls back, and
+                    // a new process must retry before reading the appearance.
+                    try profiles.db.rows("""
+                        create temp trigger interrupt_cleanup before delete on appearance
+                        begin select raise(abort,'Interrupted cleanup'); end
+                        """)
+                } else {
+                    try profiles.remove(retiring,entire:true)
+                    if duplicate { try profiles.remove(retiring,entire:true) }
+                }
+                Task { [weak self] in
+                    do { try await source.change { $0.closed = true } }
+                    catch { assertionFailure("Could not persist test account closure"); return }
+                    await self?.show()
+                }
+            }
+            if name == "deletion.beforeSave" { profiles.beforeWrite = retire }
+            else { profiles.afterWrite = retire }
+        case "concurrentProfileSave":
+            // Leave the first window on its original revision. A separate writer commits.
+            _ = try Profiles(environment.directory).write(grace,for:profile)
+        case "unreadableAppearanceStaleReset":
+            try await store.change { $0.state.cycles = "500" }
+            try profiles.db.rows("update appearance set value=? where owner=?",Data("invalid".utf8),profile.owner)
+            reloadProfile()
+            try profiles.db.rows("update appearance set revision=revision+1 where owner=?",profile.owner)
+        case "missingArtUntilRestart":
+            try saveProfile(grace,original:profile)
+        case "equalThenDifferent","oneEdited","explicitResetVersusEdit","onlyPreviewEdited","partlyVerified":
+            if ["equalThenDifferent","partlyVerified"].contains(name) { try saveProfile(ada,original:profile) }
+            if name == "explicitResetVersusEdit" { try saveProfile(Appearance(),original:profile) }
+            try await store.change { $0.profileId = player }
+            await show()
+            if name == "equalThenDifferent" { try bind(ada) }
+            try bind(name == "onlyPreviewEdited" ? Appearance(showStage:true) : grace,proven:name != "partlyVerified")
+            reloadProfile()
+        default: break
+        }
+    }
+}
+
+/// An isolated wire peer. It never forwards requests or receives real credentials.
+actor JourneyService: Transport {
+    static func handles(_ name:String) -> Bool {
+        name.hasPrefix("oldRules.") || ["twiceReplacedOrders","firstComparisonUnavailable","sameDeviceNamesWithdrawThenResolve","archivesOfflineThenPageTwoFails","slowUploadThenSlowRestore"].contains(name)
+    }
+    let name: String
+    private var catalog = Data(), reference = [String:String]()
+    private var current: MachineState?, earlier: MachineState?, uploaded: MachineState?
+    private var comparisons = 0, listings = 0
+    private var rechecked = false, restored = false, manual = false, committed = false
+    init(_ name: String) { self.name = name }
+    func configure(_ state:MachineState, earlier: MachineState, catalog: Data, id:String) throws {
+        self.current = state
+        self.earlier = earlier
+        self.catalog = catalog
+        reference = ["catalogId":id,"digest":sha256(catalog)]
+    }
+    func setUploaded(_ state: MachineState) { uploaded = state }
+    func manualSync() { manual = true }
+    private func json(_ state: MachineState) throws -> Any { try JSONSerialization.jsonObject(with:JSONEncoder().encode(state)) }
+    private func branch(_ state:MachineState) throws -> [String:Any] {
+        ["deviceName":"iPhone","purchaseCount":1,"state":try json(state)]
+    }
+    private var position: [String:Any] { ["generation":restored ? 2 : 1,"revision":committed ? 1 : 0,"checkpointId":restored ? "restored" : committed ? "committed" : "start"] }
+    private func head() throws -> [String:Any] {
+        guard let current else { throw NotNow.offline }
+        return ["position":position,"state":try json(current),"catalog":reference,"anchor":stamp(StillClock().wall),"streamId":"journey","nextSequence":committed ? 2 : 1]
+    }
+    func checkpoint() throws -> Data { try JSONSerialization.data(withJSONObject:head()) }
+    func send(_ request:Request) async throws -> Response {
+        guard let current, let earlier else { throw NotNow.offline }
+        func reply(_ body:[String:Any]) throws -> Response {
+            .init(status:200,body:try JSONSerialization.data(withJSONObject:body))
+        }
+        let path = request.path
+        switch path {
+        case _ where path.hasPrefix("/v1/bootstrap?"):
+            guard manual || rechecked || (name == "slowUploadThenSlowRestore" && listings > 0) else { throw NotNow.offline }
+            return try reply(["active":reference,"migratesFrom":[],"minimumBuild":1])
+        case _ where path.hasPrefix("/v1/catalogs/"):
+            return Response(status:200,body:catalog)
+        case "/v1/sync":
+            return try reply(["head":head(),"conflicts":rechecked && comparisons < 2 ? ["expected"] : []])
+        case "/v1/conflicts/expected":
+            comparisons += 1
+            if name == "firstComparisonUnavailable" && comparisons == 1 { throw NotNow.offline }
+            return try reply(["conflictId":"expected","comparisonId":"check-\(comparisons)","expected":position,
+                              "cloud":branch(current),"proposed":branch(current),"bounded":branch(current),
+                              "choices":rechecked ? [] : ["cloud","proposed","bounded","recheck"],
+                              "reason":"clock","claimedSeconds":300,"availableSeconds":120])
+        case "/v1/conflicts/expected/resolve":
+            rechecked = true
+            return try reply([:])
+        case "/v1/archives", "/v1/archives?cursor=more":
+            if path == "/v1/archives" { listings += 1 }
+            let more = path.hasSuffix("=more")
+            if name == "archivesOfflineThenPageTwoFails" {
+                if listings == 1 || (listings == 2 && more) { throw NotNow.offline }
+                if listings == 2 { try await Task.sleep(for:.seconds(2)) }
+            }
+            let item:[String:Any] = ["archiveId":more ? "second" : "first","branch":try branch(earlier),"expiresAt":"2030-01-01T00:00:00Z"]
+            var body:[String:Any] = ["items":[item]]
+            if !more && name == "archivesOfflineThenPageTwoFails" { body["nextCursor"] = "more" }
+            return try reply(body)
+        case "/v1/replays":
+            guard let uploaded else { throw NotNow.offline }
+            try await Task.sleep(for:.seconds(2))
+            self.current = uploaded
+            committed = true
+            return try reply(["uploadId":"upload","status":"committed","nextChunk":1,"head":head()])
+        case "/v1/archives/first/restore":
+            guard committed else { throw NotNow.gone }
+            try await Task.sleep(for:.seconds(2))
+            restored = true
+            self.current = earlier
+            return try reply([:])
+        default: throw NotNow.offline
+        }
+    }
+}
+#endif

@@ -23,15 +23,35 @@ import SwiftUI
             let info = Bundle.main.infoDictionary ?? [:], address = (info["SiliconServer"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
             let build = info["CFBundleVersion"] as? String
             var environment = try SiliconGame.Environment.live(server: address, network: network, build: SiliconGame.Environment.build(build), deviceName: UIDevice.current.name)
-            if arguments.contains("-uiTest") { // A new offline machine for every test.
+            #if DEBUG
+            if arguments.contains("-uiTest") {
+                let directory = FileManager.default.temporaryDirectory.appendingPathComponent("silicon-ui-test", isDirectory: true)
+                if !arguments.contains("-uiTestResume"), FileManager.default.fileExists(atPath: directory.path) {
+                    try FileManager.default.removeItem(at: directory)
+                }
+                environment.directory = directory
+                environment.secrets = TemporarySecrets()
+                environment.transport = OfflineTransport()
                 environment.connection = { .none }
-                environment.directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                environment.origin = { .unknown }
+                if let scenario = value("-uiTestScenario") {
+                    try environment.prepareJourney(scenario)
+                    try scenario.write(to:directory.appendingPathComponent("journey"), atomically:true, encoding:.utf8)
+                } else if let scenario = try? String(contentsOf:directory.appendingPathComponent("journey"),encoding:.utf8) {
+                    try environment.prepareJourney(scenario)
+                }
                 // The machine passes every stage up to the named one in its first second. The later ones stay out of reach.
                 // `-uiTestNext 120` puts the stage after that at 120 Operations.
                 if let stage = value("-uiTestStage") ?? (value("-uiTestNext") == nil ? nil : "transistor") { environment.catalogs = { [next = value("-uiTestNext")] in try [quick(Catalog.bundled().last!, to: stage, next: next)] } }
                 if value("-uiTestOrigin") == "xcode" { environment.origin = { .xcode } }
             }
+            #endif
             let game = try await Game.launch(environment)
+            #if DEBUG
+            if arguments.contains("-uiTest"), let scenario = value("-uiTestScenario") {
+                try await game.seedJourney(scenario)
+            }
+            #endif
             opened = .success(game)
             for await _ in network.changes { await game.connectionChanged() }
         } catch { opened = .failure(error) }
@@ -68,3 +88,16 @@ private func quick(_ catalog: Data, to stage: String, next later: String?) throw
     rules["stages"] = stages
     return try JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys, .withoutEscapingSlashes])
 }
+
+#if DEBUG
+private struct OfflineTransport: Transport {
+    func send(_ request: Request) async throws -> Response { throw URLError(.notConnectedToInternet) }
+}
+private final class TemporarySecrets: SecretStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var data = [String: Data]()
+    func read(_ name: String) -> Data? { lock.withLock { data[name] } }
+    func write(_ name: String, _ bytes: Data) { lock.withLock { data[name] = bytes } }
+    func delete(_ name: String) { lock.withLock { data[name] = nil } }
+}
+#endif

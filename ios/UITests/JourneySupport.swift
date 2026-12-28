@@ -1,0 +1,140 @@
+import XCTest
+
+// Runs in the simulator. Every test opens a fresh offline machine with `-uiTest offline`.
+// Xcode spreads classes, not methods, over copies of the simulator. So there are several classes that take about equally long.
+
+let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+@MainActor private var height: CGFloat = 0
+
+@MainActor extension XCTestCase {
+    func launch(_ more: [String] = []) -> XCUIApplication {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication(); app.launchArguments = ["-uiTest", "offline"] + more; app.launch()
+        XCTAssertTrue(appears(app.staticTexts["rate"], within: 5))
+        XCTAssertTrue(app.frame.height >= app.frame.width, "The starting layout must be portrait")
+        height = app.frame.height
+        return app
+    }
+    /// `waitForExistence` looks only once a second.
+    func appears(_ e: XCUIElement, within seconds: TimeInterval) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while !e.exists { if Date() > end { return false }; RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1)) }
+        return true
+    }
+    /// Report all issues on a screen. Do not ignore controls hidden behind a header.
+    func audit(_ app: XCUIApplication, for kinds: XCUIAccessibilityAuditType = .all) throws {
+        continueAfterFailure = true; defer { continueAfterFailure = false }
+        try app.performAccessibilityAudit(for: kinds) { issue in
+            // Preserve the failing element in text-only CI logs as well as the result bundle.
+            if let element = issue.element { print("Audit failure", element.identifier, element.label) }
+            return false
+        }
+    }
+
+    /// `-uiTestStage computer` starts a machine that reaches that stage a moment after it opens. The card is complete once it names that stage.
+    func reach(_ stage: String, _ more: [String] = []) -> XCUIApplication {
+        let app = launch(["-uiTestStage", stage] + more)
+        let card = app.buttons.matching(NSPredicate(format: "identifier == 'card' AND label CONTAINS[c] %@", stage)).firstMatch
+        XCTAssertTrue(appears(card, within: 10), "No card for \(stage)")
+        XCTAssertTrue(card.label.localizedCaseInsensitiveContains(stage), "Expected \(stage), got \(card.label)")
+        return app
+    }
+    /// Taps an element wherever it stands on the page. XCTest scrolls to it by itself and fails if it cannot be hit.
+    func tap(_ id: String, in app: XCUIApplication) {
+        let e = id == "discard" ? app.buttons.matching(identifier:id).firstMatch : id == "back" ? app.buttons[id] : app.descendants(matching: .any)[id]
+        XCTAssertTrue(appears(e, within: 5), "There is no \(id)")
+        e.tap()
+    }
+    /// Accessibility snapshots can report intermediate positions during the
+    /// Home-to-app transition or a decelerating pan. Measure after it settles.
+    func settledTop(_ element: XCUIElement) -> CGFloat {
+        var previous = element.frame.minY
+        let end = Date(timeIntervalSinceNow: 3)
+        repeat {
+            RunLoop.current.run(until:Date(timeIntervalSinceNow:0.15))
+            let current = element.frame.minY
+            if abs(current - previous) < 0.25 { return current }
+            previous = current
+        } while Date() < end
+        XCTFail("The row did not settle")
+        return previous
+    }
+    /// Reach offscreen controls, including those in a lazily built list.
+    func bring(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        let e = id == "discard" ? app.buttons.matching(identifier:id).firstMatch : id == "back" ? app.buttons[id] : app.descendants(matching: .any)[id]
+        for i in 0..<30 {
+            if e.exists {
+                let y = e.frame.midY
+                if e.isHittable { return e }
+                scroll(app, by: y - 0.52 * height) // Just below the header, so the next ones are often in view already.
+            } else if i > 0 { scroll(app, by: i < 10 ? height : -height) } // The first time it may only not be drawn yet.
+        }
+        XCTFail("\(id) cannot be reached")
+        return e
+    }
+    /// Begin inside the current scrolling region. At large type sizes the fixed
+    /// counter, section and quantity controls can occupy most of the upper half.
+    func scroll(_ app: XCUIApplication, by points: CGFloat) {
+        let frame = app.frame
+        let region = app.scrollViews.allElementsBoundByIndex.map { $0.frame.intersection(frame) }
+            .filter { $0.width > frame.width * 0.6 && $0.height > 120 }
+            .max { $0.height < $1.height } ?? frame.insetBy(dx:0,dy:frame.height * 0.24)
+        let distance = min(max(abs(points) * 0.65, 55), region.height * 0.57)
+        let speed = min(max(abs(points), 150), 1050)
+        let y = points > 0 ? region.maxY - region.height * 0.18 : region.minY + region.height * 0.18
+        let x = region.minX + region.width * 0.32
+        let corner = app.coordinate(withNormalizedOffset:.zero)
+        let from = corner.withOffset(CGVector(dx:x,dy:y))
+        let to = corner.withOffset(CGVector(dx:x,dy:y + (points > 0 ? -distance : distance)))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: speed), thenHoldForDuration: 0)
+    }
+}
+
+// All fixtures use isolated saves. A scenario supplies starting data, clock steps and
+// replies from the fake service. Only the app renders views or applies player input.
+@MainActor extension XCUIApplication {
+    func element(_ id: String) -> XCUIElement {
+        if id == "back" || id == "discard" || id == "keepEditing" || id == "decideLater" || id == "plan.save" { return buttons.matching(identifier:id).firstMatch }
+        return descendants(matching: .any)[id]
+    }
+    func show(_ ids: String..., file: StaticString = #filePath, line: UInt = #line) {
+        for id in ids {
+            let target = element(id)
+            XCTAssertTrue(target.exists || target.waitForExistence(timeout: 4), "Missing \(id)", file: file, line: line)
+        }
+    }
+    func absent(_ ids: String..., file: StaticString = #filePath, line: UInt = #line) {
+        for id in ids { XCTAssertFalse(element(id).exists, "Unexpected \(id)", file: file, line: line) }
+    }
+    func go(_ ids: String..., file: StaticString = #filePath, line: UInt = #line) {
+        for id in ids {
+            show(id, file: file, line: line)
+            element(id).tap()
+        }
+    }
+    func says(_ id: String, _ parts: String..., file: StaticString = #filePath, line: UInt = #line) {
+        show(id, file: file, line: line)
+        let control = element(id)
+        let text = control.label + " " + (control.value as? String ?? "")
+        for part in parts {
+            XCTAssertTrue(text.localizedCaseInsensitiveContains(part), "\(id) expected \(part) in \(text)", file: file, line: line)
+        }
+    }
+    func disabled(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        show(id, file: file, line: line)
+        XCTAssertFalse(element(id).isEnabled, file: file, line: line)
+    }
+    func resumeSave() {
+        terminate()
+        launchArguments = ["-uiTest", "offline", "-uiTestResume", "YES"]
+        launch()
+        show("rate")
+    }
+}
+
+@MainActor extension XCTestCase {
+    func scenario(_ name: String, _ options: [String] = []) -> XCUIApplication {
+        launch(["-uiTestScenario", name] + options)
+    }
+}

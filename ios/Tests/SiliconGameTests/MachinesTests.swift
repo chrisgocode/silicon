@@ -81,6 +81,7 @@ private let rich = String(repeating: "9", count: 20)
     // @spec CLI-UI-031
     @Test(arguments: [false, true]) func movingToNewRulesIsExplainedOnce(_ elsewhere: Bool) async throws {
         let (p, g) = try await older()
+        let earlier = p.voice.said.count
         p.offerMachines()
         if elsewhere { // The other device asked for the move. This one only adopts the result.
             p.cloud.saves[p.save.id]!.catalog = machines; p.become(try TestEngine.run([], from: p.save.state, catalog: machines).0)
@@ -94,7 +95,7 @@ private let rich = String(repeating: "9", count: 20)
         #expect(says(card.text, "nothing was taken"))
         #expect(!says(card.text, "automatic research"))
         #expect(!g.screen.notices.contains { if case .rulesChanged = $0 { true } else { false } })
-        #expect(p.voice.said == [card.spoken]) // CLI-UI-030 holds for this card too.
+        #expect(Array(p.voice.said.dropFirst(earlier)) == [card.spoken]) // CLI-UI-030 holds for this card too.
         g.closeCard(); await p.connect(g)
         #expect(g.screen.card == nil)
     }
@@ -199,7 +200,7 @@ private let rich = String(repeating: "9", count: 20)
         #expect(await g.tap(.overclock) == .saved)
         await p.play(g, 10)
         #expect(g.screen.card == card)
-        #expect(p.voice.said.count == 1)
+        #expect(p.voice.said.count == 2 && p.voice.said.first == card.spoken && says(p.voice.said.last, "Memory", "1"))
         g.closeCard()
         #expect(g.screen.card == nil)
         await p.play(g, 10)
@@ -471,6 +472,21 @@ private let rich = String(repeating: "9", count: 20)
         #expect(await g.tap(.stopPlan) == .saved)
         #expect(g.screen.state.plan == nil)
     }
+    // @spec CLI-EDIT-013
+    @Test func aReplacementPlanMustBeReviewedBeforeSaving() async throws {
+        let (_, game) = try await Phone.machine(at("computer"))
+        let shown = game.screen.state.plan
+        let changed = MachineState.Plan(order:["parallelism"],ceiling:"2000")
+        let proposed = PlanDraft(order:["lowPower"],ceiling:"3000")
+        try await game.store.change { $0.state.plan = changed }
+        guard case .refused = await game.tap(proposed.tap,checking:.plan(shown)) else {
+            Issue.record("The stale editor overwrote the new plan"); return
+        }
+        #expect(game.screen.state.plan == changed)
+        #expect(await game.tap(proposed.tap,checking:.plan(changed)) == .saved)
+        #expect(game.screen.state.plan?.order == proposed.order)
+    }
+
     // @spec CLI-UI-023, CLI-UI-025
     @Test func aPlanWithSeveralProjectsIsOneDecision() async throws {
         let (p, g) = try await Phone.machine(at("computer"))

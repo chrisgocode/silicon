@@ -236,12 +236,16 @@ import Testing
         #expect(gaps.max()! > gaps.min()!)
     }
     // Pins: a refresh replaces both tokens and repeating it returns the same pair (access, identity lifecycle).
-    // @spec CLI-SYNC-012
+    // @spec CLI-SYNC-012, CLI-SYNC-033
     @Test func aRefusedRequestRefreshesTheSessionOnce() async throws {
         let (p, g) = try await Phone.synced(apple: true)
         p.cloud.answer("POST /v1/replays", FakeCloud.problem(401, "unauthorized"))
         #expect(await g.tap(memory) == .saved); await p.sync(g)
         #expect(p.cloud.requests("POST /v1/sessions/refresh").count == 1)
+        let attempts = p.cloud.uploadsSent
+        try #require(attempts.count == 2)
+        #expect(attempts[0].key == attempts[1].key && attempts[0].bytes == attempts[1].bytes)
+        #expect(attempts[0].token != attempts[1].token)
         #expect(p.save.state.memory == 2)
         #expect(!g.screen.offers.contains(.signInWithApple))
     }

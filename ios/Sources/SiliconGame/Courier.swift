@@ -156,15 +156,20 @@ actor Courier {
         guard response.status < 400 else { throw Refused(status: response.status, problem: (try? JSONDecoder().decode(ProblemAnswer.self, from: response.body)) ?? ProblemAnswer(code: "unknown")) }
         return Answer(status: response.status, body: response.body, heard: heard, retryAfter: after)
     }
-    // @spec CLI-SYNC-012, CLI-PLAY-005
+    // @spec CLI-SYNC-012, CLI-PLAY-005, CLI-SYNC-032, CLI-SYNC-033
     func authorized(_ method: String, _ path: String, key: String? = nil, body: Data? = nil) async throws -> Answer {
         guard var session = try vault.session(saveId) else { throw Expired() }
         let kind = "refresh.\(saveId)", refreshing = try vault.read("pending.\(kind)", as: Vault.Pending.self) != nil
         if !refreshing { do { return try await send(method, path, token: session.accessToken, key: key, body: body) } catch let r as Refused where r.status == 401 {} }
         do {
-            session = try keep(await secret(kind, "/v1/sessions/refresh", RefreshBody(refreshToken: session.refreshToken)).read())
+            let answer: SessionAnswer = try await secret(kind, "/v1/sessions/refresh", RefreshBody(refreshToken: session.refreshToken)).read()
+            guard try vault.session(saveId)?.refreshToken == session.refreshToken else { throw Stop.wait }
+            session = try keep(answer)
             return try await send(method, path, token: session.accessToken, key: key, body: body)
-        } catch let r as Refused where r.status == 401 { throw Expired() }
+        } catch let r as Refused where r.status == 401 {
+            if try vault.session(saveId)?.refreshToken == session.refreshToken { try vault.keep(nil, for: saveId) }
+            throw Expired()
+        }
     }
     private struct RefreshBody: Encodable { var refreshToken: String }
     private func keep(_ a: SessionAnswer, for save: String? = nil) throws -> Vault.Session {
@@ -196,10 +201,13 @@ actor Courier {
 
     // MARK: One pass
 
+    // @spec CLI-ACCT-022, CLI-ACCT-023, CLI-ACCT-024, CLI-DEL-013
     private func pass(everything all: Bool) async throws {
-        if all { try await endSessions() }
         try await finishDeletion(checkStatus: all)
+        if all { try await endSessions() }
         let r = await store.record
+        guard try !vault.blocked(saveId, r.profileId) else { return }
+        try await store.reconcileHeld()
         guard !r.closed else { return }
         let rules = all ? try await bootstrap() : nil
         guard !r.signedOut, !r.needsApple, !r.cannotSync else { return }
@@ -208,7 +216,7 @@ actor Courier {
             do {
                 do { try await exchange(everything: all || attempt > 0, rules) } catch let r as Refused where r.problem.code == "recoveryHold" { try await recover() }
                 return
-            } catch is Expired where attempt < 2 { try await replaceCredential() } catch is Expired { throw Stop.retry(after: nil) } catch let r as Refused {
+            } catch is Expired where attempt < 2 { continue } catch is Expired { throw Stop.retry(after: nil) } catch let r as Refused {
                 if r.problem.code == "unsupportedVersion", let build = r.problem.requiredBuild { try await store.require(build: build) }
                 throw Stop.wait
             }
@@ -224,7 +232,8 @@ actor Courier {
             if await store.record.recovering { return try await recover() }
             all = true
         }
-        for kind in ["recover", "restore", "resolve"] { if let r = try await store.saved(kind) { _ = try? await change(kind, r.path, r.body); all = true } }
+        try await resumeRestore()
+        for kind in ["recover", "resolve"] { if let r = try await store.saved(kind) { _ = try? await change(kind, r.path, r.body); all = true } }
         try await upload(includingTime: false, onlyWaiting: true)
         if await store.needsCloudSave { all = true }
         if all { try await fetch() }
@@ -303,7 +312,15 @@ actor Courier {
             let o: UploadAnswer = try a.read()
             switch o.status {
             case "receiving": try await store.received(u.id, next: o.nextChunk)
-            case "committed": try await store.keepReceipt(o); evidence = nil; _ = try await store.adopt(rawField("head", in: a.body)!, heard: a.heard, through: u.last, trimmed: o.trimmedSeconds ?? 0)
+            case "committed":
+                try await store.keepReceipt(o)
+                evidence = nil
+                guard let raw = rawField("head", in: a.body) else { throw Stop.wait }
+                if try vault.blocked(saveId, await store.record.profileId) {
+                    try await store.holdCommit(raw, a.heard, u.last, o.trimmedSeconds ?? 0)
+                    throw Stop.wait
+                }
+                _ = try await store.adopt(raw, heard: a.heard, through: u.last, trimmed: o.trimmedSeconds ?? 0)
             case "review":
                 try await store.review(u.id, conflict: o.conflictId!)
                 // Only a moment is missing, so the server confirms it by itself. Ask again soon.
@@ -420,21 +437,61 @@ actor Courier {
             return await store.record.conflict == nil ? .alreadyResolved : .chooseAgain
         }
     }
-    func archives() async throws -> [ArchivesAnswer.Item] {
-        var all: [ArchivesAnswer.Item] = [], path = "/v1/archives"
-        while true {
-            let page: ArchivesAnswer = try await authorized("GET", path).read(); all += page.items
-            guard let next = page.nextCursor else { return all }
-            path = "/v1/archives?cursor=\(next.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)"
-        }
+    struct ArchiveListing: Sendable {
+        var items: [ArchivesAnswer.Item] = []
+        var complete = false
     }
-    // @spec CLI-REV-012
-    func restore(archive id: String) async throws {
-        try await pass(everything: true)
-        struct Body: Encodable { var expected: Position }
-        let s: SyncAnswer = try await authorized("GET", "/v1/sync").read()
-        try await finished(change("restore", "/v1/archives/\(id)/restore", Data(compact(Body(expected: s.head.position)).utf8)).answer)
-        try await fetch()
+    // @spec CLI-REV-030, CLI-REV-031
+    func archiveListing() async throws -> ArchiveListing {
+        var result = ArchiveListing(), path = "/v1/archives", visited = Set<String>()
+        while visited.insert(path).inserted {
+            guard allowed(), let page = try? await authorized("GET", path).read(ArchivesAnswer.self) else { break }
+            result.items += page.items
+            guard let next = page.nextCursor else { result.complete = true; break }
+            guard let cursor = next.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { break }
+            path = "/v1/archives?cursor=" + cursor
+        }
+        return result
+    }
+    func archives() async throws -> [ArchivesAnswer.Item] {
+        let result = try await archiveListing()
+        guard result.complete else { throw NotNow.offline }
+        return result.items
+    }
+    struct Preview: Sendable { let stage: String, id: String, save: String, position: Position, summary: String, expires: String }
+    private func eligible(_ id: String) async throws -> ArchivesAnswer.Item {
+        guard allowed(), let item = try await archives().first(where: { $0.archiveId == id }),
+              let expiry = instant(item.expiresAt), expiry > environment.clock.wall + (await store.record.offset ?? 0)
+        else { throw NotNow(errorDescription: "This archive is unavailable. Refresh your saves.") }
+        return item
+    }
+    // @spec CLI-REV-012, CLI-ARCH-001, CLI-ARCH-003, CLI-ARCH-004, CLI-ARCH-005, CLI-ARCH-006
+    func prepare(_ id: String) async throws -> Preview {
+        try await syncNow()
+        let item = try await eligible(id), position = try await store.restorePosition()
+        let before = await store.record.state, after = item.branch.state
+        return Preview(stage: Words.name(MachineStage(of:after).rawValue), id: id, save: saveId, position: position,
+            summary: "Replace \(Words.name(MachineStage(of:before).rawValue)) at \(before.operations) Operations and \(before.cycles) Cycles with \(Words.name(MachineStage(of:after).rawValue)) at \(after.operations) Operations and \(after.cycles) Cycles from \(item.branch.deviceName)? Your current save stays recoverable for 90 days.", expires: item.expiresAt)
+    }
+    // @spec CLI-ARCH-007, CLI-ARCH-008
+    func restore(_ preview: Preview) async throws {
+        guard try await eligible(preview.id).expiresAt == preview.expires else { throw NotNow.gone }
+        try await store.submitRestore(preview)
+        try await resumeRestore()
+    }
+    // Keep the same operation until the replacement and the local tail commit together.
+    // @spec CLI-ARCH-010, CLI-ARCH-011, CLI-ARCH-012, CLI-ARCH-013, CLI-ARCH-014
+    private func resumeRestore() async throws {
+        guard let r = try await store.saved("restore") else { return }
+        let response: Answer
+        do { response = try await authorized("POST", r.path, key: r.key, body: r.body) }
+        catch let refusal as Refused { try await store.finish("restore"); throw refusal }
+        do { try await finished(response) }
+        catch is NotNow { try await store.finish("restore"); throw NotNow.gone }
+        let result = try await authorized("GET", "/v1/sync"), sync: SyncAnswer = try result.read()
+        if try await !store.has(catalog: sync.head.catalog.catalogId), try await !download(sync.head.catalog) { throw Stop.wait }
+        guard let head = rawField("head", in: result.body) else { throw Stop.wait }
+        _ = try await store.adopt(head, heard: result.heard, through: nil, finishing: "restore")
     }
     /// Loads the cloud save. Play it does not contain is kept on this device as a recoverable save.
     // @spec CLI-REV-013
@@ -468,8 +525,6 @@ actor Courier {
         if await !store.record.importing { try await store.signedIn(s) }
         return true
     }
-    /// The server no longer accepts this sign-in.
-    private func replaceCredential() async throws { try vault.keep(nil, for: saveId) }
     /// Continues a guest's signed save on the new guest profile.
     // @spec CLI-ACCT-007, CLI-ACCT-008, CLI-ACCT-009, CLI-ACCT-013, CLI-ACCT-016
     private func bringSave() async throws {
@@ -531,38 +586,58 @@ actor Courier {
 
     // @spec CLI-ACCT-004
     func deleteAccount() async throws {
+        guard try !vault.blocked(saveId, await store.record.profileId) else { throw NotNow.gone }
         let secret = Vault.secret(), body: String
-        if try vault.session(saveId) == nil { try await store.change { $0.closed = true }; return }
+        guard let starting = try vault.session(saveId) else { throw NotNow.offline }
         if await store.record.linked {
             struct StepUp: Decodable { var deletionProof: String }; struct Body: Encodable { var confirm = true, deletionProof: String, statusSecret: String }
             let proof = Data(try compact(await appleProof("delete")).utf8), step: StepUp = try await authorized("POST", "/v1/apple/reauthenticate", key: newId(), body: proof).read()
             body = try compact(Body(deletionProof: step.deletionProof, statusSecret: secret))
         } else {
             struct Body: Encodable { var confirm = true, refreshToken: String, statusSecret: String }
-            body = try compact(Body(refreshToken: vault.session(saveId)!.refreshToken, statusSecret: secret))
+            body = try compact(Body(refreshToken: starting.refreshToken, statusSecret: secret))
         }
-        try vault.write("deletion", Vault.Deletion(saveId: saveId, request: .init(path: "/v1/account/deletion", key: newId(), body: body), statusSecret: secret))
+        guard let original = try vault.session(saveId), original.profileId == starting.profileId else { throw NotNow.gone }
+        try vault.update(Vault.Deletion(saveId: saveId, request: .init(path: "/v1/account/deletion", key: newId(), body: body), statusSecret: secret, token: original.accessToken, profile: original.profileId))
         try await store.change { $0.askDeletion = false }
         try await finishDeletion(checkStatus: false)
         if await store.record.askDeletion { throw NotNow.gone }
     }
     // @spec CLI-ACCT-005, CLI-ACCT-006, CLI-ACCT-014
     private func finishDeletion(checkStatus: Bool) async throws {
-        guard var d: Vault.Deletion = try vault.read("deletion"), d.saveId == saveId else { return }
-        if let id = d.deletionId {
-            struct Status: Decodable { var status: String }
-            guard checkStatus else { return }
-            do { if try await send("GET", "/v1/deletions/\(id)", token: d.statusSecret).read(Status.self).status == "complete" { try vault.write("deletion", nil as Vault.Deletion?) } } catch let r as Refused where r.status == 404 { try vault.write("deletion", nil as Vault.Deletion?) }
-            return
+        let operations = try vault.deletions()
+        if checkStatus {
+            for other in operations.values where other.saveId != saveId {
+                try? await poll(other)
+            }
         }
-        struct Accepted: Decodable { var deletionId: String }
-        do {
-            d.deletionId = try await authorized("POST", d.request.path, key: d.request.key, body: Data(d.request.body.utf8)).read(Accepted.self).deletionId
-            try await store.change { $0.closed = true }
-            try vault.write("deletion", d); try vault.keep(nil, for: saveId)
-        } catch let e where e is Refused || e is Expired {
-            try vault.write("deletion", nil as Vault.Deletion?)
-            try await store.change { $0.askDeletion = true }
+        guard var d = operations[saveId] else { return }
+        if d.deletionId == nil {
+            struct Accepted: Decodable { var deletionId: String }
+            let session = try vault.session(saveId)
+            guard let token = d.token ?? session?.accessToken else { throw Stop.wait }
+            do {
+                d.deletionId = try await send("POST", d.request.path, token: token, key: d.request.key,
+                    body: Data(d.request.body.utf8)).read(Accepted.self).deletionId
+                d.token = nil
+                d.request.body = ""
+                try vault.update(d)
+            } catch let r as Refused where r.status == 403 {
+                try vault.update(d, remove: true)
+                try await store.change { $0.askDeletion = true }
+                return
+            }
+        }
+        if await !store.record.closed { try await store.change { $0.closed = true } }
+        try vault.keep(nil, for: saveId)
+        if checkStatus { try await poll(d) }
+    }
+    // @spec CLI-DEL-004, CLI-DEL-005, CLI-DEL-006, CLI-DEL-007, CLI-DEL-009, CLI-DEL-010, CLI-DEL-012, CLI-DEL-017
+    private func poll(_ receipt: Vault.Deletion) async throws {
+        guard let id = receipt.deletionId else { return }
+        struct Status: Decodable { var status: String }
+        if try await send("GET", "/v1/deletions/\(id)", token: receipt.statusSecret).read(Status.self).status == "complete" {
+            try vault.update(receipt, remove: true)
         }
     }
 }

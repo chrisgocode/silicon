@@ -32,6 +32,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
     /// Why the machine stopped earning, when it did.
     public var limit: String?
+    public var effectiveOrders: OrderSettings? = nil
+    public var netCycles = "0", designs: [String] = []
     /// From rule 4 on: what orders bought, how often Overclock started by itself, and the steps reached.
     public var orders: [String] = [], overclocks: String? = nil, steps: String? = nil
 }
@@ -164,6 +166,30 @@ public struct Review: Sendable, Equatable {
     public var recommended: Choice?, why: String?
     /// Fields that differ from the comparison the player saw before.
     public var changed: Set<String>
+    var byRole: [Choice:Set<String>] = [:]
+    var removed: [Choice] = []
+
+    // @spec CLI-REV-023
+    mutating func compare(with old:Review) {
+        if old.lastSharedSync != lastSharedSync { changed.insert("lastSyncAt") }
+        if old.timeAdjustment != timeAdjustment { changed.insert("timeAdjustment") }
+        if old.choices != choices { changed.insert("choices") }
+        removed = old.versions.map(\.choice).filter { role in !versions.contains { $0.choice == role } }
+        for version in versions {
+            let prior = old.versions.first { $0.choice == version.choice }
+            var fields = Set<String>()
+            if prior?.deviceName != version.deviceName { fields.insert("deviceName") }
+            if prior?.operations != version.operations { fields.insert("operations") }
+            if prior?.cycles != version.cycles { fields.insert("cycles") }
+            if prior?.purchases != version.purchases { fields.insert("purchases") }
+            if prior?.jobs != version.jobs { fields.insert("jobs") }
+            if prior?.insights != version.insights { fields.insert("insights") }
+            if prior?.skills != version.skills { fields.insert("skills") }
+            if prior?.olderRules != version.olderRules { fields.insert("rules") }
+            byRole[version.choice] = fields
+            changed.formUnion(fields)
+        }
+    }
 }
 public enum ChoiceOutcome: Sendable, Equatable { case accepted, chooseAgain, alreadyResolved }
 public struct RecoveredSave: Sendable, Equatable { public var date: Date, operations: String, cycles: String, upgrades: Int, warning: String }

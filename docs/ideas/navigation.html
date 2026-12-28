@@ -1,0 +1,362 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SILICON · Navigation study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.42 var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif);color:var(--foreground,inherit)}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;min-height:44px;touch-action:manipulation}button:disabled{cursor:default;opacity:.65}button:focus-visible,select:focus-visible{outline:3px solid #e9a231;outline-offset:-3px}button:active{opacity:.76}
+main{display:grid;grid-template-columns:minmax(320px,390px) minmax(204px,1fr);gap:26px;max-width:762px;margin:auto;align-items:start}
+aside{padding-top:14px}aside h2{font-size:23px;line-height:1.18;letter-spacing:-.6px;margin:0 0 12px}aside p{margin:12px 0 20px}aside button{display:block;width:100%;text-align:left;padding:9px 12px;font-size:15px;border:1px solid var(--border,#8887);border-radius:10px;margin:6px 0}aside button[aria-pressed=true]{background:#283c95;color:white;border-color:#647eff}aside button span{display:block;font-size:13px;opacity:.91}aside small{font-size:13px;display:block;margin:12px 0}aside .simple{font-weight:600;text-align:center}aside label{display:flex;align-items:center;gap:9px;margin:8px 0;min-height:44px}input{width:19px;height:19px;accent-color:#4862cc}
+.phone{--blue:#86A2FF;--violet:#B7A4FF;--orange:#FFB37A;--green:#55D6A2;--pale:#B8BDE0;--raised:#171933;--line:#303453;--red:#ff7489;--bg:#0D0E22;background:var(--bg);color:#EDF0FF;height:764px;width:100%;max-width:390px;margin:auto;border-radius:30px;box-shadow:inset 0 0 0 1px #898eb34a;display:flex;flex-direction:column;position:relative;overflow:hidden;font-variant-numeric:tabular-nums;isolation:isolate}
+.phone.short{height:627px;max-width:375px}header,nav,.tool,.switch,.levels,.row,.heading,.stage,.between,.plan{display:flex;align-items:center}header{padding:12px 13px 9px 18px;gap:6px;border-bottom:1px solid var(--line);justify-content:space-between}
+header button{min-width:44px}header strong{font-size:19px;letter-spacing:-.45px;display:block;line-height:1.24}header span{font-size:12px;color:var(--pale)}header svg{color:var(--green)}header button:last-child svg{color:var(--pale)}svg{display:block;margin:auto;width:23px;height:23px}
+nav{background:#151831;border-top:1px solid var(--line);padding:6px 5px 10px;flex:none;gap:2px}nav button{flex:1;min-width:0;display:grid;align-content:center;gap:4px;color:var(--pale);font-size:12px;min-height:58px;border-radius:16px;font-weight:550}nav button[aria-pressed=true]{background:#273565;box-shadow:inset 0 0 0 1px #657bdd;color:white}nav svg{width:24px;height:24px}
+#body{min-height:0;flex:1;display:flex;flex-direction:column}#list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7178aa transparent;min-height:0;padding:0 16px 10px;flex:1}
+.heading,.stage,.between,.row,.plan{justify-content:space-between;gap:10px}
+.heading{padding:11px 16px 7px;min-height:54px}h1{font-size:24px;letter-spacing:-.6px;margin:0;line-height:1.16}h3{margin:0;font-size:17px;line-height:1.25}.phone small,.sub{font-size:13px;color:var(--pale);line-height:1.32}.link{color:var(--blue);font-weight:600}.stage{padding-top:12px}.stage strong{font-size:23px;letter-spacing:-.5px}.stage span{color:var(--violet);font-size:14px}
+.art{width:100%;display:block;margin:5px auto;position:relative}.art canvas{display:block;width:100%;height:auto;aspect-ratio:390/340}.voice{font:13px/1.5 ui-monospace,monospace;color:#c5c9e7;margin:4px 0 12px}.meter{height:7px;background:#2d3153;margin:7px 0;border-radius:5px;overflow:hidden}.meter i{display:block;height:100%;background:var(--violet)}.home{display:flex;flex-direction:column;gap:9px}
+.boost{background:#c4243f;font-weight:650;width:100%;padding:10px 14px;border-radius:12px;justify-content:space-between;display:flex;align-items:center;gap:9px;font-size:16px}.boost span{display:flex;align-items:center;gap:6px}.boost small{color:white}.boost.busy{background:#622540}.hot{color:var(--red)}.plan{width:100%;padding:8px 0;text-align:left;border-top:1px solid var(--line);font-size:14px}.plan b{color:var(--blue);font-weight:500}.plan svg{margin:0}
+.switch,.levels{gap:3px;padding:3px;background:#1d203e;border-radius:12px;margin:2px 16px 6px;flex:none}.switch button,.levels button{flex:1;min-width:0;border-radius:9px;font-weight:600;font-size:14px;line-height:1.25;color:var(--pale)}.switch button[aria-pressed=true],.levels button[aria-pressed=true]{background:#383e66;color:white;box-shadow:inset 0 0 0 1px var(--col,var(--blue))}.switch button span{display:block;font-size:12px;font-weight:500;color:var(--col,var(--pale))}.levels{background:transparent;gap:5px;margin-bottom:5px;padding:0}.levels button{border:1px solid var(--line)}.levels button[aria-pressed=true]{background:#273565}.row{border-bottom:1px solid var(--line);min-height:65px;padding:5px 0}.row:last-child{border-bottom:0}.row .name{flex:1;min-width:0;text-align:left;line-height:1.24;padding:3px 0}.name b{font-size:15px}.name small{display:block;margin-top:3px}.name em{font-size:12px;font-style:normal;color:var(--pale)}.price{font-weight:650;min-width:85px;padding:4px 9px;font-size:14px;background:var(--col,var(--blue));color:#09112a;border-radius:11px}.price small{font-size:12px;display:block;color:#1a2140}.price:disabled small{color:var(--pale)}.price:disabled{color:var(--pale);background:var(--raised);opacity:1}
+.branch{display:grid;grid-template-columns:1fr 1fr}.branch button{text-align:left;padding:4px 10px}.branch button span{float:right}.node{display:flex;align-items:center;gap:8px}.node i{display:block;flex:none;width:11px;height:11px;transform:rotate(45deg);border:2px solid var(--violet)}.node i.done{background:var(--violet)}.node .row{flex:1}
+#dock{padding:5px 14px 10px;display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line)}#dock .art{width:42%;flex-shrink:0}#dock h3{margin-bottom:8px}#dock .boost{font-size:14px;padding:8px}.short .art{max-width:230px}.short .heading{padding-top:5px;min-height:46px}.short .row{min-height:59px}.short .voice{margin-bottom:6px}.short #dock .art{width:32%}.short .home{gap:5px}
+#modal:not(:empty){position:absolute;inset:0;display:flex;align-items:flex-end;background:#060718ac;z-index:5}#modal section{border-top:1px solid #515884;background:var(--raised);border-radius:24px 24px 0 0;width:100%;padding:18px;max-height:95%;overflow:auto}#modal h2{font-size:21px;margin:0}#modal p{color:#d2d6f4}#modal .price{width:100%}#modal .art{width:100%;max-width:100%}
+#toast{position:absolute;top:9px;left:10px;right:10px;pointer-events:none;text-align:center}#toast:not(:empty){padding:10px 12px;border-radius:12px;background:#d7ffeb;color:#0e2a29;box-shadow:0 6px 14px #0006;font-weight:600}
+@media(max-width:599px){main{display:flex;flex-direction:column;gap:8px}aside{width:100%;max-width:390px;margin:auto}aside h2{font-size:20px}.phone{height:720px}}@media(max-width:355px){nav button{font-size:11px}header strong{font-size:17px}header{gap:1px;padding-left:12px}.switch button{font-size:13px}.row .name b{font-size:14px}.price{min-width:72px}.row{gap:6px}.branch button{padding:3px 6px}}
+.phone .row{min-height:60px;padding:3px 0}.phone .name{padding:0}.phone.short .row{min-height:52px;padding:2px 0}.short .heading{padding:0 16px;min-height:44px}.short header{padding-top:6px;padding-bottom:5px}.short nav{padding:4px 5px}.short nav button{min-height:53px}.short #body .levels{display:none}.short #list{padding-bottom:4px}.short .switch{margin-top:1px;margin-bottom:3px}.short .row .name b{font-size:14px}.short .row .name small{margin-top:1px}.short #modal .levels{margin:12px 0}.phone .name:active b{text-decoration:underline}#body .art{max-width:368px}.short #body .art{max-width:263px}#dock .art{min-height:0}#body .home{padding-bottom:4px}
+@media(max-width:599px){.phone:not(.short) #body .art{max-width:335px}.phone:not(.short) .row{min-height:56px}.phone:not(.short) .heading{padding:4px 16px;min-height:46px}.phone:not(.short) header{padding-top:8px;padding-bottom:6px}.phone:not(.short) nav{padding:5px}.phone:not(.short) nav button{min-height:54px}}
+details{margin-top:15px;font-size:13px}summary{cursor:pointer;font-weight:600}details div{display:grid;grid-template-columns:76px 1fr 50px;gap:5px;align-items:center;margin:8px 0}details i{height:10px;border-left:1px solid currentColor;background:linear-gradient(to right,#8d79e7 var(--x),#8882 var(--x))}details b{text-align:left}summary{display:list-item;padding:12px 0;font-size:15px}aside details{padding:0}#options button{font-weight:400}#options button span{font-weight:400}details small{font-size:12px}aside details{border-top:1px solid var(--border,#8886);padding:10px 0}
+</style></head>
+<body><main><div class="phone"><header></header><div id="body"></div><nav aria-label="Main sections"></nav><div id="toast" role="status"></div><div id="modal"></div></div>
+<aside>
+<h2>Four places to play</h2>
+<p id="hint"></p>
+<button class="simple" data-go="showPower">Show Power upgrades</button>
+<button class="simple" data-go="showDesigns">See open designs</button>
+<label><input type="checkbox" id="size">Short phone</label>
+<button class="simple" data-go="reset">Reset example</button>
+<small>Sample costs, effects and timers. No connection to your save.</small>
+<details><summary>Compare layouts</summary>
+<section id="options">
+<button data-mode="1"><b>Four tabs</b><span>Designs is part of Build.</span></button>
+<button data-mode="0"><b>Five tabs</b><span>Designs gets its own tab.</span></button>
+<button data-mode="2"><b>Keep the picture</b><span>Less space for the list.</span></button>
+</section>
+</details></aside></main>
+<script>
+const W = 390, H = 340, TAU = Math.PI * 2
+const LOOK = {
+  dark: { paper: '#0D0E22', metal: '#86A2FF', diffusion: '#55D6A2', contact: '#FFB37A', gate: '#FF7489', output: '#B7A4FF', cool: '#4FD8FF', hot: '#FFFFFF', tint: .13, hatch: .55, base: .32 },
+  light: { paper: '#ECF0FA', metal: '#2B50D8', diffusion: '#0E7048', contact: '#96470A', gate: '#C4243F', output: '#5B3FC4', cool: '#0091B8', hot: '#141733', tint: .1, hatch: .5, base: .28 }
+}
+const STAGES = [
+  { name: 'Transistor', rate: '8', next: 'Logic Gate at 1K Operations', says: 'System started. Awaiting instructions.' },
+  { name: 'Logic Gate', rate: '45', next: 'Register at 10K Operations', says: 'Two inputs. One answer.' },
+  { name: 'Register', rate: '1.92K', next: 'Adder at 6M Operations', says: 'A value was stored. It is still here.' },
+  { name: 'Adder II', rate: '620K', next: 'Adder III, 1 Insight', says: '1 + 1 = 10. Checked twice.' },
+  { name: 'Processor II', rate: '940M', next: 'Processor III, 1 Insight', says: 'Six billion operations. No errors.' },
+  { name: 'Computer II', rate: '75.4T', next: 'Computer III, 2 Insights', says: 'All systems are within expected limits.' },
+  { name: 'Workstation II', rate: '8.61Qi', next: 'Workstation III, 2 Insights', says: 'Idle time was found. It was used.' },
+  { name: 'Server III', rate: '41.2Sp', next: 'Server IV, 4 Insights', says: 'Requests received: 0. Work continues.' },
+  { name: 'Supercomputer II', rate: '6.05No', next: 'Supercomputer III, 4 Insights', says: 'A pattern was found in the results. Its source is unknown.' }
+]
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), box = (x, y, w, h) => ({ x, y, w, h })
+const tile = (x, y, w) => box(x, y, w, w * H / W) // Every machine has the shape of the picture, so it can become the whole picture.
+
+/** Draws one machine into its own 390 × 340 space. Small ones lose their detail. `px` is its width on the screen. */
+class Pen {
+  constructor(c, look, px, depth, fill, out) { Object.assign(this, { c, look, px, depth, fill, out, one: W / px }) }
+  hatch(r, layer, space = 6, slope = 1) {
+    const c = this.c, s = Math.max(space, 3.2 * this.one); if (r.w / this.one < 7 || space > 300) return
+    c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); c.beginPath()
+    for (let x = r.x - r.h; x < r.x + r.w + r.h; x += s) { c.moveTo(x, r.y + r.h); c.lineTo(x + r.h * slope, r.y) }
+    c.globalAlpha *= this.look.hatch; c.strokeStyle = this.look[layer]; c.lineWidth = Math.min(1.4, 1.1 * this.one); c.stroke(); c.restore()
+  }
+  block(r, layer, { solid = false, slope = 1, on = true, space } = {}) {
+    const c = this.c; c.save(); c.strokeStyle = c.fillStyle = this.look[layer]
+    if (!on) { c.globalAlpha *= .4; c.setLineDash([3 * this.one, 3 * this.one]); c.lineWidth = this.one; c.strokeRect(r.x, r.y, r.w, r.h); c.restore(); return }
+    c.save(); c.globalAlpha *= solid ? .92 : this.look.tint; c.fillRect(r.x, r.y, r.w, r.h); c.restore()
+    if (!solid) { this.hatch(r, layer, space, slope); c.lineWidth = 1.2 * this.one; c.strokeRect(r.x, r.y, r.w, r.h) }
+    c.restore()
+    if (this.depth === 0) this.out.cells.push({ r, layer })
+  }
+  trace(pts, layer, width = 4, { flow = true } = {}) {
+    const c = this.c; c.save(); c.strokeStyle = this.look[layer]; c.globalAlpha *= this.depth ? .6 : this.look.base; c.lineWidth = Math.max(width, .8 * this.one); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.restore()
+    if (this.depth === 0 && flow) this.out.paths.push({ pts, layer, width })
+  }
+  child(stage, r, on = true, turn = 0) {
+    const c = this.c, px = this.px * r.w / W
+    if (this.depth === 0) this.out.tiles.push({ r, on, turn })
+    c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.rotate(turn); c.translate(-r.w / 2, -r.h / 2)
+    if (!on) { new Pen(c, this.look, this.px, this.depth + 1, 1, this.out).block(box(0, 0, r.w, r.h), 'metal', { on: false }); c.restore(); return }
+    const seen = clamp((px - 26) / 30)
+    c.save(); c.globalAlpha *= 1 - seen * .75; c.fillStyle = c.strokeStyle = this.look.metal; c.save(); c.globalAlpha *= .3; c.fillRect(0, 0, r.w, r.h); c.restore(); c.lineWidth = this.one; c.strokeRect(0, 0, r.w, r.h); c.restore()
+    if (seen > 0 && !this.hidden(r)) { c.save(); c.globalAlpha *= seen; c.scale(r.w / W, r.w / W); SCENE[stage](new Pen(c, this.look, px, this.depth + 1, 1, this.out)); c.restore() }
+    c.restore()
+  }
+  hidden(r) { const m = this.c.getTransform(), cv = this.c.canvas, a = m.transformPoint(new DOMPoint(0, 0)), s = Math.hypot(m.a, m.b) * Math.max(r.w, r.h) * 1.5; return a.x > cv.width + s || a.y > cv.height + s || a.x < -s || a.y < -s }
+  /** How many of n are filled at this point of the stage. The rest are empty places. */
+  has(i, n) { return i < Math.max(1, Math.ceil(this.fill * n)) }
+}
+
+const SCENE = [
+  g => { // Transistor: a gate crosses a strip of silicon.
+    g.trace([[195, 0], [195, 60]], 'metal', 16); g.trace([[0, 170], [70, 170]], 'gate', 16); g.trace([[195, 280], [195, 306], [390, 306]], 'output', 16)
+    g.block(box(145, 34, 100, 256), 'diffusion', { slope: -1, space: 9 }); g.block(box(62, 148, 266, 44), 'gate', { solid: true })
+    for (const y of [48, 214]) { g.block(box(159, y, 72, 62), 'metal', { space: 8 }); for (const x of [172, 200]) g.block(box(x, y + 22, 18, 18), 'contact', { solid: true }) }
+  },
+  g => { // Logic gate: four transistors.
+    const at = [[44, 34], [218, 34], [44, 186], [218, 186]]
+    g.trace([[0, 14], [108, 14], [108, 40]], 'metal', 9); g.trace([[108, 14], [282, 14], [282, 40]], 'metal', 9)
+    g.trace([[0, 90], [195, 90], [195, 242], [218, 242]], 'gate', 9); g.trace([[108, 144], [108, 190]], 'diffusion', 9); g.trace([[282, 144], [282, 190]], 'diffusion', 9)
+    g.trace([[108, 294], [108, 324], [282, 324], [390, 324]], 'output', 9); g.trace([[282, 294], [282, 324]], 'output', 9)
+    at.forEach(([x, y], i) => g.child(0, tile(x, y, 128), g.has(i, 4)))
+  },
+  g => { // Register: eight gates, each with a cell that keeps its value.
+    g.trace([[0, 322], [390, 322]], 'gate', 7); g.trace([[0, 14], [357, 14]], 'metal', 7)
+    for (let i = 0; i < 4; i++) { const x = 57 + i * 92; g.trace([[x, 14], [x, 206]], 'metal', 6); g.trace([[x, 300], [x, 322]], 'gate', 6, { flow: false }) }
+    g.trace([[57, 194], [390, 194]], 'output', 8)
+    for (let i = 0; i < 8; i++) g.child(1, tile(16 + (i % 4) * 92, 24 + (i >> 2) * 84, 82), g.has(i, 8))
+    for (let i = 0; i < 8; i++) g.block(box(16 + i * 46, 212, 36, 88), 'diffusion', { slope: -1, on: g.has(i, 8) })
+  },
+  g => { // Adder: two registers, and a carry that runs down the diagonal. Power arrives as rails at the sides.
+    g.trace([[15, 0], [15, 340]], 'contact', 14); g.trace([[375, 0], [375, 340]], 'contact', 14)
+    for (const y of [60, 240]) { g.trace([[15, y], [44, y]], 'contact', 6); g.trace([[375, y], [346, y]], 'contact', 6) }
+    g.trace([[118, 140], [118, 214]], 'metal', 8); g.trace([[272, 140], [272, 262]], 'metal', 8)
+    const step = i => [50 + i * 38, 172 + i * 15]
+    g.trace([...Array(8)].flatMap((_, i) => { const [x, y] = step(i); return [[x + 14, y + 13], [x + 38, y + 13]] }).concat([[390, 290]]), 'output', 7)
+    g.child(2, tile(44, 14, 146), true); g.child(2, tile(200, 14, 146), g.has(1, 2))
+    for (let i = 0; i < 8; i++) { const [x, y] = step(i); g.block(box(x, y, 28, 28), 'gate', { solid: true, on: g.has(i, 8) }) }
+    for (let i = 0; i < 6; i++) g.block(box(44 + i * 34, 288, 26, 40), 'diffusion', { slope: -1, on: g.has(i, 6) })
+  },
+  g => { // Processor: a die with contacts around its edge.
+    for (let i = 0; i < 9; i++) { const p = 74 + i * 29; for (const y of [2, 322]) g.block(box(p, y, 15, 16), 'contact', { solid: true }); const q = 38 + i * 29; for (const x of [28, 346]) g.block(box(x, q, 16, 15), 'contact', { solid: true }) }
+    g.block(box(52, 26, 286, 288), 'metal', { space: 400 })
+    g.trace([[44, 74], [66, 74], [66, 270], [254, 270]], 'contact', 6); g.trace([[254, 60], [254, 270], [346, 270], [390, 270]], 'output', 7)
+    for (const y of [74, 142, 210]) g.trace([[72, y], [262, y]], 'metal', 5)
+    g.trace([[52, 114], [252, 114], [252, 182], [60, 182], [60, 242], [338, 242]], 'cool', 5)
+    for (let i = 0; i < 9; i++) g.child(3, tile(72 + (i % 3) * 60, 48 + Math.floor(i / 3) * 68, 54), g.has(i, 9))
+    for (let i = 0; i < 8; i++) g.block(box(266 + (i % 2) * 34, 40 + (i >> 1) * 48, 28, 42), 'diffusion', { slope: -1, on: g.has(i, 8) })
+    g.block(box(78, 256, 150, 44), 'gate', { slope: 0, space: 400 }); g.block(box(250, 256, 76, 44), 'output', {})
+  },
+  g => { // Computer: the processor on a board.
+    g.block(box(8, 8, 374, 324), 'metal', { space: 600 })
+    for (let i = 0; i < 6; i++) g.trace([[196, 78 + i * 16], [222 + i * 5, 78 + i * 16], [246, 54 + i * 26], [350, 54 + i * 26]], 'metal', 4)
+    for (let i = 0; i < 4; i++) g.trace([[60 + i * 24, 268], [60 + i * 24, 232 - i * 6], [66 + i * 24, 206]], 'contact', 6)
+    g.trace([[150, 206], [150, 244], [226, 244], [226, 292], [390, 292]], 'output', 8)
+    g.trace([[8, 34], [218, 34], [218, 226], [24, 226], [24, 34]], 'cool', 6)
+    g.child(4, tile(36, 48, 168), true)
+    for (let i = 0; i < 6; i++) g.block(box(252 + i * 20, 34, 13, 190), 'diffusion', { slope: -1, space: 7, on: g.has(i, 6) })
+    g.block(box(28, 262, 132, 54), 'contact', { slope: 0, space: 500 }); for (let i = 0; i < 5; i++) g.block(box(38 + i * 24, 272, 15, 34), 'contact', { solid: true, on: g.has(i, 5) })
+    for (let i = 0; i < 3; i++) g.block(box(244, 250 + i * 26, 124, 15), 'output', { on: g.has(i, 3) })
+  },
+  g => { // Workstation: several computers around one power column.
+    g.trace([[202, 0], [202, 340]], 'contact', 16)
+    for (const y of [82, 250]) { g.trace([[202, y], [176, y]], 'contact', 7); g.trace([[178, y + 24], [230, y + 24], [390, y + 24]], 'metal', 7) }
+    g.trace([[178, 40], [222, 40], [222, 170], [390, 170]], 'output', 9)
+    g.trace([[0, 168], [184, 168], [184, 8], [10, 8], [10, 332], [184, 332], [184, 178], [0, 178]], 'cool', 6)
+    g.child(5, tile(20, 18, 158), true); g.child(5, tile(20, 184, 158), g.has(1, 2))
+    for (let i = 0; i < 20; i++) { const r = Math.floor(i / 5); g.block(box(232 + (i % 5) * 30, 16 + r * 36 + (r > 1 ? 114 : 0), 23, 29), 'diffusion', { slope: -1, on: g.has(i, 20) }) }
+    for (let i = 0; i < 4; i++) g.block(box(232 + i * 38, 112, 30, 42), 'gate', { slope: 0, space: 9, on: g.has(i, 4) })
+    for (let i = 0; i < 4; i++) g.block(box(232 + i * 38, 188, 30, 14), 'output', { on: g.has(i, 4) })
+  },
+  g => { // Server: a rack of workstations between two bus bars.
+    g.trace([[62, 0], [62, 340]], 'contact', 14); g.trace([[328, 0], [328, 340]], 'contact', 14); g.trace([[195, 340], [195, 0]], 'output', 12)
+    for (let i = 0; i < 4; i++) { const y = 46 + i * 82; g.trace([[62, y], [88, y]], 'contact', 6); g.trace([[328, y], [302, y]], 'contact', 6); g.trace([[176, y + 8], [195, y + 8]], 'metal', 6); g.trace([[214, y + 8], [195, y + 8]], 'metal', 6) }
+    g.trace([[78, 0], [78, 340]], 'cool', 5); g.trace([[312, 340], [312, 0]], 'cool', 5)
+    for (let i = 0; i < 8; i++) g.child(6, tile(i % 2 ? 210 : 88, 11 + (i >> 1) * 82, 88), g.has(i, 8))
+    for (let i = 0; i < 24; i++) g.block(box([8, 29, 342, 363][i % 4], 12 + (i >> 2) * 54, 17, 46), 'diffusion', { slope: -1, on: g.has(i, 24) })
+  },
+  g => { // Supercomputer: twelve racks in a ring, all answering to one centre.
+    const cx = 195, cy = 170, on = i => g.has((i * 5) % 12, 12), at = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)]
+    const ring = (r, layer, w) => g.trace([...Array(49)].map((_, i) => at(r, i / 48 * TAU)), layer, w)
+    ring(92, 'cool', 6); ring(58, 'diffusion', 7)
+    for (let i = 0; i < 12; i++) { const a = TAU / 4 + i / 12 * TAU; if (on(i)) g.trace([at(106, a), at(30, a)], ['metal', 'contact', 'metal'][i % 3], 6) }
+    for (let i = 0; i < 24; i++) { const [x, y] = at(74, (i + .5) / 24 * TAU); g.block(box(x - 5, y - 5, 10, 10), 'diffusion', { slope: -1, on: g.has(i, 24) }) }
+    for (let i = 0; i < 12; i++) { const a = TAU / 4 + i / 12 * TAU, [x, y] = at(133, a); g.child(7, tile(x - 31, y - 27, 62), on(i), a - TAU / 4) }
+    g.trace([[195, 170], [262, 170]], 'output', 9); g.trace([[360, 170], [390, 170]], 'output', 9); const c = g.c; for (const [r, l] of [[30, 'gate'], [19, 'output']]) { c.save(); c.fillStyle = g.look.paper; c.strokeStyle = g.look[l]; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); c.stroke(); c.restore() }
+  }
+]
+/** The place of the earlier machine in each picture. The zoom starts there. */
+const HOME = [null, tile(44, 34, 128), tile(16, 24, 82), tile(44, 14, 146), tile(72, 48, 54), tile(36, 48, 168), tile(20, 18, 158), tile(88, 11, 88), tile(164, 276, 62)]
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+let stage = 7, fill = .6, over = 0, overOn = false, zoom = null, spark = []
+const phones = []
+function scene(c, look, st, px, amount) { const out = { paths: [], tiles: [], cells: [] }; SCENE[st](new Pen(c, look, px, 0, amount, out)); return out }
+function frame(ms) {
+  const t = calm ? 1 : ms / 1000; over += ((overOn ? 1 : 0) - over) * .08
+  if (zoom) { zoom.p = clamp((ms - zoom.from) / 1900); if (zoom.p === 1) zoom = null }
+  for (const p of phones) {
+    const r = p.cv.getBoundingClientRect(); if (!r.width) continue
+    const d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(w * H / W), c = p.cv.getContext('2d')
+    if (p.cv.width !== w) { p.cv.width = w; p.cv.height = h; p.key = '' }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = p.look.paper; c.fillRect(0, 0, w, h)
+    let k = 1, fx = 0, fy = 0
+    if (zoom) { const e = zoom.p < .5 ? 4 * zoom.p ** 3 : 1 - (-2 * zoom.p + 2) ** 3 / 2, home = HOME[stage], S = W / home.w; k = S ** (1 - e); fx = home.x * S / (S - 1); fy = home.y * S / (S - 1) }
+    const view = q => { q.setTransform(w / W * k, 0, 0, w / W * k, w / W * fx * (1 - k), w / W * fy * (1 - k)) }
+    if (zoom) { view(c); p.out = scene(c, p.look, stage, r.width * k, fill); p.key = '' }
+    else {
+      const key = `${stage} ${fill} ${w}`
+      if (p.key !== key) { p.key = key; p.cache.width = w; p.cache.height = h; const q = p.cache.getContext('2d'); view(q); p.out = scene(q, p.look, stage, r.width, fill) }
+      c.drawImage(p.cache, 0, 0); view(c)
+    }
+    live(c, p, t, r.width * k)
+  }
+  if(!calm)animation=requestAnimationFrame(frame)
+}
+/** Everything that moves: pulses on the lines, work in the tiles, new parts arriving, and Overclock. */
+function live(c, p, t, px) {
+  const { look, dark, out } = p, one = W / px
+  c.save(); if (dark) c.globalCompositeOperation = 'lighter'
+  out.tiles.forEach(({ r, on, turn }, i) => {
+    if (!on) return
+    const busy = Math.max(0, Math.sin(t * (1.1 + (i * 7 % 5) * .23) * (1 + over * 2) + i * 2.4)) ** 3
+    c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.rotate(turn); c.globalAlpha = busy * (dark ? .2 : .16) * (1 + over) + over * (dark ? .16 : .22); c.fillStyle = look.metal; c.fillRect(-r.w / 2, -r.h / 2, r.w, r.h)
+    if (over > .02) for (const [grow, a] of dark ? [[1, .9], [4, .3], [9, .16], [16, .08]] : [[0, 1]]) { c.globalAlpha = over * a; c.strokeStyle = dark && grow < 2 ? look.hot : look.metal; c.lineWidth = dark ? grow * 1.6 : 3; c.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h) }
+    c.restore()
+  })
+  if (over > .02) for (const { r, layer } of out.cells) { c.globalAlpha = over * (dark ? .42 : .6); c.fillStyle = look[layer]; c.fillRect(r.x, r.y, r.w, r.h) }
+  c.lineCap = 'butt'
+  out.paths.forEach(({ pts, layer, width }, i) => {
+    const cool = layer === 'cool', speed = cool ? 26 : 62 + 190 * over, line = () => { c.beginPath(); pts.forEach((q, j) => j ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
+    c.lineDashOffset = -(t * speed) - i * 17
+    if (dark) { c.setLineDash(cool ? [40, 22] : [14, 34]); c.strokeStyle = look[layer]; for (const glow of [12, 7, 3]) { c.globalAlpha = (cool ? .05 : .08) * (1 + over); c.lineWidth = width + glow; line() } }
+    c.setLineDash(cool ? [40, 22] : [14, 34]); c.strokeStyle = over > .5 && !cool ? look.hot : look[layer]; c.globalAlpha = cool ? .55 : .95; c.lineWidth = Math.max(width * (cool ? .5 : .8), 1.2 * one); line()
+  })
+  c.setLineDash([])
+  spark = spark.filter(s => t - s.t < 1.1)
+  for (const s of spark) { const a = t - s.t, o = out.cells[Math.floor(s.at * out.cells.length)]; if (!o || a < 0) continue; const r = o.r, g = (1 - a / 1.1), m = 3 + a * 16; c.globalAlpha = g; c.strokeStyle = look.hot; c.lineWidth = 2; c.strokeRect(r.x - m, r.y - m, r.w + 2 * m, r.h + 2 * m) }
+  c.restore()
+}
+
+const catalog={"tree":[{"branch":"architecture","name":"Architecture","places":[[{"cost":2,"effects":[{"bonus":20000,"raises":"core"}],"item":"dense","name":"Dense layout"}],[{"cost":3,"effects":[{"bonus":20000,"raises":"memory"}],"item":"wide","name":"Wide memory"}],[{"cost":3,"effects":[{"bonus":22500,"raises":"supply"}],"item":"planes","name":"Power planes"}],[{"cost":4,"effects":[{"bonus":5000,"raises":"partPrices"}],"item":"masks","name":"Better masks"}],[{"cost":4,"effects":[{"bonus":10000,"raises":"production"}],"item":"twin","name":"Twin machine"},{"cost":4,"effects":[{"bonus":1000,"raises":"doublings"}],"item":"scaling","name":"Perfect scaling"}]]},{"branch":"efficiency","name":"Efficiency","places":[[{"cost":2,"effects":[{"bonus":7500,"raises":"overclockLength"}],"item":"longBurst","name":"Long burst"}],[{"cost":3,"effects":[{"bonus":5000,"raises":"overclock"}],"item":"hotBurst","name":"Hot burst"}],[{"cost":3,"effects":[{"bonus":5000,"raises":"away"}],"item":"nightMode","name":"Night mode"}],[{"cost":4,"effects":[{"bonus":10000,"raises":"cycles"}],"item":"recovery","name":"Energy recovery"}],[{"cost":4,"effects":[{"bonus":10000,"raises":"away"}],"item":"deepSleep","name":"Deep sleep"},{"cost":4,"effects":[{"bonus":10000,"raises":"overclock"}],"item":"redline","name":"Red line"}]]},{"branch":"intelligence","name":"Intelligence","places":[[{"cost":2,"effects":[{"bonus":5000,"raises":"researchTime"}],"item":"labs","name":"Faster labs"}],[{"cost":3,"effects":[{"bonus":150,"grows":{"every":1,"with":"research"},"raises":"operations"}],"item":"notes","name":"Shared notes"}],[{"cost":3,"effects":[{"bonus":1000,"raises":"levels"}],"item":"refinement","name":"Refinement"}],[{"cost":4,"effects":[{"bonus":1,"raises":"labs"}],"item":"secondLab","name":"Second lab"}],[{"cost":4,"effects":[{"bonus":5000,"raises":"researchTime"}],"item":"quick","name":"Quick studies"},{"cost":4,"effects":[{"bonus":2500,"raises":"projects"}],"item":"thorough","name":"Thorough studies"}]]},{"branch":"automation","name":"Automation","places":[[{"cost":2,"effects":[{"bonus":3600,"raises":"orders"},{"bonus":2500,"raises":"away"}],"item":"orders","name":"Automatic orders"}],[{"cost":3,"effects":[{"bonus":7200,"raises":"autoOverclock"}],"item":"autoclock","name":"Automatic Overclock"}],[{"cost":3,"effects":[{"bonus":200,"grows":{"every":1,"with":"designs"},"raises":"production"}],"item":"tuning","name":"Self-tuning"}],[{"cost":4,"effects":[{"bonus":3600,"raises":"autoOverclock"}],"item":"rhythm","name":"Faster rhythm"}],[{"cost":4,"effects":[{"bonus":5000,"raises":"production"}],"item":"autopilot","name":"Autopilot"},{"cost":4,"effects":[{"bonus":500,"grows":{"every":1,"with":"skills"},"raises":"production"}],"item":"teamwork","name":"Working together"}]]}],"upgrades":[{"baseCost":"1500","bonus":1000,"from":"register","growth":20,"item":"clock","limit":150,"name":"Clock speed","raises":"core"},{"baseCost":"60000","bonus":500,"from":"processor","growth":20,"item":"branch","limit":150,"name":"Branch prediction","raises":"operations"},{"baseCost":"3000000","bonus":500,"from":"workstation","growth":20,"item":"vector","limit":150,"name":"Vector units","raises":"operations"},{"baseCost":"60000000","bonus":1000,"from":"server","growth":20,"item":"balancing","limit":150,"name":"Load balancing","raises":"core"},{"baseCost":"1200","bonus":1000,"from":"register","growth":20,"item":"bandwidth","limit":150,"name":"Bandwidth","raises":"memory"},{"baseCost":"50000","bonus":500,"from":"processor","growth":20,"item":"prefetch","limit":150,"name":"Prefetching","raises":"cycles"},{"baseCost":"300000","bonus":500,"from":"computer","growth":20,"item":"cache","limit":150,"name":"Cache","raises":"cycles"},{"baseCost":"60000000","bonus":1000,"from":"server","growth":20,"item":"correction","limit":150,"name":"Error correction","raises":"memory"},{"baseCost":"8000","bonus":1000,"from":"adder","growth":20,"item":"regulator","limit":150,"name":"Voltage regulators","raises":"supply"},{"baseCost":"20000","bonus":900,"from":"processor","growth":16,"item":"cooler","limit":24,"name":"Coolers","raises":"awaySeconds"},{"baseCost":"30000","bonus":15,"from":"processor","growth":20,"item":"capacitor","limit":60,"name":"Capacitors","raises":"overclockSeconds"},{"baseCost":"400000","bonus":200,"from":"computer","growth":15,"item":"voltage","limit":40,"name":"Voltage","raises":"overclock"},{"baseCost":"3000000","bonus":200,"from":"workstation","growth":20,"item":"standby","limit":50,"name":"Standby power","raises":"away"},{"baseCost":"60000000","bonus":1000,"from":"server","growth":20,"item":"hotswap","limit":150,"name":"Hot-swap power","raises":"supply"}],"designs":[{"baseCost":"1200","bonus":20000,"item":"copper","name":"Copper wiring","needs":[{"count":4,"item":"core"}],"raises":"core"},{"baseCost":"3000","bonus":20000,"item":"refresh","name":"Refresh circuit","needs":[{"count":5,"item":"memory"}],"raises":"memory"},{"baseCost":"20000","bonus":100,"from":"register","grows":{"every":1,"most":20000,"with":"memory"},"item":"bus","name":"Shared bus","needs":[{"count":20,"item":"memory"}],"raises":"core"},{"baseCost":"50000","bonus":10000,"from":"register","item":"trench","name":"Trench capacitor","needs":[{"count":15,"item":"core"}],"raises":"overclockLength"},{"baseCost":"150000","bonus":20000,"from":"adder","item":"carry","name":"Carry lookahead","needs":[{"count":30,"item":"core"}],"raises":"core"},{"baseCost":"800000","bonus":50,"from":"adder","grows":{"every":1,"most":20000,"with":"supply"},"item":"ground","name":"Common ground","needs":[{"count":25,"item":"supply"}],"raises":"memory"},{"baseCost":"2000000000","bonus":6000,"from":"processor","item":"batch","name":"Batch production","needs":[{"count":150,"item":"memory"}],"raises":"partPrices"},{"baseCost":"80000000000","bonus":6000,"from":"processor","item":"heatsink","name":"Heat sink","needs":[{"count":500,"item":"supply"}],"raises":"overclock"},{"baseCost":"80000000000","bonus":20000,"from":"processor","item":"dualRail","name":"Dual rail","needs":[{"count":500,"item":"supply"}],"raises":"supply"},{"baseCost":"100000000000","bonus":3000,"from":"computer","item":"scheduler","name":"Scheduler","needs":[{"count":1500,"item":"core"}],"raises":"researchTime"},{"baseCost":"1500000000000","bonus":4000,"from":"computer","item":"sleep","name":"Sleep mode","needs":[{"count":600,"item":"supply"}],"raises":"away"},{"baseCost":"8000000000000","bonus":20000,"from":"computer","item":"paging","name":"Paging","needs":[{"count":5000,"item":"memory"}],"raises":"memory"},{"baseCost":"60000000000000","bonus":10000,"from":"workstation","item":"dualSocket","name":"Dual socket","needs":[{"count":20000,"item":"core"}],"raises":"operations"},{"baseCost":"250000000000000","bonus":1000,"from":"workstation","item":"process","name":"Refined process","needs":[{"count":50000,"item":"memory"}],"raises":"levels"},{"baseCost":"800000000000000","bonus":100,"from":"workstation","grows":{"every":1,"with":"research"},"item":"knowledge","name":"Shared knowledge","needs":[{"count":80000,"item":"memory"}],"raises":"production"},{"baseCost":"2000000000000000","bonus":150,"from":"workstation","grows":{"every":10000,"most":20000,"with":"core"},"item":"grid","name":"Power grid","needs":[{"count":100000,"item":"core"}],"raises":"supply"},{"baseCost":"200000000000000000","bonus":30000,"from":"server","item":"cluster","name":"Cluster","needs":[{"count":500000,"item":"core"}],"raises":"core"},{"baseCost":"200000000000000000","bonus":30000,"from":"server","item":"racks","name":"Rack power","needs":[{"count":400000,"item":"supply"}],"raises":"supply"},{"baseCost":"800000000000000000","bonus":30000,"from":"server","item":"pool","name":"Memory pool","needs":[{"count":500000,"item":"memory"}],"raises":"memory"},{"baseCost":"4000000000000000000","bonus":6000,"from":"server","item":"contract","name":"Bulk contract","needs":[{"count":1200000,"item":"memory"}],"raises":"partPrices"},{"baseCost":"300000000000000000000","bonus":5000,"from":"server","item":"nightShift","name":"Night shift","needs":[{"count":15000000,"item":"supply"}],"raises":"away"},{"baseCost":"1500000000000000000000","bonus":10000,"from":"server","item":"mesh","name":"Mesh","needs":[{"count":40000000,"item":"core"},{"count":40000000,"item":"supply"},{"count":50000000,"item":"memory"}],"raises":"production"},{"baseCost":"10000000000000000000000","bonus":20000,"from":"server","item":"fabric","name":"Fabric","needs":[{"count":80000000,"item":"core"},{"count":100000000,"item":"memory"},{"count":100000000,"item":"supply"}],"raises":"production"}],"research":[{"baseCost":"200","bonusBps":500,"costPower":1,"feature":"parallelism","from":"logicGate","limit":10,"name":"Parallelism","raises":"production","seconds":180},{"baseCost":"8000","bonusBps":500,"costPower":2,"feature":"lithography","from":"processor","limit":10,"name":"Lithography","raises":"partPrices","seconds":300},{"baseCost":"20000","bonusBps":2000,"costPower":2,"feature":"lowPower","from":"computer","limit":10,"name":"Low-power design","raises":"supply","seconds":300},{"baseCost":"500000","bonusBps":600,"costPower":2,"feature":"pipelining","from":"workstation","limit":20,"name":"Pipelining","raises":"production","seconds":1200},{"baseCost":"300000","bonusBps":500,"costPower":2,"feature":"cooling","from":"workstation","limit":20,"name":"Cooling theory","raises":"away","seconds":600},{"baseCost":"20000000","bonusBps":500,"costPower":2,"feature":"distributed","from":"server","limit":1000000,"name":"Distributed computing","raises":"production","seconds":1800}]}
+;
+const $=s=>document.querySelector(s), names=['Machine','Upgrades','Designs','Lab','Skills']
+const paths=[
+'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+'M4 13l8-8 8 8M4 20l8-8 8 8',
+'M12 2L2 8l10 6 10-6-10-6z M2 12l10 6 10-6 M2 16l10 6 10-6',
+'M9 3h6 M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3 M7 15h10',
+'M12 21V11M12 15l-7-6M12 15l7-6M9 6l3-3 3 3-3 3z M2 6l3-3 3 3-3 3z M16 6l3-3 3 3-3 3z',
+'M7 18H6a5 5 0 0 1-1-10 7 7 0 0 1 13 1 5 5 0 0 1 0 10h-1 M8 14l3 3 5-6',
+'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M8 4h4v4H8zM13 10h4v4h-4zM6 16h4v4H6z',
+'M14 2L4 14h7l-1 8 10-12h-7z']
+const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'
+const go=(a,txt,cl='',attrs='')=>'<button class="'+cl+'" data-go="'+a+'" '+attrs+'>'+txt+'</button>'
+const sel=x=>'aria-pressed="'+!!x+'"',fmt=n=>Number(n.toFixed(2)).toLocaleString('en-US')
+const colors=['blue','green','orange','violet'],batches=['1','10','100','Next','Max']
+let tab=0,mode=1,buildTab=1,seenDesigns=false,group=0,batch=0,branch=0,design=0,amount=0,rate=0,insight=0,owned={},built=[],learned=[],scrolls={},toastTimer,animation=0,boostUntil=0,coolUntil=0,origin
+const current=()=>[tab,tab==1?group:tab==2?design:tab==4?branch:0].join('-')
+const keep=()=>{if($('#list'))scrolls[current()]=$('#list').scrollTop}
+const line=(title,sub,act,action)=>'<div class="row">'+go(action,'<b>'+title+'</b><small>'+sub+'</small>','name')+act+'</div>'
+const controls=(list,which,key,extra=[],cl='switch')=>'<div class="'+cl+'">'+list.map((l,i)=>go(key+i,l+(extra[i]?'<span>'+extra[i]+'</span>':''),'',sel(which===i)+' style="--col:var(--'+(key=='part'?colors[i]:'blue')+')"')).join('')+'</div>'
+const art=()=>go('picture','<canvas width="390" height="340" role="img" aria-label="Server rack with active cooling channels"></canvas>','art','aria-label="Show just the machine"')
+const head=(title,action='')=>'<div class="heading"><h1>'+title+'</h1>'+action+'</div>'
+const more=(a,label,info)=>go(a,'<span>'+label+'</span><b>'+info+' ›</b>','plan')
+const list=content=>'<div id="list">'+content+'</div>'
+function seconds(n){return Math.max(0,Math.ceil((n-Date.now())/1000))}
+function boost(){return go('boost','<span>'+icon(7)+'Overclock</span><small id="time">Ready</small>','boost')}
+function stats(){
+ $('header').innerHTML='<div><strong>'+fmt(amount)+' Sp</strong><span>Cycles</span></div><div><strong>'+fmt(rate*(overOn?3:1))+' Sp</strong><span>Operations / s</span></div><div style="display:flex">'+go('sync',icon(5),'','aria-label="Synced"')+go('settings',icon(6),'','aria-label="Settings"')+'</div>'
+}
+function home(){return list('<div class="stage"><strong>Server II</strong><span>68% to III</span></div><div class="meter"><i style="width:68%"></i></div><small>Next · Server III earns 4 Insights</small>'+art()+'<div class="voice">Requests received: 0. Work continues.</div><div class="home">'+boost()+more('tab3','Parallelism · 12m left','Open lab')+more('progress','Progress and time away','Details')+'</div>')}
+const groups=[['Cores','Clock speed','Branch prediction','Vector units','Load balancing'],['Memory banks','Bandwidth','Prefetching','Cache','Error correction'],['Power supplies','Voltage regulators','Coolers','Capacitors','Voltage','Standby power','Hot-swap power']]
+const gains=[['+0.08 Sp/s','+0.32 Sp/s','+0.41 Sp/s','+0.56 Sp/s','+0.61 Sp/s'],['+0.09 Sp/s','+0.26 Sp/s','+0.48 Sp Cycles/s','+0.64 Sp Cycles/s','+0.76 Sp/s'],['+0.07 Sp/s','+0.34 Sp/s','+15 min away','+15s Overclock','Stronger Overclock','Higher away income','+0.59 Sp/s']]
+function quote(i){
+ let title=groups[group][i],level=owned[title]??(i?Math.max(1,18-i*2):928400),limit=i?catalog.upgrades.find(u=>u.name===title).limit:Infinity
+ let price=[.05,.48,.68,1.25,1.61,1.97,2.65][i],count=[1,10,100,i?1:Math.max(1,1000000-level),Math.max(1,Math.floor(amount/price))][batch]
+ count=Math.min(count,limit-level);let cost=+(price*count).toFixed(2),gain=gains[group][i],val=parseFloat(gain)
+ if(isFinite(val))gain=gain.replace(/^\+[0-9.]+/,'+'+fmt(val*count))
+ return {title,level,count,cost,gain,plus:gain.endsWith(' Sp/s')?val*count:0}
+}
+const partLabels=()=>['41%','32%','27%',seenDesigns?(3-built.length)+' open':'New']
+function upgrades(){
+ const sections=mode==1?['Compute','Memory','Power','Designs']:['Compute','Memory','Power']
+ let grid=controls(sections,group,'part',partLabels())
+ return head(mode==1?'Build':'Upgrades',go('help','Per tap · '+batches[batch]+' ⌄','link'))+grid+controls(batches,batch,'qty',[],'levels')+list(groups[group].map((name,i)=>{
+ let q=quote(i),valid=q.count&&q.cost<=amount
+ return line(name+' <em>· '+fmt(q.level)+'</em>',q.count?q.gain:'Highest level',go('buy'+i,q.count?fmt(q.cost)+' Sp'+(batch?'<small>× '+fmt(q.count)+'</small>':''):'Max','price','style="--col:var(--'+colors[group]+')" aria-label="Buy '+q.count+' '+name+' for '+fmt(q.cost)+' Sp Cycles" '+(valid?'':'disabled')),'info'+i)
+ }).join(''))
+}
+function designs(){
+ const sets=[['Rack power','Memory pool','Bulk contract'],['Night shift','Mesh','Fabric'],catalog.designs.slice(0,17).map(x=>x.name).concat(built)]
+ const desc=['Power supply output ×4','Memory bank output ×4','Lower part prices']
+ let items=sets[design].map((x,i)=>!design&&built.includes(x)?'':line(x,design==1?['More time-away income','More production','More production'][i]:design==2?'Installed':desc[i],design==0?go('make'+i,[2,5,7][i]+' Sp','price','style="--col:var(--violet)" '+(amount<[2,5,7][i]?'disabled':'')):go('desc'+x,design==1?'Needs ›':'Details ›','link'),'desc'+x)).join('')
+ return head(mode==1?'Build':'Designs','<small>One-time purchases</small>')+(mode==1?controls(['Compute','Memory','Power','Designs'],3,'part',partLabels()):'')+controls(['Open · '+(3-built.length),'Next','Built · '+sets[2].length],design,'design')+list(items||'<p>All open designs built. Check Next for upcoming designs.</p>')
+}
+function lab(){return head('Lab',go('plan','Edit plan ›','link'))+list('<div class="stage"><h3>Parallelism · Level 7</h3><small>12m left</small></div><div class="meter"><i style="width:64%"></i></div>'+more('plan','Next in plan','Lithography')+catalog.research.map((x,i)=>i===0?'':line(x.name,['Raises production','Reduces part prices','Strengthens power','Raises production','Raises away income','Raises production'][i],go('project'+i,i?'Details ›':'Running','link'),'project'+i)).join(''))}
+function skills(){
+ let tree=catalog.tree[branch],p=learned[branch],items=tree.places.map((place,i)=>'<div class="node"><i class="'+(p>i?'done':'')+'"></i>'+line(place.map(s=>s.name).join(' or '),i<p?'Learned':i==p?(place.length>1?'Choose one':'Available'):'Needs previous skill',go('skill'+i,i<p?'✓':place[0].cost+' Insights','link'),'skill'+i)+'</div>').join('')
+ return head('Skills','<b style="color:var(--violet)">'+insight+' Insights</b>')+controls(catalog.tree.map(t=>t.name),branch,'branch',learned.map(x=>x+'/5'),'switch branch')+list(items+more('rebuild','Rearrange skills','Preview'))
+}
+function draw(){
+ let cv=$('#modal canvas')||$('#body canvas')
+ phones.length=0;cancelAnimationFrame(animation)
+ if(!cv)return
+ phones.push({cv,look:LOOK.dark,dark:true,cache:document.createElement('canvas')})
+ frame(performance.now())
+}
+function render(){
+ if(tab===2)seenDesigns=true
+ if(mode===1 && (tab===1||tab===2)) buildTab=tab
+ stats()
+ let links=mode==0?[0,1,2,3,4]:mode==1?[0,1,3,4]:[1,2,3,4]
+ $('nav').innerHTML=links.map(i=>go('tab'+i,icon(i)+(mode==1&&i==1?'Build':names[i]),'',sel(tab==i||mode==1&&i==1&&tab==2))).join('')
+ $('#body').innerHTML=(mode==2?'<div id="dock">'+art()+'<div style="flex:1"><h3>Server II · 68%</h3>'+boost()+'</div></div>':'')+[home,upgrades,designs,lab,skills][tab]()
+ $('#list').scrollTop=scrolls[current()]||0
+ $('#hint').textContent=['Tap Upgrades, choose Power and try Coolers. Visit Lab, then come back. Power stays selected.','Open Build and choose Power. Tap a name to inspect it or a price to buy. Switch to Designs, visit Lab, then return to Build. Your place is saved.','Try Power in Upgrades. How much of the list can you see below the machine?'][mode]
+ document.querySelectorAll('[data-mode]').forEach(e=>e.setAttribute('aria-pressed',Number(e.dataset.mode)===mode))
+ tick();draw()
+}
+function tick(){
+ if(overOn&&!seconds(boostUntil)){overOn=false;stats();draw()}
+ if($('#time')){$('#time').textContent=overOn?seconds(boostUntil)+'s left':seconds(coolUntil)?seconds(coolUntil)+'s cooldown':'Ready';$('.boost').classList.toggle('busy',!!seconds(coolUntil))}
+}
+function reset(){amount=82.6;rate=41.2;insight=6;owned={};built=[];learned=[1,1,1,0];buildTab=1;seenDesigns=false;group=0;batch=0;design=0;branch=0;tab=mode==2?1:0;boostUntil=coolUntil=0;overOn=false;scrolls={};fill=.72;render()}
+function toast(msg){
+ const out=$('#toast')
+ clearTimeout(toastTimer)
+ if(!msg){out.textContent='';return}
+ out.textContent=msg
+ toastTimer=setTimeout(()=>out.textContent='',1450)
+}
+function show(title,html){
+ origin=document.activeElement
+ $('#modal').innerHTML='<section role="dialog" aria-modal="true" aria-label="'+title+'"><div class="between"><h2>'+title+'</h2>'+go('close','Done','link')+'</div>'+html+'</section>'
+ for(let e of document.querySelectorAll('header,nav,#body'))e.inert=true
+ $('#modal button').focus();draw()
+}
+function closeSheet(){for(let e of document.querySelectorAll('header,nav,#body'))e.inert=false;$('#modal').innerHTML='';origin?.focus?.();draw()}
+function info(title,body){show(title,'<p>'+body+'</p>')}
+function click(key){
+ const i=Number(key.match(/\d+$/)?.[0]||0)
+ if(key=='close')return closeSheet()
+ if($('#modal section'))closeSheet()
+ keep();toast('')
+ if(key=='reset')return reset()
+ if(key=='picture')return show('Server II','<div class="art"><canvas width="390" height="340"></canvas></div><p class="voice">Requests received: 0. Work continues.</p>'+more('progress','Progress and time away','Details'))
+ if(key=='help')return show('Levels per tap',controls(batches,batch,'qty',[],'levels')+'<p>Choose 1, 10 or 100 levels. Next targets the next doubling for parts. Max buys as many as you can afford. The price button shows the quoted quantity. Tap a name to inspect it without spending.</p>')
+ if(key=='sync')return info('Synced','This sample machine is up to date. A save conflict would open the comparison here from any tab.')
+ if(key=='settings')return show('Settings',more('sync','Cloud save','Synced')+more('messages','Machine messages','Read')+more('progress','Time away','Details')+'<p>Account management and test tools stay here in the app.</p>')
+ if(key=='messages')return info('Messages',STAGES.slice(0,8).map(s=>s.says).join('<br><br>'))
+ if(key=='progress')return info('Server II','2.72 Dd Operations · 68% of the way to Server III. At 4 Dd you earn 4 Insights.<br><br>Next stage · Supercomputer.<br><br>Time away · Earn for up to '+(120+(owned.Coolers??14)*15)+' minutes.')
+ if(key=='boost'){if(seconds(coolUntil))return;overOn=true;boostUntil=Date.now()+10000;coolUntil=Date.now()+120000;toast('Overclock started · 10 seconds')}
+ else if(key==='showPower'){tab=1;group=2;scrolls[current()]=0}
+ else if(key==='showDesigns'){tab=2;design=0;scrolls[current()]=0}
+ else if(key.startsWith('tab')){tab=mode===1&&i===1?buildTab:i}
+ else if(key.startsWith('part')){tab=i==3?2:1;if(i<3)group=i}
+ else if(key.startsWith('qty'))batch=i
+ else if(key.startsWith('design'))design=i
+ else if(key.startsWith('branch'))branch=i
+ else if(key.startsWith('info')){const q=quote(i);return info(q.title,'Level '+fmt(q.level)+' · '+q.gain+'<br><br>'+(q.count?fmt(q.count)+' levels for '+fmt(q.cost)+' Sp Cycles.':'At the highest level.')+(i?'':'<br><br>Next doubling at 1,000,000 parts.'))}
+ else if(key.startsWith('buy')){let q=quote(i);if(!q.count||q.cost>amount)return;amount=+(amount-q.cost).toFixed(2);rate+=q.plus;owned[q.title]=q.level+q.count;fill=clamp(fill+.01);toast(q.title+' +'+fmt(q.count)+' · '+q.gain);render();const row=$('[data-go=buy'+i+']').closest('.row');if(!calm)row.animate([{background:'#55d6a240'},{background:'transparent'}],{duration:700});return}
+ else if(key.startsWith('make')){let name=['Rack power','Memory pool','Bulk contract'][i];built.push(name);amount-=[2,5,7][i];toast(name+' built')}
+ else if(key.startsWith('desc')){let x=catalog.designs.find(v=>v.name===key.slice(4));return info(x.name,(built.includes(x.name)||design==2?'Already built.':design==0?'Ready to build.':'Coming up.')+'<br><br>Requires '+x.needs.map(v=>fmt(v.count)+' '+({core:'cores',supply:'power supplies',memory:'memory banks'}[v.item]||v.item)).join(', ')+'.')}
+ else if(key=='plan')return info('Research plan','Running · Parallelism<br>Next · Lithography<br>Then · Low-power design<br><br>The plan editor would open here. This study leaves the order unchanged.')
+ else if(key.startsWith('project')){let p=catalog.research[i];return info(p.name,(i?'Waiting for a free lab.':'Level 7 finishes in 12 minutes.')+'<br><br>Level limit · '+p.limit+'<br>Base duration · '+p.seconds+' seconds.')}
+ else if(key.startsWith('skill')){let p=catalog.tree[branch].places[i];return info(p.map(x=>x.name).join(' or '),['Architecture','Efficiency','Intelligence','Automation'][branch]+' · '+p[0].cost+' Insights<br><br>'+(i<learned[branch]?'Already learned.':i==learned[branch]?'This is where you would check the effect before spending Insights.':'Learn the previous skill first.'))}
+ else if(key=='rebuild')return info('Rearrange skills','A separate editor keeps your draft apart from learned skills. Only confirming a new arrangement changes the machine.')
+ render()
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.mode!==undefined){keep();if($('#modal section'))closeSheet();mode=+t.dataset.mode;if(tab==0&&mode==2)tab=1;render()}else if(t.dataset.go)click(t.dataset.go)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal section'))closeSheet()})
+$('#size').onchange=e=>{$('.phone').classList.toggle('short',e.target.checked);draw()}
+stage=7;reset();setInterval(tick,1000)
+</script></body></html>

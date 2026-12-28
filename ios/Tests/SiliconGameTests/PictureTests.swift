@@ -478,7 +478,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     // @spec CLI-PIC-050
     @Test func aSaveWithoutAMemoryStartsWithItsStage() async throws {
         let (p, g) = try await Phone.learner(learning("computer")); await g.enterBackground()
-        let file = try #require(p.files.first { $0.pathExtension == "sqlite" })
+        let file = try #require(p.files.first { $0.lastPathComponent == g.screen.saveId + ".sqlite" })
         do {
             let db = try Database(file), body = try #require(try db.rows("select body from record").first?["body"] as? String)
             var record = try #require(JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])
@@ -569,12 +569,16 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         g.update(true, at: 50); #expect(g.level(at: 50) == 1)
         g.update(false, at: 100); #expect(g.level(at: 100) > 0.9 && g.level(at: 102) == 0)
     }
-    // @spec CLI-PIC-035
-    @Test func arrivalsAndMessagesAreNotAnnounced() async throws {
+    // @spec CLI-PIC-035, CLI-BUY-018
+    @Test func onlyThePurchaseIsAnnounced() async throws {
         let (p, g) = try await Phone.learner(learning("processor") { $0.cycles = rich; $0.cores = 100; $0.memory = 100; $0.supplies = 100 }), said = p.voice.said.count, messages = g.screen.messages.count
         #expect(await g.tap(.buy(.cooler, quoted: try #require(try g.row(.cooler).price).exact)) == .saved)
         #expect(g.arrived?.target == .coolers && g.screen.messages.count == messages + 1)
-        #expect(p.voice.said.count == said)
+        await p.play(g, 2)
+        let announcements = Array(p.voice.said.dropFirst(said))
+        #expect(announcements.count == 1)
+        #expect(says(announcements.first, "cooler", "1"))
+        #expect(!says(announcements.first, "cooling is running"))
     }
 }
 
@@ -615,22 +619,36 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     @Test(arguments: [(390, 700, 340), (375, 600, 326.92), (430, 800, 374.87), (1024, 1200, 480), (844, 320, 320)]) func thePictureKeepsItsShapeAndFitsTheWindow(_ width: Double, _ room: Double, _ height: Double) {
         #expect(abs(PictureLayout.height(width: width, room: room) - height) < 0.01)
     }
-    // @spec CLI-PIC-027, CLI-PIC-031
-    @Test func theStripCoversTheRestOfThePicture() {
-        func strip(_ seen: Double, window: Double = 800, large: Bool = false, assisted: Bool = false) -> Bool { PictureLayout.showsStrip(seen: seen, window: window, largeText: large, assisted: assisted) }
-        #expect(strip(0) && strip(PictureLayout.stripHeight) && !strip(PictureLayout.stripHeight + 1) && !strip(340))
-        #expect(PictureLayout.stripHeight == 120)
-        #expect(strip(0, window: 600) && !strip(0, window: 599) && !strip(0, large: true) && !strip(0, assisted: true))
-    }
-    // @spec CLI-PIC-040, CLI-PIC-041
+    // @spec CLI-PIC-040
     @Test func onlyWhatCanBeSeenIsDrawn() {
-        #expect(PictureLayout.drawn(seen: 340, strip: false, hidden: false) == .picture)
-        #expect(PictureLayout.drawn(seen: 121, strip: false, hidden: false) == .picture)
-        #expect(PictureLayout.drawn(seen: 100, strip: true, hidden: false) == .strip, "never both")
-        #expect(PictureLayout.drawn(seen: 100, strip: false, hidden: false) == .picture, "without a strip the rest is still in sight")
-        #expect(PictureLayout.drawn(seen: 0, strip: false, hidden: false) == .nothing)
-        for strip in [false, true] { #expect(PictureLayout.drawn(seen: 340, strip: strip, hidden: true) == .nothing) }
+        for seen in [0.0, 1, 100, 340] {
+            #expect(PictureLayout.drawn(seen: seen, strip: false, hidden: true) == .nothing)
+            #expect(PictureLayout.drawn(seen: seen, strip: false, hidden: false) == (seen == 0 ? .nothing : .picture))
+        }
     }
+    // @spec CLI-PIC-059, CLI-PIC-024, CLI-PIC-023
+    @Test func hidingFinishesOnlyTheStartedZoom() {
+        var scene = PictureShow(.transistor)
+        _ = scene.update(at: 0, to: .logicGate, zooms: true, seen: 0.5)
+        _ = scene.update(at: 0.1, to: .register, zooms: true, seen: 0.01)
+        #expect(scene.phase == .zooming(from: .transistor, to: .logicGate))
+        let finished = scene.update(at: 0.2, to: .register, zooms: true, seen: 0)
+        #expect(finished && scene.stage == .logicGate)
+        _ = scene.update(at: 20, to: .register, zooms: true, seen: 0.499)
+        #expect(scene.phase == .waiting)
+        _ = scene.update(at: 21, to: .register, zooms: true, seen: 0.5)
+        #expect(scene.phase == .zooming(from: .logicGate, to: .register))
+    }
+    // @spec CLI-PIC-062, CLI-PIC-036
+    @Test(arguments: [0.0, 1.0]) func motionOverrideConsumesEvenTheUnseenStage(_ visibility: Double) {
+        var scene = PictureShow(.transistor)
+        _ = scene.update(at: 0, to: .logicGate, zooms: true, seen: visibility)
+        _ = scene.update(at: 0.1, to: .register, zooms: true, seen: visibility, reduceMotion: true)
+        #expect(scene.stage == .register)
+        _ = scene.update(at: 0.8, to: .register, zooms: true, seen: 1)
+        #expect(scene.stage == .register && scene.phase == .resting)
+    }
+
 }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct WhatTheMachineSays {
@@ -734,7 +752,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         #expect(r.answered == 0.019, "19 of 20 were as fast as this")
         #expect((r.model, r.build) == ("iPhone18,1", 30_000_012))
         let text = r.lines.joined(separator: "\n")
-        for part in ["iPhone18,1", "30000012", "3%", "19 ms", "Low Power Mode", "serious", "fair", "late"] { #expect(says(text, part), "\(part)") }
+        for part in ["95th percentile · 20 taps", "iPhone18,1", "30000012", "3%", "19 ms", "Low Power Mode", "serious", "fair", "late"] { #expect(says(text, part), "\(part)") }
         #expect(!m.keepsScreenOn)
         var silent = Self.tapped(Self.new(battery: nil)); silent.frame(at: 0); silent.frame(at: 600); #expect(try result(silent).battery == nil && says(result(silent).lines.joined(), "battery"))
     }

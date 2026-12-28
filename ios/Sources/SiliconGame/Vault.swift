@@ -13,7 +13,7 @@ struct Vault: Sendable {
     /// A sign-in that this device gave up. It is kept only until the server has ended it.
     struct Leaving: Codable, Sendable { var session: Session, key: String, refresh: Pending? }
     struct Pending: Codable, Sendable { var path: String, key: String, body: String }
-    struct Deletion: Codable, Sendable { var saveId: String, request: Pending, statusSecret: String, deletionId: String? = nil }
+    struct Deletion: Codable, Sendable { var saveId: String, request: Pending, statusSecret: String, deletionId: String? = nil, token: String? = nil, profile: String? = nil }
     let store: any SecretStore
 
     func read<T: Decodable>(_ name: String, as: T.Type = T.self) throws -> T? { try store.read(name).flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
@@ -88,3 +88,32 @@ public struct Keychain: SecretStore {
     }
 }
 #endif
+
+extension Vault {
+    // @spec CLI-DEL-001, CLI-DEL-002, CLI-DEL-003, CLI-DEL-011
+    func deletions() throws -> [String: Deletion] {
+        // Corruption or a locked Keychain must never look like permission to resume sync.
+        var all = try store.read("deletions").map { try JSONDecoder().decode([String:Deletion].self,from:$0) } ?? [:]
+        if let legacy = try store.read("deletion") {
+            let old = try JSONDecoder().decode(Deletion.self,from:legacy)
+            if all[old.saveId] == nil {
+                all[old.saveId] = old
+                try write("deletions", all)
+            }
+            try write("deletion", nil as Deletion?)
+        }
+        return all
+    }
+    func blocked(_ save: String, _ profile: String?) throws -> Bool {
+        try deletions().values.contains { $0.saveId == save || profile != nil && $0.profile == profile }
+    }
+    func update(_ item: Deletion, remove: Bool = false) throws {
+        var all = try deletions()
+        if let prior = all[item.saveId] {
+            guard prior.request.key == item.request.key,
+                  prior.deletionId == nil || prior.deletionId == item.deletionId else { return }
+        } else if item.deletionId != nil || remove { return }
+        all[item.saveId] = remove ? nil : item
+        try write("deletions", all.isEmpty ? nil : all)
+    }
+}

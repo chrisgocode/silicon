@@ -29,7 +29,7 @@ Measured on 25 December 2026. The first Check took 10:19 and three tests failed.
 
 Only the tests are ours to shorten. The rest belongs to Xcode Cloud.
 
-Two cloud Macs share the simulator tests, because one would need about a minute more than 5 minutes. The test plan `CloudText` holds the two classes with the largest text size, and `CloudRest` holds every other class, so a new class runs there without further changes. Keep the two about equally long. `Silicon.xctestplan` runs everything and is the one Xcode uses on a Mac.
+Two cloud Macs share the simulator tests, because one would need about a minute more than 5 minutes. The test plan `CloudText` holds the largest text size, skill tree, profile and settings classes, and `CloudRest` holds every other class, so a new class runs there without further changes. Keep the two about equally long. `Silicon.xctestplan` runs everything and is the one Xcode uses on a Mac.
 
 Learned from the first runs:
 

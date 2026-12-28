@@ -17,14 +17,13 @@ public struct PictureShow: Sendable, Equatable {
     public init(_ stage: MachineStage) { self.stage = stage; next = stage }
 
     /// Takes in the machine at a moment. `zooms` is false when the stage came from elsewhere. `seen` is the share of the picture in sight. Returns true once a new picture is shown completely.
-    // @spec CLI-PIC-020, CLI-PIC-021, CLI-PIC-023, CLI-PIC-024, CLI-PIC-025, CLI-PIC-036
+    // @spec CLI-PIC-059, CLI-PIC-062, CLI-PIC-020, CLI-PIC-021, CLI-PIC-023, CLI-PIC-024, CLI-PIC-025, CLI-PIC-036
     public mutating func update(at time: Double, to stage: MachineStage, zooms: Bool, seen: Double, reduceMotion: Bool = false) -> Bool {
-        if !zooms || stage < self.stage { defer { self.stage = stage; next = stage; phase = .resting }; return self.stage != stage }
+        if reduceMotion || !zooms || stage < self.stage { defer { self.stage = stage; next = stage; phase = .resting }; return self.stage != stage }
         var finished = false
-        if let ends, time >= ends { self.stage = next; phase = .resting; finished = true }
+        if let ends, time >= ends || seen <= 0 { self.stage = next; phase = .resting; finished = true }
         guard ends == nil else { return finished }
         if stage == self.stage { phase = .resting }
-        else if reduceMotion { phase = .fading; began = time; next = stage }
         else if seen >= 0.5 { phase = .zooming(from: self.stage, to: stage); began = time; next = stage }
         else { phase = .waiting }
         return finished
@@ -124,9 +123,9 @@ public enum PictureLayout {
     // @spec CLI-PIC-026
     public static func height(width: Double, room: Double) -> Double { min(width * Picture.height / Picture.width, 480, room) }
     /// `seen` is how much of the picture's height is still below the top row. `assisted` is true while VoiceOver or Switch Control runs.
-    // @spec CLI-PIC-027, CLI-PIC-031
+    // The retired strip is never drawn.
     public static func showsStrip(seen: Double, window: Double, largeText: Bool, assisted: Bool) -> Bool { seen <= stripHeight && window >= 600 && !largeText && !assisted }
     /// `hidden` is true below a sheet and in the background.
-    // @spec CLI-PIC-040, CLI-PIC-041
+    // @spec CLI-PIC-040
     public static func drawn(seen: Double, strip: Bool, hidden: Bool) -> Drawn { hidden ? .nothing : strip ? .strip : seen > 0 ? .picture : .nothing }
 }

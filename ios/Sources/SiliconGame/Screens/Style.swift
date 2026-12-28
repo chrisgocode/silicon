@@ -16,11 +16,11 @@ extension Layer {
 }
 extension Color {
     init(hex: UInt32) { self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
-    static let wafer = Color(hex: Palette.page), ink = Color(hex: Palette.ink), danger = Color(hex: Palette.danger)
+    static let wafer = Color(hex: 0x131123), ink = Color(hex: 0xfff1ce), danger = Color(hex: Palette.danger)
     /// Rows of a list.
-    static let raised = Color(hex: Palette.raised)
+    static let raised = Color(hex: 0x29263e)
     /// Secondary text.
-    static let faint = Color(hex: Palette.faint)
+    static let faint = Color(hex: 0xc0b6d4)
 }
 extension View {
     /// Apple's lists and bars on the same background as the game.

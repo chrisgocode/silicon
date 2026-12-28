@@ -13,7 +13,7 @@ public struct Measuring: Sendable, Equatable {
         public var late: Double, startHeat: Heat, highestHeat: Heat, battery: Double?, answered: Double, model: String, build: Int, lowPower: Bool
         // @spec CLI-PIC-046
         public var lines: [String] {
-            ["\(model), build \(build)", "\((late * 1000).rounded() / 10)% of the frames came late", "95 of 100 taps were answered within \(Int((answered * 1000).rounded())) ms", "Heat: \(startHeat) at the start, \(highestHeat) at its highest",
+            ["\(model), build \(build)", "\((late * 1000).rounded() / 10)% of the frames came late", "95th percentile · 20 taps · \(Int((answered * 1000).rounded())) ms", "Heat: \(startHeat) at the start, \(highestHeat) at its highest",
              battery.map { "\(Int(($0 * 100).rounded()))% of the battery used" } ?? "This device does not say how much battery it used", "Low Power Mode was \(lowPower ? "on" : "off")"]
         }
     }

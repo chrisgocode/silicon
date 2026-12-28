@@ -24,7 +24,11 @@
       "parallelizable" : false,
       "selectedTests" : [
         "DesignTextUITests",
-        "MachineTextUITests"
+        "MachineTextUITests",
+        "SkillTreeUITests",
+        "ProfileJourneyTests",
+        "ProfileOwnershipJourneyTests",
+        "SettingsJourneyTests"
       ],
       "target" : {
         "containerPath" : "container:Silicon.xcodeproj",

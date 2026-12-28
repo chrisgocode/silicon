@@ -104,7 +104,7 @@ private extension Box { var rect: CGRect { CGRect(x: x, y: y, width: width, heig
     static var now: Double { Date.now.timeIntervalSinceReferenceDate }
 
     /// `zoomFrom` is the stage the large picture last showed. A strip passes nothing for `shown` and starts with the present stage.
-    // @spec CLI-PIC-020, CLI-PIC-023, CLI-PIC-025, CLI-PIC-028, CLI-PIC-052
+    // @spec CLI-PIC-020, CLI-PIC-023, CLI-PIC-025, CLI-PIC-052
     func update(_ screen: Screen, large: Bool, seen: Double, _ motion: PictureMotion, shown: @escaping @MainActor (MachineStage) -> Void = { _ in }) {
         guard let p = screen.panel.picture else { return }
         let now = Self.now, first = large ? screen.zoomFrom ?? p.stage : p.stage
@@ -272,74 +272,10 @@ struct Marks: View {
     }
 }
 /// What the machine said last.
-// @spec CLI-MSG-001, CLI-MSG-003, CLI-MSG-004
-struct Voice: View {
-    let live: LiveMachine, messages: [Message]
-    @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
-    var body: some View {
-        // Two lines are kept free, so nothing below moves when the message changes.
-        Text(Message.shown(messages, with: live.show?.stage ?? .transistor)).font(.voice).foregroundStyle(Color.faint).lineLimit((textSize.isAccessibilitySize ? 1 : 2)...).fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("message")
-    }
-}
-/// The small machine that stays in sight while the player buys.
-// @spec CLI-PIC-027, CLI-PIC-028, CLI-PIC-029, CLI-PIC-030
-struct Strip: View {
-    let game: Game, motion: PictureMotion, drawn: Bool, top: () -> Void
-    @State private var live = LiveMachine()
-    var body: some View {
-        let s = game.screen, height = PictureLayout.stripHeight - 16
-        Button(action: top) {
-            HStack(spacing: 16) {
-                if let p = s.panel.picture { MachineView(live: live, picture: p, width: height * Picture.width / Picture.height, drawn: drawn, motion: motion) }
-                VStack(alignment: .leading, spacing: 2) {
-                    number(s.panel.rate, "Operations per second"); number(s.panel.cycles, "Cycles to spend").padding(.top, 4)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 20).frame(maxWidth: 640).frame(maxWidth: .infinity).frame(height: PictureLayout.stripHeight).background(Color.wafer)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.faint.opacity(0.3)).frame(height: 1) }.contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).accessibilityIdentifier("strip")
-        .accessibilityLabel("\(s.panel.spoken["rate"]!). \(s.panel.spoken["cycles"]!) to spend. Back to the top")
-        .onChange(of: Watched(s, motion, 1), initial: true) { live.update(game.screen, large: false, seen: 1, motion) }
-        .onChange(of: game.arrived) { if let a = game.arrived { live.add(a.target, seen: drawn) } }
-    }
-    private func number(_ a: Amount, _ name: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) { Text(a.short).font(.figure(.headline)); Text(name).font(.footnote).foregroundStyle(Color.faint) }.lineLimit(1).minimumScaleFactor(0.6)
-    }
-}
 /// Everything after which a machine on screen has to look again.
 struct Watched: Equatable {
     let save: String, picture: Picture?, from: MachineStage?, motion: PictureMotion, seen: Double
     init(_ s: Screen, _ motion: PictureMotion, _ seen: Double) { save = s.saveId; picture = s.panel.picture; from = s.zoomFrom; self.motion = motion; self.seen = seen }
-}
-/// Only the machine and its message on the whole screen. The game goes on.
-// @spec CLI-PIC-032, CLI-PIC-033
-struct MachineAlone: View {
-    let game: Game, motion: PictureMotion
-    @State private var live = LiveMachine()
-    @SwiftUI.Environment(\.dismiss) private var dismiss
-    @SwiftUI.Environment(\.scenePhase) private var phase
-    var body: some View {
-        let s = game.screen
-        VStack(spacing: 0) {
-            Button("Close", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).font(.body.weight(.semibold)).foregroundStyle(Layer.metal.line).frame(width: 44, height: 44).contentShape(Rectangle()).accessibilityIdentifier("picture.close")
-                .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 12)
-            GeometryReader { g in
-                let width = min(g.size.width, 900, max(0, g.size.height - 90) * Picture.width / Picture.height)
-                VStack(alignment: .leading, spacing: 12) {
-                    if let p = s.panel.picture { MachineView(live: live, picture: p, width: width, drawn: phase != .background, motion: motion).accessibilityElement().accessibilityHidden(false).accessibilityAddTraits(.isImage).accessibilityLabel(s.panel.spoken["picture"] ?? "") }
-                    Group { Marks(live: live, marks: s.panel.picture?.marks ?? [], drawn: true); Voice(live: live, messages: s.messages) }.padding(.horizontal, 20)
-                }
-                .frame(width: width).frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .background(Color.wafer.ignoresSafeArea()).foregroundStyle(Color.ink).contentShape(Rectangle()).onTapGesture { dismiss() }
-        .gesture(DragGesture(minimumDistance: 30).onEnded { if $0.translation.height > 60, $0.translation.height > abs($0.translation.width) { dismiss() } })
-        .accessibilityElement(children: .contain).accessibilityIdentifier("picture.alone").accessibilityAction(.escape) { dismiss() }
-        .onChange(of: Watched(s, motion, 1), initial: true) { live.update(game.screen, large: true, seen: 1, motion) { stage in Task { await game.pictured(stage) } } }
-    }
 }
 /// What the phone says about itself and the pictures depend on.
 @MainActor @Observable final class PhoneState {

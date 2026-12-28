@@ -51,6 +51,10 @@ import Testing
         #expect(r.choices == [.cloud, .proposed])
         #expect(try await g.choose(choice) == .accepted); await p.sync(g)
         let sent = try #require(p.cloud.sent.last { $0.path.hasSuffix("/resolve") })
+        let conflict = try #require(p.cloud.conflicts.values.first)
+        let id = try #require(conflict["conflictId"] as? String)
+        #expect(sent.path == "/v1/conflicts/\(id)/resolve")
+        #expect(odd(try #require(sent.body["expected"])) == odd(try #require(conflict["expected"])))
         #expect(sent.body["comparisonId"] as? String == r.comparisonId)
         #expect(sent.body["choice"] as? String == choice.rawValue)
         #expect((g.screen.state.cores, g.screen.state.memory) == (choice == .cloud ? (2, 2) : (3, 1)))
@@ -68,6 +72,8 @@ import Testing
         #expect(second.comparisonId == "comparison-new")
         #expect(second.comparisonId != first.comparisonId)
         #expect(second.changed.contains("operations"))
+        #expect(second.byRole[.cloud]?.contains("operations") == true)
+        #expect(second.byRole[.proposed]?.contains("operations") == false)
         #expect(!second.changed.contains("deviceName"))
         await p.connect(g)
         #expect(p.cloud.sent.filter { $0.path.hasSuffix("/resolve") }.count == 1)
@@ -84,7 +90,7 @@ import Testing
         if let choice = routes.firstIndex(where: { $0.hasSuffix("/resolve") }) { #expect(upload < choice) }
         #expect(p.cloud.uploadsSent.contains { $0.actions.contains { $0["kind"] as? String == "overclock" } })
     }
-    // @spec CLI-REV-010, CLI-REV-012
+    // @spec CLI-REV-010, CLI-REV-012, CLI-ARCH-001, CLI-ARCH-004
     @Test func restoringAnOlderSaveNeedsConfirmationAndSendsPendingPlayFirst() async throws {
         let (p, g) = try await Phone.synced(), expires = p.cloud.now + 86_400
         p.cloud.saves[p.save.id]!.archives = [["archiveId": "archive-1", "branch": p.cloud.branch("b1", "Old phone", p.save.state, purchases: 4), "expiresAt": iso(expires)]]
@@ -93,6 +99,10 @@ import Testing
         #expect(abs(try #require(item.expires).timeIntervalSince(expires)) < 1)
         guard case .needsConfirmation = try await g.restore(item.id, confirmed: false) else { Issue.record("restored without asking"); return }
         #expect(!p.cloud.sent.contains { $0.path.hasSuffix("/restore") })
+        #expect(p.save.state.memory == 2, "The loss summary must already include the last local purchase")
+        let calls = p.cloud.sent.map(\.route)
+        let upload = try #require(calls.lastIndex(of: "POST /v1/replays"))
+        #expect(try #require(calls.lastIndex(of: "GET /v1/archives")) > upload)
         #expect(try await g.restore(item.id, confirmed: true) == .done)
         let posts = p.cloud.sent.filter { $0.method == "POST" }.map(\.path)
         #expect(try #require(posts.firstIndex(of: "/v1/replays")) < #require(posts.firstIndex(of: "/v1/archives/archive-1/restore")))

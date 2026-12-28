@@ -5,7 +5,7 @@ import SwiftUI
 // @spec CLI-PIC-042, CLI-PIC-043, CLI-PIC-045, CLI-PIC-046, CLI-PIC-047, CLI-PIC-048
 struct MeasurePage: View {
     let build: Int
-    @State private var measuring: Measuring?
+    @Binding var measuring: Measuring?
     @State private var live = LiveMachine()
     @State private var frames = Frames()
     @State private var touched: Date?
@@ -30,7 +30,7 @@ struct MeasurePage: View {
                     case .done(let r):
                         VStack(alignment: .leading, spacing: 8) { ForEach(r.lines, id: \.self) { Text($0) } }.textSelection(.enabled).accessibilityElement(children: .combine).accessibilityIdentifier("measure.result")
                         start("Measure again")
-                    case .left: start("Start")
+                    case .left: Text("Measurement interrupted. Start a new run.").accessibilityIdentifier("measure.interrupted"); start("Restart")
                     }
                 } else { start("Start") }
             }
@@ -48,10 +48,11 @@ struct MeasurePage: View {
             Marks(live: live, marks: Picture.busiest.marks, drawn: true)
         }
     }
+    // @spec CLI-PIC-060
     private func start(_ title: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("The largest machine is drawn for ten minutes, after 20 taps. For a fair result, unplug the phone, turn Low Power Mode off and let it cool down first.").font(.subheadline)
-            Button(title) { begin() }.buttonStyle(Slab(layer: .metal, enabled: true)).font(.headline).accessibilityIdentifier("measure.start")
+            Button(title) { begin() }.buttonStyle(Slab(layer: .metal, enabled: true)).font(.headline).accessibilityIdentifier(title == "Restart" ? "measure.restart" : "measure.start")
         }
     }
     private var battery: Double? { let level = UIDevice.current.batteryLevel; return level < 0 ? nil : Double(level) }

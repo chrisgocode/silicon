@@ -72,11 +72,11 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 | In the game | In the picture |
 |---|---|
 | Parts of a section | Its places fill up. Places that are still empty are outlined. Within a stage the picture only grows |
-| Any purchase | It is seen arriving at the moment of the tap, also when one part among billions no longer fills a place. The machine stays in view while the player buys |
+| Any purchase | A visible machine shows the arrival as soon as the purchase is saved locally, even for one part among billions. Away from the picture, the row shows the result immediately. The next view of the machine includes the purchase |
 | Share of production | The width of each section's line, as before |
 | Growth since the stage began | More pulses on the lines |
 | Coolers | Blue channels, from Processor on |
-| Running research | One block that works until the project is done |
+| Running research | One block per lab, active until its project is done |
 | Built designs | One mark for each |
 | Overclock | The whole machine glows for as long as it lasts |
 
@@ -85,6 +85,45 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 **The picture decides nothing.** It is drawn from the state that the app already has. It changes no rule, no save and nothing on the server, and it never delays a tap. Everything it shows is also said in words on the same screen. With Reduce Motion it stands still and changes without a zoom. In Low Power Mode it draws less often, and out of sight it does not draw.
 
 **The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with artificial intelligence. Which messages a machine has reached follows from its save, so every device shows the same ones.
+
+### Four places to play
+
+A short visit should let a player check the machine, make a purchase and start work without scrolling past unrelated systems. The app has four stable, labeled destinations. On a phone they sit in the bottom bar. A wide window can show the machine beside the selected task if both remain comfortable to read. The four destinations have the same meaning at every size.
+
+| Tab | First things in reach | Details available on demand |
+|---|---|---|
+| Machine | Living picture, next goal, Overclock, brief return summary and links to work that needs attention | Full report, progress, time away and the machine log |
+| Build | Compute, Memory, Power and Designs as they unlock. A part or upgrade shows the quantity, cost and benefit together | Exact numbers, milestone details and explanations. Designs groups Open, Next and Built and omits batch controls |
+| Lab | Active work, free capacity, projects and the next planned job | Project details and plan editing |
+| Skills | Spendable Insights, connected skill board and selected node | Prerequisites, rearrangement and automation settings |
+
+**Keep the route short.** Start on Machine. Build initially shows the two starting parts together. A tab awaiting its first unlock explains the next prerequisite without exposing the full catalog. When the current rules lack that feature, explain the need for compatible rules and keep offline play available. Keep the bar in place as the player progresses. A return report can take the player directly to a newly opened design. A notice never changes the current tab on its own. Neither opening a destination nor inspecting a name spends anything.
+
+**Leave room for the decision.** Keep Cycles, production rate and the player portrait in reach. Show an actionable save problem in words on every tab. Routine sync status belongs in Settings. A price button makes a purchase using the displayed quote. Retain the price and meaningful change on the same row, including non-production benefits like time away. Move explanations and history out of the purchase path first. On a short screen the current batch size opens a picker. Let a long list or larger text scroll within its destination before shrinking labels or touch targets. Keep section selection reachable.
+
+**Return to the same work.** Within one machine's session, remember the selected Build section, batch size, Designs filter, skill branch and each list's place. A switch from Designs to Lab and back to Build returns to Designs. Keep unfinished edits in explicit editors with their own exit behavior. A tab change by itself cannot confirm or discard a skill rearrangement, submit an order or change a plan. Reset navigation on a change of machine. Only the existing game actions change a save.
+
+**Keep one machine.** Client owns the navigation state. All four destinations read the same local machine and use the existing command path. Give accessible feedback where the action happened. A hidden picture stops drawing, and an unseen stage transition waits for the visible machine. On compact screens this replaces the floating picture strip during purchases. The player can always return to the picture in one tap from another tab.
+
+**Why four.** A fifth tab for Designs saves a tap on some visits, but splits the places to compare ways to spend Cycles. Keeping a live picture above every panel leaves less room for purchases, especially in Power. The [layout comparison](navigation-phase-1-review.md) found that four and five tabs fit the same initial lists. Grouping purchases leaves room for a future independent task. A new era alone does not need a new tab.
+
+### Pixel art and the skill board
+
+**Selected visual direction for the four tabs.** Draw the machine in its surroundings on a low-resolution grid. A player at Server sees a rack made from earlier machines, operating fans and a diagnostic terminal. Use a consistent set of original sprites for resources, parts, tabs and the lab. Separate scenery from game state. The sky does not measure elapsed time. A purchase updates the relevant hardware, while Overclock lights up the equipment. Preserve the stage transition and earlier machine within the current one. The room is scenery. Touching it does nothing. The stage label opens the next goal and time away. The terminal opens the machine log. The [interactive sketch](ideas/pixel-navigation.html) explores Server only.
+
+Show all four skill branches as tracks on a board around a processor. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
+
+The previous section selector for Skills is easier to read at large sizes but hides the relation between branches. Use the full board where it fits comfortably and the branch list where labels or touch targets would suffer. The pixel grid applies to artwork. Text and interaction targets can grow independently. Respect reduced motion in all four destinations.
+
+### Player profile and private settings
+
+The portrait in the upper right opens Profile from any tab. Back restores the task the player left. Give the player a display name, a pixel portrait and a title. The owner's view also shows the current machine's progress and log. Keep editing separate from inspecting. A save conflict or a trip to another tab cannot apply or silently discard a draft. A player can open Profile offline without linking an account.
+
+**Keep private controls separate.** Settings inside Profile owns motion, connection preferences, account access, switching machines and recovery. Make an unresolved conflict reachable in one tap from play. A failed local save needs immediate feedback even offline. Keep account deletion and erasing one device behind separate confirmations that identify what will be lost. Show a cloud archive as empty only after a successful check. Preserve access to local history while a remote check is unavailable.
+
+**Prepare for multiplayer.** Keep one identity per player across the machines they own on this device. Switching machines changes the private statistics. Restoring a save should never change who the player is. A display name is cosmetic and may be shared by several people. It cannot identify an account for access or recovery. A future invitation can distinguish names with a short player tag. Keep device names, sign-in information, internal identifiers, balances, play history and save choices off the player card. Preview only the name, portrait and title by default. Stage is optional and starts hidden.
+
+Save the private name, portrait, title and preview choices locally per player across launches. A recovered machine on another device starts with that device’s own defaults. The [screen review](navigation-screen-review.md) describes the private preview. The interactive study keeps sample edits in memory. Cross-device profile sync belongs with multiplayer, alongside sharing, discoverability and moderation. A future card visible to another player would require server checks on identity, earned titles and visibility. The private card publishes nothing and has no authority over progression.
 
 ### One authoritative history
 
@@ -108,6 +147,7 @@ The server saves a checkpoint and enough information to reconstruct subsequent p
 3. Make equal histories produce equal confirmed outcomes across reconnects, retries and restarts.
 4. Preserve long-term progress through balance changes and app updates, including unlocks carried from an earlier version.
 5. Keep ordinary play independent of the availability of rankings, notifications, analytics and the operator dashboard.
+6. Make routine decisions reachable without scrolling through unrelated parts of the game.
 
 ## Non-goals
 
@@ -121,6 +161,7 @@ In priority order, use these to resolve decisions that the requirements leave op
 2. **Preserve player choices.** Prefer recoverable histories over silently picking the most recent save.
 3. **Competitive results need independent evidence.** Prefer an even playing field over carrying solo advantages into ranked play.
 4. **An update never sets a machine back.** Prefer giving a player the parts a new section needs over making everyone earn them from zero.
+5. **Put the decision first.** Favor seeing the cost and consequence of the next action over showing every explanation at once.
 
 ## System design
 
@@ -247,6 +288,8 @@ These examples count prospective design areas whose behavior changes. They do no
 | Add a kind of purchase, such as designs | **4 · Economy, Content, Machine, Client** | Define its price, condition and effects in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show it beside the sections. A new design with a known effect needs Content alone |
 | Add a skill with a known effect | **1 · Content** | Publish a new catalog. Saves keep their skills and can learn the new one with the Insights they have |
 | Change how the machine looks, or what it says | **1 · Client** | Redraw a picture or rewrite a line. Rules, saves and the server stay as they are |
+| Move Designs into Build | **1 · Client** | Route notices to Build → Designs and preserve the previous parts list and quantity. Keep the existing quote and purchase paths |
+| Expand a return report | **1 · Client** | Keep its summary on Machine and open the full report on demand. Build, Lab and Skills keep their positions |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
 The first six changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
@@ -268,6 +311,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
 | Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
+| Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
 | Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |

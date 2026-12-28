@@ -95,7 +95,7 @@ extension Picture {
             output = narrow
         }
         self.init(stage: stage, places: Self.filled(stage, owned), lines: lines, output: output, pulses: Self.way(s, rules, stage), coolers: rules.cooling(s),
-            labs: rules.researches(s) ? (0..<panel.labs).map { $0 < s.running.count } : [], marks: rules.built(s).map { Ink.Layer(raising: $0.raises) }, overclock: panel.overclock.active, owned: owned)
+            labs: rules.researches(s) ? (0..<max(panel.labs, s.running.count)).map { $0 < s.running.count } : [], marks: rules.built(s).map { Ink.Layer(raising: $0.raises) }, overclock: panel.overclock.active, owned: owned)
     }
     /// How much of the way to the next stage is done, counted in factors. In the last stage its last step takes the place of the next stage.
     // @spec CLI-PIC-007, CLI-PIC-008

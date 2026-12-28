@@ -28,6 +28,7 @@ public struct SkillRow: Sendable, Equatable {
     public var note: String?
     /// The question before learning one of two. Missing where one tap is enough.
     public var question: String?
+    var forfeited: [Item] = []
     public var spoken: String
 }
 /// One place of a branch. `heading` is there when it holds a choice.
@@ -80,7 +81,7 @@ struct Skills {
 
     // MARK: Learning
 
-    // @spec CLI-UI-088
+    // @spec CLI-UI-088, CLI-TREE-021
     private func standing(_ skill: Skill, _ q: Rules.Quote?) -> SkillStanding {
         let way = way(to: skill.item)
         if s.knows(skill.item) { return .learned }
@@ -102,7 +103,7 @@ struct Skills {
         return SkillsRow(insights: left, affordable: can, isNew: false, text: Words.insights(left), spoken: "Skill tree. \(Words.insights(left)) to spend." + (can ? " You can learn a skill." : ""), earned: s.insights)
     }
     // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-106
-    private func row(_ skill: Skill) throws -> SkillRow {
+    func row(_ skill: Skill) throws -> SkillRow {
         let q = try quote(skill), standing = standing(skill, q), way = way(to: skill.item), others = way.last!.filter { $0.item != skill.item }.map(\.name), price = cost(skill)
         let status = switch standing {
         case .learned: "Learned"
@@ -117,7 +118,7 @@ struct Skills {
         let changes = q.map { Change.all($0).filter { $0.before != $0.after } } ?? [], note = note(skill)
         let question = standing == .available && !others.isEmpty ? "Learn \(skill.name)? You can only choose one: \(Words.either([skill.name] + others))." : nil
         let spoken = ([skill.name, about, "\(standing == .learned ? "Cost" : "Costs") \(Words.insights(price))", status] + changes.map(\.text) + [note].compactMap { $0 }).map { $0 + "." }.joined(separator: " ")
-        return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, spoken: spoken)
+        return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, forfeited: way.last!.filter { $0.item != skill.item }.map { Item($0.item) }, spoken: spoken)
     }
     /// When the machine will act, or how many projects run at once.
     // @spec CLI-UI-090
@@ -138,6 +139,7 @@ struct Skills {
     // MARK: The tree
 
     // @spec CLI-UI-085, CLI-UI-086, CLI-UI-087, CLI-UI-092, CLI-UI-106
+    // @spec CLI-TREE-015, CLI-TREE-018
     func tree(_ view: TreeView) throws -> SkillTree {
         let ladder = c.ladder, next = ladder.dropFirst(s.steps).first { $0.insights > 0 }
         let branches = try c.tree.map { b in
@@ -204,7 +206,7 @@ struct Skills {
         return try marks.filter { try lacks($0) == nil }
     }
     // @spec CLI-UI-093, CLI-UI-094
-    private func rearranging(_ marks: Set<Item>, _ refusal: String?) throws -> Rearranging {
+    func rearranging(_ marks: Set<Item>, _ refusal: String?) throws -> Rearranging {
         let (items, cost) = marked(marks), left = s.insights - cost, clash = clash(marks)
         let why = marks == Set(s.skills.map { Item($0.item) }) ? "Nothing has changed yet." : clash ?? (left < 0 ? "This costs \(Words.insights(-left)) more than you have." : nil)
         let always: Set<Change.Value> = [.operations, .away, .awaySeconds, .overclock, .overclockSeconds]
@@ -272,6 +274,7 @@ extension ReturnSummary {
             if e.sourceId.hasPrefix("auto.overclock."), e.kind == "boostStarted" { starts += 1 }
         }
         guard case .complete(let end) = run, end == now else { return } // Another device played on, so this is not what happened.
+        self.designs = c.designs.filter { bought[$0.item] != nil }.map(\.item)
         let designs = c.designs.filter { bought[$0.item] != nil }.map(\.name), more = designs.count - 3, upgrades = c.upgrades.reduce(0) { $0 + (bought[$1.item] ?? 0) }
         if !designs.isEmpty { orders.append("Built \(Words.list(designs.prefix(3) + (more > 0 ? ["\(more) more \(more == 1 ? "design" : "designs")"] : [])))") }
         for p in c.parts { if let n = bought[p.item] { orders.append("Bought \(Amount(String(n)).short) \(n == 1 ? Words.one(p.item) : Words.counted(p.item))") } }
@@ -352,12 +355,47 @@ extension Game {
     // @spec CLI-UI-086
     public func show(branch: String) { view.branch = branch; drawTree() }
     // @spec CLI-UI-098, CLI-UI-099
-    public func change(orders: OrderSettings) { view.orders = orders; drawTree() }
+    public func change(orders: OrderSettings) {
+        if view.orders == nil { draftBase = orderBase }
+        view.orders = orders
+        drawTree()
+    }
+    func discardOrders() {
+        view.orders = nil; draftBase = nil; reviewOrders = false; orderWriteFailed = false
+        drawTree()
+    }
+    // @spec CLI-EDIT-022, CLI-EDIT-023, CLI-EDIT-024, CLI-EDIT-026
+    func applyOrders(against displayed: Store.OrderBase? = nil) async {
+        if let displayed, orderBase != displayed { reviewOrders = true; return }
+        draftBase = displayed ?? orderBase
+        reviewOrders = false
+        orderWriteFailed = false
+        await saveOrders()
+        await show()
+    }
     // @spec CLI-UI-099
     func saveOrders() async {
-        guard let orders = view.orders else { return }
-        if orders != screen.state.orders, await store.record.state.knowsOrders(rules) { if case .saved = await decide(Move(kind: "setOrders", orders: orders)) { await courier.sync(everything: false) } }
-        view.orders = nil
+        if let savingOrders { return await savingOrders.value }
+        guard let orders = view.orders, let expected = draftBase, !reviewOrders else { return }
+        let work = Task { [store, courier] in
+            #if DEBUG && os(iOS)
+            let delay = beforeOrderWrite
+            beforeOrderWrite = nil
+            await delay?()
+            #endif
+            let outcome = try? await store.apply(orders, expected)
+            guard store === self.store else { return }
+            if outcome == .saved {
+                if view.orders == orders { discardOrders() }
+                await courier.sync(everything: false)
+            } else {
+                reviewOrders = true
+                orderWriteFailed = outcome == .notSaved || outcome == nil
+            }
+        }
+        savingOrders = work
+        await work.value
+        savingOrders = nil
     }
     // @spec CLI-UI-092
     public func rearrange() {
@@ -380,8 +418,10 @@ extension Game {
         guard let marks = view.marks, let plan = screen.tree?.rearranging, let skills else { return .refused("There is nothing to rebuild now.") }
         if let why = plan.why { return .refused(why) }
         let (items, cost) = skills.marked(marks)
+        let origin = store
         await letAnswer()
-        let outcome = await decide(Move(kind: "rebuild", quotedInsights: cost, skills: items))
+        guard origin === store, view.marks == marks else { return .refused("The machine changed. Check the preview.") }
+        let outcome = await decide(Move(kind: "rebuild", quotedInsights: cost, skills: items), checking: .rebuild(plan))
         if outcome == .saved {
             view.marks = nil
             view.message = skills.c.stages.allSatisfy { screen.state.has($0.feature) } ? "Your skills are rearranged. There is none left in this era." : "Your skills are rearranged. The next stage lets you do it again."
@@ -400,9 +440,16 @@ extension Game {
     func tree(_ s: MachineState) -> SkillTree? {
         guard let rules, case .skills(let c) = rules.catalog else { treeOpen = false; view = TreeView(); return nil }
         let skills = Skills(s: s, c: c, rules: rules)
-        if skills.interval == nil { view.orders = nil }
         if s.rebuild { view.message = nil }
-        if let marks = view.marks { view.marks = s.rebuild && !s.skills.isEmpty ? try? skills.possible(marks) : nil }
+        // @spec CLI-EDIT-012
+        if skills.interval == nil, view.orders != nil {
+            view.orders = nil; draftBase = nil; reviewOrders = false; orderWriteFailed = false
+            view.message = "Auto orders are unavailable on this machine. Your draft was not applied."
+        }
+        if let marks = view.marks {
+            view.marks = s.rebuild && !s.skills.isEmpty ? try? skills.possible(marks) : nil
+            if view.marks != marks { view.message = "The machine changed. Some choices are no longer available." }
+        }
         guard treeOpen else { return nil }
         seenInsights = max(seenInsights, s.insights)
         return (try? skills.tree(view)) ?? screen.tree

@@ -24,7 +24,7 @@ extension Phone {
     }
 }
 extension Game {
-    /// Designs stand below the two parts until the machine has sections.
+    /// Designs can appear beside the starting pair or in the list of sections.
     var designs: SectionPanel? { screen.panel.sections.first { $0.section == .designs } ?? screen.panel.designs }
     func section(_ name: PartGroup) throws -> SectionPanel { try #require(screen.panel.sections.first { $0.section == name }, "\(name) is on screen") }
     /// Buys what the row offers, as a tap on it does.
@@ -153,6 +153,43 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         let (_, h) = try await Phone.builder(building(stage) { $0.cores = 5; $0.memory = 1; $0.cycles = "300" })
         #expect(h.screen.panel.sections.map(\.affordable) == [false, true, false])
     }
+    // Pins the before and after rates from Economy, including a running Overclock.
+    // @spec CLI-BUY-003, CLI-BUY-004, CLI-BUY-022, CLI-BUY-017
+    @Test func theWholeBatchUsesTheActiveMultiplierAndExactCost() async throws {
+        let (p, g) = try await Phone.builder(building("workstation") { $0.cores = 50; $0.cycles = rich })
+        g.show(.compute)
+        g.buy(.ten)
+        let ordinary = try g.line(.core)
+        #expect(await g.tap(.overclock) == .saved)
+        let before = g.screen.state
+        let row = try g.line(.core)
+        let quote = try offer(before, .core, 10)
+        let after = try #require(quote.after)
+        let now = try #require(quote.present)
+        let gain = milli(after.rates.operationsMilli, minus: now.rates.operationsMilli)
+        #expect(row.levels == 10 && row.price?.exact == quote.price)
+        #expect(row.gain == .operations(gain) && row.gain != ordinary.gain)
+        #expect(try await g.take(.core) == .saved)
+        #expect(g.screen.state.cores == before.cores + 10)
+        #expect(g.screen.panel.cycles.exact == Digits.subtract(before.cycles, try #require(quote.price)))
+        await p.sync(g)
+        #expect(p.contractProblems.isEmpty)
+    }
+
+    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-012
+    @Test func identicalQueuedPurchaseCannotSpendAtTheNextPrice() async throws {
+        let (p, g) = try await Phone.builder(building("workstation") { $0.cores = 50; $0.cycles = rich })
+        let old = try #require(try g.line(.core).price)
+        let tap = Tap.buy(.core, levels: 1, quoted: old.exact)
+        #expect(await g.tap(tap) == .saved)
+        let next = try #require(try g.line(.core).price)
+        try #require(next != old)
+        #expect(await g.tap(tap) == .priceChanged(to: next.exact))
+        #expect(g.screen.state.cores == 51)
+        await p.sync(g)
+        #expect(p.cloud.uploadsSent.flatMap { $0.actions }.count == 1)
+    }
+
     // @spec CLI-UI-051, CLI-UI-066
     @Test func everyRowShowsItsNamePriceAndGain() async throws {
         let s = building("server") { $0.cores = 2000; $0.memory = 5000; $0.supplies = 700; $0.upgrades = [bought("clock", 3)]; $0.designs = built("copper"); $0.job = nil }, (_, g) = try await Phone.builder(s)
@@ -420,7 +457,7 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
 @MainActor @Suite(.timeLimit(.minutes(1))) struct DesignsOnScreen {
     // Pins: Copper wiring needs 4 cores and Refresh circuit 5 memory banks (economy, Designs).
     // @spec CLI-UI-053
-    @Test func beforeSectionsDesignsStandBelowTheParts() async throws {
+    @Test func beforeSectionsDesignsShareBuildWithTheStartingPair() async throws {
         let (p, g) = try await Phone.builder(building("logicGate"))
         #expect(g.screen.panel.sections.isEmpty)
         #expect(g.designs?.rows == [])
@@ -538,13 +575,13 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(try await p.launch().section(.designs).isNew == false)
     }
     // @spec CLI-UI-057, CLI-UI-053
-    @Test func aDesignSeenBelowThePartsIsNotNewInItsSection() async throws {
+    @Test func aDesignNeverViewedInBuildStaysNewWhenSectionsOpen() async throws {
         let (p, g) = try await Phone.builder(building("logicGate") { $0.cores = 4; $0.operations = "9000" })
         #expect(try #require(g.screen.panel.designs).rows.map(\.isNew) == [true])
         g.buy(.one)
         #expect(try #require(g.screen.panel.designs).rows.map(\.isNew) == [true]) // Another amount changes nothing about it.
         await p.play(g, 100)
-        #expect(try g.section(.designs).rows.map(\.item.rawValue) == ["copper"] && !g.section(.designs).isNew)
+        #expect(try g.section(.designs).rows.map(\.item.rawValue) == ["copper"] && g.section(.designs).isNew)
     }
     // Pins: which stages bring designs (economy, Designs).
     // @spec CLI-UI-071

@@ -268,7 +268,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         await g.closeSkills()
         #expect(g.screen.tree == nil)
     }
-    // @spec CLI-UI-085
+    // @spec CLI-UI-085, CLI-TREE-018
     @Test func theNextPayingStepPassesOverOneThatPaysNothing() async throws {
         let c = adjusted { $0.stages[3].insights = 0 }, (p, g) = try await Phone.learner(learning("adder", 3, c), c); g.openSkills()
         #expect(try says(g.tree().next, "Processor II", "1 Insight"))
@@ -287,7 +287,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         ([], 22, "dense", .available), (["dense"], 22, "dense", .learned), ([], 22, "wide", .needsAbove), (["dense"], 22, "wide", .available), (["dense"], 4, "wide", .missing(insights: 1)), ([], 1, "longBurst", .missing(insights: 1)),
         (["dense", "wide", "planes", "masks", "twin"], 22, "scaling", .notChosen), (["dense", "wide", "planes", "masks"], 22, "twin", .available), (["dense", "wide", "planes", "masks"], 13, "twin", .missing(insights: 3)), (["longBurst"], 22, "nightMode", .needsAbove)
     ]
-    // @spec CLI-UI-088
+    // @spec CLI-UI-088, CLI-TREE-021
     @Test(arguments: states.indices) func eachSkillHasExactlyOneState(_ i: Int) async throws {
         let (learned, insights, item, standing) = Self.states[i]
         let (_, g) = try await Phone.learner(workshop { s in s.insights = insights; s.skills = everySkill.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) } }, paying(insights))
@@ -349,7 +349,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let c = adjusted { $0.tree[3].places[0][0].effects[0].bonus = 5400; $0.tree[2].places[3][0].effects[0].bonus = 2 }, (_, h) = try await Phone.learner(workshop(), c); h.openSkills()
         #expect(try says(h.skill("orders").note, "every", Words.span(5400)) && says(h.skill("secondLab").note, "3 projects"))
     }
-    // @spec CLI-UI-091
+    // @spec CLI-TREE-014
     @Test func oneTapLearnsASkill() async throws {
         let (p, g) = try await Phone.learner(workshop()); g.openSkills()
         let before = g.screen.panel.rate
@@ -361,7 +361,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         #expect(p.decided.count == 1 && p.decided[0]["kind"] as? String == "learn" && p.decided[0]["item"] as? String == "dense" && p.decided[0]["quotedInsights"] as? Int == 2)
         #expect(p.contractProblems == [] && g.screen.status == .synced)
     }
-    // @spec CLI-UI-091
+    // @spec CLI-UI-091, CLI-TREE-014
     @Test func aChoiceBetweenTwoAsksOnceAndNamesBoth() async throws {
         let (p, g) = try await Phone.learner(workshop { $0.skills = knows("dense", "wide", "planes", "masks") }); g.openSkills()
         for item in ["twin", "scaling"] { #expect(try says(g.skill(item).question, "Twin machine", "Perfect scaling")) }
@@ -469,6 +469,23 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         g.rearrange(); #expect(try draft(g).marked.contains(Item("wide")))
     }
     // Pins: one rebuild for each stage (economy, Skills).
+    // Pins the retained opportunity when no learned skill was dropped (Economy, rebuilds).
+    // @spec CLI-TREE-015
+    @Test func anAdditiveRebuildLeavesRearrangeAvailable() async throws {
+        let (p, g, _) = try await open()
+        let learned = g.screen.state.skills
+        g.rearrange()
+        g.mark(Item("longBurst"))
+        #expect(try draft(g).ready)
+        #expect(await g.confirmRebuild() == .saved)
+        await p.sync(g)
+        #expect(g.screen.state.skills.count == learned.count + 1)
+        #expect(learned.allSatisfy { g.screen.state.skills.contains($0) })
+        #expect(try g.tree().canRearrange)
+        g.rearrange()
+        #expect(try g.tree().rearranging != nil)
+    }
+
     // @spec CLI-UI-096, CLI-UI-092
     @Test(arguments: [false, true]) func aConfirmedRebuildSaysWhenTheNextOneComes(_ last: Bool) async throws {
         let (p, g, _) = try await open { s in if last { let far = learning("supercomputer"); s.operations = far.operations; s.unlocks = far.unlocks; s.steps = far.steps; s.insights = far.insights; s.goal = far.goal; s.speed = far.speed; s.priceLevel = far.priceLevel } }
@@ -492,7 +509,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         #expect(now.marked == before.marked && now.changes != before.changes && now.ready)
         #expect(values(now.changes)[.operations] == [q.present!.rates.operationsMilli, q.after!.rates.operationsMilli])
     }
-    // @spec CLI-UI-097
+    // @spec CLI-UI-097, CLI-TREE-016
     @Test func marksThatAreNoLongerPossibleGoAway() async throws {
         let (p, g, _) = try await open(); g.rearrange(); g.mark(Item("notes")); g.mark(Item("refinement"))
         #expect(try draft(g).ready)
@@ -501,6 +518,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         // Another device used the rebuild.
         p.become(workshop { $0.skills = knows("dense"); $0.rebuild = false }); await p.connect(g)
         #expect(try g.tree().rearranging == nil && !g.tree().canRearrange)
+        #expect(try g.tree().message?.isEmpty == false)
     }
 }
 
@@ -533,7 +551,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         #expect(try await g.learn("orders") == .saved)
         #expect(try g.branch("automation").orders?.settings == OrderSettings())
     }
-    // @spec CLI-UI-099
+    // @spec CLI-UI-099, CLI-EDIT-015, CLI-EDIT-016
     @Test func severalChangesAreOneDecision() async throws {
         let (p, g) = try await open(), final = OrderSettings(parts: false, reserveBps: 1000)
         g.change(orders: .init(parts: false)); g.change(orders: .init(reserveBps: 0)); g.change(orders: final)
@@ -548,24 +566,83 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         #expect(p.decided.count == 1)
     }
     // Pins: orders follow the settings in force when they are placed (economy, Automation while away).
-    // @spec CLI-UI-099
+    // @spec CLI-UI-099, CLI-SYNC-025, CLI-EDIT-020
     @Test func leavingTheAppSavesTheSettingsBeforeTheAbsence() async throws {
         let (p, g) = try await open(), none = OrderSettings(parts: false, upgrades: false, designs: false), before = g.screen.state
         g.change(orders: none)
-        await g.enterBackground(); p.clock.advance(4000); await g.enterForeground(); await g.idle()
+        await g.enterBackground(); await p.sync(g)
+        #expect(p.save.state.orders == none)
+        p.clock.advance(4000); await g.enterForeground(); await g.idle()
         #expect(g.screen.state.orders == none)
         #expect((g.screen.state.cores, g.screen.state.memory, g.screen.state.supplies, g.screen.state.designs, g.screen.state.upgrades) == (before.cores, before.memory, before.supplies, before.designs, before.upgrades))
         #expect(p.decided.map { $0["kind"] as? String } == ["setOrders"])
     }
-    // @spec CLI-UI-109
+    // @spec CLI-UI-109, CLI-EDIT-012, CLI-EDIT-014, CLI-EDIT-017
     @Test(arguments: [true, false]) func openSettingsSurviveAnotherSaveIfItHasTheSkill(_ has: Bool) async throws {
         let (p, g) = try await open(), mine = OrderSettings(designs: false, reserveBps: 7500)
         g.change(orders: mine)
+        p.cloud.saves[p.save.id]!.generation += 1
         p.become(workshop { $0.skills = has ? knows("orders", "autoclock") : knows("dense"); $0.cores = 3000 }); await p.connect(g)
         #expect(g.screen.state.cores == 3000)
         #expect(try g.branch("automation").orders?.settings == (has ? mine : nil))
-        await g.closeSkills(); await p.sync(g)
-        #expect(p.decided.count == (has ? 1 : 0) && g.screen.state.orders == (has ? mine : OrderSettings()))
+        await g.enterBackground()
+        await p.sync(g)
+        #expect(p.decided.isEmpty)
+        #expect(g.screen.state.orders == OrderSettings(), "A different generation needs review even if the skill survives")
+    }
+    // @spec CLI-EDIT-014, CLI-EDIT-015, CLI-EDIT-017
+    @Test func changedCommittedSettingsWithinAGenerationAlsoRequireReview() async throws {
+        let (p, g) = try await open()
+        let other = OrderSettings(parts: false, reserveBps: 1000)
+        g.change(orders: .init(designs: false))
+        p.become(workshop { $0.skills = knows("orders"); $0.orders = other })
+        await p.connect(g)
+        try #require(g.screen.state.orders == other)
+        await g.enterBackground()
+        await p.sync(g)
+        #expect(g.screen.state.orders == other)
+        #expect(p.decided.isEmpty)
+    }
+
+    // @spec CLI-EDIT-014, CLI-EDIT-015, CLI-UI-099
+    @Test func ordinaryRevisionWithoutAnOrderBaseChangeStillCommits() async throws {
+        let (p, g) = try await open()
+        let desired = OrderSettings(parts: false, reserveBps: 1000)
+        g.change(orders: desired)
+        p.become(workshop { $0.skills = knows("orders"); $0.cores = 3000 })
+        await p.connect(g)
+        try #require(g.screen.state.cores == 3000)
+        await g.enterBackground()
+        await p.sync(g)
+        #expect(g.screen.state.orders == desired && p.decided.count == 1)
+    }
+
+    // @spec CLI-EDIT-018, CLI-UI-099
+    @Test func simultaneousDoneAndBackgroundSendOneOrderDecision() async throws {
+        let (p, g) = try await open(), desired = OrderSettings(parts: false, reserveBps: 1000)
+        g.change(orders: desired)
+        let done = Task { await g.closeSkills() }
+        await g.enterBackground()
+        await done.value
+        await g.enterBackground()
+        await p.sync(g)
+        #expect(p.decided.compactMap { $0["kind"] as? String } == ["setOrders"])
+        #expect(g.screen.state.orders == desired)
+    }
+    // Pins the economy rule that excess running levels survive a lost Lab slot.
+    // @spec CLI-LAB-009, CLI-UI-102, CLI-LAB-006, CLI-PIC-010
+    @Test func losingALabKeepsBothJobsAndBlocksNewStartsThroughTheFirstFinish() async throws {
+        let state = workshop { $0.jobs = [Self.job("parallelism", 5, 100), Self.job("lithography", 1, 200)] }
+        let (p, g) = try await Phone.learner(state)
+        for n in [2, 1, 0] {
+            #expect(g.screen.panel.running.count == n)
+            let labs = try #require(g.screen.panel.picture?.labs)
+            #expect(labs.count == max(1, n) && labs.filter { $0 }.count == n)
+            let projects = g.screen.panel.projects
+            #expect(!projects.isEmpty)
+            #expect(projects.contains { $0.available } == (n == 0))
+            if n > 0 { await p.play(g, 100) }
+        }
     }
     private static func job(_ project: String, _ level: Int, _ due: Int) -> MachineState.Job { .init(startId: "job-\(project)-\(level)", feature: project, level: level, dueTick: due, paid: "1", bonusBps: 500) }
     // Pins: two labs can work on one project at consecutive levels (economy, Two labs).
@@ -579,7 +656,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         await p.play(g, 350)
         #expect(g.screen.panel.running.map(\.level) == [n] && g.screen.panel.projects.allSatisfy { !$0.busy })
     }
-    // @spec CLI-UI-103
+    // @spec CLI-UI-103, CLI-LAB-004
     @Test func aFreeLabTakesEveryOpenProject() async throws {
         let one = workshop { $0.skills = knows("labs", "notes", "refinement", "secondLab"); $0.jobs = [Self.job("parallelism", 5, 9000)] }, (p, g) = try await Phone.learner(one)
         #expect(g.screen.panel.projects.map(\.feature) == skills.research.map(\.feature))

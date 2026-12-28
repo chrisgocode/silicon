@@ -33,10 +33,11 @@ extension Panel {
         }
     }
     /// Marks the open designs that the player has not looked at on this device, and Insights that came since the skill tree was open.
-    // @spec CLI-UI-057, CLI-UI-084
+    // @spec CLI-UI-057, CLI-UI-084, CLI-BUY-024
     mutating func mark(seen: Set<String>, insights: Int) {
         func marked(_ p: SectionPanel) -> SectionPanel {
             var p = p
+            for i in p.built.indices where !seen.contains(p.built[i].item.rawValue) { p.built[i].isNew = true; p.built[i].spoken += " New." }
             for i in p.rows.indices where !seen.contains(p.rows[i].item.rawValue) { p.rows[i].isNew = true; p.rows[i].spoken += " New."; p.isNew = true }
             return p
         }

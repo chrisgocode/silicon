@@ -188,7 +188,11 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect((p.state.cores, p.state.memory) == (3, 1) && (q.state.cores, q.state.memory) == (3, 1))
         let kept = try await p.game.recoverableSaves()
         #expect(kept.contains { $0.deviceName == "iPad" })
-        #expect(try await p.game.restore(kept.first { !$0.onThisDevice }!.id, confirmed: true) == .done)
+        let archive = try #require(kept.first { !$0.onThisDevice })
+        guard case .needsConfirmation = try await p.game.restore(archive.id, confirmed: false) else {
+            Issue.record("Missing restore preview"); return
+        }
+        #expect(try await p.game.restore(archive.id, confirmed: true) == .done)
         try await p.settle()
         #expect(p.state.memory == 2 && p.state.cores == 3)
         #expect(p.line.wrong == [] && q.line.wrong == [])
@@ -451,7 +455,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     }
     /// Every skill that can be learned now.
     private func open(_ x: Handset) -> [SkillRow] { (x.game.screen.tree?.branches ?? []).flatMap(\.places).flatMap(\.skills).filter { $0.standing == .available } }
-    // @spec CLI-UI-031, CLI-UI-109, CAT-MIG-015, CAT-MIG-020
+    // @spec CLI-UI-031, CAT-MIG-015, CAT-MIG-020
     @Test(arguments: [false, true]) func anUpdatedAppMovesTheSaveAndTheOtherPhoneFollows(_ skipping: Bool) async throws {
         let owner = Handset("Owner"); try await history(owner)
         let (p, q) = try await pair()
@@ -479,7 +483,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
-    // @spec CLI-UI-091, CLI-SYNC-030
+    // @spec CLI-TREE-014, CLI-SYNC-030
     @Test func aSkillLearnedOnOnePhoneIsLearnedOnTheOther() async throws {
         let (p, q) = try await learners()
         p.game.openSkills()
