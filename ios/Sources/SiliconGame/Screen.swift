@@ -17,6 +17,8 @@ public enum Tap: Sendable, Equatable {
     case plan(order: [String], ceiling: String), stopPlan
     /// From rule 4 on. The cost is in Insights.
     case learn(Item, quoted: Int)
+    /// Every skill to have after exchanging one of a choice, and what they cost together.
+    case swap([Item], quoted: Int)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }

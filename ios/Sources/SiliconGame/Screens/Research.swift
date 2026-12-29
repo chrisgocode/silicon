@@ -145,7 +145,7 @@ struct ChangeRow: View {
         layout {
             Text(change.name).foregroundStyle(Color.faint)
             if !size.isAccessibilitySize { Spacer(minLength: 0) }
-            HStack(spacing: 6) { Text(change.was); Sprite("arrow", 16); Text(change.now).foregroundStyle(Color.sea) }
+            HStack(spacing: 6) { Text(change.was); Sprite("arrow", 16); Text(change.now).foregroundStyle(change.worse ? Color.danger : Color.sea) }
         }.font(.pixel(20)).accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(change.text)
     }
 }
@@ -163,25 +163,17 @@ struct Board: View {
     @Binding var offset: CGFloat
     let openProject: (String) -> Void
     @SwiftUI.Environment(\.dynamicTypeSize) var size
-    @State private var discarding = false
     @State private var fork: SkillRow?
     @State private var learned: Item?
     @State private var lessons = 0
-    @State private var pressedPlan: Rearranging?
-    @State private var confirming = false
-    @State private var revision: String?
     @State private var problem: String?
     var skills: [SkillRow] { tree.branches.flatMap(\.places).flatMap(\.skills) }
     var orders: OrdersPanel? { tree.branches.compactMap(\.orders).first }
     private var boardMessage: String? {
         if editing && game.orderWriteFailed { return Brief.notSaved }
-        return revision ?? problem ?? tree.rearranging?.refusal ?? tree.message
+        return problem ?? tree.message
     }
-    private var boardMessageID: String {
-        if editing && game.orderWriteFailed { return "orders.error" }
-        if revision != nil { return "rebuild.changed" }
-        return problem == nil && tree.rearranging?.refusal != nil ? "mark.refused" : "offer.changed"
-    }
+    private var boardMessageID: String { editing && game.orderWriteFailed ? "orders.error" : "offer.changed" }
     let hues: [Color] = [.sky,.gold,.sea,.violet]
     var body: some View {
         VStack(spacing:0) {
@@ -194,40 +186,28 @@ struct Board: View {
                             if !size.isAccessibilitySize && area.size.width >= 320 && area.size.height >= 500 && tree.branches.count == 4 && tree.branches.allSatisfy({ $0.places.flatMap(\.skills).count <= 6 }) {
                                 graph(min(324, max(272, area.size.height - 268)))
                             } else { list }
-                            if let plan = tree.rearranging { rebuild(plan) }
-                            else if let row = skills.first(where:{ $0.item == selected }) { detail(row) }
+                            if let row = skills.first(where:{ $0.item == selected }) { detail(row) }
                         }
                     }.padding(8)
                 }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
             }
         }
-        .feedback(boardMessage, id: boardMessageID) { problem = nil; revision = nil; if tree.rearranging?.refusal != nil { game.forgetRefusal() } }
+        .feedback(boardMessage, id: boardMessageID) { problem = nil }
         .onChange(of:orders == nil) { if orders == nil { editing = false } }
-        .ask("Discard changes?", $discarding, [Answer("Keep editing", "keepEditing"), Answer("Discard", "discard", .danger) { game.stopRearranging() }])
     }
     /// Always there and always as tall, so neither the board nor the detail moves when an action appears.
-    // @spec CLI-LAY-019, CLI-TREE-011, CLI-UI-085, CLI-UI-092
+    // @spec CLI-LAY-019, CLI-TREE-011, CLI-UI-085
     @ViewBuilder var actions: some View {
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         layout {
-            if let plan = tree.rearranging {
-                Button("Cancel") { discarding = true }.buttonStyle(ArcadeKey(color:.ink,filled:false)).accessibilityIdentifier("rebuild.cancel")
-                if !size.isAccessibilitySize { Spacer(minLength: 0) }
-                HStack(spacing: 4) { Text("\(max(0, plan.left)) left"); Sprite("gem", 16) }.foregroundStyle(Color.violet)
-                    .accessibilityElement(children: .ignore).accessibilityLabel(Words.insights(plan.left) + " left").accessibilityAddTraits(.isStaticText).accessibilityIdentifier("rebuild.remaining")
-                if !size.isAccessibilitySize { Spacer(minLength: 0) }
-                confirm(plan)
-            } else {
-                if let next = tree.next {
-                    HStack(spacing: 5) {
-                        Text("\(tree.nextBrief) · +\(tree.nextInsights)"); Sprite("gem", 16)
-                    }.font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.5)
-                        .accessibilityElement(children: .ignore).accessibilityLabel(next).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("tree.next")
-                }
-                if !size.isAccessibilitySize { Spacer(minLength: 0) }
-                if tree.canRearrange { Button("Rearrange") { game.rearrange() }.buttonStyle(ArcadeKey(color:.violet,filled:false)).accessibilityIdentifier("rearrange") }
-                if orders != nil { Button("Auto") { editing = true }.buttonStyle(ArcadeKey(color:.violet,filled:false)).accessibilityLabel("Auto orders").accessibilityIdentifier("orders.edit") }
+            if let next = tree.next {
+                HStack(spacing: 5) {
+                    Text("\(tree.nextBrief) · +\(tree.nextInsights)"); Sprite("gem", 16)
+                }.font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.5)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(next).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("tree.next")
             }
+            if !size.isAccessibilitySize { Spacer(minLength: 0) }
+            if orders != nil { Button("Auto") { editing = true }.buttonStyle(ArcadeKey(color:.violet,filled:false)).accessibilityLabel("Auto orders").accessibilityIdentifier("orders.edit") }
         }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     }
     // @spec CLI-TREE-007, CLI-TREE-008, CLI-TREE-010, CLI-TREE-011
@@ -303,17 +283,15 @@ struct Board: View {
             }
         }
     }
-    /// Lit when it is learned or can be learned now. One that costs too much yet only shows the color of its branch.
+    /// Lit when it is learned or can be learned now. One that costs too much yet or can be swapped in only shows the color of its branch.
     // @spec CLI-TREE-008, CLI-TREE-013
     func node(_ row:SkillRow,_ hue:Color,_ index:Int?) -> some View {
-        let marked = tree.rearranging?.marked.contains(row.item) ?? (row.standing == .learned)
-        let key = (tree.rearranging == nil ? "skill." : "mark.") + row.item.rawValue
+        let marked = row.standing == .learned
         let art = ["chip","grid","ram","up","twin","wave","clock","fire","moon","battery","night","bolt","flask","book","lab","tune","fast","crystal","bot","loop","link","gear","target","star"]
-        let buyable = tree.rearranging == nil && row.standing == .available
-        let near = switch row.standing { case .missing, .needsFirst: true; default: false }
-        let lit = marked || buyable || tree.rearranging != nil && row.standing != .needsAbove
+        let buyable = row.standing == .available
+        let near = switch row.standing { case .missing, .needsFirst: true; case .notChosen: row.swap?.ready == true; default: false }
+        let lit = marked || buyable
         return Button {
-            if tree.rearranging != nil { revision = nil; game.mark(row.item) }
             selected = row.item; problem = nil; fork = nil
         } label: {
             HStack {
@@ -325,9 +303,9 @@ struct Board: View {
                 .overlay(alignment:.bottomTrailing) { if marked && index != nil { Sprite("check", 16).background(Color.shade) } }
                 .overlay(alignment:.topTrailing) { if buyable && index != nil { Plus(side: 14) } }
                 .burst(learned == row.item ? lessons : 0, hue)
-        }.accessibilityIdentifier(key).accessibilityLabel(row.spoken).accessibilityAddTraits((tree.rearranging == nil ? selected == row.item : marked) ? .isSelected : [])
+        }.accessibilityIdentifier("skill." + row.item.rawValue).accessibilityLabel(row.spoken).accessibilityAddTraits(selected == row.item ? .isSelected : [])
     }
-    // @spec CLI-TREE-012, CLI-TREE-013, CLI-TREE-014, CLI-TREE-020, CLI-UI-091
+    // @spec CLI-TREE-012, CLI-TREE-013, CLI-TREE-014, CLI-TREE-019, CLI-TREE-020, CLI-UI-091, CLI-UI-092, CLI-UI-094, CLI-UI-096
     func detail(_ row:SkillRow) -> some View {
         VStack(alignment:.leading,spacing:4) {
             HStack {
@@ -339,6 +317,10 @@ struct Board: View {
                     if let prior = missing(before: row) {
                         Button("Needs " + prior.name) { selected = prior.item }.accessibilityIdentifier("prerequisite."+prior.item.rawValue).buttonStyle(ArcadeKey(color: .sky, filled: false))
                     }
+                case .notChosen:
+                    if let swap = row.swap {
+                        Button("Swap") { fork = row }.buttonStyle(ArcadeKey(color:.violet)).disabled(!swap.ready).accessibilityLabel("Swap with " + swap.name).accessibilityIdentifier("swap."+row.item.rawValue)
+                    } else { Color.clear.frame(width: 44, height: 44) }
                 default:
                     Button { if row.question != nil { fork = row } else { learn(row) } } label: { HStack(spacing: 4) { Text("Learn · \(row.cost)"); Sprite("gem", 16) } }
                         .buttonStyle(ArcadeKey(color:.violet))
@@ -358,11 +340,15 @@ struct Board: View {
                     .buttonStyle(ArcadeKey(color:.sea,filled:false)).accessibilityIdentifier("prerequisite.project")
             }
         }.card(.violet)
-            .ask("Learn " + row.name + "?", Binding { fork != nil } set: { if !$0 { fork = nil } }, detail: fork.map { "Locks \(names($0.forfeited)). Costs \(Words.insights($0.cost))." }, detailID: "fork.summary",
-                 (fork.map { chosen in [Answer("Learn", "fork.confirm") { learn(chosen) }] } ?? []) + [Answer("Cancel", "cancel", .other)])
+            .ask(fork?.swap.map { "Swap \($0.name) for \(row.name)?" } ?? "Learn " + row.name + "?", Binding { fork != nil } set: { if !$0 { fork = nil } }, detail: fork.map(terms), detailID: "fork.summary",
+                 (fork.map { chosen in [Answer(chosen.swap == nil ? "Learn" : "Swap", "fork.confirm") { learn(chosen) }] } ?? []) + [Answer("Cancel", "cancel", .other)])
     }
     private func name(_ item: Item) -> String { skills.first { $0.item == item }?.name ?? Words.name(item.rawValue) }
-    private func names(_ items: [Item]) -> String { Words.list(items.map(name)) }
+    /// What a choice between two costs. A swap is free, but there is only one at a time.
+    private func terms(_ row: SkillRow) -> String {
+        guard let swap = row.swap else { return "Instead of \(Words.either(row.forfeited.map(name))). Costs \(Words.insights(row.cost))." }
+        return "Free. " + (swap.next.map { "Next swap at \($0)." } ?? "Last swap for now.")
+    }
     /// The first skill on the way to a blocked one that is still missing.
     private func missing(before row: SkillRow) -> SkillRow? {
         let places = tree.branches.first { $0.places.contains { $0.skills.contains(row) } }?.places ?? []
@@ -371,53 +357,12 @@ struct Board: View {
     func learn(_ row:SkillRow) {
         guard skills.contains(row) else { problem = Brief.changed; return }
         Task {
-            switch await game.tap(.learn(row.item,quoted:row.cost),checking:.skill(row)) {
+            switch await game.tap(row.swap.map { .swap($0.skills,quoted:$0.cost) } ?? .learn(row.item,quoted:row.cost),checking:.skill(row)) {
             case .refused(let message): problem = message
             case .saved: learned = row.item; lessons += 1; Knock.reward()
             default: break
             }
         }
-    }
-    // @spec CLI-TREE-016, CLI-UI-092, CLI-UI-094, CLI-UI-095
-    private func confirm(_ p:Rearranging) -> some View {
-        Button("Apply") {
-            defer { pressedPlan = nil }
-            guard !confirming, pressedPlan == nil || pressedPlan == p else {
-                problem = "The skills changed."
-                return
-            }
-            confirming = true
-            Task {
-                defer { confirming = false }
-                let outcome = await game.confirmRebuild()
-                if let new = game.screen.tree?.rearranging, new != p {
-                    let removed = p.marked.subtracting(new.marked).map(name)
-                    revision = removed.isEmpty ? "The skills changed." : "Unavailable now · " + removed.sorted().joined(separator:", ")
-                    return
-                }
-                switch outcome {
-                case .saved: problem = nil
-                case .refused(let why): problem = why
-                case .notSaved: problem = Brief.notSaved
-                case .priceChanged: problem = Brief.changed
-                }
-            }
-        }.buttonStyle(ArcadeKey(color:.violet,onPress:{ pressedPlan = $0 ? p : nil })).disabled(!p.ready || confirming).accessibilityIdentifier("rebuild.confirm")
-    }
-    func rebuild(_ p:Rearranging) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Refund · " + Words.insights(game.screen.state.skills.reduce(0) { $0 + $1.cost })).accessibilityIdentifier("rebuild.refund")
-            let lost = game.screen.state.skills.filter { !p.marked.contains(Item($0.item)) }
-            if !lost.isEmpty {
-                Text("Removed · " + lost.map { name(Item($0.item)) }.joined(separator:", "))
-                if lost.contains(where:{ $0.item == "orders" }) { Text("Auto orders stop") }
-                if p.stopsResearch { Text("Auto research stops").accessibilityIdentifier("rebuild.research") }
-            }
-            if let why = p.why { Text(why).foregroundStyle(Color.gold) }
-            ForEach(p.changes,id:\.value) { change in
-                ChangeRow(change: change).accessibilityIdentifier("rebuild." + (change.value == .operations ? "rate" : change.value.rawValue))
-            }
-        }.font(.pixel(21)).card(.violet)
     }
     // @spec CLI-EDIT-013, CLI-EDIT-021, CLI-EDIT-022, CLI-EDIT-026, CLI-EDIT-027
     func editor(_ panel:OrdersPanel) -> some View {

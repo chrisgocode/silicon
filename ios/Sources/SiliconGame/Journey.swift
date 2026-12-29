@@ -29,7 +29,7 @@ extension Game {
     public func seedJourney(_ name: String) async throws {
         if name == "incompatibleBuild" { try await store.require(build:environment.build+1) }
         if case let .skills(book) = rules?.catalog {
-            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","removeRefinementOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","twiceReplacedOrders","slowFirstOrderWriteFails"]
+            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","swapEnds","swapTakenOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","twiceReplacedOrders","slowFirstOrderWriteFails"]
             if server.contains(name) || name.hasPrefix("changeDuringPress.") {
                 try await seedMachine(store,book:book,name:name)
             }
@@ -106,8 +106,8 @@ extension Game {
             }
         case "replaceSiblingDuringConfirmation":
             beforeDecision = { try await source.replaceJourneySibling() }
-        case "removeRefinementOnConfirm":
-            beforeDecision = { try await source.change { $0.state.upgrades = [] } }
+        case "swapTakenOnConfirm":
+            beforeDecision = { try await source.change { $0.state.rebuild = false } }
         case "durationChangesOnPress":
             guard case .skills(let book) = rules?.catalog, let lab = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "labs" }) else { throw NotNow.gone }
             beforeDecision = {
@@ -203,8 +203,8 @@ extension Game {
             let goal = book.stages[stages.count]
             s.goal = .init(feature:goal.feature,operations:goal.operations)
             s.rebuild = true; s.supplies = 4; s.cycles = String(repeating:"9",count:54)
-            if ["replaceSiblingDuringConfirmation","removeRefinementOnConfirm"].contains(name) {
-                let learned = name == "replaceSiblingDuringConfirmation" ? ["dense","wide","planes","masks"] : ["labs"]
+            if ["replaceSiblingDuringConfirmation","swapEnds","swapTakenOnConfirm"].contains(name) {
+                let learned = ["dense","wide","planes","masks"] + (name.hasPrefix("swap") ? ["twin"] : [])
                 s.cores = 100
                 s.upgrades = [.init(item:"clock",level:1,bonus:500)]
                 s.research = [.init(feature:"parallelism",level:4,bonusBps:2000)]

@@ -547,9 +547,10 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
                 if !all.isEmpty { let skill = dice.pick(all); _ = await x.game.tap(.learn(skill.item, quoted: skill.cost)) }
                 await x.game.closeSkills()
             case 14:
-                x.game.openSkills(); x.game.rearrange()
-                if let plan = x.game.screen.tree?.rearranging { for item in plan.marked.sorted(by: { $0.rawValue < $1.rawValue }) where dice.chance(60) { x.game.mark(item) }; _ = await x.game.confirmRebuild() }
-                await x.game.closeSkills()
+                // The app only swaps the ends of a branch. The server must take every kind of rebuild, so this drops skills at random, last ones first.
+                var kept = x.state.skills
+                for skill in x.state.skills.reversed() where dice.chance(60) { if let book = x.game.rules?.catalog, case .skills(let c) = book, let places = c.tree.first(where: { $0.places.joined().contains { $0.item == skill.item } })?.places, let at = places.firstIndex(where: { $0.contains { $0.item == skill.item } }), !places.dropFirst(at + 1).joined().contains(where: { k in kept.contains { $0.item == k.item } }) { kept.removeAll { $0.item == skill.item } } }
+                if x.state.rebuild, !kept.isEmpty { _ = await x.game.tap(.swap(kept.map { Item($0.item) }, quoted: kept.reduce(0) { $0 + $1.cost })) }
             case 15: if x.state.skills.contains(where: { $0.item == "orders" }) { x.game.change(orders: .init(parts: dice.chance(50), upgrades: dice.chance(50), designs: dice.chance(50), reserveBps: dice.pick(OrdersPanel.reserves))) }
             default: try await x.settle(2)
             }

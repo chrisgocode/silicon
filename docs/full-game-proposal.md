@@ -32,7 +32,7 @@ Every era ends with a **Grand Challenge**.
 
 **This also shortens the long wait before Supercomputer.** Today a regular player finds nothing new for the last 46.5 hours. Steps II and III fall into that time, and each one gives something to choose.
 
-**How the tree works.** Skills are permanent. You cannot afford all of them at first, so two players can have different machines. Each new stage lets you take all Insights back once and spend them again, free. There is no reset of the game.
+**How the tree works.** Skills are permanent. You cannot afford all of them at first, so two players can have different machines. Where you choose one of two, each new stage lets you swap your choice once, free. There is no reset of the game.
 
 | Architecture | Efficiency | Intelligence | Automation |
 |---|---|---|---|

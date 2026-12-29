@@ -511,7 +511,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         #expect(await g.tap(.research("lithography", quoted: price.exact)) == .saved); #expect(g.arrived?.target == .lab(0))
         g.openSkills(); #expect(try await g.learn("dense") == .saved); #expect(g.arrived?.target == .machine)
         let n = try #require(g.arrived?.number)
-        g.rearrange(); g.mark(Item("dense")); g.mark(Item("longBurst")); #expect(await g.confirmRebuild() == .saved)
+        #expect(await g.tap(.swap([Item("longBurst")], quoted: 2)) == .saved)
         #expect(g.arrived == Arrived(number: n + 1, target: .machine))
     }
     // @spec CLI-PIC-018

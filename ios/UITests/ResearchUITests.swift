@@ -142,16 +142,33 @@ import XCTest
         app.absent("fork.confirm")
     }
 
-    // @spec CLI-TREE-019, CLI-UI-093, CLI-UI-097
-    func testAChangedRebuildCannotSpendTheOldConfirmation() {
-        let app = scenario("removeRefinementOnConfirm")
-        app.go("tab.skills", "rearrange", "mark.notes", "mark.refinement")
-        app.show("rebuild.refund", "rebuild.remaining", "rebuild.rate", "rebuild.away", "rebuild.overclock")
-        app.element("rebuild.confirm").press(forDuration: 1)
-        app.show("rebuild.changed", "rebuild.confirm")
-        app.says("rebuild.changed", "Refinement")
-        XCTAssertTrue(app.element("mark.notes").isSelected)
-        app.absent("rebuild.saved")
+    // @spec CLI-UI-092, CLI-UI-093, CLI-UI-094, CLI-UI-096, CLI-UI-122, CLI-TREE-013
+    func testTheOtherEndOfABranchIsSwappedOnItsCard() {
+        let app = scenario("swapEnds")
+        app.go("tab.skills", "skill.twin")
+        app.show("learned.twin")
+        app.go("skill.scaling")
+        app.says("skill.detail", "Can replace Twin machine")
+        let balance = app.element("insights").label
+        app.go("swap.scaling")
+        app.says("fork.summary", "Free", "Next swap at Supercomputer")
+        app.go("cancel", "skill.twin")
+        app.show("learned.twin")
+        app.go("skill.scaling", "swap.scaling", "fork.confirm")
+        app.show("learned.scaling")
+        XCTAssertEqual(app.element("insights").label, balance)
+        app.go("skill.twin")
+        app.says("skill.detail", "Next swap at Supercomputer")
+        XCTAssertFalse(app.element("swap.twin").isEnabled)
+    }
+
+    // @spec CLI-TREE-019
+    func testAChangedSwapCannotSpendTheOldConfirmation() {
+        let app = scenario("swapTakenOnConfirm")
+        app.go("tab.skills", "skill.scaling", "swap.scaling", "fork.confirm")
+        app.show("offer.changed")
+        app.go("skill.twin")
+        app.show("learned.twin")
     }
 }
 

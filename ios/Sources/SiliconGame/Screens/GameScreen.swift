@@ -143,7 +143,7 @@ private struct Console: View {
             } else if let target = departure {
                 DialogCard(title: "Discard changes?", detail: nil, detailID: "", answers: [
                     Answer("Keep editing", "keepEditing"),
-                    Answer("Discard", "discard", .danger) { game.discardOrders(); game.stopRearranging(); leave(target) }
+                    Answer("Discard", "discard", .danger) { game.discardOrders(); leave(target) }
                 ], choose: { departure = nil; $0.work() }, escape: { departure = nil })
             }
         }
@@ -247,8 +247,8 @@ private struct Console: View {
                 }
                 return
             }
-            if game.view.orders != nil || s.tree?.rearranging != nil {
-                if game.view.orders != nil { game.reviewOrders = true }
+            if game.view.orders != nil {
+                game.reviewOrders = true
                 departure = next; return
             }
         }
