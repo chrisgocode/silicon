@@ -46,7 +46,7 @@ struct Laboratory: View {
                 if i < p.running.count {
                     let job = p.running[i]
                     slot("\(job.name) \(job.level)", fineSpan(job.seconds), .sea).accessibilityIdentifier("job.\(job.feature).\(job.level)")
-                } else { slot("Free", " ", .faint).accessibilityLabel("Free slot").accessibilityIdentifier("slot.\(i - p.running.count + 1)") }
+                } else { slot("Free", " ", .faint).accessibilityIdentifier("slot.\(i - p.running.count + 1)") }
             }
         }
         .accessibilityElement(children:.contain).accessibilityLabel("\(p.labs) slots, \(free) free").accessibilityIdentifier("lab.capacity").accessibilityFocused($capacityFocused)
@@ -249,8 +249,8 @@ struct Board: View {
         HStack(spacing: 4) {
             ForEach(indices, id: \.self) { i in
                 let branch = tree.branches[i]
-                Text(branch.name).font(.pixel(18)).accessibilityLabel("\(branch.name), \(branch.learned) learned")
-                    .accessibilityValue(branch.canLearn ? "You can learn a skill here" : "")
+                Text(branch.name).font(.pixel(18))
+                    .accessibilityValue("\(branch.learned) learned" + (branch.canLearn ? ". You can learn a skill here" : ""))
                     .accessibilityIdentifier("count." + branch.id)
                     .foregroundStyle(hues[i]).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)

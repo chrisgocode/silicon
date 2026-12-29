@@ -14,9 +14,14 @@ import XCTest
         tap("card", in: app)
         tap("card.close", in: app)
         tap("tab.build", in: app)
-        for section in ["compute", "memory", "power"] {
+        for (section, last) in [("compute", "buy.vector"), ("memory", "buy.cache"), ("power", "buy.capacitor")] {
             tap("section.\(section)", in: app)
             sleep(1) // While a finger is on a button it fades, and the audit would measure that color.
+            try audit(app)
+            // The rows that the tab bar covered.
+            let row = bring(last, in: app)
+            scroll(app, by: app.frame.height)
+            XCTAssertLessThanOrEqual(settledTop(row) + row.frame.height, tab.frame.minY, "\(last) is still under the tab bar")
             try audit(app)
         }
     }
@@ -29,6 +34,9 @@ import XCTest
         tap("section.designs", in: app)
         _ = bring("closed.copper", in: app)
         sleep(1)
+        try audit(app)
+        scroll(app, by: app.frame.height)
+        sleep(2)
         try audit(app)
     }
 }

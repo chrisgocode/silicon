@@ -27,18 +27,26 @@ let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCatego
     /// Report all issues on a screen. Do not ignore controls hidden behind a header.
     func audit(_ app: XCUIApplication, for kinds: XCUIAccessibilityAuditType = .all) throws {
         continueAfterFailure = true; defer { continueAfterFailure = false }
+        let texts = try Texts(app)
+        var nameless = false
         try app.performAccessibilityAudit(for: kinds) { issue in
             // Preserve the failing element in text-only CI logs as well as the result bundle.
-            if let e = issue.element {
-                // The covered game is still listed by XCTest, although nothing can reach it.
-                if let front = ["window", "page"].map({ app.otherElements[$0].firstMatch }).first(where: { $0.exists }),
-                   !front.descendants(matching: .any).matching(NSPredicate(format: "label == %@", e.label)).firstMatch.exists { return true }
-                // The counters grow only until each fills its third of the line.
-                if issue.auditType == .dynamicType, e.frame.maxY <= app.buttons["portrait"].firstMatch.frame.maxY + 8 { return true }
+            // The covered game is still listed by XCTest, although nothing can reach it.
+            guard let e = issue.element else {
+                // XCTest names all issues of a screen or none, at random. Every visible text is then measured below.
+                if issue.auditType == .contrast { nameless = true; return true }
+                if texts.inFront, issue.auditType == .elementDetection { return true }
+                print("Audit failure", issue.compactDescription, issue.detailedDescription); return false
             }
-            print("Audit failure", issue.compactDescription, issue.element.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? issue.detailedDescription)
+            if texts.inFront, !["window", "page"].contains(where: { app.descendants(matching: .any)[$0].firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", e.label)).firstMatch.exists }) { return true }
+            // The audit also measures rows that the edges of a list cover. Tests scroll them into view and audit again.
+            if issue.auditType == .contrast, texts.isCovered(e.frame) { return true }
+            // The counters grow only until each fills its third of the line.
+            if issue.auditType == .dynamicType, e.frame.maxY <= app.buttons["portrait"].firstMatch.frame.maxY + 8 { return true }
+            print("Audit failure", issue.compactDescription, e.identifier, e.label, e.frame)
             return false
         }
+        if nameless { try Texts(app).checkContrast(on: app) }
     }
 
     /// `-uiTestStage computer` starts a machine that reaches that stage a moment after it opens. The card is complete once it names that stage.
@@ -149,5 +157,61 @@ let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCatego
 @MainActor extension XCTestCase {
     func scenario(_ name: String, _ options: [String] = []) -> XCUIApplication {
         launch(["-uiTestScenario", name] + options)
+    }
+}
+
+/// The texts of a screen, from one snapshot. Those that the edge of a list cuts or hides stand apart.
+@MainActor struct Texts {
+    private(set) var visible: [(label: String, frame: CGRect)] = []
+    private var covered: [CGRect] = []
+    let inFront: Bool
+
+    init(_ app: XCUIApplication) throws {
+        let root = try app.snapshot()
+        func find(_ node: any XCUIElementSnapshot) -> (any XCUIElementSnapshot)? {
+            if ["window", "page"].contains(node.identifier) { return node }
+            for child in node.children { if let hit = find(child) { return hit } }
+            return nil
+        }
+        let front = find(root)
+        inFront = front != nil
+        collect(front ?? root, within: root.frame)
+    }
+    private mutating func collect(_ node: any XCUIElementSnapshot, within clip: CGRect) {
+        let clip = node.elementType == .scrollView ? clip.intersection(node.frame) : clip
+        if node.elementType == .staticText || node.elementType == .button && node.children.isEmpty, !node.label.isEmpty, !node.frame.isEmpty {
+            if clip.insetBy(dx: -1, dy: -1).contains(node.frame) { visible.append((node.label, node.frame)) } else { covered.append(node.frame) }
+        }
+        for child in node.children { collect(child, within: clip) }
+    }
+    func isCovered(_ frame: CGRect) -> Bool { covered.contains { abs($0.minX - frame.minX) < 1 && abs($0.minY - frame.minY) < 1 } }
+
+    /// WCAG 2.2: the strongest color of each text against the most common color around it.
+    func checkContrast(on app: XCUIApplication) throws {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage), w = image.width, h = image.height
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        let context = try XCTUnwrap(CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self), scale = CGFloat(w) / app.frame.width
+        func light(_ rgb: UInt32) -> Double {
+            let c = [16, 8, 0].map { Double(rgb >> UInt32($0) & 255) / 255 }.map { $0 <= 0.03928 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        }
+        XCTAssertFalse(visible.isEmpty, "No text was measured")
+        for (label, frame) in visible {
+            var count: [UInt32: Int] = [:]
+            for y in max(0, Int(frame.minY * scale))..<max(0, min(h, Int(frame.maxY * scale))) {
+                for x in max(0, Int(frame.minX * scale))..<max(0, min(w, Int(frame.maxX * scale))) {
+                    let i = (y * w + x) * 4
+                    count[UInt32(pixels[i]) << 16 | UInt32(pixels[i + 1]) << 8 | UInt32(pixels[i + 2]), default: 0] += 1
+                }
+            }
+            guard let back = count.max(by: { $0.value < $1.value })?.key else { continue }
+            // Single blended pixels do not count as the color of the text.
+            let total = count.values.reduce(0, +), ratio = count.filter { $0.value * 200 >= total }.keys
+                .map { (max(light($0), light(back)) + 0.05) / (min(light($0), light(back)) + 0.05) }.max() ?? 1
+            print("Measured contrast", String(format: "%.1f", ratio), label.prefix(40), frame)
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(label) at \(frame) is hard to read")
+        }
     }
 }

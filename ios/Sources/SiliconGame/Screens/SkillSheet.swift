@@ -18,7 +18,7 @@ struct OrdersView: View {
         VStack(alignment: .leading, spacing: 10) {
             // The switches show the same as the sentence, which VoiceOver still reads.
             Text(orders.settings.parts || orders.settings.upgrades || orders.settings.designs ? "Auto orders · On" : "Auto orders · Off").font(.pixel(24))
-                .accessibilityLabel(orders.text).accessibilityAddTraits(.isHeader).accessibilityIdentifier("orders.text")
+                .accessibilityValue(orders.text).accessibilityAddTraits(.isHeader).accessibilityIdentifier("orders.text")
             toggle("Parts", \.parts, "orders.parts")
             toggle("Upgrades", \.upgrades, "orders.upgrades")
             toggle("Designs", \.designs, "orders.designs")
