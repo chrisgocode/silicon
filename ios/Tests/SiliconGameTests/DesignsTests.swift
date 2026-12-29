@@ -126,7 +126,7 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         let told = g.screen.notices.compactMap { if case .rulesChanged(let what) = $0 { what.joined(separator: "\n") } else { nil } }, text = try #require(told.first)
         #expect(told.count == 1)
         #expect(says(text, "Turbine", "Copper wiring", "Adder", "nothing was taken"))
-        #expect(says(text, "7M") || says(text, "7,000,000"))
+        #expect(says(text, "7\u{A0}M") || says(text, "7,000,000"))
         for quiet in ["Refresh circuit", "Clock speed", "Bandwidth", "Processor"] { #expect(!says(text, quiet), "\(quiet)") }
         #expect(g.screen.card == nil)
         #expect(g.screen.state.designs == [.init(item: "copper", bonus: 30_000)])
@@ -423,7 +423,7 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
     @Test func largeAmountsHaveAUnitForEveryStep() {
         let short = { (zeros: Int) in Amount("1" + String(repeating: "0", count: zeros)).short }
         let units = stride(from: 3, to: 66, by: 3).map(short)
-        for (i, u) in units.enumerated() { #expect(u.first == "1" && u.dropFirst().allSatisfy(\.isLetter) && u.count > 1 && !u.contains("e"), "10^\(i * 3 + 3) is \(u)") }
+        for (i, u) in units.enumerated() { #expect(u.hasPrefix("1\u{A0}") && u.dropFirst(2).allSatisfy(\.isLetter) && u.count > 2 && !u.contains("e"), "10^\(i * 3 + 3) is \(u)") }
         #expect(Set(units).count == units.count)
         #expect(Amount("123" + String(repeating: "0", count: 63)).short.hasPrefix("123")) // Just below 10^66.
         #expect(short(66).contains("e66"))

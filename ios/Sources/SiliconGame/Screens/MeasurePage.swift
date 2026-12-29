@@ -13,30 +13,26 @@ struct MeasurePage: View {
     private var state: PhoneState { .shared }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if let m = measuring {
-                    switch m.phase {
-                    case .tapping(let left):
-                        busiest
-                        Text("Tap the button until the count is done. Then leave the phone alone.").font(.pixel(20))
-                        Button("Tap, \(left) left") { frames.pending = touched ?? .now; touched = nil }
-                            .buttonStyle(Slab(layer: .metal, enabled: true)).font(.pixel(24)).accessibilityIdentifier("measure.tap")
-                            .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { touched = $0.time })
-                    case .watching:
-                        busiest
-                        Text("\(span(Int(m.remaining.rounded(.up)))) left").font(.pixel(30))
-                        Text("Keep this page open. The screen stays on.").font(.pixel(20)).foregroundStyle(Color.faint)
-                    case .done(let r):
-                        VStack(alignment: .leading, spacing: 8) { ForEach(r.lines, id: \.self) { Text($0) } }.textSelection(.enabled).accessibilityElement(children: .combine).accessibilityIdentifier("measure.result")
-                        start("Measure again")
-                    case .left: Text("Measurement interrupted. Start a new run.").accessibilityIdentifier("measure.interrupted"); start("Restart")
-                    }
-                } else { start("Start") }
-            }
-            .padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 14) {
+            if let m = measuring {
+                switch m.phase {
+                case .tapping(let left):
+                    busiest
+                    Text("Tap the button until the count is done. Then leave the phone alone.").font(.pixel(20))
+                    Button("Tap, \(left) left") { frames.pending = touched ?? .now; touched = nil }
+                        .buttonStyle(ArcadeKey(color: .sky, wide: true)).accessibilityIdentifier("measure.tap")
+                        .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { touched = $0.time })
+                case .watching:
+                    busiest
+                    Text("\(span(Int(m.remaining.rounded(.up)))) left").font(.pixel(30))
+                    Text("Keep this page open. The screen stays on.").font(.pixel(20)).foregroundStyle(Color.faint)
+                case .done(let r):
+                    VStack(alignment: .leading, spacing: 8) { ForEach(r.lines, id: \.self) { Text($0) } }.textSelection(.enabled).accessibilityElement(children: .combine).accessibilityIdentifier("measure.result")
+                    start("Measure again")
+                case .left: Text("Measurement interrupted. Start a new run.").accessibilityIdentifier("measure.interrupted"); start("Restart")
+                }
+            } else { start("Start") }
         }
-        .onWafer().foregroundStyle(Color.ink).pixelTitle("Measure the picture")
         .onChange(of: phase) { if phase == .background { end() } }
         .onChange(of: [state.heat.rawValue, state.lowPower ? 1 : 0]) { notice() }
         .onChange(of: measuring?.keepsScreenOn ?? false) { _, on in UIApplication.shared.isIdleTimerDisabled = on; if !on { frames.stop() } }
@@ -44,15 +40,15 @@ struct MeasurePage: View {
     }
     private var busiest: some View {
         VStack(alignment: .leading, spacing: 8) {
-            GeometryReader { g in MachineView(live: live, picture: .busiest, width: g.size.width, drawn: true, motion: state.motion(reduceMotion: false)) }.aspectRatio(Picture.width / Picture.height, contentMode: .fit).padding(.horizontal, -20)
+            GeometryReader { g in MachineView(live: live, picture: .busiest, width: g.size.width, drawn: true, motion: state.motion(reduceMotion: false)) }.aspectRatio(Picture.width / Picture.height, contentMode: .fit)
             Marks(live: live, marks: Picture.busiest.marks, drawn: true)
         }
     }
     // @spec CLI-PIC-060
     private func start(_ title: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("The largest machine is drawn for ten minutes, after 20 taps. For a fair result, unplug the phone, turn Low Power Mode off and let it cool down first.").font(.pixel(20))
-            Button(title) { begin() }.buttonStyle(Slab(layer: .metal, enabled: true)).font(.pixel(24)).accessibilityIdentifier(title == "Restart" ? "measure.restart" : "measure.start")
+            Text("20 taps, then ten minutes of the largest machine. Unplug the phone, turn Low Power Mode off and let it cool down first.").font(.pixel(20))
+            Button(title) { begin() }.buttonStyle(ArcadeKey(color: .sky, wide: true)).accessibilityIdentifier(title == "Restart" ? "measure.restart" : "measure.start")
         }
     }
     private var battery: Double? { let level = UIDevice.current.batteryLevel; return level < 0 ? nil : Double(level) }

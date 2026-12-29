@@ -32,6 +32,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
     /// Why the machine stopped earning, when it did.
     public var limit: String?
+    /// Whether heat stopped it, and not the limit on time away.
+    public var overheated = false
     public var effectiveOrders: OrderSettings? = nil
     public var netCycles = "0", designs: [String] = []
     /// From rule 4 on: what orders bought, how often Overclock started by itself, and the steps reached.
@@ -62,6 +64,8 @@ public struct Upgrade: Sendable, Equatable {
     public var spoken: String
     /// Only under rule 3. `strengthens` names the part that an owned design makes stronger with this purchase. `about` says what a design does. A closed design has `needs` and no price.
     public var name = "", effect: Effect? = nil, doubles: Doubling? = nil, strengthens: String? = nil, about: String? = nil, needs: [Need] = [], growing: Growing? = nil, isNew = false
+    /// What it does, for the screen, and what it raises, for its symbol.
+    public var brief: String? = nil, raises = ""
 }
 public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power, designs }
 /// One group of rows. `share` is what its parts make of production, in whole percent rounded down.
@@ -78,16 +82,18 @@ public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", 
 public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String
     /// Under rule 4 the goal can be a further step of a stage, and it can pay Insights.
     public var step = 1, insights: Int? = nil
-    /// The text beside the bar, which already shows the share.
-    var goal: String { text.replacing(#/, \d+% reached/#, with: "") }
 }
 /// One line of the circuit. Under rule 1 the widest one is 1 and the narrowest one is the limit. Under rule 2 the width is the share of production. Only for drawing.
 public struct CircuitLine: Sendable, Equatable { public var item: Item, width: Double }
 /// `seconds` counts down the boost while it is active and the cooldown afterwards.
-public struct Overclock: Sendable, Equatable { public var active: Bool, ready: Bool, seconds: Int, text: String }
+public struct Overclock: Sendable, Equatable { public var active: Bool, ready: Bool, seconds: Int
+    /// Its strength and length, for the screen.
+    public var brief = "", lasts = 0
+    public var text: String
+}
 /// `running` is the time left on the current level. `price` is missing at the highest level.
 public struct Research: Sendable, Equatable { public var name: String, level: Int, price: Amount?, running: Int?, bonus: String, available: Bool, repeating: String?
-    public var feature = "parallelism", seconds: Int? = nil, busy = false, effect: Effect? = nil
+    public var feature = "parallelism", seconds: Int? = nil, busy = false, effect: Effect? = nil, brief = ""
     /// Levels of this project that run now, and whether another one can start beside them.
     public var ahead = 0, free = false
 }

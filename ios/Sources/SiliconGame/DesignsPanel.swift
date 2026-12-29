@@ -94,7 +94,7 @@ private struct Shop {
     private func row(_ item: Item, _ q: Rules.Quote, _ levels: Int, _ doubles: Doubling?) -> Upgrade {
         let upgrade = c.upgrades.first { $0.item == item.rawValue }, name = upgrade?.name ?? Words.name(item.rawValue), level = s.level(item)
         let has = upgrade.flatMap(worth), start = ["\(name), level \(Words.grouped(String(level)))."] + [has, doubles?.text].compactMap { $0.map { $0 + "." } }
-        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
+        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", (upgrade?.bonus ?? 0) * levels), raises: upgrade?.raises ?? item.rawValue), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
             Words.about(upgrade?.raises ?? "", (upgrade?.bonus ?? 0) * levels)
         }
     }
@@ -117,7 +117,7 @@ private struct Shop {
         let isOpen = { (d: DesignsCatalog.Design) in d.needs.allSatisfy { s.level(Item($0.item)) >= $0.count } }
         let rows = try here.filter(isOpen).map(design), closed = here.filter { !isOpen($0) }.prefix(c.upgrades.contains { s.has($0.from) } ? 3 : 1).map(shown)
         let next = c.stages.first { stage in !s.has(stage.feature) && c.designs.contains { $0.from == stage.feature } }
-        let more = next.map { "\(Words.name($0.feature)) brings more designs." } ?? (here.isEmpty ? "Every design is built." : nil)
+        let more = next.map { "More designs at \(Words.name($0.feature))" } ?? (here.isEmpty ? "Every design is built" : nil)
         return SectionPanel(section: .designs, share: 0, affordable: rows.contains { $0.available }, rows: rows, open: rows.count, closed: Array(closed), built: mine.map(shown), more: more)
     }
     /// A design as it stands in a list, without a price.
@@ -126,7 +126,7 @@ private struct Shop {
         let item = Item(d.item), level = s.level(item), about = Words.about(d.raises, d.bonus, d.grows), growing = d.grows.map { Growing(now: extra.bonus(item), most: $0.most, with: Words.counted($0.with)) }
         let needs = level > 0 ? [] : d.needs.map { Need(item: Item($0.item), count: $0.count, owned: s.level(Item($0.item))) }
         let spoken = ["\(d.name). \(about)."] + [growing.map { $0.text + "." }].compactMap { $0 } + (needs.isEmpty ? [] : ["Needs \(Words.list(needs.map(\.text)))."])
-        return Upgrade(item: item, level: level, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: spoken.joined(separator: " "), name: d.name, about: about, needs: needs, growing: growing)
+        return Upgrade(item: item, level: level, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: spoken.joined(separator: " "), name: d.name, about: about, needs: needs, growing: growing, brief: Brief.about(d.raises, d.bonus, d.grows), raises: d.raises)
     }
     private func design(_ d: DesignsCatalog.Design) throws -> Upgrade {
         var row = shown(d); row.needs = []
@@ -175,7 +175,7 @@ extension Research {
         if full && mine { idle.research = rules.catalog.projects.compactMap { name in name == p.feature ? .init(feature: name, level: reached, bonusBps: 0) : s.research.first { $0.feature == name } } }
         let q = try rules.offer(idle, Move(kind: "startResearch", item: p.feature)), effect: Effect? = if !(full && mine), let before = q.before, let after = q.after { Effect(p.raises, before, after) } else { nil }
         self.init(name: p.name, level: level, price: q.price.map { Amount($0) }, running: own.map { $0.dueTick - s.tick }.min(), bonus: Words.bonus(p.raises, p.bonusBps),
-            available: !full && q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: q.seconds, busy: full && !mine, effect: effect, ahead: own.count, free: !full)
+            available: !full && q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: q.seconds, busy: full && !mine, effect: effect, brief: Brief.about(p.raises, p.bonusBps), ahead: own.count, free: !full)
     }
 }
 extension Effect {

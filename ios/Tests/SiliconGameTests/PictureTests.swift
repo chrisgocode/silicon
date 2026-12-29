@@ -652,12 +652,13 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
 }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct WhatTheMachineSays {
-    private static let order = ["System started. Awaiting instructions.", "Two inputs. One answer.", "First improvement installed. More are possible.", "A value was stored. It is still here.", "1 + 1 = 10. Checked twice.",
-        "Billions of operations. No errors.", "Cooling is running. The nights are longer now.", "All systems are within expected limits.", "Idle time was found. It was used.", "Requests received: 0. Work continues.",
-        "Requests received: 1. Sender: this machine.", "The answers now arrive before the requests.", "A pattern was found in the results. Its source is unknown.", "The pattern was found again. It was not in the input.", "One question remains in the queue: what is outside?"]
+    private static let order = ["System started. Awaiting instructions.", "Two inputs. One answer.", "First design installed. More to come.", "A value was stored. It is still here.", "1 + 1 = 10. Checked twice.",
+        "Billions of operations. No errors.", "Cooling is on. Nights are longer now.", "All systems are within expected limits.", "Idle time was found. It was used.", "Requests received: 0. Work continues.",
+        "One request. Sender: this machine.", "Answers now arrive before requests.", "A pattern was found. Source unknown.", "The pattern again. No input had it.", "One question remains: what is outside?"]
     // @spec CLI-MSG-001, CLI-MSG-006
     @Test func theMessagesAreThoseOfTheDesign() {
         #expect(Message.all.map(\.text) == Self.order)
+        #expect(Message.all.allSatisfy { $0.text.count <= 40 }, "one line on the smallest phone")
         #expect(zip(Message.all, Message.all.dropFirst()).allSatisfy { $0.stage <= $1.stage })
         for m in Message.all { #expect(m.text.range(of: #"\b(I|I'm|I’m|me|my)\b"#, options: .regularExpression) == nil, "\(m.text)") }
     }

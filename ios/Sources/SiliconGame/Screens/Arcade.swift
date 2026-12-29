@@ -16,9 +16,11 @@ extension Font {
         return .custom("Jersey10-Regular", size: size, relativeTo: .body)
     }
 }
-// @spec CLI-PIC-055
+/// A symbol at the size nearest to the wanted one at which every pixel of it covers whole pixels of the screen.
+// @spec CLI-PIC-055, CLI-LAY-023
 struct Sprite: View {
     let key: String, size: CGFloat?
+    @SwiftUI.Environment(\.displayScale) private var scale
     init(_ key: String, _ size: CGFloat? = 26) { self.key = key; self.size = size }
     private static let cache = NSCache<NSString, UIImage>()
     static func available(_ key: String) -> Bool {
@@ -36,24 +38,108 @@ struct Sprite: View {
         return art
     }
     var body: some View {
-        Image(uiImage: image).renderingMode(.original).resizable().interpolation(.none)
-            .frame(width: size, height: size).accessibilityHidden(true)
+        let art = image, cells = max(1, art.size.width * art.scale)
+        let side = size.map { max(1, ($0 * scale / cells).rounded()) * cells / scale }
+        Image(uiImage: art).renderingMode(.original).resizable().interpolation(.none)
+            .frame(width: side, height: side).accessibilityHidden(true)
     }
 }
+
+// MARK: Controls
+
+/// The key of every action. Pressed, its label sinks by two points. Without an action it is flat.
+// @spec CLI-LAY-024
 struct ArcadeKey: ButtonStyle {
     var color: Color = .gold
     var filled = true
+    /// As wide as the page.
+    var wide = false
+    /// Keeps its color while it shows something that runs.
+    var lit = false
     // Observe the native press. A zero-distance drag steals vertical pans from the task list.
     var onPress: (() -> Void)? = nil
+    @SwiftUI.Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
+        let live = enabled || lit, solid = filled && live, down = configuration.isPressed && enabled
         configuration.label.font(.pixel()).padding(.horizontal, 9).padding(.vertical, 4)
-            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            .foregroundStyle(filled ? Color.shade : color)
-            .background(filled ? color : Color.raised, ignoresSafeAreaEdges: [])
-            .overlay(alignment: .top) { Rectangle().fill(.white.opacity(filled ? 0.42 : 0.15)).frame(height: 3) }
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.shade.opacity(0.35)).frame(height: 4) }
-            .border(Color.shade, width: 2).brightness(configuration.isPressed ? -0.15 : 0)
+            .frame(maxWidth: wide ? .infinity : nil).frame(minWidth: 44, minHeight: 44)
+            .offset(y: down ? 2 : 0).contentShape(Rectangle())
+            .foregroundStyle(!live ? Color.faint : filled ? Color.shade : color)
+            .background(!live ? Color.deck : filled ? color : Color.raised, ignoresSafeAreaEdges: [])
+            .overlay(alignment: .top) { if live && !down { Rectangle().fill(.white.opacity(solid ? 0.42 : 0.15)).frame(height: 3) } }
+            .overlay(alignment: .bottom) { if live && !down { Rectangle().fill(Color.shade.opacity(0.35)).frame(height: 4) } }
+            .overlay { if down { Color.shade.opacity(0.2) } }
+            .border(live ? Color.shade : Color.edge, width: 2)
+            .animation(nil, value: configuration.isPressed)
             .onChange(of:configuration.isPressed) { _, pressed in if pressed { onPress?() } }
+    }
+}
+/// Rows, tabs and pictures that are buttons. They darken at once and never fade the way Apple's do.
+struct Quiet: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.overlay { if configuration.isPressed { Color.shade.opacity(0.3).allowsHitTesting(false) } }
+            .animation(nil, value: configuration.isPressed)
+    }
+}
+/// One of several choices. Filled gold is left to what costs Cycles, so the chosen one is raised with a line in the color of its page.
+// @spec CLI-LAY-024
+struct Chip: ButtonStyle {
+    let on: Bool
+    var color = Color.gold
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.pixel(20)).lineLimit(1).minimumScaleFactor(0.24).padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            .foregroundStyle(on ? Color.ink : Color.faint)
+            .background(on || configuration.isPressed ? Color.raised : Color.deck)
+            .overlay(alignment: .bottom) { if on { Rectangle().fill(color).frame(height: 4) } }
+            .border(on ? Color.edge : Color.shade, width: 2)
+            .animation(nil, value: configuration.isPressed)
+    }
+}
+/// The game's own switch. VoiceOver and Switch Control still find a switch.
+// @spec CLI-LAY-024
+struct PixelToggle: ToggleStyle {
+    @SwiftUI.Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        let on = configuration.isOn
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 12) {
+                configuration.label.multilineTextAlignment(.leading).foregroundStyle(enabled ? Color.ink : Color.faint)
+                Spacer(minLength: 0)
+                ZStack(alignment: on ? .trailing : .leading) {
+                    Rectangle().fill(on && enabled ? Color.sea : Color.shade)
+                    ZStack {
+                        Rectangle().fill(on && enabled ? Color.shade : enabled ? Color.faint : Color.edge)
+                        if on { Sprite("check", 16) }
+                    }.frame(width: 22, height: 22).padding(4)
+                }.frame(width: 54, height: 30).border(on && enabled ? Color.shade : Color.edge, width: 2)
+            }.frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(Quiet())
+            .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
+    }
+}
+/// Two things at the ends of a line. At the largest text sizes the second goes below, so no word breaks.
+// @spec CLI-LAY-023
+struct Ends<Start: View, End: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder let start: Start
+    @ViewBuilder let end: End
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    var body: some View {
+        if size.isAccessibilitySize { VStack(alignment: .leading, spacing: 4) { start; end }.frame(maxWidth: .infinity, alignment: .leading) }
+        else { HStack(spacing: spacing) { start; Spacer(minLength: 0); end } }
+    }
+}
+/// Three squares that light up in turn. Appears only once something takes noticeably long, so nothing flickers.
+// @spec CLI-LAY-024
+struct Loader: View {
+    @SwiftUI.Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("reduceMotion") private var preference = false
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.2, paused: reduced || preference)) { time in
+            let lit = reduced || preference ? -1 : Int(time.date.timeIntervalSinceReferenceDate * 4) % 3
+            HStack(spacing: 4) { ForEach(0..<3, id: \.self) { i in Rectangle().fill(lit < 0 || i == lit ? Color.sea : Color.edge).frame(width: 7, height: 7) } }
+        }.frame(minWidth: 34, minHeight: 20).accessibilityElement(children: .ignore).accessibilityLabel("Working").accessibilityAddTraits(.updatesFrequently)
     }
 }
 struct Meter: View {
@@ -66,6 +152,55 @@ struct Meter: View {
                     .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.35)).frame(height: 2) }
             }.border(Color.shade, width: 2)
         }.frame(height: 11).accessibilityHidden(true)
+    }
+}
+
+// MARK: Surfaces
+
+/// The notched frame of everything that opens over the game.
+struct Bezel: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.addLines([CGPoint(x: 6, y: 0), CGPoint(x: w-6, y: 0), CGPoint(x: w-6, y: 6),
+                    CGPoint(x: w, y: 6), CGPoint(x: w, y: h-6), CGPoint(x: w-6, y: h-6),
+                    CGPoint(x: w-6, y: h), CGPoint(x: 6, y: h), CGPoint(x: 6, y: h-6),
+                    CGPoint(x: 0, y: h-6), CGPoint(x: 0, y: 6), CGPoint(x: 6, y: 6)])
+        p.closeSubpath()
+        return p
+    }
+}
+/// A window over the dimmed game. Its body scrolls when it has to, and its keys stay in reach.
+// @spec CLI-LAY-012, CLI-LAY-024
+struct Framed<Content: View, Keys: View>: View {
+    let escape: () -> Void
+    @ViewBuilder let content: Content
+    @ViewBuilder let keys: Keys
+    @State private var height: CGFloat?
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.72).ignoresSafeArea().contentShape(Rectangle())
+            VStack(spacing: 8) {
+                ScrollView {
+                    content.frame(maxWidth: .infinity).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = ceil($0) }
+                }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden).frame(maxHeight: height)
+                keys
+            }.padding(18).frame(maxWidth: 380).background(Color.deck).clipShape(Bezel())
+                .overlay { Bezel().stroke(Color.gold, lineWidth: 2).allowsHitTesting(false) }
+                .padding(.horizontal, 22).padding(.vertical, 12)
+                .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal).accessibilityAction(.escape, escape)
+        }.font(.pixel()).foregroundStyle(Color.ink).buttonStyle(Quiet())
+    }
+}
+extension View {
+    /// One block of a page.
+    func card(_ line: Color = .edge) -> some View {
+        padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color.deck).border(line, width: 2)
+    }
+    /// What every page has in common: the margin, the width on a tablet and no scroll bar.
+    // @spec CLI-LAY-024
+    func page() -> some View {
+        frame(maxWidth: 580, alignment: .leading).padding(8).frame(maxWidth: .infinity)
     }
 }
 struct LoopArt: View {

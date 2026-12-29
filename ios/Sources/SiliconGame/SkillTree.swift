@@ -30,6 +30,8 @@ public struct SkillRow: Sendable, Equatable {
     public var question: String?
     var forfeited: [Item] = []
     public var spoken: String
+    /// What it does, for the screen.
+    public var brief = ""
 }
 /// One place of a branch. `heading` is there when it holds a choice.
 public struct SkillPlace: Sendable, Equatable { public var skills: [SkillRow], heading: String? }
@@ -57,6 +59,8 @@ public struct SkillTree: Sendable, Equatable {
     public var canRearrange: Bool, rearranging: Rearranging?
     /// Said after a rebuild: when the next one comes.
     public var message: String?
+    /// The next step that pays, for the screen, and how many Insights it pays.
+    public var nextBrief = "", nextInsights = 0
 }
 /// The stage a machine is in, with its step where it has several.
 public struct StageLine: Sendable, Equatable { public var text: String, spoken: String }
@@ -77,6 +81,8 @@ struct Skills {
         for b in c.tree { if let depth = b.places.firstIndex(where: { $0.contains { $0.item == item } }) { return Array(b.places[...depth]) } }
         return []
     }
+    /// The skills of the first place on the way where nothing is learned yet.
+    private func above(_ way: [[Skill]]) -> [String] { way.dropLast().first { !$0.contains { s.knows($0.item) } }?.map(\.name) ?? [] }
     private func cost(_ skill: Skill) -> Int { s.skills.first { $0.item == skill.item }?.cost ?? skill.cost }
 
     // MARK: Learning
@@ -109,7 +115,7 @@ struct Skills {
         case .learned: "Learned"
         case .available: "Can be learned"
         case .missing(let n): "\(Words.insights(n)) missing"
-        case .needsAbove: "Needs the skill above"
+        case .needsAbove: "Needs \(Words.either(above(way)))"
         case .notChosen: "Not chosen"
         case .needsFirst(let what): what
         }
@@ -118,7 +124,8 @@ struct Skills {
         let changes = q.map { Change.all($0).filter { $0.before != $0.after } } ?? [], note = note(skill)
         let question = standing == .available && !others.isEmpty ? "Learn \(skill.name)? You can only choose one: \(Words.either([skill.name] + others))." : nil
         let spoken = ([skill.name, about, "\(standing == .learned ? "Cost" : "Costs") \(Words.insights(price))", status] + changes.map(\.text) + [note].compactMap { $0 }).map { $0 + "." }.joined(separator: " ")
-        return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, forfeited: way.last!.filter { $0.item != skill.item }.map { Item($0.item) }, spoken: spoken)
+        return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, forfeited: way.last!.filter { $0.item != skill.item }.map { Item($0.item) }, spoken: spoken,
+            brief: skill.effects.map { Brief.about($0.raises, $0.bonus, $0.grows) }.joined(separator: ", "))
     }
     /// When the machine will act, or how many projects run at once.
     // @spec CLI-UI-090
@@ -148,7 +155,8 @@ struct Skills {
             return with(branch) { $0.spoken = "\(b.name). \(learned) \(learned == 1 ? "skill" : "skills") learned." + (branch.canLearn ? " You can learn a skill here." : "") }
         }
         return SkillTree(insights: s.spendable, next: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) at \(Words.goal($0.operations)) Operations pays \(Words.insights($0.insights))" }, branches: branches,
-            open: branches.first { $0.id == view.branch }?.id ?? branches.first?.id ?? "", canRearrange: s.rebuild && !s.skills.isEmpty, rearranging: try view.marks.map { try rearranging($0, view.refusal) }, message: view.message)
+            open: branches.first { $0.id == view.branch }?.id ?? branches.first?.id ?? "", canRearrange: s.rebuild && !s.skills.isEmpty, rearranging: try view.marks.map { try rearranging($0, view.refusal) }, message: view.message,
+            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0)
     }
     /// The interval in force, which is the shortest of the learned ones.
     var interval: Int? {
@@ -192,7 +200,7 @@ struct Skills {
         for b in c.tree {
             for (depth, place) in b.places.enumerated() {
                 let here = place.filter(on)
-                if let first = here.first, depth > 0, !b.places[depth - 1].contains(where: on) { return "\(first.name) needs the skill above it." }
+                if let first = here.first, depth > 0, !b.places[depth - 1].contains(where: on) { return "\(first.name) needs \(Words.either(b.places[depth - 1].map(\.name)))." }
                 if here.count > 1 { return "You can only choose one: \(Words.either(here.map(\.name)))." }
             }
         }
@@ -236,8 +244,8 @@ extension Change {
         }
         let name = switch v { case .operations: "Operations"; case .cycles: "Cycles"; case .away: "Operations while away"; case .awaySeconds: "Paid time away"; case .overclock: "Strength of Overclock"; case .overclockSeconds: "Length of Overclock"; case .partPrices: "Part prices"; case .researchTime: "Research time" }
         let text = a == b ? "\(name): still \(show(a))" : "\(name): \(show(b)) instead of \(show(a))", rate = [.operations, .cycles, .away].contains(v)
-        let short = { (x: String) in rate ? Amount(milli: x).short : [.awaySeconds, .overclockSeconds].contains(v) ? Words.fine(Int(x)!, .abbreviated) : show(x) }
-        return Change(value: v, before: a, after: b, text: text, name: v == .away ? "Operations away" : rate ? name + " a second" : name, was: short(a), now: short(b))
+        let short = { (x: String) in rate ? Amount(milli: x).short : [.awaySeconds, .overclockSeconds].contains(v) ? fineSpan(Int(x)!) : v == .overclock ? "×" + Words.factor(Int(x)!) : show(x) }
+        return Change(value: v, before: a, after: b, text: text, name: [.operations: "Ops/s", .cycles: "Cycles/s", .away: "Away Ops/s", .awaySeconds: "Paid time away", .overclock: "Overclock", .overclockSeconds: "Overclock time", .partPrices: "Part prices", .researchTime: "Lab time"][v]!, was: short(a), now: short(b))
     }
 }
 extension Panel {
@@ -279,12 +287,12 @@ extension ReturnSummary {
         if !designs.isEmpty { orders.append("Built \(Words.list(designs.prefix(3) + (more > 0 ? ["\(more) more \(more == 1 ? "design" : "designs")"] : [])))") }
         for p in c.parts { if let n = bought[p.item] { orders.append("Bought \(Amount(String(n)).short) \(n == 1 ? Words.one(p.item) : Words.counted(p.item))") } }
         if upgrades > 0 { orders.append("Bought \(Words.grouped(String(upgrades))) upgrade \(upgrades == 1 ? "level" : "levels")") }
-        if starts > 0 { overclocks = "Overclock started \(starts == 1 ? "once" : "\(starts) times") by itself" }
+        if starts > 0 { overclocks = "Overclock ran \(starts == 1 ? "once" : "\(starts) times")" }
     }
 }
 extension Words {
     static func insights(_ n: Int) -> String { n == 1 ? "1 Insight" : "\(grouped(String(n))) Insights" }
-    static func either(_ names: [String]) -> String { names.dropLast().joined(separator: ", ") + " or " + names.last! }
+    static func either(_ names: [String]) -> String { names.count < 2 ? names.joined() : names.dropLast().joined(separator: ", ") + " or " + names.last! }
     static func roman(_ n: Int) -> String {
         var left = n, out = ""
         for (value, sign) in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] { while left >= value { out += sign; left -= value } }
@@ -410,6 +418,7 @@ extension Game {
         if marks.remove(skill) == nil { if let lacking = try? skills.lacks(skill) { view.refusal = lacking } else { marks.insert(skill) } }
         view.marks = marks; drawTree()
     }
+    public func forgetRefusal() { view.refusal = nil; drawTree() }
     // @spec CLI-UI-095
     public func stopRearranging() { view.marks = nil; view.refusal = nil; drawTree() }
     /// Rebuilds the tree with the marked skills.

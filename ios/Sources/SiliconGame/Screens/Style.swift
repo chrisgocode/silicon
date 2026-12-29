@@ -22,29 +22,8 @@ extension Color {
     /// Secondary text.
     static let faint = Color(hex: 0xc0b6d4)
 }
-extension View {
-    /// Apple's lists and bars on the same background as the game.
-    // @spec CLI-UI-112, CLI-UI-113
-    func onWafer() -> some View { font(.pixel()).scrollContentBackground(.hidden).background(Color.wafer).tint(Layer.metal.line) }
-}
-/// A list whose rows have the color of the game.
-struct Rows<Content: View>: View {
-    @ViewBuilder let content: Content
-    var body: some View { List { Group { content }.listRowBackground(Color.raised).listRowSeparatorTint(Color.edge) }.listStyle(.plain).onWafer() }
-}
-/// A part of such a list. Apple's own grey for headings is too weak on this background.
-struct Part<Content: View>: View {
-    let title: String, content: Content
-    init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
-    var body: some View { Section { content } header: { Text(title).font(.pixel(21)).foregroundStyle(Color.faint) } }
-}
 // @spec CLI-LAY-019, CLI-LAY-020
 extension View {
-    func pixelTitle(_ title: String) -> some View {
-        navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Text(title).font(.pixel(24)).accessibilityAddTraits(.isHeader) } }
-    }
-
     func feedback(_ message: String?, id: String, dismiss: @escaping () -> Void = {}) -> some View {
         overlay(alignment: .top) {
             if let message { Feedback(message, id: id, dismiss: dismiss) }
@@ -70,9 +49,9 @@ struct Feedback: View {
                 Button(action: close) {
                     HStack(spacing: 10) {
                         Text(text).multilineTextAlignment(.leading).font(.pixel(21)).fixedSize(horizontal: false, vertical: true)
-                        Text("×").font(.pixel(26)).accessibilityHidden(true)
+                        Sprite("cross", 21)
                     }.padding(10).frame(minHeight: 44).background(Color.deck).border(Color.gold, width: 2)
-                }.buttonStyle(.plain).foregroundStyle(Color.gold).padding(6)
+                }.buttonStyle(Quiet()).foregroundStyle(Color.ink).padding(8)
                     .accessibilityLabel(text).accessibilityHint("Dismiss").accessibilityIdentifier(id)
             }
         }
@@ -83,12 +62,5 @@ struct Feedback: View {
             close()
         }
     }
-}
-/// The same with seconds, for times that a purchase changes by less than a minute.
-func fineSpan(_ seconds: Int) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2)) }
-/// 7,384 seconds reads as "2 hr, 3 min".
-func span(_ seconds: Int) -> String {
-    let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.days, .hours, .minutes]
-    return Duration.seconds(seconds).formatted(.units(allowed: units, width: .abbreviated, maximumUnitCount: 2))
 }
 #endif

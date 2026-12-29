@@ -203,7 +203,7 @@ actor Store {
         let capped = max(0, away - max(0, paid))
         let limit = capped == 0 ? nil : c.coolers(now).map { "The machine became too hot and stopped after \(Words.span(away - capped))." + ($0.left ? " \($0.name) make it run longer." : "") } ?? "The last \(Words.span(capped)) earned nothing, because time away has a limit."
         var all = ReturnSummary(activeSeconds: left.activeSeconds, activeOperations: left.activeOperations, awaySeconds: away, awayOperations: Digits.subtract(now.operations, left.state.operations),
-            cappedSeconds: capped, completed: completed, limit: limit)
+            cappedSeconds: capped, completed: completed, limit: limit, overheated: capped > 0 && c.coolers(now) != nil)
         if left.state.knowsOrders(rules) { all.effectiveOrders = left.state.orders }
         all.netCycles = Digits.atLeast(now.cycles, left.state.cycles)
             ? Digits.subtract(now.cycles,left.state.cycles) : "-" + Digits.subtract(left.state.cycles,now.cycles)
@@ -741,13 +741,13 @@ extension Store {
     // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-012, CLI-BUY-022
     func purchase(_ offered: Upgrade, _ batch: Batch) throws -> TapOutcome {
         let panel = try Panel(project(), rules, status, batch: batch)
-        guard var actual = panel.quote(offered.item) else { return .refused("Offer changed. Check the available parts.") }
+        guard var actual = panel.quote(offered.item) else { return .refused(Brief.changed) }
         #if DEBUG && os(iOS)
         nextOffer?(&actual)
         nextOffer = nil
         #endif
         guard actual.matches(offered), let price = actual.price else {
-            return .refused("Offer changed. Check the new price and gain.")
+            return .refused(Brief.changed)
         }
         return try tap(Move(kind: "buy",item: actual.item.rawValue,quotedCost:price.exact,levels:record.state.stateVersion > 1 ? actual.levels : nil))
     }

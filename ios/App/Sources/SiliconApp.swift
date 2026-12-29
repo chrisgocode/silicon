@@ -15,6 +15,9 @@ import SwiftUI
                 case nil: Color.clear
                 }
             }
+            // The color of the launch screen, so nothing flashes before the game appears.
+            // @spec CLI-UI-112
+            .background(Color("Wafer").ignoresSafeArea())
             .font(.pixel())
             .task { await open() }
         }

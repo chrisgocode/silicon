@@ -6,19 +6,19 @@ extension Message {
     private static let list = [
         line(.transistor, .step(1), "System started. Awaiting instructions."),
         line(.logicGate, .step(1), "Two inputs. One answer."),
-        line(.logicGate, .design, "First improvement installed. More are possible."),
+        line(.logicGate, .design, "First design installed. More to come."),
         line(.register, .step(1), "A value was stored. It is still here."),
         line(.adder, .step(1), "1 + 1 = 10. Checked twice."),
         line(.processor, .step(1), "Billions of operations. No errors."),
-        line(.processor, .cooler, "Cooling is running. The nights are longer now."),
+        line(.processor, .cooler, "Cooling is on. Nights are longer now."),
         line(.computer, .step(1), "All systems are within expected limits."),
         line(.workstation, .step(1), "Idle time was found. It was used."),
         line(.server, .step(1), "Requests received: 0. Work continues."),
-        line(.server, .step(3), "Requests received: 1. Sender: this machine."),
-        line(.server, .step(5), "The answers now arrive before the requests."),
-        line(.supercomputer, .step(1), "A pattern was found in the results. Its source is unknown."),
-        line(.supercomputer, .step(3), "The pattern was found again. It was not in the input."),
-        line(.supercomputer, .step(5), "One question remains in the queue: what is outside?")
+        line(.server, .step(3), "One request. Sender: this machine."),
+        line(.server, .step(5), "Answers now arrive before requests."),
+        line(.supercomputer, .step(1), "A pattern was found. Source unknown."),
+        line(.supercomputer, .step(3), "The pattern again. No input had it."),
+        line(.supercomputer, .step(5), "One question remains: what is outside?")
     ]
     /// Every message of the game in order.
     // @spec CLI-MSG-006

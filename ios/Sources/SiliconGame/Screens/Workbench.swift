@@ -41,8 +41,8 @@ struct Workbench: View {
     // @spec CLI-NAV-016
     // @spec CLI-NAV-006, CLI-NAV-007, CLI-NAV-008, CLI-LAY-009, CLI-LAY-014, CLI-BUY-005, CLI-BUY-006, CLI-BUY-021
     var body: some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 1) {
+        VStack(spacing: 6) {
+            HStack(spacing: 2) {
                 ForEach(groups,id:\.self) { g in
                     let label = panel.sections.isEmpty && g == .compute ? "Parts" : g.rawValue.capitalized
                     chip(label,"section."+g.rawValue,g == group) { select(g) }
@@ -58,13 +58,13 @@ struct Workbench: View {
                 }
             } else if !panel.batches.isEmpty {
                 if size.isAccessibilitySize {
-                    Button("Quantity · " + game.screen.batch.rawValue) { showBatches.toggle() }
-                        .buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("batch")
+                    Button("Quantity · " + label(game.screen.batch)) { showBatches.toggle() }
+                        .buttonStyle(ArcadeKey(color: .ink, filled:false, wide:true)).accessibilityIdentifier("batch")
                 }
                 if !size.isAccessibilitySize || showBatches {
-                    HStack(spacing:1) {
+                    HStack(spacing: 2) {
                         ForEach(panel.batches,id:\.self) { b in
-                            chip(b.rawValue,"batch."+b.rawValue.lowercased(),game.screen.batch == b) { game.buy(b); showBatches = false }
+                            chip(label(b),"batch."+b.rawValue.lowercased(),game.screen.batch == b) { game.buy(b); showBatches = false }
                         }
                     }
                 }
@@ -73,7 +73,7 @@ struct Workbench: View {
             let list = ScrollView {
                 // @spec CLI-LAY-018
                 let count = size.isAccessibilitySize ? 1 : 2
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6, alignment: .top), count: count), spacing: 6) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8, alignment: .top), count: count), spacing: 8) {
                     ForEach(rows,id:\.item) { u in row(u).id(u.item) }
                 }.scrollTargetLayout()
                 if group == .designs { footer }
@@ -84,7 +84,7 @@ struct Workbench: View {
                 list.scrollPosition(id:Binding(get:{ state.positions[source] },set:{ if let id = $0 { state.positions[source] = id } }),anchor:.top)
                     .id(source)
             }
-        }.padding(.horizontal,7)
+        }.padding(.horizontal, 8)
         // @spec CLI-NAV-014, CLI-NAV-015, CLI-NAV-030
         .onChange(of: game.screen.offers.contains(.retrySaving)) { _, retry in
             if !retry { state.error = nil }
@@ -105,13 +105,11 @@ struct Workbench: View {
             let prior = Set(state.openOrder.map(\.item))
             state.openOrder += (section?.rows ?? []).filter { ids.contains($0.item) && !prior.contains($0.item) }
         }
-        .sheet(isPresented: Binding(get:{ details != nil }, set:{ if !$0 { details = nil } })) {
-            if let u = details { detail(u) }
-        }
+        .window(Binding(get:{ details != nil }, set:{ if !$0 { details = nil } })) { if let u = details { detail(u) } }
     }
+    private func label(_ b: Batch) -> String { switch b { case .next: "To ×2"; case .max: "Max"; default: "×" + b.rawValue } }
     func chip(_ text:String,_ id:String,_ on:Bool,_ action:@escaping () -> Void) -> some View {
-        Button(action:action) { Text(text).font(.pixel(20)).lineLimit(1).minimumScaleFactor(0.24).frame(maxWidth:.infinity) }
-            .buttonStyle(ArcadeKey(color:on ? .gold : .faint,filled:on)).accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
+        Button(text, action: action).buttonStyle(Chip(on: on)).accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
     }
     func select(_ g: PartGroup) {
         if group != g { state.openOrder = []; pressed = nil }
@@ -121,10 +119,10 @@ struct Workbench: View {
     // @spec CLI-BUY-007, CLI-BUY-009, CLI-BUY-014, CLI-BUY-015
     @ViewBuilder var footer: some View {
         if rows.isEmpty || state.filter == "open" && section?.rows.isEmpty != false {
-            Text(state.filter == "built" ? "No designs built yet." : state.filter == "next" ? "No other requirements in this stage." : "No designs ready. Check Next for parts.")
-                .font(.pixel()).padding().accessibilityIdentifier("designs.empty")
+            Text(state.filter == "built" ? "None built yet" : state.filter == "next" ? "None left in this stage" : "None ready. See Next.")
+                .foregroundStyle(Color.faint).padding().accessibilityIdentifier("designs.empty")
         }
-        if let more = section?.more { Text(more).font(.pixel(21)).accessibilityIdentifier("designs.more") }
+        if let more = section?.more { Text(more).font(.pixel(21)).foregroundStyle(Color.faint).padding(.vertical, 8).accessibilityIdentifier("designs.more") }
     }
     // @spec CLI-BUY-001, CLI-BUY-002, CLI-BUY-003, CLI-BUY-004, CLI-BUY-008, CLI-BUY-020, CLI-BUY-023
     func row(_ u: Upgrade) -> some View {
@@ -134,13 +132,15 @@ struct Workbench: View {
         return VStack(alignment:.leading,spacing:5) {
             Button { details = installed ? section?.built.first { $0.item == u.item } : u } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 5) {
-                        Sprite(["core":"chip","memory":"ram","supply":"bolt","cooler":"fan","clock":"clock"][id] ?? (group == .designs ? "grid" : "tune"), 24)
+                    HStack(alignment: .top, spacing: 6) {
+                        Sprite(Art.symbol(id, raises: u.raises), 21)
                         Text(name).font(.pixel(22)).fixedSize(horizontal: false, vertical: true)
-                        if u.isNew { Sprite("star", 15) }
+                        if u.isNew { Spacer(minLength: 0); Sprite("star", 16) }
                     }
-                    if !closed { Text(gain(u)).font(.pixel(19)).foregroundStyle(Color.sea) }
-                }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+                    // A name with two lines grows into this gap, so the rows below stay in line with the tile beside it.
+                    Spacer(minLength: 0)
+                    if !closed { Text(Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea) }
+                }.frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
             }.accessibilityIdentifier((closed ? (state.filter == "next" ? "closed." : "built.") : "detail.") + id)
                 .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owned) owned, \(max(0,$0.count-$0.owned)) missing" }.joined(separator:", "))
             if group != .designs {
@@ -149,29 +149,20 @@ struct Workbench: View {
                     if let d = u.doubles { Meter(share: d.share, color: .sky) }
                 }
             }
-            if !closed { Spacer(minLength: 0); price(u, installed) }
+            if !closed { price(u, installed) }
             if closed {
-                Text(u.about ?? gain(u)).font(.pixel(19)).foregroundStyle(Color.faint).accessibilityIdentifier("effect."+id)
+                Text(u.brief ?? Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea).accessibilityIdentifier("effect."+id)
                 ForEach(u.needs.filter { $0.count > $0.owned },id:\.item) { need in
                     Button {
                         let g = PartGroup.allCases.first { $0.items.contains(need.item) } ?? .compute
                         select(g); state.focus(need.item,in:key)
                     } label: {
-                        HStack(spacing: 4) { Text("\(Words.name(need.item.rawValue)) \(need.owned)/\(need.count)").font(.pixel(20)); Spacer(minLength: 0); Sprite("arrow", 14) }
+                        HStack(spacing: 4) { Text("\(Words.name(need.item.rawValue)) \(need.owned)/\(need.count)").font(.pixel(20)); Spacer(minLength: 0); Sprite("arrow", 16) }
                     }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityLabel("\(Words.name(need.item.rawValue)), \(need.owned) of \(need.count). Build \(need.count-need.owned) more").accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
                 }
             }
         }.padding(9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(Color.edge,width:2)
         .onAppear { if closed && state.filter == "built" { game.sawBuilt(u.item) } }
-    }
-    func gain(_ u:Upgrade) -> String {
-        switch u.gain {
-        case .away(let n,_): "+" + span(n) + " away"
-        case .overclock(let n,_): "+" + span(n) + " boost"
-        case .cycles(let a): "+" + a.short + " Cycles/s"
-        case .operations(let a): "+" + a.short + " Ops/s"
-        default: u.effect?.text() ?? u.about ?? "+" + u.change.short + " Ops/s"
-        }
     }
     // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-013, CLI-BUY-016, CLI-BUY-019
     func price(_ u: Upgrade,_ installed: Bool) -> some View {
@@ -179,40 +170,54 @@ struct Workbench: View {
         return Button {
             let quote = pressed ?? u
             pressed = nil
-            guard !pending.contains(u.item), quote.matches(u) else { state.error = (u.item,"Offer changed. Please check again."); return }
+            guard !pending.contains(u.item), quote.matches(u) else { state.error = (u.item,Brief.changed); return }
             pending.insert(u.item)
             Task {
                 defer { pending.remove(u.item) }
                 switch await game.purchase(quote) {
                 case .saved:
                     state.error = nil
-                case .priceChanged: state.error = (u.item,"Offer changed. Check the new price.")
+                case .priceChanged: state.error = (u.item,Brief.changed)
                 case .refused(let why): state.error = (u.item,why)
-                case .notSaved: state.error = (u.item,"Not saved. Check device storage.")
+                case .notSaved: state.error = (u.item,Brief.notSaved)
                 }
             }
         } label: {
             HStack(spacing: 4) {
-                if u.price != nil && !installed { Sprite("coin", 18) }
+                if u.price != nil && !installed { Sprite("coin", 16) }
                 Text(installed ? "Installed" : u.price?.short ?? "Max")
                 if !installed && u.levels > 1 { Text("×\(u.levels)").font(.pixel(17)) }
-            }.frame(maxWidth: .infinity, minHeight: 36)
-        }.buttonStyle(ArcadeKey(color:u.available ? .gold : .faint,filled:u.available,onPress:{ pressed = u }))
+            }.frame(minHeight: 36)
+        }.buttonStyle(ArcadeKey(wide:true,onPress:{ pressed = u }))
             .disabled(installed || pending.contains(u.item) || !u.available)
-            .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : "\(u.levels) × \(u.spoken)")
+            .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \(u.levels) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
+            .accessibilityValue(installed || u.available || u.price == nil ? "" : "You need more Cycles")
     }
+    /// What an entry does, without repeating what its tile says about the price.
+    // @spec CLI-BUY-009, CLI-UI-003, CLI-UI-058, CLI-UI-062, CLI-UI-063
     func detail(_ u: Upgrade) -> some View {
-        VStack(spacing: 0) {
-          PageBar(u.name.isEmpty ? Words.name(u.item.rawValue) : u.name) { details = nil }
-          ScrollView {
-            VStack(alignment:.leading,spacing:15) {
-                Text(u.spoken).accessibilityIdentifier("exact")
-                Text(u.now ?? u.rateAfter.exact + " Operations per second").accessibilityIdentifier("contribution")
-                if let d = u.doubles { Text(d.text).accessibilityIdentifier("milestone") }
-                Text(u.effect?.text(exact:true) ?? gain(u)).accessibilityIdentifier("effect")
-            }.padding().frame(maxWidth: .infinity, alignment: .leading)
-          }.onWafer()
-        }.font(.pixel()).foregroundStyle(Color.ink)
+        let id = u.item.rawValue
+        return Framed(escape: { details = nil }) {
+            VStack(spacing: 10) {
+                Sprite(Art.symbol(id, raises: u.raises), 43)
+                Text(u.name.isEmpty ? Words.name(id) : u.name).font(.pixel(30)).foregroundStyle(Color.gold).multilineTextAlignment(.center)
+                    .accessibilityLabel(u.spoken).accessibilityAddTraits(.isHeader).accessibilityIdentifier("exact")
+                Text(Brief.gain(u)).font(.pixel(24)).foregroundStyle(Color.sea).multilineTextAlignment(.center).accessibilityIdentifier("effect")
+                Rectangle().fill(Color.edge).frame(height: 2)
+                if group != .designs { fact("Level", Words.grouped(String(u.level)), "contribution") }
+                if let now = u.now { fact("Total so far", now.replacing(" now", with: ""), "worth") }
+                if let g = u.growing { fact("Now", "+" + Words.percent(g.now), "worth"); if let most = g.most { fact("Most", "+" + Words.percent(most), "most") } }
+                if let d = u.doubles { fact("Doubles at", Words.grouped(String(d.at)), "milestone"); fact("Still missing", Words.grouped(String(d.missing)), "missing") }
+                if let stronger = u.strengthens { fact("Also raises", stronger, "strengthens") }
+                ForEach(u.needs, id: \.item) { n in fact(Words.name(n.item.rawValue), "\(n.owned)/\(n.count)", "need." + n.item.rawValue) }
+            }
+        } keys: {
+            Button("Close") { details = nil }.buttonStyle(ArcadeKey(color: .sky, wide: true)).accessibilityIdentifier("back")
+        }
+    }
+    private func fact(_ name: String, _ value: String, _ id: String) -> some View {
+        Ends { Text(name).foregroundStyle(Color.faint) } end: { Text(value).multilineTextAlignment(.trailing) }
+            .accessibilityElement(children: .combine).accessibilityIdentifier(id)
     }
 }
 

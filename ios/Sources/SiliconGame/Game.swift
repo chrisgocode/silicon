@@ -484,9 +484,9 @@ import Observation
         let origin = store, endpoint = courier
         guard let id = device.selected else { throw NotNow.gone }
         archivesUnavailable = true
-        guard environment.connection() != .none else { return ([],"Connect to Wi-Fi or mobile data to check the cloud.") }
-        if environment.connection() == .mobile && wifiOnly { return ([],"Connect to Wi-Fi or change Wi-Fi only in Preferences.") }
-        guard try vault.session(id) != nil else { return ([],"Sign in to check cloud saves.") }
+        guard environment.connection() != .none else { return ([],"No connection. Use Wi-Fi or mobile data.") }
+        if environment.connection() == .mobile && wifiOnly { return ([],"Wi-Fi only is on in your profile.") }
+        guard try vault.session(id) != nil else { return ([],"Sign in to see them") }
         let cloud = try await endpoint.alone { try await $0.archiveListing() }
         guard origin === store, !Task.isCancelled else { throw NotNow.gone }
         archivesUnavailable = !cloud.complete
@@ -494,7 +494,7 @@ import Observation
             RecoverableSave(id:$0.archiveId, deviceName:$0.branch.deviceName, operations:$0.branch.state.operations,
                             cycles:$0.branch.state.cycles, expires:instant($0.expiresAt), onThisDevice:false)
         }
-        return (entries,cloud.complete ? nil : "Couldn’t finish checking the cloud. Check Wi-Fi or mobile data and retry.")
+        return (entries,cloud.complete ? nil : "Cloud unavailable")
     }
 
     public func recoverableSaves() async throws -> [RecoverableSave] {
@@ -638,7 +638,7 @@ import Observation
     }
     // @spec CLI-ACCT-004, CLI-ACCT-006, CLI-DEL-015
     public func deleteAccount(confirmed: Bool) async throws -> Guarded {
-        guard confirmed else { return .needsConfirmation(losing: "Your account, cloud save, rankings and devices are deleted for good. The save on this device stays until you erase it.") }
+        guard confirmed else { return .needsConfirmation(losing: "Your account, cloud save and list of devices are deleted for good. The save on this device stays until you erase it.") }
         defer { Task { await self.show() } }
         try await courier.alone { try await $0.deleteAccount() }
         try await display()

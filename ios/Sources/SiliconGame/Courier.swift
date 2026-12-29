@@ -20,7 +20,7 @@ final class Latch: Sendable {
 /// Something the player asked for could not finish. Nothing was lost.
 public struct NotNow: Error, LocalizedError, Equatable {
     public var errorDescription: String?
-    static let offline = NotNow(errorDescription: "The server cannot be reached. Your save is safe on this device. Please try again.")
+    static let offline = NotNow(errorDescription: "Can’t reach the server. Your save is safe here.")
     static let gone = NotNow(errorDescription: "This is no longer available.")
 }
 
@@ -471,7 +471,7 @@ actor Courier {
         let item = try await eligible(id), position = try await store.restorePosition()
         let before = await store.record.state, after = item.branch.state
         return Preview(stage: Words.name(MachineStage(of:after).rawValue), id: id, save: saveId, position: position,
-            summary: "Replace \(Words.name(MachineStage(of:before).rawValue)) at \(before.operations) Operations and \(before.cycles) Cycles with \(Words.name(MachineStage(of:after).rawValue)) at \(after.operations) Operations and \(after.cycles) Cycles from \(item.branch.deviceName)? Your current save stays recoverable for 90 days.", expires: item.expiresAt)
+            summary: "\(Words.name(MachineStage(of:after).rawValue)) with \(Amount(after.operations).short) Ops from \(item.branch.deviceName) replaces \(Words.name(MachineStage(of:before).rawValue)) with \(Amount(before.operations).short) Ops. That save stays in Old saves for 90 days.", expires: item.expiresAt)
     }
     // @spec CLI-ARCH-007, CLI-ARCH-008
     func restore(_ preview: Preview) async throws {

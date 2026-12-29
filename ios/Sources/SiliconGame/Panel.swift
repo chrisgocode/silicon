@@ -62,7 +62,8 @@ extension Amount {
         var short = String(digits.prefix(lead)), rest = digits.dropFirst(lead)
         while rest.last == "0" { rest = rest.dropLast() }
         if !rest.isEmpty { short += "." + rest }
-        if group < Self.units.count { short += Self.units[group] } else { short = "\(digits.first!).\(digits.dropFirst())e\(whole.count - 1)" }
+        // A space, so that Oc never reads as two zeros.
+        if group < Self.units.count { short += "\u{A0}" + Self.units[group] } else { short = "\(digits.first!).\(digits.dropFirst())e\(whole.count - 1)" }
         self.init(short: short, exact: exact)
     }
     /// From thousandths.
@@ -128,7 +129,7 @@ extension Overclock {
     init(_ s: MachineState, _ b: Catalog.Boost, _ duration: Int) { self.init(s, operations: String(b.opsFactor), cycles: String(b.cyclesFactor), duration) }
     init(_ s: MachineState, operations: String, cycles: String, _ duration: Int) {
         let active = s.boost.map { s.tick < $0.endTick } ?? false
-        self.init(active: active, ready: s.tick >= s.cooldownUntil, seconds: active ? s.boost!.endTick - s.tick : max(0, s.cooldownUntil - s.tick), text: "\(operations)× Operations and \(cycles)× Cycles for \(duration < 120 ? "\(duration) s" : Words.span(duration))")
+        self.init(active: active, ready: s.tick >= s.cooldownUntil, seconds: active ? s.boost!.endTick - s.tick : max(0, s.cooldownUntil - s.tick), brief: "×\(operations)", lasts: duration, text: "\(operations)× Operations and \(cycles)× Cycles for \(duration < 120 ? "\(duration) s" : Words.span(duration))")
     }
 }
 extension Upgrade {

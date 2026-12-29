@@ -287,6 +287,11 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         ([], 22, "dense", .available), (["dense"], 22, "dense", .learned), ([], 22, "wide", .needsAbove), (["dense"], 22, "wide", .available), (["dense"], 4, "wide", .missing(insights: 1)), ([], 1, "longBurst", .missing(insights: 1)),
         (["dense", "wide", "planes", "masks", "twin"], 22, "scaling", .notChosen), (["dense", "wide", "planes", "masks"], 22, "twin", .available), (["dense", "wide", "planes", "masks"], 13, "twin", .missing(insights: 3)), (["longBurst"], 22, "nightMode", .needsAbove)
     ]
+    /// The names in the first place above a skill where nothing is learned.
+    private func missing(before item: String, _ learned: [String]) -> [String]? {
+        let places = skills.tree.first { $0.places.joined().contains { $0.item == item } }!.places
+        return places.prefix { !$0.contains { $0.item == item } }.first { !$0.contains { learned.contains($0.item) } }?.map(\.name)
+    }
     // @spec CLI-UI-088, CLI-TREE-021
     @Test(arguments: states.indices) func eachSkillHasExactlyOneState(_ i: Int) async throws {
         let (learned, insights, item, standing) = Self.states[i]
@@ -294,7 +299,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         g.openSkills()
         let row = try g.skill(item), data = everySkill.first { $0.item == item }!
         #expect(row.standing == standing && row.name == data.name && row.cost == data.cost)
-        let words = switch standing { case .learned: "Learned"; case .available: "Can be learned"; case .missing(let n): n == 1 ? "1 Insight missing" : "\(n) Insights missing"; case .needsAbove: "Needs the skill above"; case .notChosen: "Not chosen"; case .needsFirst(let what): what }
+        let words = switch standing { case .learned: "Learned"; case .available: "Can be learned"; case .missing(let n): n == 1 ? "1 Insight missing" : "\(n) Insights missing"; case .needsAbove: "Needs \(Words.either(try #require(missing(before: item, learned))))"; case .notChosen: "Not chosen"; case .needsFirst(let what): what }
         #expect(row.status == words)
         #expect(says(row.spoken, row.name, row.about, row.status) && says(row.spoken, "\(row.cost) Insights"))
         #expect(row.changes.isEmpty == (standing != .available))
@@ -333,7 +338,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         #expect(values(row.changes) == want)
         // Times are shorter on the screen than in the spoken sentence: "17 sec" and "17 seconds".
         for change in row.changes {
-            let short = [change.was, change.now].map { [.awaySeconds, .overclockSeconds].contains(change.value) ? String($0.prefix { $0 != " " }) : $0 }
+            let short = [change.was, change.now].map { [.awaySeconds, .overclockSeconds].contains(change.value) ? String($0.prefix { $0 != " " }) : change.value == .overclock ? String($0.dropFirst()) : $0 }
             #expect(says(row.spoken, change.text) && says(change.text, short[0], short[1]) && change.was != change.now)
         }
     }
@@ -447,7 +452,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let (_, g, _) = try await open({ $0.insights = 16 }, paying(16)); g.rearrange()
         #expect(try !draft(g).ready && says(draft(g).why, "nothing", "changed"))
         g.mark(Item("dense")) // Wide memory needs it.
-        #expect(try !draft(g).ready && says(draft(g).why, "Wide memory", "above"))
+        #expect(try !draft(g).ready && says(draft(g).why, "Wide memory", "Dense layout"))
         g.mark(Item("dense")); for item in ["planes", "masks", "twin", "scaling"] { g.mark(Item(item)) }
         g.mark(Item("labs"))
         #expect(try !draft(g).ready && says(draft(g).why, "Twin machine", "Perfect scaling"))

@@ -5,7 +5,7 @@ import SwiftUI
 // @spec CLI-SYNC-030
 struct HeldRow: View {
     var body: some View {
-        ProgressView().frame(width: 44, height: 44)
+        Loader().frame(width: 44, height: 44)
             .accessibilityLabel("Checking for newer play").accessibilityIdentifier("held")
     }
 }
@@ -27,8 +27,8 @@ struct OrdersView: View {
                 (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))) {
                     ForEach(OrdersPanel.reserves, id: \.self) { bps in
                         let chosen = bps == orders.settings.reserveBps
-                        Button { var o = orders.settings; o.reserveBps = bps; change(o) } label: { Text(Words.percent(bps)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity) }
-                            .buttonStyle(ArcadeKey(color: chosen ? .violet : .faint, filled: chosen)).accessibilityLabel("Keep \(Words.percent(bps)) of your Cycles").accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("orders.keep.\(bps)")
+                        Button { var o = orders.settings; o.reserveBps = bps; change(o) } label: { Text(Words.percent(bps)) }
+                            .buttonStyle(Chip(on: chosen, color: .violet)).accessibilityLabel("Keep \(Words.percent(bps)) of your Cycles").accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("orders.keep.\(bps)")
                     }
                 }
             }
@@ -37,7 +37,7 @@ struct OrdersView: View {
         .padding(.bottom, 8)
     }
     private func toggle(_ title: String, _ key: WritableKeyPath<OrderSettings, Bool>, _ id: String) -> some View {
-        Toggle(title, isOn: Binding { orders.settings[keyPath: key] } set: { var o = orders.settings; o[keyPath: key] = $0; change(o) }).tint(Layer.output.fill).frame(minHeight: 44).accessibilityIdentifier(id)
+        Toggle(title, isOn: Binding { orders.settings[keyPath: key] } set: { var o = orders.settings; o[keyPath: key] = $0; change(o) }).toggleStyle(PixelToggle()).accessibilityIdentifier(id)
     }
 }
 #endif

@@ -47,16 +47,34 @@ import Testing
     // @spec CLI-LAY-020
     @Test func nothingBringsItsOwnTypeface() throws {
         for (name, line, text) in try Self.sources() {
-            for word in [".alert(", ".confirmationDialog(", ".actionSheet(", "ContentUnavailableView", "systemName:", "systemImage:", "Menu {", "Menu(", "Picker(", "ProgressView(\"", ".navigationTitle(", ".font(.system", ".font(.title", ".font(.body", ".font(.headline", ".font(.caption"] {
+            for word in [".alert(", ".confirmationDialog(", ".actionSheet(", "ContentUnavailableView", "systemName:", "systemImage:", "Menu {", "Menu(", "Picker(", ".navigationTitle(", ".font(.system", ".font(.title", ".font(.body", ".font(.headline", ".font(.caption"] {
                 #expect(!text.contains(word), "\(name):\(line) uses \(word)")
             }
         }
     }
-    // The bar beside a goal shows the share already.
-    // @spec CLI-UI-013
-    @Test func aGoalIsWrittenWithoutItsShare() {
-        let p = Progress(stage: "server", threshold: Amount("90"), share: 0.12, text: "Server II at 90 Operations, 12% reached, pays 4 Insights")
-        #expect(p.goal == "Server II at 90 Operations, pays 4 Insights")
+    // The game draws its own switches, lists, pages, loaders and scroll bars, and nothing fades under a finger.
+    // @spec CLI-LAY-024, CLI-LAY-025
+    @Test func nothingLooksLikeAnAppleDefault() throws {
+        for (name, line, text) in try Self.sources() {
+            for word in ["ProgressView", "List {", " List(", "Section {", "Form {", "LabeledContent", "Divider()", "NavigationStack", "NavigationLink", ".sheet(", ".popover(", ".buttonStyle(.", ".borderless", ".opacity(configuration", "Stepper(", "Slider("] {
+                #expect(!text.contains(word), "\(name):\(line) uses \(word)")
+            }
+        }
+        // Every switch gets the game's style, from itself or from the group around it.
+        let text = try Self.sources().map(\.text)
+        #expect(text.contains { $0.contains(".toggleStyle(PixelToggle())") } && !text.contains { $0.contains(".tint(Layer") })
+    }
+    // Every pixel of a symbol is either there or not. A soft edge would show beside the picture of the machine.
+    // @spec CLI-LAY-023
+    @Test func everythingOnOnePageHasItsOwnSymbol() {
+        let c = skills
+        let parts = c.parts.map(\.item) + c.upgrades.map(\.item), projects = c.research.map(\.feature)
+        for page in [parts, projects] { #expect(Set(page.map { Art.symbol($0) }).count == page.count) }
+        let folder = Self.ios.appendingPathComponent("Sources/SiliconGame/Resources/Arcade")
+        for key in (parts + projects).map({ Art.symbol($0) }) + c.designs.map({ Art.symbol($0.item, raises: $0.raises) }) {
+            #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(key + ".png").path), "\(key)")
+        }
+        #expect(c.designs.allSatisfy { Art.symbol($0.item, raises: $0.raises) != "grid" } && Art.symbol("unknown") == "grid")
     }
 }
 

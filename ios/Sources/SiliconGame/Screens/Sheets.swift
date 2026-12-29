@@ -4,26 +4,10 @@ import SwiftUI
 
 /// Runs an action, keeps the button from being tapped twice and shows what went wrong.
 struct ActionButton: View {
-    let title: String, role: ButtonRole?, work: () async throws -> Void
+    let title: String, work: () async throws -> Void
     @State private var attempt = Attempt()
-    init(_ title: String, role: ButtonRole? = nil, _ work: @escaping () async throws -> Void) { self.title = title; self.role = role; self.work = work }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // Apple's red is too dark on this background.
-            Button(role: role) { attempt.start(work) } label: { if role == .destructive { Text(title).foregroundStyle(Color.danger) } else { Text(title) } }.disabled(attempt.working).frame(minHeight: 44)
-        }.problem(attempt.problem, id: "action.error")
-    }
-}
-/// The first choice is filled and the others are outlined, so none looks like the text above it.
-struct ChoiceStyle: ButtonStyle {
-    let main: Bool
-    @SwiftUI.Environment(\.isEnabled) private var enabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.pixel(24)).multilineTextAlignment(.leading).foregroundStyle(main ? Color.white : Color.ink)
-            .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 44)
-            .background(main ? Layer.metal.fill : Color.clear).overlay { Rectangle().strokeBorder(main ? Color.clear : Color.ink, lineWidth: 1.5) }
-            .contentShape(Rectangle()).opacity(!enabled ? 0.5 : configuration.isPressed ? 0.75 : 1)
-    }
+    init(_ title: String, _ work: @escaping () async throws -> Void) { self.title = title; self.work = work }
+    var body: some View { Button(title) { attempt.start(work) }.disabled(attempt.working).problem(attempt.problem, id: "action.error") }
 }
 /// Apple's own sign-in button.
 struct AppleButton: UIViewRepresentable {
@@ -44,39 +28,38 @@ struct OfferRows: View {
     @State private var losing: String?
     private func has(_ o: Offer) -> Bool { game.screen.offers.contains(o) }
     var body: some View {
-        if has(.retrySaving) { row("Your last action was not saved", "Free some space on this device. Everything before it is safe.", [("Try again", .retrySaving)]) }
-        if has(.replaceDamagedSave) { row("This save is damaged", "The damaged file is kept. You can start a new machine now.", [("Start a new machine", .replaceDamagedSave)]) }
+        if has(.retrySaving) { row("Last action not saved", "Free some storage. Everything before it is safe.", [("Try again", .retrySaving)]) }
+        if has(.replaceDamagedSave) { row("This save is damaged", "The file is kept.", [("Start a new machine", .replaceDamagedSave)]) }
         if let r = game.screen.recovery, has(.restoreRecovered) {
-            row("A save from \(Words.plain(r.date.formatted(date: .abbreviated, time: .shortened))) can be restored", "It has \(Amount(r.operations).short) Operations, \(Amount(r.cycles).short) Cycles and \(r.upgrades) upgrades. \(r.warning)", [("Restore this save", .restoreRecovered)] + (has(.playSeparately) ? [("Start a new machine", .playSeparately)] : []), later: !has(.playSeparately))
-        } else if has(.loadCloudSave) && has(.playSeparately) { row("You have a cloud save", "Load it here, or start a new machine beside it.", [("Load cloud save", .loadCloudSave), ("Start a new machine", .playSeparately)]) }
-        else if has(.loadCloudSave) { row("The server did not accept some recent play", "Keep playing and it is sent again after the next app update, or load your cloud save. This machine stays recoverable.", [("Load cloud save", .loadCloudSave)], later: false) }
+            row("Save from \(Words.plain(r.date.formatted(date: .abbreviated, time: .shortened)))", "\(Amount(r.operations).short) Ops · \(Amount(r.cycles).short) Cycles. \(r.warning)", [("Restore this save", .restoreRecovered)] + (has(.playSeparately) ? [("Start a new machine", .playSeparately)] : []), later: !has(.playSeparately))
+        } else if has(.loadCloudSave) && has(.playSeparately) { row("You have a cloud save", "Load it, or start a new machine beside it.", [("Load cloud save", .loadCloudSave), ("Start a new machine", .playSeparately)]) }
+        else if has(.loadCloudSave) { row("Recent play was not accepted", "It is sent again after the next update. Or load your cloud save. This machine stays in Old saves.", [("Load cloud save", .loadCloudSave)], later: false) }
         if has(.signInWithApple) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Sign in to sync").font(.pixel(24))
-                Text("This machine stays playable without an account.").font(.pixel(20)).foregroundStyle(Color.faint)
+                Text("Sign in to sync").font(.pixel(24)).foregroundStyle(Color.gold)
                 AppleRow { try await game.accept(.signInWithApple) }
-                if has(.playSeparately) && !has(.loadCloudSave) { ActionButton("Start a new machine") { try await game.accept(.playSeparately) }.buttonStyle(ChoiceStyle(main: false)) }
-            }
+                if has(.playSeparately) && !has(.loadCloudSave) { ActionButton("Start a new machine") { try await game.accept(.playSeparately) }.buttonStyle(ArcadeKey(color: .ink, filled: false, wide: true)) }
+            }.card()
         }
         if has(.syncWithoutAppCheck) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Your progress is only on this device").font(.pixel(24))
-                Text("You played before this device first connected, and the App Store has not confirmed when you got SILICON. Ask it again, or see what syncing without it would change.").font(.pixel(20)).foregroundStyle(Color.faint)
-                ActionButton("Ask the App Store again") { try await game.accept(.retryAppCheck) }.buttonStyle(ChoiceStyle(main: true)).padding(.top, 4)
-                ActionButton("Sync without it") { if case .needsConfirmation(let text) = try await game.syncWithoutAppCheck(confirmed: false) { losing = text } }.buttonStyle(ChoiceStyle(main: false)).padding(.top, 4)
-            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Only on this device").font(.pixel(24)).foregroundStyle(Color.gold)
+                Text("The App Store has not confirmed when you got SILICON.").font(.pixel(21)).foregroundStyle(Color.faint)
+                ActionButton("Ask the App Store again") { try await game.accept(.retryAppCheck) }.buttonStyle(ArcadeKey(color: .sky, wide: true))
+                ActionButton("Sync without it") { if case .needsConfirmation(let text) = try await game.syncWithoutAppCheck(confirmed: false) { losing = text } }.buttonStyle(ArcadeKey(color: .ink, filled: false, wide: true))
+            }.card()
             .ask("Sync without the App Store?", Binding { losing != nil } set: { if !$0 { losing = nil } }, detail: losing, [
                 Answer("Sync now", "sync.confirm") { Task { _ = try? await game.syncWithoutAppCheck(confirmed: true) } }, Answer("Cancel", "cancel", .other)
             ])
-        } else if has(.retryAppCheck) { row("Your progress is only on this device", "The App Store has to confirm this app once before the first sync. It may ask you to sign in.", [("Confirm now", .retryAppCheck)]) }
+        } else if has(.retryAppCheck) { row("Only on this device", "The App Store confirms SILICON once before the first sync.", [("Confirm now", .retryAppCheck)]) }
     }
     private func row(_ title: String, _ detail: String, _ choices: [(String, Offer)], later: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.pixel(24))
-            Text(detail).font(.pixel(20)).foregroundStyle(Color.faint)
-            ForEach(choices, id: \.0) { name, offer in ActionButton(name) { try await game.accept(offer) }.buttonStyle(ChoiceStyle(main: name == choices[0].0)).padding(.top, 4) }
-            if later { Button("Not now") { for c in choices { game.dismiss(c.1) } }.buttonStyle(ChoiceStyle(main: false)).padding(.top, 4) }
-        }
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.pixel(24)).foregroundStyle(Color.gold)
+            Text(detail).font(.pixel(21)).foregroundStyle(Color.faint)
+            ForEach(choices, id: \.0) { name, offer in ActionButton(name) { try await game.accept(offer) }.buttonStyle(ArcadeKey(color: name == choices[0].0 ? .sky : .ink, filled: name == choices[0].0, wide: true)) }
+            if later { Button("Not now") { for c in choices { game.dismiss(c.1) } }.buttonStyle(ArcadeKey(color: .ink, filled: false, wide: true)) }
+        }.card()
     }
 }
 // @spec CLI-UI-012
@@ -84,61 +67,54 @@ struct AppleRow: View {
     let work: () async throws -> Void
     @State private var attempt = Attempt()
     var body: some View {
-        AppleButton { attempt.start(work) }.frame(height: 50).frame(maxWidth: 360).disabled(attempt.working).opacity(attempt.working ? 0.5 : 1)
-            .overlay { if attempt.working { ProgressView() } }
+        AppleButton { attempt.start(work) }.frame(height: 50).frame(maxWidth: .infinity).disabled(attempt.working).opacity(attempt.working ? 0.5 : 1)
+            .overlay { if attempt.working { Loader().padding(8).background(Color.deck) } }
             .problem(attempt.problem, id: "signIn.error")
     }
 }
 
 // @spec CLI-REV-004, CLI-REV-005, CLI-REV-006, CLI-REV-007, CLI-REV-008
 struct ReviewSheet: View {
-    let game: Game
+    let game: Game, close: () -> Void
     @State private var review: Review?
     @State private var submitting = false
     @State private var resolved = false
     @State private var problem: String?
     @State private var note: String?
-    @SwiftUI.Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(spacing: 0) {
-            PageBar("Review two saves", leave: "Decide later", id: "decideLater") { game.postponeReview(); dismiss() }
+            PageBar("Two saves", leave: "Later", id: "decideLater") { game.postponeReview(); close() } action: { if review == nil && !resolved && problem == nil { Loader() } }
             ScrollView {
-                VStack(alignment:.leading,spacing:10) {
+                VStack(alignment:.leading,spacing:8) {
                     if resolved {
-                        Text("This comparison was resolved on another device. Find retained play in Recoverable saves.")
-                            .accessibilityIdentifier("resolved")
+                        Text("Decided on another device. The other save is in Old saves.").accessibilityLabel("Decided on another device. The other save stays recoverable in Old saves.")
+                            .accessibilityIdentifier("resolved").card()
                     } else if let r = review {
-                        Text(r.why ?? "")
-                        if let d = r.lastSharedSync {
-                            Text("Last shared sync · " + Words.plain(d.formatted(date:.abbreviated,time:.shortened)) + marker(r,"lastSyncAt")).accessibilityIdentifier("lastSync")
-                        } else if r.changed.contains("lastSyncAt") { Text("Last shared sync no longer reported") }
-                        if r.timeAdjustment > 0 || r.changed.contains("timeAdjustment") {
-                            Text(span(r.timeAdjustment) + " unconfirmed" + marker(r,"timeAdjustment"))
-                        }
-                        if r.changed.contains("choices") { Text("Available actions changed").foregroundStyle(Color.gold) }
-                        ForEach(r.removed,id:\.self) { role in
-                            Text((role == .bounded ? "Adjusted" : role.rawValue.capitalized) + " save no longer listed")
-                        }
+                        Text(r.recommended == nil && r.timeAdjustment > 0 ? "This clock ran \(span(r.timeAdjustment)) ahead." : "Which save do you keep?").accessibilityLabel(r.why ?? "Which save do you keep?")
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let d = r.lastSharedSync {
+                                Text("Last sync · " + Words.plain(d.formatted(date:.abbreviated,time:.shortened)) + marker(r,"lastSyncAt")).accessibilityIdentifier("lastSync")
+                            } else if r.changed.contains("lastSyncAt") { Text("Last sync unknown") }
+                            if r.changed.contains("timeAdjustment") || r.timeAdjustment > 0 && r.recommended != nil {
+                                Text("Clock " + span(r.timeAdjustment) + " ahead" + marker(r,"timeAdjustment"))
+                            }
+                            if r.changed.contains("choices") { Text("The choices changed").foregroundStyle(Color.gold) }
+                            ForEach(r.removed,id:\.self) { role in Text(name(role) + " is gone") }
+                        }.font(.pixel(21)).foregroundStyle(Color.faint)
+                        ForEach(r.versions,id:\.choice) { version($0,r) }
                         if r.choices.contains(.recheck) {
-                            ActionButton("Check the time again") { try await choose(.recheck) }.accessibilityIdentifier("recheck")
+                            ActionButton("Check the time again") { try await choose(.recheck) }.buttonStyle(ArcadeKey(color: .ink, filled: false, wide: true)).accessibilityIdentifier("recheck")
                         }
-                        ForEach(r.versions,id:\.choice) { v in
-                            VStack(alignment:.leading,spacing:5) {
-                                Text(title(v,r)).font(.pixel(24)).foregroundStyle(Color.sky)
-                                version(v,r)
-                            }.padding(10).frame(maxWidth:.infinity,alignment:.leading).background(Color.deck)
-                        }
-                        Text("The save you do not choose stays recoverable for 90 days. You can also decide later and keep playing.")
+                        Text("The other save stays in Old saves for 90 days.").font(.pixel(21)).foregroundStyle(Color.faint)
                     } else if let problem {
-                        Text(problem).accessibilityIdentifier("review.error")
-                        ActionButton("Try again") { await load() }.accessibilityIdentifier("review.retry")
-                    } else { Working("Loading both saves") }
-                }.frame(maxWidth:560,alignment:.leading).padding()
-            }.onWafer()
-            .disabled(submitting)
+                        Text(problem).accessibilityIdentifier("review.error").card()
+                        ActionButton("Try again") { await load() }.buttonStyle(ArcadeKey(color: .sky, wide: true)).accessibilityIdentifier("review.retry")
+                    }
+                }.page()
+            }.scrollBounceBehavior(.basedOnSize).allowsHitTesting(!submitting)
             .showsProblems()
             .feedback(note, id: "comparison.changed") { note = nil }
-        }.background(Color.wafer.ignoresSafeArea())
+        }
         .task { await load() }
         // @spec CLI-REV-025
         .onChange(of:game.screen.status) {
@@ -148,40 +124,56 @@ struct ReviewSheet: View {
             }
         }
     }
+    private func name(_ c: Choice) -> String { switch c { case .cloud: "Cloud"; case .bounded: "Adjusted save"; default: "This save" } }
     // @spec CLI-REV-020, CLI-REV-022, CLI-REV-023
     private func title(_ v: SaveVersion, _ r: Review) -> String {
-        let name = switch v.choice { case .cloud: "In the cloud, from \(v.deviceName)"; case .proposed: "Proposed save from \(v.deviceName)"; default: "Adjusted save from \(v.deviceName)" }
-        return r.recommended == v.choice ? name + " (recommended)" : name
+        switch v.choice { case .cloud: "Cloud"; case .bounded: "\(v.deviceName) −\(span(r.timeAdjustment))"; default: v.deviceName }
+    }
+    private func spoken(_ v: SaveVersion) -> String {
+        switch v.choice { case .cloud: "the cloud save from \(v.deviceName)"; case .bounded: "the adjusted save from \(v.deviceName)"; default: "the proposed save from \(v.deviceName)" }
     }
     private func marker(_ r: Review, _ key:String) -> String { r.changed.contains(key) ? " · Changed" : "" }
 
-    // @spec CLI-REV-004, CLI-REV-023
-    @ViewBuilder private func version(_ v: SaveVersion, _ r: Review) -> some View {
+    /// Operations and Cycles always, and every other value only where the saves differ.
+    // @spec CLI-REV-004, CLI-REV-016, CLI-REV-023
+    private func version(_ v: SaveVersion, _ r: Review) -> some View {
         let changed = r.byRole[v.choice] ?? []
-        if changed.contains("deviceName") { Text("Device changed").foregroundStyle(Color.gold) }
-        let fields = [
-            ("Operations",Words.grouped(v.operations),"operations"),
-            ("Cycles",Words.grouped(v.cycles),"cycles"),
-            ("Purchases",String(v.purchases),"purchases"),
-            ("Research",v.jobs.isEmpty ? "None" : v.jobs.joined(separator:", "),"jobs"),
-            ("Insights",v.insights.map(String.init),"insights"),
-            ("Skills",v.skills.map(String.init),"skills"),
-            ("Rules",v.olderRules,"rules")
+        let differs = { (value: (SaveVersion) -> String?) in Set(r.versions.map { value($0) ?? "" }).count > 1 }
+        let jobs = { (v: SaveVersion) in v.jobs.isEmpty ? "None" : v.jobs.joined(separator:", ") }
+        let all: [(String, String?, String, Bool)] = [
+            ("Operations",Amount(v.operations).short,"operations",true),
+            ("Cycles",Amount(v.cycles).short,"cycles",true),
+            ("Purchases",String(v.purchases),"purchases",differs { String($0.purchases) }),
+            ("Lab",jobs(v),"jobs",differs(jobs)),
+            ("Insights",v.insights.map(String.init),"insights",differs { $0.insights.map(String.init) }),
+            ("Skills",v.skills.map(String.init),"skills",differs { $0.skills.map(String.init) }),
+            ("Rules",v.olderRules == nil ? nil : "Older","rules",v.olderRules != nil)
         ]
-        ForEach(fields,id:\.2) { name, value, key in
-            if value != nil || changed.contains(key) {
-                LabeledContent(name + (changed.contains(key) ? " · Changed" : ""),value:value ?? "No longer reported")
-                    .font(.pixel(21)).monospacedDigit()
+        return VStack(alignment:.leading,spacing:6) {
+            HStack {
+                Text(title(v,r)).font(.pixel(26)).foregroundStyle(Color.sky).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if r.recommended == v.choice { Text("Suggested").font(.pixel(19)).foregroundStyle(Color.sea) }
             }
-        }
-        if r.choices.contains(v.choice) { ActionButton("Keep " + title(v,r)) { try await choose(v.choice) }.accessibilityIdentifier("keep." + v.choice.rawValue) }
+            if changed.contains("deviceName") { Text("Device changed").foregroundStyle(Color.gold) }
+            ForEach(all.filter { $0.3 || changed.contains($0.2) },id:\.2) { name, value, key, _ in
+                Ends { Text(name).foregroundStyle(Color.faint) } end: {
+                    Text(value ?? "Unknown").foregroundStyle(changed.contains(key) ? Color.gold : Color.ink).multilineTextAlignment(.trailing)
+                }.font(.pixel(21)).accessibilityElement(children: .combine).accessibilityValue(changed.contains(key) ? "Changed" : "")
+            }
+            if let older = v.olderRules { Text("Grows with the new rules").font(.pixel(19)).foregroundStyle(Color.faint).accessibilityLabel(older) }
+            if r.choices.contains(v.choice) {
+                ActionButton("Keep") { try await choose(v.choice) }.buttonStyle(ArcadeKey(color: .sky, filled: r.recommended == v.choice, wide: true))
+                    .accessibilityLabel("Keep " + spoken(v) + (r.recommended == v.choice ? ", recommended" : "")).accessibilityIdentifier("keep." + v.choice.rawValue)
+            }
+        }.card()
     }
     // @spec CLI-REV-024, CLI-REV-026
     private func load() async {
         do {
             let current = try await game.openReview()
             if let review, review.comparisonId != current.comparisonId {
-                note = "The saves changed. Review the current choices."
+                note = "The saves changed"
                 AccessibilityNotification.Announcement(note!).post()
             }
             review = current
@@ -193,23 +185,28 @@ struct ReviewSheet: View {
         submitting = true
         defer { submitting = false }
         switch try await game.choose(c) {
-        case .accepted where c == .recheck: note = "The time was checked again."; await load()
-        case .accepted: dismiss()
+        case .accepted where c == .recheck: note = "Time checked"; await load()
+        case .accepted: close()
         case .alreadyResolved: resolved = true; review = nil
-        case .chooseAgain: note = "One of the saves has changed since. Please choose again."; await load()
+        case .chooseAgain: note = "The saves changed. Choose again."; await load()
         }
     }
 }
 
-/// Everything the machine has said, the last one first.
+/// Everything the machine has said, the last one first, with the stage it belongs to.
 // @spec CLI-MSG-005
 struct MessageList: View {
     let messages: [Message]
     var notices: [Notice] = []
     var body: some View {
-        Rows {
-            ForEach(Array(notices.reversed().enumerated()), id: \.offset) { _, notice in NoticeRow(notice: notice) }
-            ForEach(Array(messages.reversed().enumerated()), id: \.offset) { i, m in Text(m.text).font(.pixel(21)).foregroundStyle(Color.ink).accessibilityIdentifier("message.\(i)") }
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(notices.reversed().enumerated()), id: \.offset) { _, notice in NoticeRow(notice: notice).card(.gold) }
+            ForEach(Array(messages.reversed().enumerated()), id: \.offset) { i, m in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Words.name(m.stage.rawValue)).font(.pixel(18)).foregroundStyle(Color.sea)
+                    Text(m.text).font(.pixel(21)).accessibilityIdentifier("message.\(i)")
+                }.card()
+            }
         }
     }
 }

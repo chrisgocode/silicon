@@ -67,7 +67,7 @@ import Testing
         await p.play(g, 7000, step: 100)
         #expect(g.screen.panel.cycles.exact == g.screen.state.cycles)
         #expect(g.screen.panel.cycles.exact == "56100")
-        #expect(g.screen.panel.cycles.short.count < 6)
+        #expect(g.screen.panel.cycles.short == "56.1\u{A0}K") // The gap keeps 160 Oc from reading as 1600c, and never breaks.
         #expect(g.screen.panel.cycles.short != g.screen.panel.cycles.exact)
     }
     // The accessibility audit of the finished screen is in UITests/MainScreenUITests.swift.
