@@ -261,6 +261,17 @@ import XCTest
         }
     }
 
+    // @spec CLI-BUY-012, CLI-BUY-026
+    func testEveryQuickTapBuys() {
+        let app = scenario("longBuild")
+        app.go("tab.build", "section.compute")
+        let owned = { () -> Int in Int(app.element("owned.core").label.filter(\.isNumber)) ?? -1 }, before = owned()
+        app.element("buy.core").tap(withNumberOfTaps: 10, numberOfTouches: 1)
+        let bought = expectation(for: NSPredicate { _, _ in owned() == before + 10 }, evaluatedWith: nil)
+        wait(for: [bought], timeout: 5)
+        XCTAssertFalse(app.element("offer.changed").exists)
+    }
+
     // @spec CLI-BUY-007, CLI-BUY-012, CLI-BUY-013, CLI-BUY-014, CLI-BUY-015, CLI-BUY-023
     func testDoubleTapCannotLandOnTheNextDesign() {
         let app = scenario("oneOpenSlowCommit")

@@ -219,8 +219,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-BUY-008**: When displaying a closed design in To build, the app shall show its effect and the required, owned and missing quantities for each prerequisite.
 - [x] **CLI-BUY-009**: When a Designs list has no entries, the app shall say so in one line.
 - [x] **CLI-BUY-010**: When a purchase press begins, the app shall bind it to the displayed machine, item, count and quote.
-- [x] **CLI-BUY-011**: If the bound target, level count, price, eligibility or promised effect differs at release or execution, then the app shall reject that press without spending and display the revised offer or reason.
-- [x] **CLI-BUY-012**: When processing repeated purchase taps, the app shall revalidate each original offer in execution order without authorizing a different price or quantity with an earlier tap.
+- [x] **CLI-BUY-011**: If the bound target, level count, price, eligibility or promised effect differs at release or execution for any reason other than the player's own purchases, then the app shall reject that press without spending and display the revised offer or reason.
+- [x] **CLI-BUY-012**: When processing repeated purchase taps, the app shall revalidate each offer in execution order without buying a different number of levels than it showed.
 - [x] **CLI-BUY-013**: While a design purchase is pending, the app shall disable further submissions of that purchase.
 - [x] **CLI-BUY-014**: When an entry in the current To build list is built manually or automatically, the app shall retain it as an inert Built row until leaving that list, even if scrolled offscreen or inspecting its details.
 - [x] **CLI-BUY-015**: When designs become eligible while To build is visible, the app shall leave every listed design at its place and append only those that were not listed before, until the player reenters the list.
@@ -234,6 +234,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-BUY-023**: If the last entry of To build becomes Built during the visit, then Designs shall show the empty line without displacing retained rows.
 - [x] **CLI-BUY-024**: If an unseen design is built automatically, then the app shall move its New marker to Built under CLI-UI-057.
 - [x] **CLI-BUY-025**: When the player follows a design link from a return summary, the app shall resolve its ID to Built if installed or To build if still available.
+- [x] **CLI-BUY-026**: When a tap on a repeatable purchase shows an offer that only the player's own later purchases changed, the app shall buy the same number of levels at their present price, or nothing without a warning if they cannot be paid any more.
+- [x] **CLI-BUY-027**: When a purchase commits, the app shall work out only the purchased entry's offer before saving and draw the screen once after the last waiting purchase.
 
 ## Lab and research plans
 

@@ -14,6 +14,8 @@ import Observation
     public private(set) var offersMeasuring = false
 
     @ObservationIgnored let environment: Environment
+    /// Taps on buy keys that are not saved yet.
+    @ObservationIgnored private var buying = 0
     @ObservationIgnored private let vault: Vault
     @ObservationIgnored private let settings: Settings
     @ObservationIgnored private(set) var store: Store
@@ -607,15 +609,25 @@ import Observation
 }
 
 extension Game {
-    // @spec CLI-BUY-017, CLI-BUY-018
-    func purchase(_ u: Upgrade) async -> TapOutcome {
+    /// Nil if there was nothing left to buy after the taps before this one.
+    // @spec CLI-BUY-017, CLI-BUY-018, CLI-BUY-026
+    func purchase(_ u: Upgrade) async -> TapOutcome? {
+        buying += 1
         let origin = store
+        let result = await buy(u, origin)
+        buying -= 1
+        // Drawing the screen for a tap that another one already follows would only keep that one waiting.
+        if origin === store, buying == 0 { await show() }
+        return result
+    }
+    private func buy(_ u: Upgrade, _ origin: Store) async -> TapOutcome? {
         await letAnswer()
         guard origin === store, damaged == nil else { return .refused("Machine changed.") }
         #if DEBUG && os(iOS)
         await beforePurchase?()
         #endif
-        let result = (try? await origin.purchase(u,screen.batch)) ?? .notSaved
+        let result: TapOutcome?
+        do { result = try await origin.purchase(u,screen.batch) } catch { result = .notSaved }
         guard origin === store else { return result }
         if result == .saved {
             let state = await origin.record.state
@@ -626,7 +638,6 @@ extension Game {
             environment.announce("Bought \(u.levels) \(u.name). \(u.rateAfter.exact) Operations per second.")
             await courier.sync(everything:false)
         }
-        await show()
         return result
     }
 }

@@ -99,17 +99,27 @@ struct Rules: Sendable {
             }
         }
     }
-    func quote(_ state: MachineState, _ move: Move) throws -> Quote {
-        try JSONDecoder().decode(Quote.self, from: engine.quote(Data("{\"action\":\(try compact(move)),\"catalog\":\(text),\"state\":\(try compact(state))}".utf8)))
-    }
-    /// The price and the rate afterwards, also when the player cannot pay yet. Neither depends on the balance.
-    func offer(_ state: MachineState, _ move: Move) throws -> Quote {
-        var rich = state, answer = Quote()
-        for digits in state.stateVersion < 2 ? [15, 60, 250] : [60, 250] {
-            rich.cycles = String(repeating: "9", count: digits); answer = try quote(rich, move)
-            if answer.reason != "insufficientCycles" { break }
+    func quote(_ state: MachineState, _ move: Move) throws -> Quote { try asking(state).quote(move) }
+    func offer(_ state: MachineState, _ move: Move) throws -> Quote { try asking(state).offer(move) }
+    func asking(_ state: MachineState) throws -> Asked { Asked(rules: self, state: state, text: try compact(state)) }
+    /// One machine and any number of questions about it. Writing the machine down takes longer than an answer, so it happens once.
+    // @spec CLI-BUY-027
+    struct Asked {
+        let rules: Rules, state: MachineState, text: String
+        func quote(_ move: Move) throws -> Quote { try ask(move, text) }
+        /// The price and the rate afterwards, also when the player cannot pay yet. Neither depends on the balance.
+        func offer(_ move: Move) throws -> Quote {
+            let field = text.range(of: "\"cycles\":\"\(state.cycles)\"")!
+            var answer = Quote()
+            for digits in state.stateVersion < 2 ? [15, 60, 250] : [60, 250] {
+                answer = try ask(move, text.replacingCharacters(in: field, with: "\"cycles\":\"\(String(repeating: "9", count: digits))\""))
+                if answer.reason != "insufficientCycles" { break }
+            }
+            return answer
         }
-        return answer
+        private func ask(_ move: Move, _ state: String) throws -> Quote {
+            try JSONDecoder().decode(Quote.self, from: rules.engine.quote(Data("{\"action\":\(try compact(move)),\"catalog\":\(rules.text),\"state\":\(state)}".utf8)))
+        }
     }
     /// What a machine makes now and what each part adds to it, from rule 2 on. A quote answers that only for an allowed action, and starting a cooled Overclock always is one.
     func present(_ state: MachineState) throws -> (output: Quote.Output, extra: Quote.Extra?) {

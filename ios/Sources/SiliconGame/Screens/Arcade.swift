@@ -138,7 +138,9 @@ struct PriceTag: View {
 /// The knock of a key that did something, and a longer one for a skill or a stage.
 // @spec CLI-UI-116
 @MainActor enum Knock {
-    static func key() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
+    /// Kept awake between taps, because a new one knocks late.
+    private static let light = UIImpactFeedbackGenerator(style: .rigid)
+    static func key() { light.impactOccurred(); light.prepare() }
     static func reward() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
 }
 extension EnvironmentValues { @Entry var calm = false }

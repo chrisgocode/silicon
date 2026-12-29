@@ -4,9 +4,7 @@ import Foundation
 extension Panel {
     // @spec CLI-UI-051, CLI-UI-052, CLI-UI-053, CLI-UI-059, CLI-UI-065, CLI-UI-067
     init(_ s: MachineState, _ c: DesignsCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
-        let present = try rules.present(s), power = s.has(c.opening(.supply)), now = present.output
-        guard let extra = present.extra else { throw EngineFailure(cause: "no present effects") }
-        let shop = Shop(s: s, c: c, rules: rules, batch: power ? batch : .one, now: now.rates, extra: extra), boost = extra.overclock
+        let shop = try Shop(s, c, rules, batch), now = shop.output, extra = shop.extra, boost = extra.overclock, power = s.has(c.opening(.supply))
         self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) },
             overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), boost.seconds), finished: "Every stage is reached")
         batches = power ? Batch.allCases : []
@@ -26,7 +24,7 @@ extension Panel {
             upgrades = try [Item.core, .memory].map { try shop.row($0).row }
             self.designs = designs
         }
-        labs = extra.labs ?? 1; projects = try c.research.filter { s.has($0.from) }.map { try Research($0, s, rules, labs: labs) }
+        labs = extra.labs ?? 1; projects = try c.research.filter { s.has($0.from) }.map { try Research($0, shop.machine, labs: labs) }
         if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects, full: s.running.count >= labs) }
         if c.owns(s, raising: "away") {
             let rate = Amount(milli: extra.away.rates.operationsMilli)
@@ -71,6 +69,15 @@ extension SectionPanel {
         "\(section.name). " + (section == .designs ? (open ?? 0) == 0 ? "None is open." : "\(open!) open." : "Makes \(share)% of production.") + (affordable ? " You can afford something here." : "") + (isNew ? " Something is new." : "")
     }
 }
+extension Panel {
+    /// What a tap on one thing buys now, exactly as its row says it, without working out the rest of the screen.
+    // @spec CLI-BUY-027
+    static func offer(_ item: Item, _ s: MachineState, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws -> Upgrade? {
+        if let c = rules.catalog.shop { return try Shop(s, c, rules, batch).offer(item) }
+        let panel = try Panel(s, rules, status, batch: batch)
+        return (panel.upgrades + panel.sections.flatMap(\.rows)).first { $0.item == item }
+    }
+}
 extension DesignsCatalog {
     func owns(_ s: MachineState, raising: String) -> Bool {
         upgrades.contains { $0.raises == raising && s.bonus(Item($0.item)) > 0 } || designs.contains { $0.raises == raising && s.level(Item($0.item)) > 0 } || research.contains { $0.raises == raising && s.studied($0.feature) > 0 }
@@ -79,14 +86,26 @@ extension DesignsCatalog {
 
 /// Everything one machine can buy, with prices and effects from the engine.
 private struct Shop {
-    let s: MachineState, c: DesignsCatalog, rules: Rules, batch: Batch, now: Rules.Quote.Rates, extra: Rules.Quote.Extra
+    let s: MachineState, c: DesignsCatalog, machine: Rules.Asked, batch: Batch, output: Rules.Quote.Output, extra: Rules.Quote.Extra
+    var now: Rules.Quote.Rates { output.rates }
 
+    init(_ s: MachineState, _ c: DesignsCatalog, _ rules: Rules, _ batch: Batch) throws {
+        let present = try rules.present(s)
+        guard let extra = present.extra else { throw EngineFailure(cause: "no present effects") }
+        self.s = s; self.c = c; self.batch = s.has(c.opening(.supply)) ? batch : .one; self.extra = extra; output = present.output; machine = try rules.asking(s)
+    }
+    /// One thing alone, as its row shows it. Nil if it is not for sale.
+    func offer(_ item: Item) throws -> Upgrade? {
+        if let d = c.designs.first(where: { $0.item == item.rawValue }) { return s.level(item) == 0 && s.has(d.from) && isOpen(d) ? try design(d) : nil }
+        return PartGroup.allCases.contains { $0 != .designs && items($0).contains(item) } ? try row(item).row : nil
+    }
+    private func isOpen(_ d: DesignsCatalog.Design) -> Bool { d.needs.allSatisfy { s.level(Item($0.item)) >= $0.count } }
     // @spec CLI-UI-051, CLI-UI-067
     func items(_ group: PartGroup) -> [Item] {
         let part = group.items[0], upgrades = c.upgrades.filter { PartGroup(raising: $0.raises) == group && s.has($0.from) }.map { Item($0.item) }
         return (s.has(c.opening(part)) ? [part] : []) + upgrades
     }
-    private func offer(_ item: Item, _ levels: Int) throws -> Rules.Quote { try rules.offer(s, Move(kind: "buy", item: item.rawValue, levels: levels)) }
+    private func offer(_ item: Item, _ levels: Int) throws -> Rules.Quote { try machine.offer(Move(kind: "buy", item: item.rawValue, levels: levels)) }
     private func canPay(_ price: String?) -> Bool { price.map { Digits.atLeast(s.cycles, $0) } ?? false }
 
     /// The next milestone of a part that it can still reach.
@@ -103,7 +122,7 @@ private struct Shop {
         let left = c.limit(item) - s.level(item), doubles = doubling(item), isPart = c.parts.contains { $0.item == item.rawValue }
         guard left > 0 else { return (row(item, Rules.Quote(), 1, nil), false) }
         let one = try offer(item, 1), affordable = canPay(one.price)
-        let most = { affordable ? max(1, try rules.quote(s, Move(kind: "buy", item: item.rawValue, levels: 1)).most ?? 1) : 1 }
+        let most = { affordable ? max(1, try machine.quote(Move(kind: "buy", item: item.rawValue, levels: 1)).most ?? 1) : 1 }
         let levels = switch batch { case .one: 1; case .ten: min(10, left); case .hundred: min(100, left); case .next: try isPart ? doubles?.missing ?? most() : 1; case .max: try most() }
         return (row(item, levels == 1 ? one : try offer(item, levels), levels, doubles), affordable)
     }
@@ -130,7 +149,6 @@ private struct Shop {
     // @spec CLI-UI-052, CLI-UI-053, CLI-UI-054, CLI-UI-055, CLI-UI-056, CLI-UI-071, CLI-UI-072
     func designs() throws -> SectionPanel {
         let mine = c.designs.filter { s.level(Item($0.item)) > 0 }, here = c.designs.filter { s.level(Item($0.item)) == 0 && s.has($0.from) }
-        let isOpen = { (d: DesignsCatalog.Design) in d.needs.allSatisfy { s.level(Item($0.item)) >= $0.count } }
         let rows = try here.filter(isOpen).map(design), closed = here.filter { !isOpen($0) }.prefix(c.upgrades.contains { s.has($0.from) } ? 3 : 1).map(shown)
         let next = c.stages.first { stage in !s.has(stage.feature) && c.designs.contains { $0.from == stage.feature } }
         let more = next.map { "More designs at \(Words.name($0.feature))" } ?? (here.isEmpty ? "Every design is built" : nil)
@@ -184,12 +202,12 @@ extension PartGroup {
 extension Research {
     /// `labs` is how many projects can run at once.
     // @spec CLI-UI-051, CLI-UI-062, CLI-UI-066, CLI-UI-103
-    init(_ p: DesignsCatalog.Project, _ s: MachineState, _ rules: Rules, labs: Int) throws {
-        let own = s.running.filter { $0.feature == p.feature }, mine = !own.isEmpty, level = s.studied(p.feature), reached = own.map(\.level).max() ?? level, full = s.running.count >= labs
+    init(_ p: DesignsCatalog.Project, _ machine: Rules.Asked, labs: Int) throws {
+        let s = machine.state, rules = machine.rules, own = s.running.filter { $0.feature == p.feature }, mine = !own.isEmpty, level = s.studied(p.feature), reached = own.map(\.level).max() ?? level, full = s.running.count >= labs
         var idle = s
         if full { idle.job = nil; idle.jobs = [] } // While every lab works the engine refuses another level, so ask for the price without them.
         if full && mine { idle.research = rules.catalog.projects.compactMap { name in name == p.feature ? .init(feature: name, level: reached, bonusBps: 0) : s.research.first { $0.feature == name } } }
-        let q = try rules.offer(idle, Move(kind: "startResearch", item: p.feature)), effect: Effect? = if !(full && mine), let before = q.before, let after = q.after { Effect(p.raises, before, after) } else { nil }
+        let q = try (full ? rules.asking(idle) : machine).offer(Move(kind: "startResearch", item: p.feature)), effect: Effect? = if !(full && mine), let before = q.before, let after = q.after { Effect(p.raises, before, after) } else { nil }
         self.init(name: p.name, level: level, price: q.price.map { Amount($0) }, running: own.map { $0.dueTick - s.tick }.min(), bonus: Words.bonus(p.raises, p.bonusBps),
             available: !full && q.price.map { Digits.atLeast(s.cycles, $0) } ?? false, repeating: nil, feature: p.feature, seconds: q.seconds, busy: full && !mine, effect: effect, brief: Brief.about(p.raises, p.bonusBps), ahead: own.count, free: !full)
     }

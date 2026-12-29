@@ -176,7 +176,7 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(p.contractProblems.isEmpty)
     }
 
-    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-012
+    // @spec CLI-BUY-010, CLI-BUY-011
     @Test func identicalQueuedPurchaseCannotSpendAtTheNextPrice() async throws {
         let (p, g) = try await Phone.builder(building("workstation") { $0.cores = 50; $0.cycles = rich })
         let old = try #require(try g.line(.core).price)

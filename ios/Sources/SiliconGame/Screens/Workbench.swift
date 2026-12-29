@@ -171,17 +171,19 @@ struct Workbench: View {
         }.padding(9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(coming ? Color.raised : Color.edge,width:2).burst(bought[u.item] ?? 0, .gold)
         .onAppear { if built { game.sawBuilt(u.item) } }
     }
-    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-013, CLI-BUY-016, CLI-BUY-019
+    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-013, CLI-BUY-016, CLI-BUY-019, CLI-BUY-026
     func price(_ u: Upgrade,_ installed: Bool) -> some View {
         let id = u.item.rawValue
         return Button {
             let quote = pressed ?? u
             pressed = nil
-            guard !pending.contains(u.item), quote.matches(u) else { state.error = (u.item,Brief.changed); return }
-            pending.insert(u.item)
+            // A design is bought once. Everything else takes the next tap at once, however fast it comes.
+            let once = panel.workshop?.rows.contains { $0.item == u.item } == true
+            if once { pending.insert(u.item) }
             Task {
                 defer { pending.remove(u.item) }
                 switch await game.purchase(quote) {
+                case nil: break
                 case .saved:
                     state.error = nil
                     bought[u.item, default: 0] += 1; Knock.key()

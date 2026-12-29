@@ -59,6 +59,8 @@ actor Store {
     /// The confirmed save that the journal continues from, and the newest confirmed one. Usually the same.
     private var base: Checkpoint?, newest: Checkpoint?
     private var visible = false, active = false, unsaved: Move?, looks = 0, saveFailed = false, needsAppCheck = false
+    /// The machine right before each of the last purchases on this device.
+    private var recent: [MachineState] = []
     private var notices: [Notice] = [], summary: ReturnSummary?
     /// The step reached last while the app is open, with the Insights of all that were reached with it.
     private var step: String?
@@ -738,23 +740,35 @@ extension Upgrade {
         rateAfter == other.rateAfter && blockedBy == other.blockedBy
     }
 }
-extension Panel {
-    func quote(_ item: Item) -> Upgrade? {
-        (upgrades + sections.flatMap(\.rows) + (designs?.rows ?? [])).first { $0.item == item }
+extension MachineState {
+    /// Whether nothing but purchases separates this machine from a later one.
+    func bought(into later: MachineState) -> Bool {
+        var s = self
+        let boosted = { (s: MachineState) in s.boost.map { s.tick < $0.endTick } ?? false }
+        guard boosted(s) == boosted(later) else { return false }
+        s.tick = later.tick; s.cycles = later.cycles; s.operations = later.operations; s.cyclesRemainder = later.cyclesRemainder; s.opsRemainder = later.opsRemainder; s.away = later.away
+        s.cores = later.cores; s.memory = later.memory; s.supplies = later.supplies; s.coolers = later.coolers; s.upgrades = later.upgrades; s.designs = later.designs
+        return s == later
     }
 }
 extension Store {
-    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-012, CLI-BUY-022
-    func purchase(_ offered: Upgrade, _ batch: Batch) throws -> TapOutcome {
-        let panel = try Panel(project(), rules, status, batch: batch)
-        guard var actual = panel.quote(offered.item) else { return .refused(Brief.changed) }
+    /// Buys what a key offered when it was pressed. Fingers are faster than the screen, so the key may still show an offer from before the player's own last purchases.
+    /// Then the tap buys the same number of levels at their price now. Whatever else changed the offer refuses the tap. Nil if the tap came after the last level the player could pay.
+    // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-012, CLI-BUY-022, CLI-BUY-026
+    func purchase(_ offered: Upgrade, _ batch: Batch) throws -> TapOutcome? {
+        let machine = project()
+        let earlier = { [recent, rules, status] in
+            try recent.reversed().contains { was in try was.bought(into: machine) && Panel.offer(offered.item, was, rules, status, batch)?.matches(offered) == true }
+        }
+        guard var actual = try Panel.offer(offered.item, machine, rules, status, batch) else { return try earlier() ? nil : .refused(Brief.changed) }
         #if DEBUG && os(iOS)
         nextOffer?(&actual)
         nextOffer = nil
         #endif
-        guard actual.matches(offered), let price = actual.price else {
-            return .refused(Brief.changed)
-        }
-        return try tap(Move(kind: "buy",item: actual.item.rawValue,quotedCost:price.exact,levels:record.state.stateVersion > 1 ? actual.levels : nil))
+        if try !actual.matches(offered) && !earlier() { return .refused(Brief.changed) }
+        guard let price = actual.price, actual.available, actual.levels == offered.levels else { return actual.level == offered.level ? .refused(Brief.changed) : nil }
+        let result = try tap(Move(kind: "buy",item: actual.item.rawValue,quotedCost:price.exact,levels:record.state.stateVersion > 1 ? actual.levels : nil))
+        if result == .saved { recent = (recent + [machine]).suffix(8) }
+        return result
     }
 }
