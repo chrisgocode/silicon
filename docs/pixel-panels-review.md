@@ -46,7 +46,7 @@ Reworded: CLI-TIME-011, CLI-NAV-006, -007, -023 to -025, -028, -029 and -031, CL
 
 The Linux checks passed, including 369 tests of the app's logic. All 66 simulator tests passed, with Apple's accessibility audit on the main pages. That audit also complains about rows that the tab bar or the list's upper edge covers, often without naming them. The tests therefore scroll covered rows into view, audit again and measure the contrast of each visible text themselves whenever a complaint has no name. The lowest measured value is 7.0 to 1.
 
-The 20 app tests against a live server were adapted to the new rule for two saves, but have not run.
+The app tests against a live server were adapted to the new rule for two saves and passed for all four sets of rules. Xcode Cloud's Check passed on both machines.
 
 ## Still open
 
