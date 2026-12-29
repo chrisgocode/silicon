@@ -1,6 +1,6 @@
 # SILICON · Gentler prices, faster buying and automatic research as a skill · Review
 
-**Status: built on 29 December 2026 on the branch `feature/fast-buying`. The three questions of the proposal were answered with yes the same day.**
+**Status: live on staging since 29 December 2026 as machines.4, policy revision 5. The app is TestFlight build 30000021. The three questions of the proposal were answered with yes the same day. Waiting for approval.**
 
 ## What changed
 
@@ -13,6 +13,17 @@
 6. **Automatic research is a skill.** It comes with Faster labs, the first Intelligence skill, for 2 Insights. Until then every project is started by hand, and Lab names the skill with a key that leads to it.
 
 The exact numbers are in the economy design under [Gentler prices](intent/economy/economy-design.md#gentler-prices).
+
+## Checks
+
+| Check | Result |
+|---|---|
+| Requirements, types, server and engine tests | All passed |
+| App logic tests | 409 of 409 |
+| Simulator tests in Xcode Cloud, build 30000020 | 67 of 67 |
+| App against a real server on the Mac | All four sets of rules passed. Two tests with skills failed at first through mistakes in the tests |
+
+Apps older than build 30000020 keep playing the old rules and ask for the update. A copy of staging from before the change is in `/root/silicon-backups/2026-12-29-before-gentler-prices`.
 
 ## Existing saves
 
