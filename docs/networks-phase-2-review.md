@@ -1,6 +1,6 @@
 # Networks · Phase 2 review
 
-**Status: waits for approval.** This phase writes the exact rules, how saves move and the API shapes. No requirement, game, server or app behavior has changed.
+**Status: approved on 29 December 2026, with all four recommendations.** This phase writes the exact rules, how saves move and the API shapes. No requirement, game, server or app behavior has changed.
 
 | Design | Content |
 |---|---|
@@ -123,6 +123,8 @@ I changed a copy of the engine and let the scripted player play the whole era. E
 - A draft of the new list and a full save from the trial fit the contract. The four lists that exist still fit too.
 - All 1,981 server and engine tests and all 405 app logic tests pass with the new contract.
 - The trial engine is a throwaway copy outside the project. The project's engine is unchanged.
+
+**Later correction:** the trial had a mistake that let some lab-time jobs pay 80 times too much. The corrected numbers stand in the [phase 3 review](networks-phase-3-review.md).
 
 ## Next
 

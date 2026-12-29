@@ -31,6 +31,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-CON-025**: When a host calls quote for an allowed action under rule 4, the engine shall return everything that ECO-CON-021 to ECO-CON-023 (values before and after, project seconds, growing bonuses) name, and also the number of research slots and the bonus of each growing skill before and after the action.
 - [x] **ECO-CON-026**: When a host calls quote for learning a skill that the machine can learn, the engine shall return its cost in Insights and no price in Cycles.
 - [x] **ECO-CON-027**: When a host calls quote for a rebuild that the machine can make, the engine shall return the cost in Insights of all skills named and the values of ECO-CON-025 (values under rule 4) after the whole rebuild.
+- [ ] **ECO-CON-028**: When a host calls quote for an allowed action under rule 5, the engine shall return everything that ECO-CON-025 (values under rule 4) names, for four parts.
+- [ ] **ECO-CON-029**: When a host calls quote for the start of a job that is on offer, the engine shall return its size, its pay with every bonus in force, the seconds until it is done at present normal production, rounded up, and the Insights it would pay.
+- [ ] **ECO-CON-030**: When a host calls quote for a Breakthrough that can be chosen, the engine shall return the values of ECO-CON-028 (values under rule 5) before and after the choice, and no price.
 
 ## Numbers
 
@@ -128,6 +131,12 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-016**: The machines.3 catalog shall contain the steps, Insights, skills, goals and stronger designs given in the economy design under Skills rules and, for everything else, the values of machines.2.
 - [x] **ECO-VER-017**: When creating a machine from machines.3, the engine shall start it as ECO-VER-011 (start of machines.2) states, with no steps, no Insights, no skills, no rebuild available, orders allowed for parts, upgrades and designs with a reserve of 5,000 basis points, and Logic Gate as its goal.
 - [x] **ECO-VER-018**: The machines.4 catalog shall contain the upgrades, goals, limits of parts and skills given in the economy design under Gentler prices and, for everything else, the values of machines.3.
+- [ ] **ECO-VER-019**: While a machine runs under rule 5, the engine shall meet every requirement that names a rule 2, rule 3 or rule 4 machine, state, catalog, purchase or project, as far as it holds for rule 4, except where a requirement that names rule 5 says otherwise.
+- [ ] **ECO-VER-020**: When given any published case of foundation.1, machines.1, machines.2, machines.3 or machines.4, an engine that supports rule 5 shall return the same bytes as the engine that supported only rules 1 to 4.
+- [ ] **ECO-VER-021**: If a version 5 state is evaluated with a catalog of rule 1 to 4, then the engine shall return a versionMismatch fault.
+- [ ] **ECO-VER-022**: If a host calls quote for a state of version 1 to 4 with a rule 5 catalog, then the engine shall return a versionMismatch fault.
+- [ ] **ECO-VER-023**: The networks.1 catalog shall contain the parts, milestones, stages, upgrades, designs, projects, branches, jobs, Challenge and Breakthroughs given in the economy design under Networks rules and, for everything else, the values of machines.4.
+- [ ] **ECO-VER-024**: When creating a machine from networks.1, the engine shall start it as ECO-VER-017 (start of machines.3) states, with no links, no jobs, no Challenge, no Breakthroughs, no lab time left over and medium as the length of automatic jobs.
 
 ## Stages under rule 2
 
@@ -403,6 +412,122 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-MOVE-026**: When a machine that has reached a stage enters rule 4 with fewer Operations than that stage's threshold, the engine shall keep the stage and count every step up to that stage's first one as reached.
 - [x] **ECO-MOVE-027**: If a rule 4 catalog has a stage that it does not list for rule 3, then the engine shall not take that stage as the goal of a state of an earlier version, and shall give the machine the next stage of the catalog as its goal once it has moved.
 
+## Numbers of parts under rule 5
+
+- [ ] **ECO-COUNT-001**: The engine shall hold the numbers of cores, memory, supplies and links of a rule 5 machine, the levels of a purchase of parts, the needs of a design and the milestones as amounts of ECO-NUM-003 (exact decimal strings).
+- [ ] **ECO-COUNT-002**: When a player buys levels of a part under rule 5, the engine shall charge the price of ECO-COST-001 (sum of all levels) exactly, for any number of levels up to the part's limit.
+- [ ] **ECO-COUNT-003**: If a purchase of parts under rule 5 names zero levels or a number that is not a canonical amount, then the engine shall return a malformed fault.
+- [ ] **ECO-COUNT-004**: When a host calls quote for an allowed purchase of parts under rule 5, the engine shall return the largest number of levels that the balance can pay for as an exact amount.
+- [ ] **ECO-COUNT-005**: When a host calls quote or evaluate for 10^20 levels of a part, the engine shall answer within 100 milliseconds on the project's build computer.
+- [ ] **ECO-COUNT-006**: While a design or skill grows with a part under rule 5, the engine shall count full steps of that part from its exact number, up to the highest value.
+
+## Links
+
+- [ ] **ECO-LINK-001**: While a rule 5 machine has reached the stage that opens links, the engine shall add the contribution of its links to base throughput as ECO-GAIN-001 (contribution of a part) and ECO-GAIN-002 (sum of the parts) do for the other parts.
+- [ ] **ECO-LINK-002**: When a rule 5 machine reaches a stage that opens a part, the engine shall raise the number of that part to the number of its cores, shall leave a larger number unchanged, and shall emit the effect of ECO-STAGE-008 (grant) with that part as its target.
+- [ ] **ECO-LINK-003**: While a rule 5 machine has not reached the stage that opens links, the engine shall reject buying one with locked.
+- [ ] **ECO-LINK-004**: When a player buys levels of any of the four parts on a networks.1 machine that has opened it, the engine shall raise its Operations and Cycle rates.
+- [ ] **ECO-LINK-005**: When a player buys levels of an upgrade or a design, a project level completes or a Breakthrough is chosen on a networks.1 machine, the engine shall meet ECO-GAIN-012 (every purchase adds something), counting more pay or faster work of jobs as well.
+
+## Stages and designs under rule 5
+
+- [ ] **ECO-NET-001**: When a solo absence opens under rule 5, the engine shall set its allowance to that of ECO-AWAY-008 (base and banked seconds) plus the away seconds of every stage reached.
+- [ ] **ECO-NET-002**: When a rule 5 machine reaches a stage with away seconds during an absence, the engine shall leave the allowance of that absence unchanged.
+- [ ] **ECO-NET-003**: When a player buys a design with two effects, the engine shall bank a bonus for each and apply each as a factor of its own under ECO-GAIN-004 (one factor for each entry).
+- [ ] **ECO-NET-004**: While a rule 5 machine has an upgrade, design, skill or Breakthrough that raises link, the engine shall multiply only the contribution of its links by that factor.
+
+## Branches that split
+
+- [ ] **ECO-PATH-001**: If the machine has learned no skill in the place that the catalog names as the opener of a skill's place, then the engine shall reject learning that skill with locked, in place of the rule on the place before in ECO-SKILL-002.
+- [ ] **ECO-PATH-002**: While a rule 5 catalog names no openers for a branch, the engine shall take for each place the one before it.
+- [ ] **ECO-PATH-003**: When a player learns the first skill of a branch that splits, the engine shall allow the first skill of each of its paths, in any order.
+- [ ] **ECO-PATH-004**: While a rule 5 machine has not reached the step that opens a branch, the engine shall reject learning any of its skills with locked.
+- [ ] **ECO-PATH-005**: When a skill with two effects has at least one that ECO-SKILL-003 (something to act on) or ECO-PATH-006 (jobs) allows, the engine shall allow learning it under rule 5.
+- [ ] **ECO-PATH-006**: If every effect of a skill raises taskPay, taskWork or autoTasks while the machine has not reached the stage that opens jobs, then the engine shall reject learning it with locked.
+- [ ] **ECO-PATH-007**: When a player learns a skill on a networks.1 machine in solo mode, the engine shall meet ECO-SKILL-015 (every skill adds something), counting job slots, the pay and speed of jobs and their automatic start as well.
+
+## Jobs
+
+“Job” means the work that the contract calls task. “Normal production” means the Operations rate without Overclock and without away factors, rounded down to a whole milli-unit. “Work rate” means normal production, times the catalog's Overclock count while Overclock runs, times every taskWork factor in force, rounded down once to a whole milli-unit.
+
+- [ ] **ECO-TASK-001**: When a player starts a job, the engine shall add it to the running jobs with its kind, its start ID, a size of the seconds of its length times normal production, no work done, and its pay under ECO-TASK-002 (Cycles) or ECO-TASK-003 (lab time), at no cost, and shall emit an effect that names the kind.
+- [ ] **ECO-TASK-002**: When a job that pays Cycles starts, the engine shall fix its pay at the seconds of its length times what the machine earns alone in a second times the share that the catalog gives for its length, rounded down once to a whole milli-Cycle.
+- [ ] **ECO-TASK-003**: When a job that pays lab time starts, the engine shall fix its pay at the seconds of its length times the share that the catalog gives for it, rounded down once to a thousandth of a second.
+- [ ] **ECO-TASK-004**: The engine shall take as what a machine earns alone the Cycle rate during paid time away without Overclock and, while a skill starts Overclock by itself, that rate times the Overclock factor for Cycles less one, times the share of the interval that one Overclock lasts, at most all of it.
+- [ ] **ECO-TASK-005**: While a second is credited to a rule 5 machine, active or away, the engine shall add the work rate to the work done of every running job, and shall leave Operations and Cycles as they would be without jobs.
+- [ ] **ECO-TASK-006**: While no seconds are credited, the engine shall add nothing to a running job.
+- [ ] **ECO-TASK-007**: When the work done of a job reaches its size, the engine shall finish it on that tick, remove it, add one to the count of its kind and emit an effect with what it paid.
+- [ ] **ECO-TASK-008**: When a job finishes, the engine shall multiply its fixed pay by every taskPay factor in force on that tick, round down once, and add it to the Cycle balance or to the lab time.
+- [ ] **ECO-TASK-009**: When a job of a kind finishes for the first time in a machine's history, the engine shall add the Insights of that kind to the Insights earned, and shall never add them again.
+- [ ] **ECO-TASK-010**: While a job runs and every second is credited, the engine shall finish it no later than the seconds of its length after its start.
+- [ ] **ECO-TASK-011**: The engine shall offer exactly one kind of each length: among the kinds of that length that do not run, the one finished least often, the first in catalog order on equal numbers.
+- [ ] **ECO-TASK-012**: If a player starts a kind that is not on offer, or before the stage that opens jobs, then the engine shall reject it with locked.
+- [ ] **ECO-TASK-013**: If a player starts a job while as many run as 1 plus the bonus of every learned skill that raises taskSlots, then the engine shall reject it with slotBusy.
+- [ ] **ECO-TASK-014**: When several jobs finish on one tick, the engine shall finish them in the order in which they started.
+- [ ] **ECO-TASK-015**: When a rule 5 machine reaches a stage, the engine shall multiply the size and the work done of every running job, and the pay of each that pays Cycles, by the stage's price factor.
+- [ ] **ECO-TASK-016**: When a machine moves with its goal under ECO-GOAL-002 (a higher threshold), the engine shall multiply the size and the work done of every running job, and the pay of each that pays Cycles, by the same factor.
+- [ ] **ECO-TASK-017**: When a rebuild lowers the work rate, the engine shall lower what is left of every running job in the same proportion, rounded down, so that none ends later.
+- [ ] **ECO-TASK-018**: When a rebuild drops a skill that adds a job slot while every slot works, the engine shall let each running job finish and shall start another only when fewer run than there are slots.
+- [ ] **ECO-TASK-019**: When the same history is evaluated in different pieces, the engine shall give every running job the same work done and finish it on the same tick.
+- [ ] **ECO-TASK-020**: The engine shall accept no decision that cancels a running job.
+- [ ] **ECO-TASK-021**: When the worked example of a job under Networks rules in the economy design is evaluated, the engine shall return every size, pay and time that the example states.
+
+## Lab time
+
+- [ ] **ECO-HOURS-001**: When lab time is paid or left over and a project runs, the engine shall take it off the project that ends first, the one started first on equal ends, down to one remaining second, and then off the next one.
+- [ ] **ECO-HOURS-002**: While lab time is left that no running project can use, the engine shall keep it without a limit and use it as soon as a project can.
+- [ ] **ECO-HOURS-003**: When lab time shortens a project, the engine shall finish that project on a later tick than the one on which the lab time was used.
+
+## Automatic jobs
+
+- [ ] **ECO-NEXT-001**: While a rule 5 machine is away in solo mode with a learned skill that raises autoTasks, a length set for automatic jobs and a free slot, the engine shall start the kind on offer for that length at the end of each credited second, as long as paid time is left after that tick.
+- [ ] **ECO-NEXT-002**: The engine shall start at most one job by itself on each tick.
+- [ ] **ECO-NEXT-003**: While the length of automatic jobs is off, no skill raises autoTasks, the machine is active, or its away allowance is used up, the engine shall start no job by itself.
+- [ ] **ECO-NEXT-004**: When the machine starts a job by itself, the engine shall use auto.task followed by a period and the tick as its start ID and keep the absence open with the same allowance and seconds used.
+- [ ] **ECO-NEXT-005**: When a player sets the length of automatic jobs, the engine shall keep it in the state, and shall change nothing else if it already holds.
+- [ ] **ECO-NEXT-006**: If a player sets the length of automatic jobs without a learned skill that raises autoTasks, then the engine shall reject it with locked.
+- [ ] **ECO-NEXT-007**: If a length other than off, short, medium and long is set, then the engine shall return a malformed fault.
+- [ ] **ECO-NEXT-008**: When a rebuild drops the skill that raises autoTasks, the engine shall let running jobs go on and keep the length that was set.
+- [ ] **ECO-NEXT-009**: When an absence is evaluated in any number of pieces, the engine shall start the same jobs by itself on the same ticks as in one piece.
+
+## The Grand Challenge
+
+- [ ] **ECO-CHAL-001**: When a rule 5 machine reaches the stage that a Challenge names while no other runs, the engine shall start that Challenge on the same tick and copy its goal from the catalog in force into the state.
+- [ ] **ECO-CHAL-002**: While a second is credited and a Challenge runs, the engine shall add to its work done normal production, times the catalog's Overclock count while Overclock runs, without any taskWork factor.
+- [ ] **ECO-CHAL-003**: When a job finishes while a Challenge runs, the engine shall add the catalog's share of the Challenge's goal to its work done, rounded down.
+- [ ] **ECO-CHAL-004**: When the work done of a Challenge reaches its goal, the engine shall finish it on that tick, add it to the finished ones and emit an effect that names it.
+- [ ] **ECO-CHAL-005**: When a later Challenge opens while an earlier one runs, the engine shall start it on the tick after the earlier one has finished.
+- [ ] **ECO-CHAL-006**: When the catalog in force gives a running Challenge another goal, the engine shall keep the goal in the state.
+- [ ] **ECO-CHAL-007**: When a machine moves with its goal under ECO-GOAL-002 (a higher threshold), the engine shall multiply the goal and the work done of a running Challenge by the same factor.
+- [ ] **ECO-CHAL-008**: When a rule 5 machine reaches a stage, the engine shall leave the goal and the work done of a running Challenge unchanged.
+- [ ] **ECO-CHAL-009**: The engine shall never lower the work done of a Challenge and shall finish each Challenge at most once in a machine's history.
+
+## Breakthroughs
+
+- [ ] **ECO-BREAK-001**: While a machine has finished more Challenges than it has chosen Breakthroughs, the engine shall allow choosing any Breakthrough that a finished Challenge offers and that is not chosen yet.
+- [ ] **ECO-BREAK-002**: If no choice is open, or the Challenge that offers a Breakthrough is not finished, then the engine shall reject choosing it with locked.
+- [ ] **ECO-BREAK-003**: If a player chooses a Breakthrough that the machine has, then the engine shall reject it with maxLevel.
+- [ ] **ECO-BREAK-004**: When a player chooses a Breakthrough, the engine shall add it to the chosen ones with the bonus of each of its effects, at no cost, and apply each as a factor of its own under ECO-GAIN-004 (one factor for each entry).
+- [ ] **ECO-BREAK-005**: When a player chooses a Breakthrough while Overclock, a project or a job runs, the engine shall meet ECO-SKILL-014 (effects on what runs) as for a skill.
+- [ ] **ECO-BREAK-006**: The engine shall accept no decision that takes a chosen Breakthrough back.
+
+## Order on one tick under rule 5
+
+- [ ] **ECO-ORDER-001**: When several changes fall on one tick under rule 5, the engine shall end boosts, finish projects, finish jobs and count the Challenge, apply stages, record steps, use lab time, start a job by itself, start projects of the plan, start Overclock by itself, place orders and then apply decisions of the player, in that order.
+- [ ] **ECO-ORDER-002**: When a job finishes on the tick on which a stage is reached, the engine shall pay it before the stage multiplies the balance.
+
+## Moving a save to rule 5
+
+- [ ] **ECO-MOVE-028**: When a version 4 state is evaluated with a rule 5 catalog, the engine shall convert it to version 5 at the same tick before settling any time.
+- [ ] **ECO-MOVE-029**: When converting a version 4 state, the engine shall keep everything it holds, the research plan and learned skills included, with the numbers of parts as amounts and the bonus of each design as a list of one.
+- [ ] **ECO-MOVE-030**: When converting a version 4 state, the engine shall set no links, no jobs, no Challenge, no Breakthroughs and no lab time, and medium as the length of automatic jobs.
+- [ ] **ECO-MOVE-031**: When a version 4 state has been converted, the engine shall meet ECO-GOAL-002 (a higher threshold), raise its banked bonuses, unlock every further stage whose threshold is met with all its changes, and record every step reached with its Insights, in that order and at the same tick.
+- [ ] **ECO-MOVE-032**: When a state of an earlier version is evaluated with a rule 5 catalog, the engine shall convert it to version 4 with the thresholds of that catalog and then to version 5, in the same evaluation.
+- [ ] **ECO-MOVE-033**: When a state of an earlier version is converted to version 5, the engine shall give the machine production rates, an away allowance and a full length and strength of Overclock no lower than ECO-MOVE-020 (moving to rule 4) requires.
+- [ ] **ECO-MOVE-034**: When an evaluation or a quote starts from a version 5 state, the engine shall meet ECO-MOVE-021 to ECO-MOVE-024 (what a later catalog may change), for each effect of a design and of a Breakthrough as well.
+- [ ] **ECO-MOVE-035**: When a rule 5 catalog gives an owned design a second effect, the engine shall add that effect with the catalog's bonus.
+- [ ] **ECO-MOVE-036**: When a conversion to version 5 unlocks the stage that starts a Challenge, the engine shall start that Challenge at the same tick with no work done.
+
 ## Pace
 
 - [x] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
@@ -418,6 +543,19 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns the skill for research plans and then completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
 - [x] **ECO-PACE-012**: When the balance simulator moves a machine of a rule 3 or rule 4 catalog to the rule 4 catalog that would replace it, at each of eight moments spread over the era, that machine shall reach its next stage no later than without the move.
 - [x] **ECO-PACE-013**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns Automation first and keeps the first settings for orders, that player shall find something affordable to buy on at least nine of ten visits after the first day.
+- [ ] **ECO-PACE-014**: When the balance simulator plays a rule 5 catalog that is ready for publication, it shall ask every question on four calendars, with all visits 18 and 6 minutes earlier and later, and shall use the mean of the four differences.
+- [ ] **ECO-PACE-015**: When the balance simulator plays a rule 5 catalog that is ready for publication, the regular player shall go from the last step of Supercomputer to the last step of Neural Network in 12 to 18 days, which is called the time for the Networks era below.
+- [ ] **ECO-PACE-016**: When the balance simulator plays a rule 5 catalog that is ready for publication, the regular player shall meet ECO-PACE-008 (ten different things a day, 36 hours at most) on each of the four calendars, new kinds of jobs left out.
+- [ ] **ECO-PACE-017**: When the balance simulator plays a rule 5 catalog that is ready for publication and leaves out any one upgrade, design or project of the Networks era, the regular player shall need at least 10% longer for that era.
+- [ ] **ECO-PACE-018**: When the balance simulator plays a rule 5 catalog that is ready for publication with a player who learns the Networking branch first, leaving out any one of its skills with its Insights unspent shall make this player need at least 10% longer for the Networks era, for both choices of a place.
+- [ ] **ECO-PACE-019**: When the balance simulator plays a rule 5 catalog that is ready for publication with a player who learns the Networking branch first, that player shall need at most a quarter longer for the Networks era than the regular player, whichever of its paths comes first.
+- [ ] **ECO-PACE-020**: When the balance simulator plays the first four branches of a rule 5 catalog with a player who goes for the choice of any one branch or of all branches first, that player shall reach the last step of Supercomputer at most a quarter later than the regular player.
+- [ ] **ECO-PACE-021**: When the balance simulator plays a rule 5 catalog that is ready for publication, a player who does no jobs shall need at least 10% longer for the Networks era than the regular player and at most twice as long, and a player who chooses no Breakthrough shall need at least 10% longer.
+- [ ] **ECO-PACE-022**: When the balance simulator plays a rule 5 catalog that is ready for publication, a player who takes only jobs that pay Cycles, or only jobs that pay lab time, shall need at most 15% longer for the Networks era than the regular player.
+- [ ] **ECO-PACE-023**: When the balance simulator plays a rule 5 catalog that is ready for publication, players who choose different Breakthroughs first shall need times for the Networks era that differ by at most 10%.
+- [ ] **ECO-PACE-024**: When the balance simulator moves a machine of a rule 4 catalog to the rule 5 catalog that would replace it, at each of eight moments before its last step, that machine shall reach its next stage no later than without the move.
+- [ ] **ECO-PACE-025**: When the balance simulator moves a machine that has waited after the last step of Supercomputer to a rule 5 catalog, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and shall still have at least three days of the Networks era before it.
+- [ ] **ECO-PACE-026**: When the balance simulator plays a rule 5 catalog that is ready for publication, ECO-PACE-009 (every purchase matters), ECO-PACE-010 (every skill matters) and ECO-PACE-011 (no bad branch) shall hold for the first four branches and for everything that opens before Data Center, measured up to the last step of Supercomputer.
 
 ## Engine selection
 
@@ -428,6 +566,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-PERF-005**: When eight 128-event requests overlap in staging, the candidate engine shall keep total isolate memory at or below 96 MiB.
 - [ ] **ECO-PERF-006**: If a candidate engine fails ECO-CON-017 or any ECO-PERF requirement, then the project shall not use it in production.
 - [x] **ECO-PERF-007**: When evaluating a full absence of a rule 4 machine with eight orders of 100 upgrade levels each and eight automatic starts of Overclock, the engine shall finish within 100 milliseconds on the project's build computer.
+- [ ] **ECO-PERF-008**: When evaluating a full absence of a rule 5 machine of twelve hours with twelve orders of 100 upgrade levels each, twelve automatic starts of Overclock and two job slots that the machine fills by itself with the shortest jobs, the engine shall finish within 100 milliseconds on the project's build computer.
 
 ## Later rules
 

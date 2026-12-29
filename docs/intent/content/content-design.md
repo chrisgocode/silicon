@@ -44,12 +44,13 @@ Stable IDs retain meaning forever: the parts core, memory, supply and cooler, th
    - a part other than core and memory without a stage that opens it, or one that opens after an upgrade, design, project or skill for it alone
    - an effect that grows with a part and has no highest value, or a design with the same effect twice
    - lengths of jobs that are not short, medium and long with rising seconds, or a length with fewer kinds than all job slots together
+   - a branch that costs more than the steps alone pay, without the Insights of jobs
    - a job that could finish within 300 seconds with every taskWork bonus and constant Overclock, or a pay that rounds to nothing for a new machine
    - lab time as pay when no project has at least 1,000 levels
    - taskSlots or autoTasks on anything but a skill, and taskPay or taskWork on anything but a skill or a Breakthrough
    - a branch that opens with a step the catalog does not have
-   - a branch that names openers for only some of its places, a first place that has one, or a later place opened by itself or by one after it
-   - fewer than two Breakthroughs more than there are Challenges, or a Challenge whose Breakthroughs belong to a later one
+   - a branch that names openers for only some of its places, a first place that has one, or a later place opened by itself, by one after it or by a choice
+   - fewer than three Breakthroughs on offer when any Challenge finishes, with one chosen for each before it
    - a first job, Challenge or Breakthrough before its stage
 
    Refuse to activate a rule 5 catalog that lacks a job, Challenge or Breakthrough of a catalog whose saves would move to it, changes the length of a job or what a Breakthrough raises, or lowers the seconds away of a stage. An owned design may gain a second effect but never lose one. A place may be opened by an earlier place of the path that led to it before, but by no other, so that no save holds a skill without its opener. Milestones may be added above, below or between, but none may move or go. From rule 4 to rule 5 the same holds for everything that rule 4 has.
@@ -105,7 +106,7 @@ The values of machines.1 to machines.4 and networks.1 come from a model and need
 - [Economy · Machines rules](../economy/economy-design.md#machines-rules) (ECO-VER-003, ECO-VER-005, ECO-ENTER-001, ECO-ENTER-004, ECO-ENTER-006) — Validates and migrates rule 2 catalogs and states. Pinned by `worker/test/machines.test.ts › keeps everything the player has and takes no time`.
 - [Economy · Designs rules](../economy/economy-design.md#designs-rules) (ECO-VER-008, ECO-VER-010, ECO-MOVE-001, ECO-MOVE-002, ECO-MOVE-005, ECO-MOVE-008) — Validates and migrates rule 3 catalogs and states. Pinned by `worker/test/designs.test.ts › a save of machines.1 keeps everything it has and takes no time`.
 - [Economy · Skills rules](../economy/economy-design.md#skills-rules) (ECO-GOAL-002, ECO-MOVE-013 to ECO-MOVE-027) — Validates and migrates rule 4 catalogs and states. Pinned by `worker/test/skills-play.test.ts › a save of machines.2 keeps everything it has, moves with its goal and takes no time`.
-- [Economy · Networks rules](../economy/economy-design.md#networks-rules) — Validates and migrates rule 5 catalogs and states. Unpinned until its requirements exist.
+- [Economy · Networks rules](../economy/economy-design.md#networks-rules) (ECO-VER-019 to ECO-VER-023, ECO-MOVE-028 to ECO-MOVE-036) — Validates and migrates rule 5 catalogs and states. Unpinned until its tests exist.
 
 ## References
 

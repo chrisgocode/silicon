@@ -483,7 +483,7 @@ A purchase of 10^20 parts costs as much work as one of ten, because the price is
 | Edge Network | 1.5 × 10^55 | 3 × 10^58 | 3.1 × 10^59 | 9.1 × 10^60 | 4.9 × 10^61 | 100 | 80 | 4 |
 | Compute Grid | 4 × 10^62 | 6.2 × 10^65 | 2 × 10^67 | 5.1 × 10^68 | 1.8 × 10^70 | 100 | 80 | 4 |
 | Quantum Computer | 2.7 × 10^71 | 3.8 × 10^77 | 8.9 × 10^79 | 2 × 10^81 | 3.9 × 10^82 | 100 | 80 | 4 |
-| Neural Network | 1.4 × 10^84 | 5.4 × 10^90 | 3.5 × 10^93 | 5 × 10^95 | 2 × 10^98 | 250 | 200 | 1 |
+| Neural Network | 1.4 × 10^84 | 5.4 × 10^90 | 3.5 × 10^93 | 5 × 10^95 | 5 × 10^97 | 250 | 200 | 1 |
 
 The stages of machines.4 keep their thresholds, steps and factors. A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
 
@@ -551,7 +551,7 @@ Under rule 4 a branch is a row: every skill waits for the one before it. From ru
 
 Every skill was behind its new opener in the old row too. So no save holds a skill without the one that opens it, and entering rule 5 changes nothing that was learned. Some skills can now be learned sooner. Leaving out a skill for a measurement hands what it opens to the place before it.
 
-In the trial no order became a trap. Up to Supercomputer V, going for the choice of one branch or of all first took between 7% less and 15% more time than one place after the other. In the Networks era any order of the Networking branch stays within 24% of learning it last.
+In the trial no order became a trap. Up to Supercomputer V, going for the choice of one branch or of all first took between 7% less and 15% more time than one place after the other. In the Networks era any order of the Networking branch stays within 21% of learning it last.
 
 ### The Networking branch
 
@@ -595,15 +595,15 @@ Counting every Operation would not work. At the end of the era a machine makes a
 
 **The pay is what the machine earns alone.** Take the Cycle rate during paid time away without Overclock. If a skill starts Overclock by itself, add what this brings on average: the rate × (the Overclock factor for Cycles − 1) × the share of an interval that one Overclock lasts, at most all of it. Multiply by the seconds and the share in the table. Lab time is the seconds × its share. Size and pay are fixed when the job starts, and taskPay is applied when it finishes. Overclock finishes jobs early, so a player who always has one running earns nearly as many Cycles again as the machine makes by itself.
 
-**Three offers, one for each length.** Each is the kind of that length that was done least often and is not running. On equal numbers catalog order decides. The offers follow from the count of finished jobs, so the state does not store them, nothing about them is random, and two devices show the same three. Starting a job is a decision that names its kind. It is locked before Edge Network and for a kind that is not on offer, and rejected as slotBusy without a free slot. It costs nothing. There is no way to cancel one, and no need: another job never pays more for waiting.
+**Three offers, one for each length.** Each is the kind of that length that was done least often and is not running. On equal numbers catalog order decides. The offers follow from the count of finished jobs, so the state does not store them, nothing about them is random, and two devices show the same three. Starting a job is a decision that names its kind. It is locked before Edge Network and for a kind that is not on offer, and rejected as slotBusy without a free slot. It costs nothing. There is no way to cancel one, and no need: another job never pays more for waiting. If a swap of skills lowers production or the speed of jobs, what is left of every running job shrinks in the same proportion, so its promised time holds. The work of one second is rounded down once to a whole thousandth, so that a history gives the same result however it is divided.
 
 A finished job leaves the list, pays at that tick and raises the count of its kind. **The first time that a kind is done it pays 2 Insights.** If several finish on one tick, the order in which they started decides.
 
 **Lab time** shortens the running project that ends first by up to all but its last second, then the next one. What is left over is kept in the state and used as soon as a project runs. So lab time is never lost, and a project still finishes at a boundary of its own.
 
-**Reaching a stage** multiplies the size, the work done and the pay of every running job by the price factor, as it does with the Cycle balance. The next second then counts at the new speed. A goal that moves multiplies all three by its factor. In both cases a running job loses nothing.
+**Reaching a stage** multiplies the size and the work done of every running job by the price factor, and the pay of each that pays Cycles, as it does with the Cycle balance. Lab time stays as it is, because research takes no less time after a stage. The next second then counts at the new speed. A goal that moves multiplies the same values by its factor. In both cases a running job loses nothing.
 
-**Automatic jobs.** The player sets a length or turns it off. It starts at medium. While the skill is learned, a free slot during paid time away takes the offer of that length at once, one start for each tick. The start has the source `auto.task` with the tick, joined by a period. Even with every skill and constant Overclock the shortest job takes about seven minutes, so an absence holds a limited number of starts. If the skill is dropped by a rebuild, running jobs go on and the setting is kept.
+**Automatic jobs.** The player sets a length or turns it off. It starts at medium. While the skill is learned, a free slot during paid time away takes the offer of that length at the end of the next paid second, one start for each tick and only while paid time is left. The start has the source `auto.task` with the tick, joined by a period. Even with every skill and constant Overclock the shortest job takes about seven minutes, so an absence holds a limited number of starts. If the skill is dropped by a rebuild, running jobs go on and the setting is kept.
 
 ### The Grand Challenge
 
@@ -656,10 +656,10 @@ A version 1, 2 or 3 state first enters rule 4 as described above, with the thres
 
 | Waited until day | Operations | Enters at | Rest of the era |
 |---|---|---|---|
-| 14 | 10^50 | Data Center I | 13 days |
+| 14 | 10^50 | Data Center I | 14 days |
 | 30 | 10^52 | Data Center II | 11 days |
-| 60 | 10^53 | Data Center IV | 9 days |
-| 120 | 10^55 | Edge Network I | 6 days |
+| 60 | 10^53 | Data Center IV | 8.5 days |
+| 120 | 10^55 | Edge Network I | 6.7 days |
 
 ### Worked example of a job
 

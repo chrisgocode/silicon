@@ -51,6 +51,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TIME-021**: When a return summary covers an absence in which the machine placed orders, the app shall list what they bought in at most five lines: the designs by name, up to three and then the number of others, one line for each part with its number, and one line with the number of upgrade levels.
 - [x] **CLI-TIME-022**: When a return summary covers an absence in which the machine started Overclock by itself, the app shall say how often.
 - [x] **CLI-TIME-023**: When a return summary covers an absence in which steps were reached, the app shall name the highest one and the Insights that all of them paid.
+- [ ] **CLI-TIME-024**: When a return summary covers an absence in which jobs finished, the app shall say in one line of its own how many, and the Cycles, lab time and Insights that they paid together.
+- [ ] **CLI-TIME-025**: When a return summary covers an absence in which a Challenge finished, the app shall name it and say that a Breakthrough can be chosen.
 
 ## Syncing
 
@@ -146,11 +148,11 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## Navigation and task state
 
 - [x] **CLI-NAV-001**: When the app starts a new process, the app shall open Machine with a fresh navigation session for the selected local save.
-- [x] **CLI-NAV-002**: While playing, the app shall keep one labeled tab bar in the order given by [Six places to play](../../high-level-design.md#six-places-to-play), including destinations awaiting unlock.
+- [ ] **CLI-NAV-002**: While playing, the app shall keep one labeled tab bar with Build, Designs, Hub, Lab and Skills in this order, for every save and whatever its rules, including destinations awaiting unlock.
 - [x] **CLI-NAV-003**: While playing, the app shall keep one header with Cycles, Operations per second and the player portrait visible during scrolling.
-- [x] **CLI-NAV-004**: While a tab is locked by progression, the app shall offer a direct link naming the next reachable prerequisite without exposing unrevealed entries, balances or rewards.
+- [ ] **CLI-NAV-004**: While a tab other than the Hub is locked by progression, the app shall offer a direct link naming the next reachable prerequisite without exposing unrevealed entries, balances or rewards.
 - [x] **CLI-NAV-005**: When a new player first opens Machine, the app shall offer a direct route to the starting parts in Build.
-- [x] **CLI-NAV-006**: When a tab is left, the app shall retain Build section, batch and filter, inspected project and selected branch and node for this session.
+- [ ] **CLI-NAV-006**: When a tab is left, the app shall retain Build section, batch, the list chosen in Designs, inspected project and selected branch and node for this session, and shall retain no open page of the Hub.
 - [x] **CLI-NAV-007**: When a player reopens a task, the app shall restore its selection and list position unless a direct link supplies a different target.
 - [x] **CLI-NAV-008**: The app shall track each task list's reading position by first visible item ID and offset independently for each Build section and Designs list.
 - [x] **CLI-NAV-009**: When a player follows a current in-game link, the app shall open and focus the named destination and item without performing its purchase or command.
@@ -169,7 +171,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-022**: When a view appears, disappears or changes column, the app shall issue no gameplay decision solely because of that view event.
 - [x] **CLI-NAV-023**: When the game is in front after at least 60 seconds away, it shall present a compact window once per absence over any tab with signed net Cycles, Operations gained, time away, any capped time and Continue.
 - [x] **CLI-NAV-024**: When Continue, accessibility Escape or a valid work link is selected, the app shall dismiss the window without changing earnings or dismissing urgent warnings.
-- [x] **CLI-NAV-025**: When a return summary names overheating, a finished project, new Insights or built designs, the app shall make that line a key to Coolers, Lab, Skills or the design under CLI-NAV-009.
+- [ ] **CLI-NAV-025**: When a return summary names overheating, a finished project, a finished job, a finished Challenge, new Insights or built designs, the app shall make that line a key to Coolers, Lab, Jobs, Breakthroughs, Skills or the design under CLI-NAV-009.
 - [x] **CLI-NAV-026**: When the stage label is activated, Machine shall open goal and time-away details.
 - [x] **CLI-NAV-027**: When the terminal line is activated, Machine shall open the log under CLI-MSG-005.
 - [x] **CLI-NAV-028**: When an unresolved save warning exists, the app shall keep it visible independently of the return summary.
@@ -177,12 +179,12 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-030**: If a saved scroll anchor is gone, then the app shall use the fallback order of CLI-NAV-015 for the viewport, giving an explicit link or restored interaction focus precedence.
 - [x] **CLI-NAV-031**: When the clock on the picture is tapped, the app shall reopen the same compact summary with no secondary report route.
 
-- [x] **CLI-NAV-032**: While playing, the bar shall show only Build, Lab and Skills and tapping the selected one shall request home through the normal departure checks.
+- [ ] **CLI-NAV-032**: While playing, tapping the selected tab shall request home through the normal departure checks, also from a page inside the Hub.
 
 ## Layout and accessibility
 
 - [x] **CLI-LAY-001**: While on a phone or when the available width cannot fit both columns at the current text size, the app shall show one task at a time.
-- [x] **CLI-LAY-002**: While a tablet can fit both columns at the current text size without clipping labels, shrinking targets or duplicating controls, the app shall show Machine beside the selected Build, Lab or Skills destination unless a full-width presentation is open.
+- [ ] **CLI-LAY-002**: While a tablet can fit both columns at the current text size without clipping labels, shrinking targets or duplicating controls, the app shall show Machine beside the selected Build, Designs, Hub, Lab or Skills destination unless a full-width presentation is open.
 - [x] **CLI-LAY-003**: While showing Machine by itself, the app shall center its single drawing.
 - [x] **CLI-LAY-004**: While showing Profile, a stage, the machine log or a save comparison, the app shall use the whole task area for that presentation.
 - [ ] **CLI-LAY-005**: When a window collapses to one column, the app shall keep the selected tab, its active editor and any surviving focus in that task regardless of the last interaction with the Machine column.
@@ -198,7 +200,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-LAY-015**: When a window expands or changes size without collapsing, the app shall retain the selected task, editor and surviving focus across the layout change.
 - [x] **CLI-LAY-016**: When Lab is already beside Machine, the Lab shortcut shall focus that column without reopening Lab or changing its selection.
 - [x] **CLI-LAY-017**: While a full-width private presentation replaces play, the app shall keep the game header out of the presentation and its accessibility tree.
-- [x] **CLI-LAY-018**: While Build is open on a standard portrait phone, the app shall keep the live picture above a half-height panel whose parts and designs scroll in two equal columns independently of the section controls.
+- [ ] **CLI-LAY-018**: While Build or Designs is open on a standard portrait phone, the app shall keep the live picture above a half-height panel whose entries scroll in two equal columns independently of the section controls.
 - [x] **CLI-LAY-019**: When validation, a temporary failure, a countdown or a finished job changes what a screen says, the app shall preserve the positions of unrelated controls and keep corrective actions reachable.
 - [x] **CLI-LAY-020**: While displaying its own text, including dialogs, page bars and signs, the app shall use the scalable pixel typeface with a fallback only for characters that a player typed.
 - [x] **CLI-LAY-021**: While Overclock is running or cooling down, the app shall display its remaining time and prevent repeat activation without adding a message row.
@@ -214,7 +216,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-BUY-003**: While a Build purchase is offered, its row shall present the exact selected count, price and net effect of the whole batch under CLI-UI-002, CLI-UI-049 and CLI-UI-062.
 - [x] **CLI-BUY-004**: While Overclock is active, Build shall show the active multiplier alongside the production gain derived from current before and after quotes under CLI-PLAY-006.
 - [x] **CLI-BUY-005**: When batch selection is unlocked for ordinary purchases, Build shall offer one shared batch control collapsed to a labeled picker in short windows.
-- [x] **CLI-BUY-006**: While Designs is selected, Build shall replace the batch control with To build and Built without changing the stored quantity.
+- [ ] **CLI-BUY-006**: While Designs is open, the app shall show To build and Built in place of the batch control without changing the quantity kept for Build.
 - [x] **CLI-BUY-007**: When a player enters To build, Designs shall list available designs in catalog order with their one-time prices, followed by the closed ones of CLI-UI-054.
 - [x] **CLI-BUY-008**: When displaying a closed design in To build, the app shall show its effect and the required, owned and missing quantities for each prerequisite.
 - [x] **CLI-BUY-009**: When a Designs list has no entries, the app shall say so in one line.
@@ -260,8 +262,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-004**: When the player opens Skills, the app shall use the open save's rules without initiating migration.
 - [x] **CLI-TREE-005**: When compatible rules are adopted, the app shall reevaluate the Skills tab in place from the adopted save.
 - [x] **CLI-TREE-006**: While the skill tree is locked, the app shall reveal no branch contents.
-- [x] **CLI-TREE-007**: While all catalog nodes, paths, touch targets and the selected detail fit together at the current text size outside accessibility sizes, Skills shall show a single board with every branch connected to a processor in catalog order.
-- [ ] **CLI-TREE-008**: While displaying the board, Skills shall distinguish learned nodes by checks, learnable ones by a plus, selection by an outline, satisfied prerequisites by dotted paths regardless of price and blocked paths by muted tracks.
+- [ ] **CLI-TREE-007**: While the whole tree fits with places at least 44 points apart at the current text size outside accessibility sizes, Skills shall show it as one board without zoom or scrolling, with every branch growing out of a processor in the direction that the client design gives to its place in the catalog.
+- [ ] **CLI-TREE-008**: While displaying the board, Skills shall draw a line bright if its skill is learned, dashed if its skill could be learned regardless of price, dim if it comes later and gray if the other choice closed it, shall mark each learnable skill with a plus and the selected one with an outline, and shall say each state in words on the card and to VoiceOver.
 - [x] **CLI-TREE-009**: While an unlocked tree is viewed at accessibility text sizes, Skills shall use the branch list of CLI-UI-086.
 - [x] **CLI-TREE-010**: When a player inspects a skill in either layout, Skills shall update the selection and detail without spending Insights.
 - [x] **CLI-TREE-011**: While comparing nodes on the board, Skills shall keep the detail area in place.
@@ -273,6 +275,15 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-019**: If the skills, values or availability of a swap change after its confirmation gesture begins, then Skills shall reject the original gesture without changing any skill.
 - [x] **CLI-TREE-020**: If a skill or fork confirmation changes its skill IDs, cost, eligibility or forfeited alternative during activation, then Skills shall reject the original gesture without spending Insights.
 - [x] **CLI-TREE-021**: When several skill states apply, Skills shall show the first applicable state in this order — learned, excluded by the chosen sibling, missing predecessor, unmet machine requirement, Insights shortfall, learnable.
+- [ ] **CLI-TREE-022**: The board shall draw exactly one line for each skill, from the skill or processor that opens it, and shall let no line pass behind another skill.
+- [ ] **CLI-TREE-023**: While a choice between two skills is shown, the board shall draw both larger, in a gold frame and with “or” between them, and shall write nothing between two paths that can both be learned.
+- [ ] **CLI-TREE-024**: When a player selects a skill that needs others first, the board shall light the lines and skills on the way to it, and the card shall state how many are missing, with it, and how many Insights they cost together.
+- [ ] **CLI-TREE-025**: When the key of such a card is tapped, Skills shall select the first missing skill on the way and learn nothing.
+- [ ] **CLI-TREE-026**: When a skill is selected, its card shall name what it opens, both skills of a choice, or that the path ends here.
+- [ ] **CLI-TREE-027**: While the step that opens a branch is not reached, the board shall show a lock and that step in place of the branch's name, and the card of each of its skills shall name the step.
+- [ ] **CLI-TREE-028**: When a new branch or step arrives with a catalog, the board shall leave every other branch in its place.
+- [ ] **CLI-TREE-029**: While the catalog in force has fewer than six branches, the board shall leave the free directions without a name.
+- [ ] **CLI-TREE-030**: While the open save uses rules in which no branch splits, Skills shall show the board of those rules with the places in a row.
 
 ## Editors and automatic orders
 
@@ -303,6 +314,57 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-EDIT-026**: When a player applies reviewed order changes against a valid base, the app shall replace the entire displayed switch and reserve configuration in one decision under CLI-UI-099.
 - [x] **CLI-EDIT-027**: While a local editor write is outstanding, the app shall defer requested navigation out of that editor until success or return control to the editable draft on failure.
 - [x] **CLI-EDIT-028**: If adopted state makes a project in an otherwise valid plan draft unavailable, then the app shall flag that entry and block Save until the player removes it or reloads the current plan.
+
+## The Hub
+
+- [ ] **CLI-HUB-001**: When the Hub tab is opened, the app shall show the page of tiles, also if a page of a system was open when the Hub was left.
+- [ ] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs and Automation, in this order and two in a row, and shall leave each at its place whatever its state.
+- [ ] **CLI-HUB-003**: While a system is closed, its tile shall be gray and name the stage, step, Challenge or tab that opens it.
+- [ ] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
+- [ ] **CLI-HUB-005**: While jobs run, the Jobs tile shall show the time left of the one that ends first and a bar with its share done.
+- [ ] **CLI-HUB-006**: While a Challenge runs, its tile shall show the time left and a bar with its share done, and shall say Done once no Challenge is left.
+- [ ] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, and the Automation tile On while the machine would do anything by itself during an absence, and otherwise Off.
+- [ ] **CLI-HUB-008**: While a job slot is free and jobs are open, or a Breakthrough can be chosen, the tile of that system shall carry the word READY and no other tile shall.
+- [ ] **CLI-HUB-009**: When the state, line or mark of a tile changes, the page shall keep the size and place of every tile.
+- [ ] **CLI-HUB-010**: When a tile is tapped, the app shall open the page of that system with a key back to the tiles, and shall say on the page of a closed system in one sentence what it does and what opens it.
+- [ ] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage or step that opens something and what it opens, show one mark for each stage and lead to the list of stages, and shall say that everything is open once nothing is left.
+- [ ] **CLI-HUB-012**: While the default text size is used, the page of tiles shall fit without scrolling on every supported phone, and at accessibility sizes it shall use one column.
+- [ ] **CLI-HUB-013**: While the installed rules have a system that the app does not know, the Hub shall leave it out without an empty tile.
+- [ ] **CLI-HUB-014**: While jobs are open, Machine shall keep one fixed place beside Overclock that shows a key to Breakthroughs while one can be chosen, otherwise a key to Jobs while a slot is free, and otherwise the time left of the job that ends first.
+
+## Jobs, Challenge and Breakthroughs on screen
+
+- [ ] **CLI-JOB-001**: While Jobs is open, the app shall show one tile for each slot with the name, time left and pay of its job, or as free.
+- [ ] **CLI-JOB-002**: While Jobs is open, the app shall show the three jobs on offer in the order short, medium, long, each with its name, its length as the longest time it takes, what it pays with every bonus and, before its kind is done, its Insights, all from the engine's quote.
+- [ ] **CLI-JOB-003**: When Start is tapped, the app shall start exactly the job shown, as one decision, without asking.
+- [ ] **CLI-JOB-004**: While no slot is free, every Start key shall read Busy and start nothing.
+- [ ] **CLI-JOB-005**: If the kind is no longer on offer, no slot is free or its pay has fallen between touch and execution, then the app shall start nothing and show the present offer, and it shall start the job if only its pay has risen.
+- [ ] **CLI-JOB-006**: The app shall work out the time left of a job from its remaining work at the present normal production and show it as at most the rest of its length.
+- [ ] **CLI-JOB-007**: While Jobs is open, the app shall show every kind as a symbol, with a check and for VoiceOver the count on each that was done.
+- [ ] **CLI-JOB-008**: When a job finishes while the app is open, the app shall name it and what it paid in one message outside the layout, and announce it once to VoiceOver.
+- [ ] **CLI-JOB-009**: When a further slot opens or the skill for automatic jobs is learned, the app shall show it on this page without moving the offers under a touch.
+- [ ] **CLI-JOB-010**: While a Challenge is known to the rules, its page shall show its name, its share done, the time left at present normal production, that jobs and Overclock speed it up, and the Breakthroughs that it leads to.
+- [ ] **CLI-JOB-011**: When a Challenge has finished, its page shall show it as done.
+- [ ] **CLI-JOB-012**: While a Breakthrough can be chosen, its page shall show one card for each on offer with its effect and every value that it changes now before and after, from the engine's quote.
+- [ ] **CLI-JOB-013**: When Choose is tapped, the app shall ask once, naming the Breakthrough and that the others come back with the next Challenge, or that no further Challenge is known, before it records the choice.
+- [ ] **CLI-JOB-014**: If the Breakthroughs on offer change between touch and confirmation, then the app shall choose nothing and show the present offer.
+- [ ] **CLI-JOB-015**: While no Breakthrough can be chosen, its page shall show the chosen ones with their effect and the others with what brings the next choice.
+
+## Automation on one page
+
+These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI-109, CLI-EDIT-014 to CLI-EDIT-018, CLI-EDIT-020 to CLI-EDIT-023, CLI-EDIT-025 and CLI-EDIT-026 describe that editor. They hold until this page is built and are then removed.
+
+- [ ] **CLI-AUTO-001**: The app shall offer the settings for what the machine does by itself only on the Automation page of the Hub, and the card of a skill that brings one of them shall lead there once it is learned.
+- [ ] **CLI-AUTO-002**: While the player has Automatic orders, the page shall offer a switch each for parts, upgrades and designs, and a reserve of 0, 10, 25, 50 or 75%.
+- [ ] **CLI-AUTO-003**: While the player has the skill for automatic jobs, the page shall offer off, short, medium and long for the next job.
+- [ ] **CLI-AUTO-004**: While the player has a skill that starts Overclock by itself, the page shall state its interval.
+- [ ] **CLI-AUTO-005**: While no learned skill brings a setting, its row shall be closed, name the skill that does and lead to it in Skills.
+- [ ] **CLI-AUTO-006**: When a setting is tapped, the app shall record it at once as one decision with every other setting unchanged, without a draft or a key to finish.
+- [ ] **CLI-AUTO-007**: The page shall show each setting as it is saved. If a tap cannot be saved, then it shall show the saved value again with a message outside the layout.
+- [ ] **CLI-AUTO-008**: When settings are tapped in quick succession, the app shall record them in the order of the taps, each on top of the one before.
+- [ ] **CLI-AUTO-009**: When the app settles an absence, it shall use the settings last saved before it.
+- [ ] **CLI-AUTO-010**: When the open save changes under the page, the page shall show the settings of the new state without asking.
+- [ ] **CLI-AUTO-011**: While every setting that the player has is off, the page shall say that the machine does nothing by itself.
 
 ## Main screen
 
@@ -338,12 +400,12 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-030**: When a stage or rules notice first appears on Machine, the app shall announce it once to VoiceOver without moving focus.
 - [x] **CLI-UI-031**: When the save on a device moves to another rule version, by its own request or by adopting a save that another device moved, the app shall show one card with the stages whose factor the move adds to production, the production before and after, and that nothing was taken away.
 - [x] **CLI-UI-032**: If automatic research was on before the save moved to another rule version, then the card of CLI-UI-031 (new rule version) shall say that it has to be set again.
-- [x] **CLI-UI-033**: While Build shows a rule 2 machine that has unlocked its first upgrade, the app shall group ordinary purchases into Compute, Memory and Power as available under CLI-UI-035, one section at a time.
+- [ ] **CLI-UI-033**: While Build shows a machine under rule 2 or later that has unlocked its first upgrade, the app shall group ordinary purchases into Compute, Memory, Power and Network as available under CLI-UI-035 and CLI-UI-127, one section at a time.
 - [x] **CLI-UI-034**: While the first upgrade remains locked under rule 2, Build shall show both starting parts together without a section switch between them.
 - [x] **CLI-UI-035**: While a rule 2 machine has not reached the stage that opens power, the app shall not show the Power section.
 - [x] **CLI-UI-036**: While sections are shown, the app shall show for each section, as text, the share of production that its parts contribute.
 - [x] **CLI-UI-037**: While sections are shown, the app shall mark every section in which one level of something is affordable.
-- [x] **CLI-UI-038**: When first entering Build with sections available in a session without an explicit target, the app shall choose the first section with the single-level affordability mark of CLI-UI-037 in displayed order including Designs, defaulting to Compute.
+- [ ] **CLI-UI-038**: When first entering Build with sections available in a session without an explicit target, the app shall choose the first section with the single-level affordability mark of CLI-UI-037 in displayed order, defaulting to Compute.
 - [x] **CLI-UI-039**: While the selected Build section remains available in the same session, the app shall change it only through a player selection or an explicit link.
 - [x] **CLI-UI-040**: When a purchase under rule 1 would not change production because the other part is the limit, the app shall name that limit beside it.
 - [x] **CLI-UI-041**: When showing capacitors, the app shall show the exact price of the levels a tap would buy, the seconds they add to Overclock and the total that would result.
@@ -357,8 +419,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-049**: When a purchase raises the Operations or Cycle rate, the app shall show the increase as an amount greater than zero, however small it is beside the total.
 - [x] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.
 - [x] **CLI-UI-051**: While playing a rule 3 save, the app shall apply CLI-UI-015 through CLI-UI-030 and CLI-UI-033 through CLI-UI-050 as for rule 2 except CLI-UI-040 and the Designs exceptions in CLI-UI-052 through CLI-UI-057.
-- [x] **CLI-UI-052**: While the first upgrade is open under rule 3, Build shall offer Designs after the available parts sections with the count of open designs in place of production share.
-- [x] **CLI-UI-053**: While the first upgrade remains locked under rule 3, Build shall offer Designs alongside the starting pair with at most one closed design.
+- [ ] **CLI-UI-052**: While the first upgrade is open under rule 3, the Designs tab shall offer the lists of CLI-UI-054 and CLI-UI-056, and a mark in text and shape while a design can be bought.
+- [ ] **CLI-UI-053**: While the first upgrade remains locked under rule 3, the Designs tab shall show at most one closed design.
 - [x] **CLI-UI-054**: When showing To build, Designs shall list the next three or fewer closed designs from reached stages in catalog order subject to the earlier limit in CLI-UI-053.
 - [x] **CLI-UI-055**: While further closed designs exist beyond those of CLI-UI-053 and CLI-UI-054 (the next closed ones), the app shall neither show nor count them.
 - [x] **CLI-UI-056**: When showing Built, Designs shall list every installed design with its current benefit.
@@ -372,7 +434,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-064**: When the levels that a tap would buy raise the bonus of an owned design that grows, the row shall name what that design strengthens.
 - [x] **CLI-UI-065**: While a rule 3 machine owns an away-income improvement, Machine shall show the paid away rate excluding Overclock and the away allowance below the rate.
 - [x] **CLI-UI-066**: The app shall take the name of every rule 3 upgrade, design and project from the catalog and describe its effect from what it raises.
-- [x] **CLI-UI-067**: The app shall show an upgrade that raises core or operations in Compute, one that raises memory or cycles in Memory, and any other in Power.
+- [ ] **CLI-UI-067**: The app shall show an upgrade that raises core or operations in Compute, one that raises memory or cycles in Memory, one that raises link or production in Network once that section is open, and any other in Power.
 - [x] **CLI-UI-068**: When showing an abbreviated amount of at least 10^33 and below 10^66, the app shall use a unit of its own for every step of 1,000.
 - [x] **CLI-UI-069**: If the next stage of a save needs more Operations after it moves to rule 3 than before, then the card of CLI-UI-031 (new rule version) shall name the stage and its new threshold.
 - [x] **CLI-UI-070**: When a save moves from rule 1 or rule 2 to rule 3, the card of CLI-UI-031 (new rule version) shall say in one sentence that parts now double at certain numbers and that there are designs to build.
@@ -417,7 +479,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-111**: When updating any view, the app shall reject results from another session or machine, a superseded view request or a snapshot older than the one already shown.
 - [x] **CLI-UI-112**: The app shall show every screen, system sheet, keyboard and its launch screen in dark colors, whatever appearance the device is set to.
 - [x] **CLI-UI-113**: The app shall give its own text and symbols a contrast of at least 7 to 1 on the background they stand on and at least 4.5 to 1 on filled controls.
-- [x] **CLI-UI-114**: While a design can be bought or a Lab slot is free with an affordable level, the app shall mark Build or Lab respectively in text and shape while another tab is open.
+- [ ] **CLI-UI-114**: While something can be done there, the app shall mark a tab in text and shape: Designs while one can be bought, Lab while a slot is free with an affordable level, and the Hub with the number of its tiles that CLI-HUB-008 marks.
 - [x] **CLI-UI-115**: While a price exceeds the saved Cycles, its button shall show the time until income without Overclock covers it, rounded up to one unit, and shall drop that time beyond 99 days.
 - [ ] **CLI-UI-116**: When a purchase, project start or learned skill is saved, the app shall answer with a light knock and a burst of pixels on that tile, replaced by a short light under reduced motion.
 - [x] **CLI-UI-117**: While Build shows the picture, the app shall offer Overclock on it with the same state and effect as on Machine.
@@ -426,6 +488,16 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-120**: When showing the skill that opens research plans, the app shall say that it brings automatic research.
 - [x] **CLI-UI-122**: When a swap is confirmed, the app shall submit one rebuild that names the learned skills with only that pair exchanged, at the cost shown.
 - [x] **CLI-UI-123**: When a value shown before and after gets worse for the player, the app shall show it in another color than an improvement.
+- [ ] **CLI-UI-124**: While playing a rule 5 save, the app shall apply the requirements that name a rule 3 or rule 4 save, except where one that names rule 5 or the Hub says otherwise.
+- [ ] **CLI-UI-125**: When a save moves to rule 5, the card of CLI-UI-031 (new rule version) shall name every stage reached by the move with the Insights received, or that Data Center comes next if there is none, and shall say nothing about the research plan while it stays set.
+- [ ] **CLI-UI-126**: When the app shows a number of parts, the price of any number of levels or a requirement of a design, it shall take it from the exact amount without passing through a rounded number.
+- [ ] **CLI-UI-127**: While a machine has reached the stage that opens links, Build shall offer Network as the fourth section with links, and shall otherwise neither show nor name it there.
+- [ ] **CLI-UI-128**: While four sections are shown, the app shall keep them in one row with symbol, name and share on every supported phone at the default text size.
+- [ ] **CLI-UI-129**: When showing a design with two effects, the app shall name both in one line and show one change in production.
+- [ ] **CLI-UI-130**: When showing a skill or Breakthrough that raises taskSlots, taskPay, taskWork or autoTasks, the app shall say in words how many jobs run at once, how much more they pay, how much faster they are done, or that the next one starts by itself.
+- [ ] **CLI-UI-131**: When a stage raises the time away, the card of CLI-UI-028 (stages reached) shall state the new longest time.
+- [ ] **CLI-UI-132**: When a stage opens links, jobs or a Challenge, the card of CLI-UI-028 (stages reached) shall name it, and for jobs and a Challenge lead to its page in the Hub.
+- [ ] **CLI-UI-133**: While rules without designs are in force, the Designs tab shall say what is missing under the terms of CLI-TREE-001 to CLI-TREE-003 (rules without Skills).
 
 ## The living machine
 
@@ -447,6 +519,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PIC-012**: While Overclock runs, the picture shall let every line, filled place and block glow.
 - [x] **CLI-PIC-013**: The app shall not brighten any area of the picture larger than one place more than twice within a second.
 - [x] **CLI-PIC-014**: If the machine has reached a stage that the app has no picture for, then the app shall draw the last stage it knows.
+- [ ] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, with places for links as well as for the other parts.
+- [ ] **CLI-PIC-064**: While a machine has links, the picture shall draw their main line as a fourth one and describe their number and share to VoiceOver, and shall show the mark of a design that raises link in the color and hatching of Network.
 
 ### Purchases
 
