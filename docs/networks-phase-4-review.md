@@ -1,6 +1,6 @@
 # Networks · Phase 4 review
 
-**Status: waits for approval.** Phase 4 looked for situations that the requirements leave open and for rules that clash when combined. It also brings the pictures of the five new stages and a faster era, as you asked. No game, server or app code has changed.
+**Status: approved on 29 December 2026, with all three recommendations.** You asked for an independent audit of the design before phase 5. Phase 4 looked for situations that the requirements leave open and for rules that clash when combined. It also brings the pictures of the five new stages and a faster era, as you asked. No game, server or app code has changed.
 
 There are **12 new requirements** and 23 reworded ones. The update now has 210 new requirements in total.
 
