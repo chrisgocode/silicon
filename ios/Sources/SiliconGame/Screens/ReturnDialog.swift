@@ -2,10 +2,10 @@
 import SwiftUI
 
 // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-031, CLI-UI-003, CLI-UI-005
-struct ReturnDialog: View {
+struct ReturnDialog<Links: View>: View {
     let summary: ReturnSummary
-    let report: () -> Void
     let dismiss: () -> Void
+    @ViewBuilder let links: () -> Links
     @AccessibilityFocusState private var focused: Bool
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     @State private var contentHeight: CGFloat?
@@ -22,23 +22,20 @@ struct ReturnDialog: View {
             VStack(spacing: 6) {
                 // Keep the same text elements at every size. Only the body scrolls.
                 ScrollView {
-                    earnings.frame(maxWidth: .infinity)
+                    VStack(spacing: 8) {
+                        earnings
+                        links()
+                    }.frame(maxWidth: .infinity)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                             contentHeight = ceil($0)
                         }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(maxHeight: contentHeight)
-                HStack(spacing: 10) {
-                    Button(action: report) {
-                        Sprite("book", 26).frame(minWidth: 26, minHeight: 42)
-                    }.buttonStyle(ArcadeKey(color: .gold, filled: false))
-                        .accessibilityLabel("Full return report").accessibilityIdentifier("return.report")
-                    Button(action: dismiss) {
-                        Text("Continue").font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.45)
-                            .frame(maxWidth: .infinity, minHeight: 42)
-                    }.buttonStyle(ArcadeKey()).accessibilityIdentifier("continue")
-                }
+                Button(action: dismiss) {
+                    Text("Continue").font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.45)
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                }.buttonStyle(ArcadeKey()).accessibilityIdentifier("continue")
             }
             .padding(18).frame(maxWidth: 380)
             .background(Color.deck)
@@ -48,6 +45,7 @@ struct ReturnDialog: View {
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape, dismiss)
+            .font(.pixel())
             .onAppear { focused = true }
         }
     }
@@ -74,7 +72,7 @@ struct ReturnDialog: View {
             ForEach(summary.orders, id: \.self) { order in detail("bot", order, .sea) }
             if let boosts = summary.overclocks { detail("bolt", boosts, .gold) }
             if let limit = summary.limit {
-                Text(limit).font(.callout).foregroundStyle(Color.faint).multilineTextAlignment(.center)
+                Text(limit).font(.pixel(21)).foregroundStyle(Color.faint).multilineTextAlignment(.center)
             }
         }.padding(.vertical, 8).accessibilityElement(children: .combine)
             .accessibilityIdentifier("return.summary").accessibilityFocused($focused)

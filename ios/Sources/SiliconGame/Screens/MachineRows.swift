@@ -10,16 +10,16 @@ struct StageCard: View {
     private var title: String { card.kind == .newRules ? "Your machine has new rules" : card.stages.count == 1 ? "\(card.stages[0].name) reached" : "\(card.stages.count) stages reached" }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Text(title).font(.pixel(30)).accessibilityAddTraits(.isHeader)
             ForEach(card.stages, id: \.feature) { stage in
                 VStack(alignment: .leading, spacing: 2) {
-                    if card.stages.count > 1 || card.kind == .newRules { Text(stage.name).font(.headline) }
-                    if stage.speed > 1 { Text("Production is \(stage.speed) times faster").font(card.stages.count > 1 ? .subheadline : .headline) }
-                    if !stage.opens.isEmpty { Text("Opens \(Words.list(stage.opens))").font(.subheadline) }
+                    if card.stages.count > 1 || card.kind == .newRules { Text(stage.name).font(.pixel(24)) }
+                    if stage.speed > 1 { Text("Production is \(stage.speed) times faster").font(.pixel(card.stages.count > 1 ? 20 : 24)) }
+                    if !stage.opens.isEmpty { Text("Opens \(Words.list(stage.opens))").font(.pixel(20)) }
                 }
                 .accessibilityElement(children: .combine)
             }
-            Text(card.text).font(.subheadline)
+            Text(card.text).font(.pixel(20))
             Button("Continue", action: close).buttonStyle(ChoiceStyle(main: true)).accessibilityIdentifier("card.close").padding(.top, 2)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).overlay { Rectangle().strokeBorder(Layer.output.fill, lineWidth: 2) }
@@ -70,8 +70,7 @@ struct PlanSheet: View {
     var body: some View {
         NavigationStack {
             Rows {
-                Section { Text("When research is free, the first project below that can still improve and is not too expensive starts next. The machine saves Cycles for it.") }
-                if let failure { Text(failure).foregroundStyle(Color.gold) }
+                Section { Text("The lab saves Cycles for the first eligible project under your limit.") }
                 // @spec CLI-EDIT-013
                 if needsReview {
                     Section {
@@ -105,10 +104,11 @@ struct PlanSheet: View {
                 }
                 if running { Section { Button("Turn automatic research off", role: .destructive) { submit(.stopPlan) }.foregroundStyle(Color.danger).frame(minHeight: 44) } }
             }
-            .navigationTitle("Research plan").navigationBarTitleDisplayMode(.inline)
+            .feedback(failure, id: "plan.error") { failure = nil }
+            .pixelTitle("Research plan")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if initial == draft { dismiss() } else { discarding = true } } }
-                ToolbarItem(placement: .confirmationAction) { Button(needsReview ? "Apply" : "Save") { submit(draft.tap) }.disabled(!invalid.isEmpty).accessibilityIdentifier("plan.save") }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if initial == draft { dismiss() } else { discarding = true } }.font(.pixel()) }
+                ToolbarItem(placement: .confirmationAction) { Button(needsReview ? "Apply" : "Save") { submit(draft.tap) }.font(.pixel()).disabled(!invalid.isEmpty).accessibilityIdentifier("plan.save") }
             }
         }
         .onChange(of:committed) {

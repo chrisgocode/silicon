@@ -5,7 +5,7 @@ import XCTest
     func testOnePortraitReturnsToEveryCallerOffline() throws {
         let app = launch()
         for tab in ["machine", "build", "lab", "skills"] {
-            app.go("tab." + tab)
+            if tab != "machine" { app.go("tab." + tab) }
             XCTAssertEqual(app.buttons["portrait"].label, "Player profile and settings")
             app.go("portrait")
             app.show("profile.edit", "messages", "playerCard", "settings", "profile.portrait")
@@ -13,7 +13,7 @@ import XCTest
             app.absent("profile.title", "cycles", "rate", "tab.build", "buy.core")
             if tab == "machine" { try audit(app) }
             app.go("back")
-            XCTAssertTrue(app.buttons["tab." + tab].isSelected)
+            if tab == "machine" { app.show("stage") } else { XCTAssertTrue(app.buttons["tab." + tab].isSelected) }
         }
     }
 
@@ -46,6 +46,17 @@ import XCTest
         app.go("portrait")
         XCTAssertEqual(app.element("profile.name").label, "**Ada**")
         app.show("profile.portrait.2", "profile.title.1")
+    }
+
+    // @spec CLI-LAY-019, CLI-PROF-009
+    func testNameValidationDoesNotMovePortraitChoices() {
+        let app = launch()
+        app.go("portrait", "profile.edit")
+        let before = app.element("portrait.0").frame
+        app.go("name.clear")
+        app.show("name.error")
+        app.disabled("profile.save")
+        XCTAssertEqual(app.element("portrait.0").frame, before)
     }
 
     // Seed draft text through the input binding, since the software keyboard cannot

@@ -64,7 +64,6 @@ struct PlayerPage: View {
                 }.padding(8).background(Color.deck)
                 ScrollView {
                     VStack(alignment:.leading,spacing:10) {
-                        if let failure { Text(failure).foregroundStyle(Color.gold).accessibilityIdentifier(stale ? "profile.changed" : page == .choose ? "choice.changed" : page == .machines ? "switch.failed" : "problem") }
                         if let q = question {
                             Text(q.warning).accessibilityIdentifier(q.id == "restore.confirm" ? "restore.summary" : "consequences")
                             Button(q.label) { question = nil; run(q.id == "restore.confirm" ? "restore.pending" : q.id == "switch.confirm" ? "switch.loading" : q.id) { guard q.source == game.screen.saveId else { throw NotNow.gone }; try await q.execute() } }
@@ -75,6 +74,12 @@ struct PlayerPage: View {
                         } else { contents }
                     }.frame(maxWidth:560,alignment:.leading).padding(14).frame(maxWidth:.infinity)
                 }.scrollDismissesKeyboard(.interactively)
+                .feedback(feedbackText, id: feedbackID) {
+                    stored = false
+                    failure = nil
+                    restored = false
+                    resetFailed = false
+                }
                 if page == .edit && !game.closedAccount {
                     Button("Save profile") { save() }.buttonStyle(ArcadeKey(color:.sea))
                         .disabled(stale || draft.normalized == nil).accessibilityIdentifier("profile.save")
@@ -89,6 +94,24 @@ struct PlayerPage: View {
                 Button("Keep editing",role:.cancel) {}.accessibilityIdentifier("keepEditing")
             }
         }
+    }
+    // @spec CLI-LAY-019, CLI-PROF-009
+    private var feedbackText: String? {
+        if let failure { return failure }
+        if page == .profile && resetFailed { return "Reset failed. Retry to check this profile." }
+        if page == .profile && stored { return "Saved on this device." }
+        if page == .archives && restored { return "Machine restored." }
+        return nil
+    }
+    private var feedbackID: String {
+        if failure != nil {
+            if page == .edit && stale { return "profile.changed" }
+            if page == .choose { return "choice.changed" }
+            if page == .machines { return "switch.failed" }
+            return "problem"
+        }
+        if restored { return "restore.success" }
+        return resetFailed ? "reset.failed" : "profile.saved"
     }
     @ViewBuilder var contents: some View {
         switch page {
@@ -120,7 +143,7 @@ struct PlayerPage: View {
                 .accessibilityLabel(known ? Appearance.portraits[a.portrait] : "Relay")
                 .accessibilityIdentifier(!known || game.closedAccount ? "profile.defaultPortrait" : id == "card" || a.portrait == 0 ? id+".portrait" : id+".portrait.\(a.portrait)")
             VStack(alignment:.leading) {
-                Text(verbatim:a.name).font(.title2.bold()).accessibilityIdentifier(id+".name")
+                Text(verbatim:a.name).font(.pixel(30)).lineLimit(id == "draft" ? 1 : nil).accessibilityIdentifier(id+".name")
                 if a.title > 0, Appearance.titles.indices.contains(a.title) {
                     Text(Appearance.titles[a.title]).font(.pixel()).foregroundStyle(Color.gold)
                         .accessibilityIdentifier(id == "card" ? "card.title" : id+".title.\(a.title)")
@@ -130,13 +153,14 @@ struct PlayerPage: View {
     }
     @ViewBuilder var profile: some View {
         banner(value,"profile")
-        if stored { Text("Saved on this device only.").accessibilityIdentifier("profile.saved") }
         if game.closedAccount { Text("Account closed").accessibilityIdentifier("account.closed") }
         else if game.profile == nil {
-            if resetFailed { Text("Reset failed. Retry to check this profile again.").accessibilityIdentifier("reset.failed") }
             Button("Retry") { game.reloadProfile() }.accessibilityIdentifier("profile.retry")
             Button("Reset local profile") { resetting = true }.accessibilityIdentifier("profile.reset")
-            if resetting { Button("Confirm reset") { reset() }.accessibilityIdentifier("reset.confirm") }
+                .confirmationDialog("Reset local profile?", isPresented: $resetting) {
+                    Button("Confirm reset", role: .destructive) { reset() }.accessibilityIdentifier("reset.confirm")
+                }
+
         }
         HStack {
             Text(stage).accessibilityIdentifier("profile.stage")
@@ -161,13 +185,19 @@ struct PlayerPage: View {
     @ViewBuilder var edit: some View {
         banner(draft,"draft")
         HStack {
-            TextField("Display name",text:$draft.name).textFieldStyle(.roundedBorder).autocorrectionDisabled().accessibilityValue(Text(verbatim:draft.name)).accessibilityIdentifier("name")
-            Button("Clear") { draft.name = "" }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("name.clear")
+            TextField("Display name",text:$draft.name).font(.pixel()).textFieldStyle(.plain).padding(8).frame(minHeight:44).background(Color.raised).border(Color.edge,width:2).autocorrectionDisabled().accessibilityValue(Text(verbatim:draft.name)).accessibilityIdentifier("name")
+            if stale {
+                Button("Reload") { game.reloadProfile(); draft = value; original = game.profile; stale = false; failure = nil }
+                    .buttonStyle(ArcadeKey()).accessibilityIdentifier("profile.reload")
+            } else {
+                Button("Clear") { draft.name = "" }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("name.clear")
+            }
         }
-        if draft.normalized == nil { Text("Enter 1–14 visible characters on one line. Remove hidden controls.").accessibilityIdentifier("name.error") }
-        if stale {
-            Button("Reload") { game.reloadProfile(); draft = value; original = game.profile; stale = false; failure = nil }.accessibilityIdentifier("profile.reload")
-        }
+        // Measure the full hint even when it is invisible. Invalid input stays editable.
+        Text("Use 1–14 visible characters on one line.")
+            .font(.pixel(19)).foregroundStyle(Color.gold)
+            .opacity(draft.normalized == nil ? 1 : 0)
+            .accessibilityHidden(draft.normalized != nil).accessibilityIdentifier("name.error")
         Text("Portrait").font(.pixel(26))
         HStack {
             ForEach(0..<4,id:\.self) { i in
@@ -271,13 +301,14 @@ struct PlayerPage: View {
     // @spec CLI-REV-010, CLI-REV-027, CLI-REV-028, CLI-REV-029
     // @spec CLI-REV-030, CLI-REV-031, CLI-REV-032
     @ViewBuilder var archives: some View {
-        if restored { Text("Restored this machine.").accessibilityIdentifier("restore.success") }
+        // Refresh and retry states follow the entries, so a failure cannot move Restore.
+        copies(localCopies,device:true)
+        copies(cloudCopies,device:false)
         if readingLocal { ProgressView("Checking this device…").accessibilityIdentifier("local.checking") }
         else if localFailure {
             Text("Couldn’t read this device’s saves.").accessibilityIdentifier("local.failed")
             Button("Retry device check") { Task { await load() } }.accessibilityIdentifier("local.retry")
         } else if localCopies.isEmpty { Text("No device copies").accessibilityIdentifier("local.empty") }
-        copies(localCopies,device:true)
         if checking { ProgressView("Checking cloud saves…").accessibilityIdentifier("remote.checking") }
         else if let remoteIssue {
             if !cloudCopies.isEmpty {
@@ -290,14 +321,13 @@ struct PlayerPage: View {
                 Text("No recoverable saves").accessibilityIdentifier("archives.empty")
             } else { Text("No cloud copies").accessibilityIdentifier("remote.empty") }
         }
-        copies(cloudCopies,device:false)
     }
     func copies(_ entries:[RecoverableSave],device:Bool) -> some View {
         ForEach(Array(entries.enumerated()),id:\.element.id) { i,save in
             let stale = device ? readingLocal || localFailure : checking || remoteIssue != nil
             Text("\(save.deviceName) · \(save.operations) Operations" + (stale ? " · last checked" : ""))
                 .accessibilityIdentifier((device ? "local." : "archive.") + String(i+1))
-            Text(save.expires.map { "Kept until \($0.formatted())" } ?? "On this device").font(.footnote)
+            Text(save.expires.map { "Kept until \($0.formatted())" } ?? "On this device").font(.pixel(19))
             guarded("Restore",(device ? "local.restore." : "restore.") + String(i+1)) { try await game.restore(save.id,confirmed:$0) }
                 .disabled(stale || game.screen.status == .recovering || game.screen.status == .review || (device && !localReady))
         }

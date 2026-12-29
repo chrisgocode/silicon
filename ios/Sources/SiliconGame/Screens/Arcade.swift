@@ -11,7 +11,7 @@ extension Font {
         guard let url = Bundle.module.url(forResource: "Jersey10", withExtension: "ttf", subdirectory: "Arcade") else { return false }
         return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
     }()
-    static func pixel(_ size: CGFloat = 22) -> Font {
+    public static func pixel(_ size: CGFloat = 22) -> Font {
         _ = registered
         return .custom("Jersey10-Regular", size: size, relativeTo: .body)
     }

@@ -15,6 +15,7 @@ import SwiftUI
                 case nil: Color.clear
                 }
             }
+            .font(.pixel())
             .task { await open() }
         }
     }

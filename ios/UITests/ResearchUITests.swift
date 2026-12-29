@@ -91,7 +91,7 @@ import XCTest
         app.go("tab.skills")
         app.show("tree.board", "count.efficiency")
         XCTAssertTrue(app.staticTexts["Choose one"].firstMatch.exists)
-        app.go("tab.machine")
+        app.go("tab.skills")
         XCTAssertEqual(tab.value as? String, "3 Insights. Can learn")
         app.go("tab.skills", "skill.dense", "learn.dense")
         app.says("tree.insights", "1 Insight")
@@ -157,7 +157,7 @@ import XCTest
     // @spec CLI-EDIT-001, CLI-EDIT-002, CLI-EDIT-003, CLI-EDIT-004, CLI-EDIT-009, CLI-EDIT-019, CLI-EDIT-021, CLI-EDIT-025
     func testKeepEditingDoesNotAuthorizeOrdersDuringAnAbsence() {
         let app = scenario("ordersOffHourAway")
-        app.go("tab.skills", "orders.edit", "orders.parts", "tab.build")
+        app.go("tab.skills", "orders.edit", "orders.parts", "tab.skills")
         app.show("keepEditing", "discard")
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -170,10 +170,10 @@ import XCTest
         XCTAssertTrue(app.element("tab.build").wait(for:\.isHittable,toEqual:true,timeout:3))
         app.go("tab.build", "discard")
         XCTAssertTrue(app.buttons["tab.build"].isSelected)
-        app.go("tab.machine", "return.report")
+        app.go("tab.build")
         app.says("return.orders", "off")
-        app.show("return.away", "orders.skipped")
-        app.go("back", "tab.skills", "orders.edit")
+        app.show("return.summary", "orders.skipped")
+        app.go("continue", "tab.skills", "orders.edit")
         XCTAssertEqual(app.element("orders.parts").value as? String, "0")
     }
 

@@ -25,7 +25,7 @@ extension Color {
 extension View {
     /// Apple's lists and bars on the same background as the game.
     // @spec CLI-UI-112, CLI-UI-113
-    func onWafer() -> some View { scrollContentBackground(.hidden).background(Color.wafer).tint(Layer.metal.line) }
+    func onWafer() -> some View { font(.pixel()).scrollContentBackground(.hidden).background(Color.wafer).tint(Layer.metal.line) }
 }
 /// A list whose rows have the color of the game.
 struct Rows<Content: View>: View {
@@ -36,13 +36,53 @@ struct Rows<Content: View>: View {
 struct Part<Content: View>: View {
     let title: String, content: Content
     init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
-    var body: some View { Section { content } header: { Text(title).foregroundStyle(Color.faint) } }
+    var body: some View { Section { content } header: { Text(title).font(.pixel(21)).foregroundStyle(Color.faint) } }
 }
-extension Font {
-    /// Only the machine speaks in this typeface.
-    static let voice = Font.system(.footnote, design: .monospaced)
-    /// Numbers use the wide cut with fixed digits, so they do not jump while counting.
-    static func figure(_ style: Font.TextStyle) -> Font { .system(style).weight(.semibold).width(.expanded).monospacedDigit() }
+// @spec CLI-LAY-019, CLI-LAY-020
+extension View {
+    func pixelTitle(_ title: String) -> some View {
+        navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { Text(title).font(.pixel(24)).accessibilityAddTraits(.isHeader) } }
+    }
+
+    func feedback(_ message: String?, id: String, dismiss: @escaping () -> Void = {}) -> some View {
+        overlay(alignment: .top) {
+            if let message { Feedback(message, id: id, dismiss: dismiss) }
+        }
+    }
+}
+
+/// Feedback lives over the task. A new message starts a new announcement and timer.
+/// Persistent save actions are separate from these dismissible explanations.
+struct Feedback: View {
+    let text: String, id: String, dismiss: () -> Void
+    @State private var hidden = false
+
+    init(_ text: String, id: String, dismiss: @escaping () -> Void) {
+        self.text = text
+        self.id = id
+        self.dismiss = dismiss
+    }
+    private func close() { hidden = true; dismiss() }
+    var body: some View {
+        Group {
+            if !hidden {
+                Button(action: close) {
+                    HStack(spacing: 10) {
+                        Text(text).multilineTextAlignment(.leading).font(.pixel(21)).fixedSize(horizontal: false, vertical: true)
+                        Text("×").font(.pixel(26)).accessibilityHidden(true)
+                    }.padding(10).frame(minHeight: 44).background(Color.deck).border(Color.gold, width: 2)
+                }.buttonStyle(.plain).foregroundStyle(Color.gold).padding(6)
+                    .accessibilityLabel(text).accessibilityHint("Dismiss").accessibilityIdentifier(id)
+            }
+        }
+        .task(id: text) {
+            hidden = false
+            AccessibilityNotification.Announcement(text).post()
+            do { try await Task.sleep(for: .seconds(7)) } catch { return }
+            close()
+        }
+    }
 }
 /// The same with seconds, for times that a purchase changes by less than a minute.
 func fineSpan(_ seconds: Int) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2)) }

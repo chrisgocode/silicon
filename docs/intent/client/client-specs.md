@@ -38,7 +38,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TIME-008**: While the app is running, the app shall leave the credited-time mark unchanged when the wall clock is changed.
 - [x] **CLI-TIME-009**: When a confirmed checkpoint is adopted, the app shall set the credited-time mark to its server anchor plus the elapsed time of the remaining local history.
 - [x] **CLI-TIME-010**: While the credited-time mark is ahead of the corrected wall clock after a reboot, the app shall keep active play available and explain that a sync restores time away.
-- [ ] **CLI-TIME-011**: When the player opens the full return report, the app shall show active income, away income, capped time, completed work and pending status separately.
+- [ ] **CLI-TIME-011**: When showing a return summary, the app shall distinguish net Cycles, away Operations, elapsed time, any cap and relevant completed work without an expanded report.
 - [x] **CLI-TIME-012**: When adopting a checkpoint, the app shall settle its measured time first and then settle as away any time by which the credited-time mark is still earlier than that response's server time.
 - [x] **CLI-TIME-013**: When a response contains the server time, the app shall save the difference between it and the device's clock.
 - [x] **CLI-TIME-014**: When a machine without a confirmed checkpoint first receives the server time, the app shall settle its measured time and then set its credited-time mark to that server time.
@@ -152,8 +152,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-003**: While playing, the app shall keep one header with Cycles, Operations per second and the player portrait visible during scrolling.
 - [x] **CLI-NAV-004**: While a tab is locked by progression, the app shall offer a direct link naming the next reachable prerequisite without exposing unrevealed entries, balances or rewards.
 - [x] **CLI-NAV-005**: When a new player first opens Machine, the app shall offer a direct route to the starting parts in Build.
-- [ ] **CLI-NAV-006**: When a tab is left, the app shall retain the expanded Machine report, Build section, batch and filter, inspected project and selected branch and node for this session.
-- [ ] **CLI-NAV-007**: When a player returns to or reselects a tab in the same session, the app shall restore its last selection and list position unless a direct link supplies a different target.
+- [ ] **CLI-NAV-006**: When a tab is left, the app shall retain Build section, batch and filter, inspected project and selected branch and node for this session.
+- [ ] **CLI-NAV-007**: When a player reopens a task, the app shall restore its selection and list position unless a direct link supplies a different target.
 - [ ] **CLI-NAV-008**: The app shall track each task list's reading position by first visible item ID and offset independently for each Build section and Designs filter.
 - [ ] **CLI-NAV-009**: When a player follows a current in-game link, the app shall open and focus the named destination and item without performing its purchase or command.
 - [x] **CLI-NAV-010**: If a linked target no longer exists at activation, then the app shall explain the change at the caller without activating a replacement row.
@@ -169,15 +169,17 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-020**: If a player or machine switch fails, then the app shall resume the original session at its last valid task without restoring explicitly discarded edits.
 - [ ] **CLI-NAV-021**: When presenting live values across a window, the app shall derive both columns and all active offers from the same numbered machine snapshot independently of labeled historical comparisons.
 - [x] **CLI-NAV-022**: When a view appears, disappears or changes column, the app shall issue no gameplay decision solely because of that view event.
-- [x] **CLI-NAV-023**: When Machine is in front after at least 60 seconds away, it shall present a compact modal once per absence with signed net Cycles, Operations gained, time away, any capped time, Continue and a route to the full report under CLI-TIME-011 and CLI-TIME-018 through CLI-TIME-023.
-- [x] **CLI-NAV-024**: When Continue, accessibility Escape or the full report is selected in the return modal, the app shall dismiss the modal without changing earnings or dismissing urgent warnings.
-- [ ] **CLI-NAV-025**: When a return report names newly opened work, the app shall link directly to its destination under CLI-NAV-009.
+- [x] **CLI-NAV-023**: When Machine is in front after at least 60 seconds away, it shall present a compact modal once per absence with signed net Cycles, Operations gained, time away, any capped time and Continue.
+- [x] **CLI-NAV-024**: When Continue, accessibility Escape or a valid work link is selected, the app shall dismiss the modal without changing earnings or dismissing urgent warnings.
+- [ ] **CLI-NAV-025**: When a return summary names newly opened work, the app shall link directly to its destination under CLI-NAV-009.
 - [x] **CLI-NAV-026**: When the stage label is activated, Machine shall open goal and time-away details.
 - [x] **CLI-NAV-027**: When the terminal line is activated, Machine shall open the log under CLI-MSG-005.
-- [x] **CLI-NAV-028**: When an unresolved save warning exists, Machine shall keep it visible independently of the return summary and full report.
-- [x] **CLI-NAV-029**: While Machine is visible, the app shall present the living picture, terminal line and progress with Overclock and the Lab shortcut when unlocked.
+- [x] **CLI-NAV-028**: When an unresolved save warning exists, Machine shall keep it visible independently of the return summary.
+- [x] **CLI-NAV-029**: While Machine is the home view or a full tablet column, the app shall present the living picture, terminal line and progress with Overclock and the Lab shortcut when unlocked.
 - [ ] **CLI-NAV-030**: If a saved scroll anchor is gone, then the app shall use the fallback order of CLI-NAV-015 for the viewport, giving an explicit link or restored interaction focus precedence.
-- [x] **CLI-NAV-031**: After the return modal closes, Machine shall keep the full report available via the clock beside the stage in that session until a later absence replaces it.
+- [x] **CLI-NAV-031**: When the stage clock is tapped, Machine shall reopen the same compact summary with no secondary report route.
+
+- [ ] **CLI-NAV-032**: While playing, the bar shall show only Build, Lab and Skills and tapping the selected one shall request home through the normal departure checks.
 
 ## Layout and accessibility
 
@@ -198,6 +200,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-LAY-015**: When a window expands or changes size without collapsing, the app shall retain the selected task, editor and surviving focus across the layout change.
 - [ ] **CLI-LAY-016**: When Lab is already beside Machine, the Lab shortcut shall focus that column without reopening Lab or changing its selection.
 - [x] **CLI-LAY-017**: While a full-width private presentation replaces play, the app shall keep the game header out of the presentation and its accessibility tree.
+- [ ] **CLI-LAY-018**: While Build is open on a standard portrait phone, the app shall keep the live picture above a half-height panel with two equal upgrade columns scrolling independently of the section controls.
+- [ ] **CLI-LAY-019**: When validation or a temporary failure appears, the app shall preserve the positions of unrelated controls and keep corrective actions reachable.
+- [ ] **CLI-LAY-020**: While displaying app-owned text, the app shall use the scalable pixel typeface with fallback for unsupported glyphs.
+- [ ] **CLI-LAY-021**: While Overclock is running or cooling down, the app shall display its remaining time and prevent repeat activation without adding a message row.
 
 ## Build and purchase safety
 
@@ -225,7 +231,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-BUY-022**: When comparing purchase offers, the app shall compare the full quoted gain or resulting benefit independently of elapsed time, balance growth and display rounding, subject to CLI-BUY-011.
 - [x] **CLI-BUY-023**: If the last purchasable Open entry becomes Built during the visit, then Designs shall show the empty explanation without displacing retained rows.
 - [x] **CLI-BUY-024**: If an unseen design is built automatically, then the app shall move its New marker to Built under CLI-UI-057.
-- [x] **CLI-BUY-025**: When the player follows a design link from a return report, the app shall resolve its ID to Built if installed or Open if still available.
+- [x] **CLI-BUY-025**: When the player follows a design link from a return summary, the app shall resolve its ID to Built if installed or Open if still available.
 
 ## Lab and research plans
 

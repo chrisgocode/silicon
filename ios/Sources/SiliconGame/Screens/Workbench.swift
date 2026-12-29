@@ -42,10 +42,6 @@ struct Workbench: View {
     // @spec CLI-NAV-006, CLI-NAV-007, CLI-NAV-008, CLI-LAY-009, CLI-LAY-014, CLI-BUY-005, CLI-BUY-006, CLI-BUY-021
     var body: some View {
         VStack(spacing: 5) {
-            if panel.overclock.active {
-                Text("Overclock · " + panel.overclock.text).font(.pixel(19)).foregroundStyle(Color.sea)
-                    .frame(minHeight:size.isAccessibilitySize ? 0 : 50).accessibilityIdentifier("build.overclock")
-            } else if !size.isAccessibilitySize { Rail(text:"Build",icon:"hammer") }
             HStack(spacing: 1) {
                 ForEach(groups,id:\.self) { g in
                     let label = panel.sections.isEmpty && g == .compute ? "Parts" : g.rawValue.capitalized
@@ -75,7 +71,10 @@ struct Workbench: View {
             }
             let source = key
             let list = ScrollView {
-                VStack(spacing: 5) {
+                // @spec CLI-LAY-018
+                // Designs include variable-length requirements and links to missing parts.
+                let count = size.isAccessibilitySize || group == .designs ? 1 : 2
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6, alignment: .top), count: count), spacing: 6) {
                     ForEach(rows,id:\.item) { u in row(u).id(u.item) }
                     if group == .designs { footer }
                 }.scrollTargetLayout()
@@ -88,6 +87,9 @@ struct Workbench: View {
             }
         }.padding(.horizontal,7)
         // @spec CLI-NAV-014, CLI-NAV-015, CLI-NAV-030
+        .onChange(of: game.screen.offers.contains(.retrySaving)) { _, retry in
+            if !retry { state.error = nil }
+        }
         .onChange(of: rows.map(\.item)) { old, current in
             let removed = state.visible[key]?.first { old.contains($0) && !current.contains($0) }
             guard let focus = removed ?? state.positions[key], !current.contains(focus), let i = old.firstIndex(of:focus) else { return }
@@ -123,35 +125,34 @@ struct Workbench: View {
             Text(state.filter == "built" ? "No designs built yet." : state.filter == "next" ? "No other requirements in this stage." : "No designs ready. Check Next for parts.")
                 .font(.pixel()).padding().accessibilityIdentifier("designs.empty")
         }
-        if let more = section?.more { Text(more).font(.callout).accessibilityIdentifier("designs.more") }
+        if let more = section?.more { Text(more).font(.pixel(21)).accessibilityIdentifier("designs.more") }
     }
     // @spec CLI-BUY-001, CLI-BUY-002, CLI-BUY-003, CLI-BUY-004, CLI-BUY-008, CLI-BUY-020, CLI-BUY-023
     func row(_ u: Upgrade) -> some View {
         let id = u.item.rawValue, installed = group == .designs && state.filter == "open" && section?.built.contains { $0.item == u.item } == true
         let name = u.name.isEmpty ? Words.name(id) : u.name
-        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading)) : AnyLayout(HStackLayout())
         let closed = group == .designs && state.filter != "open"
         return VStack(alignment:.leading,spacing:5) {
-            layout {
-                Button { details = installed ? section?.built.first { $0.item == u.item } : u } label: {
-                    HStack(spacing:8) {
-                        Sprite(["core":"chip","memory":"ram","supply":"bolt","cooler":"fan","clock":"clock"][id] ?? (group == .designs ? "grid" : "tune"),30)
-                        VStack(alignment:.leading,spacing:2) {
-                            Text(name).font(.pixel(23))
-                            Text(gain(u)).font(.pixel(18)).foregroundStyle(Color.sea)
-                            if let d = u.doubles { Meter(share:d.share,color:.sky) }
-                        }
-                    }.frame(maxWidth:.infinity,minHeight:48,alignment:.leading).contentShape(Rectangle())
-                        .overlay(alignment:.topLeading) {
-                            if u.isNew { Sprite("star",15).accessibilityHidden(true).allowsHitTesting(false) }
-                        }
-                }.accessibilityIdentifier((closed ? (state.filter == "next" ? "closed." : "built.") : "detail.") + id)
-                    .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owned) owned, \(max(0,$0.count-$0.owned)) missing" }.joined(separator:", "))
-                if group != .designs { Text("Lv \(u.level)").font(.pixel(19)).accessibilityIdentifier("owned."+id) }
-                if !closed { price(u,installed) }
+            Button { details = installed ? section?.built.first { $0.item == u.item } : u } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 5) {
+                        Sprite(["core":"chip","memory":"ram","supply":"bolt","cooler":"fan","clock":"clock"][id] ?? (group == .designs ? "grid" : "tune"), 24)
+                        Text(name).font(.pixel(22)).fixedSize(horizontal: false, vertical: true)
+                        if u.isNew { Sprite("star", 15) }
+                    }
+                    if !closed { Text(gain(u)).font(.pixel(19)).foregroundStyle(Color.sea) }
+                }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+            }.accessibilityIdentifier((closed ? (state.filter == "next" ? "closed." : "built.") : "detail.") + id)
+                .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owned) owned, \(max(0,$0.count-$0.owned)) missing" }.joined(separator:", "))
+            if group != .designs {
+                HStack(spacing: 6) {
+                    Text("Lv \(u.level)").font(.pixel(18)).foregroundStyle(Color.sky).accessibilityIdentifier("owned."+id)
+                    if let d = u.doubles { Meter(share: d.share, color: .sky) }
+                }
             }
+            if !closed { price(u, installed) }
             if closed {
-                Text(u.about ?? gain(u)).font(.callout).accessibilityIdentifier("effect."+id)
+                Text(u.about ?? gain(u)).font(.pixel(21)).accessibilityIdentifier("effect."+id)
                 ForEach(u.needs.filter { $0.count > $0.owned },id:\.item) { need in
                     Button("\(Words.name(need.item.rawValue))  \(need.owned)/\(need.count)  ·  Build \(need.count-need.owned) more ›") {
                         let g = PartGroup.allCases.first { $0.items.contains(need.item) } ?? .compute
@@ -159,14 +160,7 @@ struct Workbench: View {
                     }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
                 }
             }
-            if state.error?.0 == u.item {
-                Text(state.error?.1 ?? "").foregroundStyle(Color.gold).accessibilityIdentifier(state.error?.1.contains("changed") == true ? "offer.changed" : "error."+id)
-                if game.screen.offers.contains(.retrySaving) {
-                    Button("Retry") { Task { try? await game.accept(.retrySaving); if !game.screen.offers.contains(.retrySaving) { state.error = nil } } }
-                        .accessibilityIdentifier("retry."+id).buttonStyle(ArcadeKey())
-                }
-            }
-        }.padding(9).background(Color.deck).border(Color.edge,width:2)
+        }.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(Color.deck).border(Color.edge,width:2)
         .onAppear { if closed && state.filter == "built" { game.sawBuilt(u.item) } }
     }
     func gain(_ u:Upgrade) -> String {
@@ -197,10 +191,11 @@ struct Workbench: View {
                 }
             }
         } label: {
-            VStack(spacing:0) {
+            HStack(spacing: 4) {
+                if u.price != nil && !installed { Sprite("coin", 18) }
                 Text(installed ? "Installed" : u.price?.short ?? "Max")
-                if u.price != nil { Text("×\(u.levels)").font(.pixel(17)).opacity(installed ? 0 : 1) }
-            }.frame(minWidth:group == .designs ? 95 : 62,minHeight:40)
+                if !installed && u.levels > 1 { Text("×\(u.levels)").font(.pixel(17)) }
+            }.frame(maxWidth: .infinity, minHeight: 36)
         }.buttonStyle(ArcadeKey(color:u.available ? .gold : .faint,filled:u.available,onPress:{ pressed = u }))
             .disabled(installed || pending.contains(u.item) || !u.available)
             .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : "\(u.levels) × \(u.spoken)")

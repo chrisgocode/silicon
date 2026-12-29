@@ -26,14 +26,14 @@ struct Laboratory: View {
                 VStack(alignment:.leading,spacing:6) {
                     LoopArt(key:"lab",playing:moving).aspectRatio(180/46,contentMode:.fit)
                         .accessibilityElement(children:.ignore).accessibilityLabel(moving ? "Lab" : "Lab, still").accessibilityIdentifier("lab.scene")
-                    if help { Text("Inspect any project. Start spends Cycles and occupies a slot until the simulation finishes that level.") }
+                    if help { Text("Choose a project. Start spends Cycles and fills one slot.") }
                     ForEach(p.running,id:\.spoken) { job in
                         Text("\(job.name) \(job.level)  ·  \(fineSpan(job.seconds))").font(.pixel()).foregroundStyle(Color.sea)
                             .accessibilityIdentifier("job.\(job.feature).\(job.level)")
                     }
                     if let planInfo = p.plan {
                         HStack {
-                            Text(planInfo.text).font(.callout).accessibilityIdentifier("plan.summary")
+                            Text(planInfo.text).font(.pixel(21)).accessibilityIdentifier("plan.summary")
                             Spacer()
                             Button("Plan") { plan() }.buttonStyle(ArcadeKey(color:.sea)).accessibilityIdentifier("plan.edit")
                         }.padding(7).background(Color.raised)
@@ -53,6 +53,7 @@ struct Laboratory: View {
                 }.padding(9)
             }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
         }
+        .feedback(changed ? "Offer changed. Check this level." : nil, id: "offer.changed") { changed = false }
         .onChange(of:focusRequest,initial:true) { if focusRequest > 0 { capacityFocused = true } }
     }
     // @spec CLI-LAB-006, CLI-LAB-007, CLI-UI-103
@@ -62,12 +63,6 @@ struct Laboratory: View {
             Text(r.effect?.text() ?? r.bonus).accessibilityIdentifier("project.effect")
             Text((r.price?.short ?? "—") + " Cycles").accessibilityIdentifier("project.price")
             Text(fineSpan(r.seconds ?? 0)).accessibilityIdentifier("project.duration")
-            if free == 0 || !r.available {
-                Text(free == 0 ? "All slots are busy. Wait for a project to finish." :
-                     r.price == nil ? "No more levels available." : "You need more Cycles to start this level.")
-                    .foregroundStyle(Color.gold).accessibilityIdentifier("project.reason")
-            }
-            if changed { Text("Offer changed. Review this level.").accessibilityIdentifier("offer.changed") }
             Button("Start") {
                 defer { offered = nil }
                 let old = offered ?? r
@@ -82,6 +77,10 @@ struct Laboratory: View {
                 }
             }.buttonStyle(ArcadeKey(color:.sea,filled:r.available,onPress:{ offered = r })).disabled(starting || !r.available || free == 0)
                 .accessibilityIdentifier("project.start")
+            if free == 0 || !r.available {
+                Text(free == 0 ? "Slots busy" : r.price == nil ? "Max level" : "Need more Cycles")
+                    .foregroundStyle(Color.gold).accessibilityIdentifier("project.reason")
+            }
         }.padding()
     }
 }
@@ -109,6 +108,14 @@ struct Board: View {
     @State private var problem: String?
     var skills: [SkillRow] { tree.branches.flatMap(\.places).flatMap(\.skills) }
     var orders: OrdersPanel? { tree.branches.compactMap(\.orders).first }
+    private var boardMessage: String? {
+        if editing && game.orderWriteFailed { return "Orders not saved. Check storage and retry." }
+        return revision ?? problem ?? tree.message
+    }
+    private var boardMessageID: String {
+        if editing && game.orderWriteFailed { return "orders.error" }
+        return revision == nil ? "offer.changed" : "rebuild.changed"
+    }
     let hues: [Color] = [.sky,.gold,.sea,.violet]
     var body: some View {
         VStack(spacing:2) {
@@ -125,7 +132,6 @@ struct Board: View {
                             Text(Words.insights(tree.insights)).accessibilityIdentifier("help.insights")
                             Text("Follow tracks from the processor. Inspect a node to see its cost and effect.")
                         }
-                        if let problem = problem ?? tree.message { Text(problem).foregroundStyle(Color.gold).accessibilityIdentifier("offer.changed") }
                         if editing, let orders { editor(orders) }
                         else {
                             if let next = tree.next { Text(next).font(.pixel(18)).foregroundStyle(Color.faint).accessibilityIdentifier("tree.next") }
@@ -145,6 +151,7 @@ struct Board: View {
                 }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
             }
         }
+        .feedback(boardMessage, id: boardMessageID) { problem = nil; revision = nil }
         .onChange(of:orders == nil) { if orders == nil { editing = false } }
         .confirmationDialog("Discard rebuild?",isPresented:$discarding) {
             Button("Discard",role:.destructive) { game.stopRearranging() }.accessibilityIdentifier("discard")
@@ -240,7 +247,7 @@ struct Board: View {
             }.font(.pixel()).padding(.horizontal,5).frame(minWidth:44,minHeight:44)
                 .background(marked ? hue.opacity(0.42) : Color.raised).background(Color.deck).contentShape(Rectangle())
                 .border(selected == row.item ? Color.ink : row.standing == .needsAbove ? Color.edge : hue,width:selected == row.item ? 4 : 2)
-                .overlay(alignment:.bottomTrailing) { if marked { Text("✓").font(.caption.bold()).background(Color.shade) } }
+                .overlay(alignment:.bottomTrailing) { if marked { Text("✓").font(.pixel(18)).background(Color.shade) } }
         }.accessibilityIdentifier(key).accessibilityLabel(row.spoken).accessibilityAddTraits((tree.rearranging == nil ? selected == row.item : marked) ? .isSelected : [])
     }
     // @spec CLI-TREE-012, CLI-TREE-013, CLI-TREE-014, CLI-TREE-020, CLI-UI-091
@@ -256,9 +263,9 @@ struct Board: View {
                         .disabled(row.standing != .available).accessibilityIdentifier("learn."+row.item.rawValue)
                 }
             }
-            Text(row.about).font(.callout)
-            Text(row.status).font(.callout).foregroundStyle(Color.gold).accessibilityIdentifier("skill.detail")
-            ForEach(row.changes,id:\.value) { Text($0.text).font(.caption) }
+            Text(row.about).font(.pixel(21))
+            Text(row.status).font(.pixel(21)).foregroundStyle(Color.gold).accessibilityIdentifier("skill.detail")
+            ForEach(row.changes,id:\.value) { Text($0.text).font(.pixel(18)) }
             if row.standing == .needsAbove, let branch = tree.branches.first(where:{ $0.places.flatMap(\.skills).contains(row) }),
                let prior = branch.places.flatMap(\.skills).first(where:{ $0.standing != .learned }) {
                 Button("Inspect " + prior.name) { selected = prior.item }.accessibilityIdentifier("prerequisite."+prior.item.rawValue).buttonStyle(ArcadeKey())
@@ -309,7 +316,6 @@ struct Board: View {
                     }
                 }.buttonStyle(ArcadeKey(color:.violet,onPress:{ pressedPlan = p })).disabled(!p.ready || confirming).accessibilityIdentifier("rebuild.confirm")
             }.buttonStyle(ArcadeKey(color:.violet))
-            if let revision { Text(revision).foregroundStyle(Color.gold).accessibilityIdentifier("rebuild.changed") }
             Text("Refund · " + Words.insights(game.screen.state.skills.reduce(0) { $0 + $1.cost })).accessibilityIdentifier("rebuild.refund")
             Text(Words.insights(p.left) + " left").accessibilityIdentifier("rebuild.remaining")
             let lost = game.screen.state.skills.filter { !p.marked.contains(Item($0.item)) }
@@ -319,7 +325,7 @@ struct Board: View {
             }
             if let why = p.why { Text(why) }
             ForEach(p.changes,id:\.value) { change in
-                Text(change.text).font(.callout).accessibilityIdentifier("rebuild." + (change.value == .operations ? "rate" : change.value.rawValue))
+                Text(change.text).font(.pixel(21)).accessibilityIdentifier("rebuild." + (change.value == .operations ? "rate" : change.value.rawValue))
             }
         }
     }
@@ -330,10 +336,6 @@ struct Board: View {
         return VStack(alignment:.leading,spacing:12) {
             OrdersView(orders:panel,change:game.change)
             if review {
-                if retry {
-                    Text("Orders weren’t saved. Check storage and try again.").accessibilityIdentifier("orders.error")
-                }
-                Text("Review changes").accessibilityIdentifier("orders.review")
                 if let current = displayed?.settings {
                     Text("Current · " + current.descriptionForPlayer).accessibilityIdentifier("orders.current")
                 }

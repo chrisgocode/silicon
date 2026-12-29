@@ -2,15 +2,15 @@ import XCTest
 
 @MainActor final class TabJourneyTests: XCTestCase {
     // @spec CLI-NAV-001, CLI-NAV-002, CLI-NAV-003, CLI-NAV-005, CLI-NAV-029, CLI-REV-018, CLI-LAY-003, CLI-LAY-008, CLI-BUY-021, CLI-UI-034
-    func testFirstSessionHasFourNamedDestinationsAndAPathToTheFirstPurchase() {
+    func testFirstSessionHasThreeNamedTabsAndAPathToTheFirstPurchase() {
         let app = launch()
         app.show("picture", "stage", "message", "progress", "cycles", "rate", "portrait", "overclock")
         app.absent("sync", "cloud", "strip")
         if app.frame.width < 700 { app.absent("buy.core") }
         XCTAssertEqual(app.images["picture"].frame.midX, app.frame.midX, accuracy: 2)
         let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab.'")).allElementsBoundByIndex
-        XCTAssertEqual(tabs.map(\.identifier), ["tab.machine", "tab.build", "tab.lab", "tab.skills"])
-        for (button, name) in zip(tabs, ["Machine", "Build", "Lab", "Skills"]) {
+        XCTAssertEqual(tabs.map(\.identifier), ["tab.build", "tab.lab", "tab.skills"])
+        for (button, name) in zip(tabs, ["Build", "Lab", "Skills"]) {
             XCTAssertTrue(button.isHittable && button.label.contains(name))
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)
@@ -21,7 +21,40 @@ import XCTest
         app.says("buy.core", "1")
         app.resumeSave()
         app.show("picture")
-        XCTAssertTrue(app.buttons["tab.machine"].isSelected)
+        XCTAssertTrue(app.buttons["stage"].isHittable)
+    }
+
+    // @spec CLI-NAV-032, CLI-LAY-018, CLI-LAY-020
+    func testBuildSharesThePhoneWithTheMachineAndTabsToggle() {
+        let app = launch()
+        app.go("tab.build")
+        app.show("picture", "buy.core", "buy.memory")
+        let first = app.element("buy.core").frame, second = app.element("buy.memory").frame
+        XCTAssertLessThan(first.maxX, second.minX)
+        XCTAssertEqual(first.midY, second.midY, accuracy: 2)
+        if app.frame.width < 700 {
+            let top = app.element("section.compute").frame.minY, bottom = app.buttons["tab.build"].frame.minY
+            XCTAssertEqual(top, (bottom + app.element("portrait").frame.maxY) / 2, accuracy: 14)
+            XCTAssertLessThanOrEqual(app.images["picture"].frame.maxY, top)
+        }
+        for tab in ["tab.build", "tab.lab", "tab.skills"] {
+            if tab != "tab.build" { app.go(tab) }
+            XCTAssertTrue(app.buttons[tab].isSelected)
+            app.go(tab)
+            XCTAssertFalse(app.buttons[tab].isSelected)
+            app.show("picture", "overclock")
+        }
+    }
+
+    // @spec CLI-LAY-019, CLI-LAY-021
+    func testRunningOverclockKeepsControlsStill() {
+        let app = launch()
+        let stage = app.buttons["stage"].frame, boost = app.buttons["overclock"]
+        app.go("overclock")
+        app.disabled("overclock")
+        boost.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertEqual(app.buttons["stage"].frame, stage)
+        app.absent("status", "refusal")
     }
 
     // @spec CLI-NAV-004, CLI-NAV-009, CLI-TREE-006, CLI-UI-082
@@ -33,7 +66,7 @@ import XCTest
             app.show("prerequisite")
             XCTAssertFalse(app.element("prerequisite").label.isEmpty)
             app.go("prerequisite")
-            XCTAssertTrue(app.buttons["tab.machine"].isSelected)
+            XCTAssertTrue(app.buttons["stage"].isHittable)
             app.show("progress")
         }
     }
@@ -44,7 +77,7 @@ import XCTest
         app.go("tab.build", "section.power", "batch", "batch.max")
         let row = bring("buy.capacitor", in: app)
         let y = settledTop(row)
-        for id in ["section.power", "cycles", "rate", "portrait", "tab.machine"] {
+        for id in ["section.power", "cycles", "rate", "portrait", "tab.build"] {
             XCTAssertTrue(app.element(id).isHittable, id)
         }
         app.go("section.designs", "designs.built")
@@ -54,7 +87,7 @@ import XCTest
         XCTAssertEqual(app.element("built.bus").frame.minY, built, accuracy: 2)
         app.go("tab.lab", "tab.build")
         XCTAssertTrue(app.buttons["designs.built"].isSelected)
-        app.go("section.power", "tab.build")
+        app.go("section.power", "tab.build", "tab.build")
         XCTAssertEqual(settledTop(row), y, accuracy: 2)
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -109,31 +142,30 @@ import XCTest
         }
         try audit(app)
         XCTAssertTrue(app.buttons["continue"].isHittable)
-        XCTAssertTrue(app.buttons["return.report"].isHittable)
+        app.absent("return.report", "return.active")
         app.go("continue")
         XCTAssertTrue(app.element("return.summary").waitForNonExistence(timeout: 4))
         app.show("review", "overclock")
-        app.go("tab.build", "tab.machine")
+        app.go("tab.build", "tab.build")
         app.absent("continue", "return.summary")
-        app.go("return.report")
-        app.show("return.active", "return.away", "return.capped", "return.completed", "return.pending")
+        app.go("return.clock")
+        app.show("return.summary", "continue")
+        app.absent("return.active", "return.report")
         app.go("return.copper")
         XCTAssertTrue(app.buttons["designs.built"].isSelected)
         app.says("built.copper", "New")
-        app.go("tab.machine", "tab.build")
+        app.go("tab.build", "tab.build")
         XCTAssertFalse(app.element("built.copper").label.contains("New"))
         app.show("review")
     }
 
     // @spec CLI-UI-005, CLI-NAV-023, CLI-NAV-024, CLI-NAV-031
-    func testReturnDialogAtLargestTypeCanOpenReportAndDismissOnce() {
+    func testReturnDialogAtLargestTypeKeepsContinueReachable() {
         let app = scenario("cappedReturnWithConflictAndNewCopper", largestText)
         XCTAssertTrue(app.buttons["continue"].isHittable)
-        app.go("return.report")
-        app.show("return.away")
-        app.go("back")
+        app.go("continue")
         app.absent("continue", "return.summary")
-        app.show("review", "return.report")
+        app.show("review", "return.clock")
     }
 
     // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-031
@@ -149,16 +181,15 @@ import XCTest
             XCTAssertFalse(credits.contains("capped"))
             app.go("continue")
             XCTAssertTrue(app.buttons["overclock"].wait(for: \.isHittable, toEqual: true, timeout: 5))
-            app.show("return.report")
+            app.show("return.clock")
         }
     }
 
     // @spec CLI-NAV-010, CLI-NAV-017
     func testRemovedLinkExplainsTheChangeAtItsCaller() {
         let app = scenario("removeCopperOnReportLink")
-        app.go("return.report", "return.copper")
-        app.show("return.completed", "target.changed")
-        XCTAssertTrue(app.buttons["tab.machine"].isSelected)
+        app.go("return.copper")
+        app.show("return.summary", "target.changed", "continue")
     }
 
     // @spec CLI-NAV-013, CLI-NAV-014, CLI-NAV-015, CLI-NAV-016, CLI-NAV-030, CLI-UI-039
@@ -253,8 +284,11 @@ import XCTest
     // @spec CLI-BUY-019, CLI-SET-007
     func testWriteFailureBelongsToThePurchasableRow() {
         let app = scenario("failFirstBuyCommit")
-        app.go("tab.build", "buy.core")
+        app.go("tab.build")
+        let before = app.element("buy.memory").frame
+        app.go("buy.core")
         app.show("error.core", "save.warning", "retry.core")
+        XCTAssertEqual(app.element("buy.memory").frame, before)
         app.go("tab.lab")
         app.show("save.warning")
         app.go("tab.build", "retry.core")

@@ -4,7 +4,10 @@ import SwiftUI
 /// Said while a tap waits for the first answer about a newer save.
 // @spec CLI-SYNC-030
 struct HeldRow: View {
-    var body: some View { HStack(spacing: 8) { ProgressView(); Text("Looking for newer play from your other device").font(.callout) }.accessibilityElement(children: .combine).accessibilityIdentifier("held") }
+    var body: some View {
+        ProgressView().frame(width: 44, height: 44)
+            .accessibilityLabel("Checking for newer play").accessibilityIdentifier("held")
+    }
 }
 /// What the machine may buy by itself, and how much it leaves.
 // @spec CLI-UI-098, CLI-UI-110
@@ -13,17 +16,17 @@ struct OrdersView: View {
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("What the machine may buy").font(.headline).accessibilityAddTraits(.isHeader)
-            Text(orders.text).font(.subheadline).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("orders.text")
+            Text("What the machine may buy").font(.pixel(24)).accessibilityAddTraits(.isHeader)
+            Text(orders.text).font(.pixel(20)).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("orders.text")
             toggle("Buy parts", \.parts, "orders.parts")
             toggle("Buy upgrades", \.upgrades, "orders.upgrades")
             toggle("Buy designs", \.designs, "orders.designs")
             VStack(alignment: .leading, spacing: 8) {
-                Text("Cycles to keep").font(.subheadline)
+                Text("Cycles to keep").font(.pixel(20))
                 (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))) {
                     ForEach(OrdersPanel.reserves, id: \.self) { bps in
                         let chosen = bps == orders.settings.reserveBps
-                        Button { var o = orders.settings; o.reserveBps = bps; change(o) } label: { Text(Words.percent(bps)).font(.figure(.footnote)).lineLimit(1) }
+                        Button { var o = orders.settings; o.reserveBps = bps; change(o) } label: { Text(Words.percent(bps)).font(.pixel(19)).lineLimit(1) }
                             .buttonStyle(Tab(layer: .output, open: chosen)).accessibilityLabel("Keep \(Words.percent(bps)) of your Cycles").accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("orders.keep.\(bps)")
                     }
                 }

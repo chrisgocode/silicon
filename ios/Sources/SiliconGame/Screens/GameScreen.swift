@@ -4,9 +4,9 @@ import SwiftUI
 public struct GameScreen: View {
     let game: Game, calm: Bool?
     public init(game: Game, calm: Bool? = nil) { self.game = game; self.calm = calm }
-    public var body: some View { Console(game: game, calm: calm == true).id(game.screen.saveId) }
+    public var body: some View { Console(game: game, calm: calm == true).font(.pixel()).id(game.screen.saveId) }
 }
-private enum Destination: String, CaseIterable {
+private enum Destination: String {
     case machine, build, lab, skills
     var sprite: String { switch self { case .machine: "monitor"; case .build: "hammer"; case .lab: "flask"; case .skills: "tree" } }
     var color: Color { switch self { case .machine: .sky; case .build: .gold; case .lab: .sea; case .skills: .violet } }
@@ -45,7 +45,7 @@ private struct MachineStack: Layout {
 private struct Console: View {
     let game: Game, calm: Bool
     enum Page: String, Identifiable {
-        case profile, account, messages, review, plan, stage, card, report
+        case profile, account, messages, review, plan, stage, card, welcome
         var id: Self { self }
     }
     @SwiftUI.Environment(\.dynamicTypeSize) var textSize
@@ -76,26 +76,22 @@ private struct Console: View {
     var stage: String { Words.name(MachineStage(of: s.state).rawValue) }
     var motion: PictureMotion { PhoneState.shared.motion(reduceMotion: calm || preference || reduced) }
     // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-031, CLI-PIC-040
-    var returnReport: ReturnSummary? {
+    var lastAbsence: ReturnSummary? {
         guard let summary = s.summary, summary.awaySeconds >= 60 else { return nil }
         return summary
     }
     var welcome: ReturnSummary? {
-        guard tab == .machine, sheet == nil, departure == nil, returnReport != summaryClosed else { return nil }
-        return returnReport
+        guard tab == .machine, sheet == nil, departure == nil, lastAbsence != summaryClosed else { return nil }
+        return lastAbsence
     }
     var visible: Bool { phase == .active && sheet == nil && welcome == nil }
-    func openReport(_ summary: ReturnSummary) {
-        summaryClosed = summary
-        missingTarget = false
-        sheet = .report
-    }
     // @spec CLI-NAV-001, CLI-NAV-002, CLI-NAV-003, CLI-NAV-005, CLI-NAV-017, CLI-NAV-018, CLI-NAV-021, CLI-NAV-022
     // @spec CLI-LAY-001, CLI-LAY-002, CLI-LAY-003, CLI-LAY-004, CLI-LAY-005, CLI-LAY-006, CLI-LAY-007, CLI-LAY-008
     var body: some View {
         GeometryReader { g in
             let split = UIDevice.current.userInterfaceIdiom == .pad && g.size.width >= 760 && !textSize.isAccessibilitySize && tab != .machine
-            let show = split || tab == .machine
+            let compactBuild = tab == .build && !split && !textSize.isAccessibilitySize && g.size.height >= 520
+            let show = split || tab == .machine || compactBuild
             // Keep the caller's selection in Console, but remove play from the private accessibility tree.
             // @spec CLI-LAY-017, CLI-NAV-019
             Group {
@@ -104,15 +100,17 @@ private struct Console: View {
                 } else {
                     VStack(spacing: 0) {
                         header
-                        warnings
-                        HStack(spacing: 0) {
-                            if show {
-                                GeometryReader { area in machine(area.size.height) }
-                                    .frame(maxWidth: split ? g.size.width * 0.46 : 580)
-                            }
-                            if split { Divider().overlay(Color.edge) }
-                            if tab != .machine { task.frame(maxWidth: 680) }
-                        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        GeometryReader { area in
+                            playArea(area.size, split: split, compactBuild: compactBuild)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .overlay(alignment: .top) {
+                                    if tab == .build, let (item, text) = build.error {
+                                        purchaseFeedback(item, text)
+                                    } else if let refusal {
+                                        Feedback(refusal, id: "refusal") { self.refusal = nil }
+                                    }
+                                }
+                        }
                         tabs
                     }
                 }
@@ -127,21 +125,21 @@ private struct Console: View {
         .disabled(welcome != nil)
         .accessibilityHidden(welcome != nil)
         .fullScreenCover(item: Binding(
-            get: { sheet ?? (welcome == nil ? nil : Page.report) },
+            get: { sheet ?? (welcome == nil ? nil : Page.welcome) },
             set: { sheet = $0 }
         )) { page in
-            // The welcome and its details share a presentation, so opening the
-            // report never briefly returns focus to the controls underneath.
-            if page == .report, let summary = welcome {
-                ReturnDialog(summary: summary, report: { openReport(summary) },
-                             dismiss: { summaryClosed = summary })
-                    .foregroundStyle(Color.ink).presentationBackground(.clear)
-                    .interactiveDismissDisabled()
+            if page == .welcome, let summary = welcome {
+                ReturnDialog(summary: summary, dismiss: { summaryClosed = summary }) {
+                    returnLinks(summary)
+                }
+                .foregroundStyle(Color.ink).presentationBackground(.clear)
+                .interactiveDismissDisabled()
             } else {
-                destination(page).foregroundStyle(Color.ink).tint(Color.sea)
+                destination(page).font(.pixel()).foregroundStyle(Color.ink).tint(Color.sea)
             }
         }
         .onChange(of: s.summary) { _, summary in
+            missingTarget = false
             if summary == nil { summaryClosed = nil }
         }
         .disabled(departure != nil)
@@ -164,6 +162,40 @@ private struct Console: View {
                         .accessibilityAction(.escape) { departure = nil }
                 }
             }
+        }
+    }
+    // @spec CLI-LAY-018, CLI-PIC-040
+    @ViewBuilder private func playArea(_ size: CGSize, split: Bool, compactBuild: Bool) -> some View {
+        if compactBuild {
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    stageBar
+                    scene
+                }.frame(height: size.height / 2)
+                task.padding(.top, 6).overlay(alignment: .top) { Color.gold.frame(height: 2) }
+            }.frame(maxWidth: 580)
+        } else {
+            HStack(spacing: 0) {
+                if split || tab == .machine {
+                    machine(size.height).frame(maxWidth: split ? size.width * 0.46 : 580)
+                }
+                if split { Divider().overlay(Color.edge) }
+                if tab != .machine { task.frame(maxWidth: 680) }
+            }
+        }
+    }
+
+    // @spec CLI-LAY-019, CLI-BUY-016, CLI-BUY-019
+    @ViewBuilder private func purchaseFeedback(_ item: Item, _ text: String) -> some View {
+        if s.offers.contains(.retrySaving) {
+            HStack {
+                Text(Words.name(item.rawValue) + " · " + text).accessibilityIdentifier("error." + item.rawValue)
+                Button("Retry") {
+                    Task { try? await game.accept(.retrySaving) }
+                }.buttonStyle(ArcadeKey()).accessibilityIdentifier("retry." + item.rawValue)
+            }.padding(8).background(Color.deck).border(Color.gold, width: 2).padding(6)
+        } else {
+            Feedback(text, id: text.contains("changed") ? "offer.changed" : "error." + item.rawValue) { build.error = nil }
         }
     }
     @ViewBuilder var task: some View {
@@ -233,6 +265,7 @@ private struct Console: View {
             Task { if tab != .skills { await game.closeSkills() } }
         }
         if tab == .build { game.finishBrowsing(); build.openOrder = [] }
+        refusal = nil
         tab = next
         if next == .skills { game.openSkills() }
     }
@@ -240,12 +273,13 @@ private struct Console: View {
     // @spec CLI-UI-081, CLI-UI-083, CLI-UI-084
     var tabs: some View {
         HStack(spacing: 2) {
-            ForEach(Destination.allCases, id: \.self) { dest in
+            // @spec CLI-NAV-032
+            ForEach([Destination.build, .lab, .skills], id: \.self) { dest in
                 let active = dest == tab
                 let summary = dest == .skills ? p.skills : nil
                 let fresh = summary?.isNew == true && !active
                 let ready = summary?.affordable == true
-                Button { go(dest) } label: {
+                Button { go(active ? .machine : dest) } label: {
                     VStack(spacing: 1) {
                         HStack(spacing: 2) {
                             if ready {
@@ -269,6 +303,7 @@ private struct Console: View {
                 }.accessibilityIdentifier("tab." + dest.rawValue)
                     .accessibilityLabel(dest.rawValue.capitalized)
                     .accessibilityValue([summary?.text, ready ? "Can learn" : nil, fresh ? "New" : nil].compactMap { $0 }.joined(separator: ". "))
+                    .accessibilityHint(active ? "Tap again to show Machine" : "")
                     .accessibilityAddTraits(active ? .isSelected : [])
             }
         }.frame(height: textSize.isAccessibilitySize ? 89 : 64).background(Color.shade)
@@ -283,6 +318,7 @@ private struct Console: View {
             stat("coin","Cycles",p.cycles,"cycles",.gold)
             stat("wave","Ops/s",p.rate,"rate",.sea)
             if s.state.insights > 0 { stat("gem","Insights", Amount(String(s.state.spendable)),"insights",.violet) }
+            warnings
             Button { request(.profile) } label: {
                 Sprite(portraitKey,40).frame(width: 44,height: 44).contentShape(Rectangle())
             }.accessibilityLabel("Player profile and settings").accessibilityIdentifier("portrait")
@@ -299,51 +335,49 @@ private struct Console: View {
             .modifier(Said(id: id,text: p.spoken[id] ?? (value.exact + " " + label)))
     }
     // @spec CLI-EDIT-008, CLI-REV-001, CLI-REV-002, CLI-REV-003, CLI-REV-011, CLI-SET-007, CLI-SET-008
+    // Urgent actions occupy the counter bar. They never insert a row above play.
     @ViewBuilder var warnings: some View {
-        if s.held != nil { HeldRow() }
-        if s.offers.contains(.retrySaving) { Button("Save failed · Retry") { Task { try? await game.accept(.retrySaving) } }.accessibilityIdentifier("save.warning").buttonStyle(ArcadeKey()) }
-        if s.status == .recovering { Button("Recovery options") { sheet = .account }.accessibilityIdentifier("recovery").buttonStyle(ArcadeKey()) }
-        else if s.status == .review { Button("Review two saves") {
-            if game.view.orders != nil { game.reviewOrders = true }
-            sheet = .review
-        }.accessibilityIdentifier("review").buttonStyle(ArcadeKey()) }
-        else if !s.offers.subtracting([.retrySaving]).isEmpty { Button("Review account") { sheet = .account }.accessibilityIdentifier("reviewAccount").buttonStyle(ArcadeKey()) }
-        if let refusal { Button(refusal) { self.refusal = nil }.font(.callout).frame(minHeight: 44) }
+        if s.offers.contains(.retrySaving) {
+            warning("Retry save", "save.warning") { Task { try? await game.accept(.retrySaving) } }
+        } else if s.status == .recovering {
+            warning("Recovery", "recovery") { sheet = .account }
+        } else if s.status == .review {
+            warning("Review saves", "review") {
+                if game.view.orders != nil { game.reviewOrders = true }
+                sheet = .review
+            }
+        } else if !s.offers.isEmpty {
+            warning("Account", "reviewAccount") { sheet = .account }
+        } else if s.held != nil {
+            HeldRow()
+        }
     }
+
+    func warning(_ label: String, _ id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).font(.pixel(18)).lineLimit(2).minimumScaleFactor(0.52)
+                .frame(width: 64, height: 44).foregroundStyle(Color.gold)
+                .background(Color.raised).border(Color.gold, width: 2)
+        }.accessibilityIdentifier(id)
+    }
+
     // @spec CLI-NAV-026, CLI-NAV-027, CLI-NAV-028, CLI-NAV-029
     // @spec CLI-PIC-026, CLI-PIC-034, CLI-PIC-040, CLI-PIC-051, CLI-PIC-056, CLI-PIC-058, CLI-PIC-059, CLI-PIC-062
     // @spec CLI-UI-001, CLI-UI-013, CLI-UI-077, CLI-UI-078, CLI-UI-079, CLI-MSG-001, CLI-MSG-003, CLI-MSG-004
     func machine(_ height: CGFloat) -> some View {
         ScrollView {
             MachineStack(viewport: height) {
-                if let c = s.card {
-                    Button("★  " + (c.stages.last?.name ?? "New rules") + " reached  ›") { sheet = .card }
-                        .frame(maxWidth: .infinity,minHeight: 44).background(Color.raised).foregroundStyle(Color.gold)
-                        .accessibilityLabel(c.spoken).accessibilityIdentifier("card")
-                }
-                HStack(spacing: 4) {
-                    Button { sheet = .stage } label: {
-                        HStack {
-                            Text(stage.uppercased()).font(.pixel(32)).lineLimit(1).minimumScaleFactor(0.34)
-                            Spacer()
-                            Text(p.operations.short + " OPS").font(.pixel()).lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(Color.sky)
-                            Sprite("arrow",18)
-                        }.frame(minHeight: 44).contentShape(Rectangle())
-                    }.accessibilityIdentifier("stage")
-                    if welcome == nil, let summary = returnReport {
-                        Button { openReport(summary) } label: {
-                            Sprite("clock", 26).frame(width: 44, height: 44).contentShape(Rectangle())
-                        }.accessibilityLabel("Return report").accessibilityIdentifier("return.report")
+                stageBar
+                scene.overlay(alignment: .top) {
+                    if let c = s.card {
+                        Button("★  " + (c.stages.last?.name ?? "New rules") + " reached  ›") { sheet = .card }
+                            .frame(maxWidth: .infinity,minHeight: 44).background(Color.raised).foregroundStyle(Color.gold)
+                            .accessibilityLabel(c.spoken).accessibilityIdentifier("card")
                     }
-                }.padding(.horizontal,12)
-                VStack(alignment: .leading,spacing: 4) {
-                    Meter(share: p.progress?.share ?? 1)
-                    Text(p.progress?.text ?? "Final stage").font(.pixel(19)).foregroundStyle(Color.faint)
-                }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.combine).accessibilityIdentifier("progress")
-                scene.layoutValue(key: MachineStack.Room.self, value: true)
-                let message = Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state))
+                }.layoutValue(key: MachineStack.Room.self, value: true)
+                let message = s.notices.last.map { $0.headline } ?? Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state))
                 Button { sheet = .messages } label: {
-                    HStack { Text(">").foregroundStyle(Color.sea); Text(message); Spacer(); Sprite("book",20) }
+                    HStack { Text(">").foregroundStyle(Color.sea); Text(message).lineLimit(textSize.isAccessibilitySize ? nil : 2); Spacer(); Sprite("book",20) }
                         .font(.pixel(21)).frame(minHeight: 44).padding(.horizontal,12).background(Color.deck)
                 }.accessibilityLabel(message).accessibilityIdentifier("message")
                 VStack(spacing: 8) {
@@ -357,12 +391,31 @@ private struct Console: View {
                             HStack { Sprite("flask"); Text(labStatus); Spacer(); Sprite("arrow",18) }
                         }.buttonStyle(ArcadeKey(color:.sea,filled:false)).accessibilityIdentifier("lab.shortcut")
                     }
-                    Text(p.limitingText ?? p.away?.text ?? p.overclock.text)
-                        .font(.footnote).foregroundStyle(Color.faint).accessibilityIdentifier("status")
-                    ForEach(Array(s.notices.enumerated()), id: \.offset) { _, n in NoticeRow(notice:n) }
+                    if let limit = p.limitingText { Text(limit).foregroundStyle(Color.faint) }
                 }.padding(12)
             }
         }.scrollBounceBehavior(.basedOnSize).rememberOffset($machineOffset)
+    }
+    @ViewBuilder private var stageBar: some View {
+        HStack(spacing: 4) {
+            Button { sheet = .stage } label: {
+                HStack {
+                    Text(stage.uppercased()).font(.pixel(32)).lineLimit(1).minimumScaleFactor(0.34)
+                    Spacer()
+                    Text(p.operations.short + " OPS").font(.pixel()).lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(Color.sky)
+                    Sprite("arrow",18)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }.accessibilityIdentifier("stage")
+            if tab == .machine, lastAbsence != nil {
+                Button { missingTarget = false; summaryClosed = nil } label: {
+                    Sprite("clock", 26).frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel("While away").accessibilityIdentifier("return.clock")
+            }
+        }.padding(.horizontal,12)
+        VStack(alignment: .leading,spacing: 4) {
+            Meter(share: p.progress?.share ?? 1)
+            Text(p.progress?.text ?? "Final stage").font(.pixel(19)).foregroundStyle(Color.faint)
+        }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.combine).accessibilityIdentifier("progress")
     }
     var labStatus: String {
         let free = max(0,p.labs - p.running.count)
@@ -400,12 +453,15 @@ private struct Console: View {
     }
     var boost: some View {
         let o = p.overclock
-        return Button { tap(.overclock) } label: {
+        // @spec CLI-LAY-021
+        let available = o.ready && !o.active
+        return Button { if available { tap(.overclock) } } label: {
             HStack {
                 Sprite("bolt"); Text("OVERCLOCK").font(.pixel(26)); Spacer()
                 Text(o.active ? span(o.seconds) + " left" : o.ready ? "Start" : span(o.seconds))
             }.frame(minHeight: 44)
         }.buttonStyle(ArcadeKey(color: o.active ? .sea : o.ready ? .gold : .faint))
+            .disabled(!available)
             .accessibilityIdentifier("overclock").accessibilityLabel(p.spoken["overclock"] ?? o.text)
     }
     @ViewBuilder func destination(_ page: Page) -> some View {
@@ -419,43 +475,30 @@ private struct Console: View {
         default:
             NavigationStack {
                 Group {
-                    if page == .messages { MessageList(messages:s.messages) }
+                    if page == .messages { MessageList(messages:s.messages, notices:s.notices) }
                     else { ScrollView {
                         VStack(alignment:.leading,spacing:14) {
                             if page == .card, let card = s.card { StageCard(card:card) { game.closeCard(); sheet = nil } }
-                            else if page == .report, let summary = s.summary { report(summary) }
                             else {
                                 Text(stage).font(.pixel(36))
                                 Text(p.progress?.text ?? "Final stage").accessibilityIdentifier("goal")
-                                Text(p.away?.text ?? "Away production follows this machine’s current limits.").accessibilityIdentifier("away")
+                                if let away = p.away { Text(away.text).accessibilityIdentifier("away") }
                                 Text(p.operations.exact + " Operations")
                                 Text(p.overclock.text)
                                 unlocks
                             }
                         }.padding()
                     }.onWafer() }
-                }.toolbar { ToolbarItem(placement:.cancellationAction) { Button("Back") { sheet = nil }.accessibilityIdentifier("back") } }
+                }.toolbar { ToolbarItem(placement:.cancellationAction) { Button("Back") { sheet = nil }.font(.pixel()).accessibilityIdentifier("back") } }
             }
         }
     }
     // @spec CLI-TIME-011, CLI-NAV-009, CLI-NAV-010, CLI-NAV-023, CLI-NAV-024, CLI-NAV-025, CLI-NAV-031, CLI-BUY-025
-    @ViewBuilder func report(_ a: ReturnSummary) -> some View {
-        Text("Return report").font(.pixel(32)).foregroundStyle(Color.gold)
-        Text("Active · \(a.activeOperations) Operations in \(span(a.activeSeconds))").accessibilityIdentifier("return.active")
-        Text("Away · \(a.awayOperations) Operations in \(span(a.awaySeconds)) · \(a.netCycles) net Cycles").accessibilityIdentifier("return.away")
-        Text("Capped · \(span(a.cappedSeconds))").accessibilityIdentifier("return.capped")
-        if let limit = a.limit { Text(limit) }
-        Text("Completed work").font(.pixel(26)).accessibilityIdentifier("return.completed")
-        if let steps = a.steps { Text(steps) }
-        if let orders = a.effectiveOrders {
+    @ViewBuilder func returnLinks(_ a: ReturnSummary) -> some View {
+        if game.skippedOrders, let orders = a.effectiveOrders {
             Text("Auto orders · " + orders.descriptionForPlayer).accessibilityIdentifier("return.orders")
-            if game.skippedOrders {
-                Text("Changes awaiting review were skipped. The saved settings stayed in effect.")
-                    .accessibilityIdentifier("orders.skipped")
-            }
+            Text("Unconfirmed edits skipped.").foregroundStyle(Color.gold).accessibilityIdentifier("orders.skipped")
         }
-        ForEach(a.completed + a.orders + (a.overclocks.map { [$0] } ?? []), id:\.self) { Text($0) }
-        if missingTarget { Text("This design is no longer available.").accessibilityIdentifier("target.changed") }
         ForEach(a.designs,id:\.self) { id in
             Button("View " + (game.rules?.catalog.name(id) ?? Words.name(id))) {
                 let list = p.designs ?? p.sections.first { $0.section == .designs }
@@ -466,17 +509,17 @@ private struct Console: View {
                 build.focus(Item(id),in:build.filter)
                 game.selectSection(.designs)
                 go(.build)
-                sheet = nil
-            }.buttonStyle(ArcadeKey()).accessibilityIdentifier("return."+id)
+                summaryClosed = a
+            }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("return."+id)
         }
-        Text(s.status.rawValue).accessibilityIdentifier("return.pending")
+        if missingTarget { Text("Design unavailable").foregroundStyle(Color.gold).accessibilityIdentifier("target.changed") }
     }
     // @spec CLI-UI-007
     private var unlocks: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Unlocked").font(.headline)
+            Text("Unlocked").font(.pixel(24))
             ForEach(s.panel.unlocks, id: \.feature) { u in
-                VStack(alignment: .leading, spacing: 0) { Text(Words.name(u.feature)); Text(u.source).font(.subheadline).foregroundStyle(Color.faint) }.accessibilityElement(children: .combine)
+                VStack(alignment: .leading, spacing: 0) { Text(Words.name(u.feature)); Text(u.source).font(.pixel(20)).foregroundStyle(Color.faint) }.accessibilityElement(children: .combine)
             }
         }
     }
@@ -489,7 +532,6 @@ private struct Console: View {
             case .refused(let why): refusal = why
             case .notSaved: refusal = "This was not saved. Free some space on this device, then try again."
             }
-            if let refusal { AccessibilityNotification.Announcement(refusal).post() }
         }
     }
 }
@@ -500,7 +542,7 @@ struct Figure: View {
     let amount: Amount, style: Font.TextStyle
     @State private var exact = false
     var body: some View {
-        Text(exact ? Words.grouped(amount.exact) : amount.short).font(.figure(style)).fixedSize(horizontal: false, vertical: true)
+        Text(exact ? Words.grouped(amount.exact) : amount.short).font(.pixel(style == .title2 ? 30 : 22)).fixedSize(horizontal: false, vertical: true)
             .contentShape(Rectangle()).onTapGesture { exact.toggle() }.accessibilityRemoveTraits(.isButton)
     }
 }
@@ -523,10 +565,10 @@ struct ResearchRow: View {
         VStack(alignment: .leading, spacing: 10) {
             Button { if let p = research.price { tap(.research(quoted: p.exact)) } } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Research \(research.name), level \(research.level)").font(.headline)
-                    if let left = research.running { Text("Next level in \(span(left))").font(.subheadline) }
-                    else if let p = research.price { Text("\(p.short) Cycles for \(research.bonus)").font(.subheadline) }
-                    else { Text("Highest level reached").font(.subheadline) }
+                    Text("Research \(research.name), level \(research.level)").font(.pixel(24))
+                    if let left = research.running { Text("Next level in \(span(left))").font(.pixel(20)) }
+                    else if let p = research.price { Text("\(p.short) Cycles for \(research.bonus)").font(.pixel(20)) }
+                    else { Text("Highest level reached").font(.pixel(20)) }
                 }
             }
             .buttonStyle(Slab(layer: .output, enabled: research.available)).accessibilityIdentifier("research")
@@ -540,10 +582,22 @@ struct ResearchRow: View {
                     HStack(spacing: 8) {
                         Image(systemName: "repeat"); Text(research.repeating.map { "Repeats up to \(Words.grouped($0)) Cycles" } ?? "Repeat automatically"); Image(systemName: "chevron.up.chevron.down").imageScale(.small)
                     }
-                    .font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).contentShape(Rectangle())
+                    .font(.pixel(20)).foregroundStyle(Color.ink).contentShape(Rectangle())
                 }
                 .frame(minHeight: 44).accessibilityIdentifier("repeat")
             }
+        }
+    }
+}
+extension Notice {
+    var headline: String {
+        switch self {
+        case .timeRemoved(let seconds): span(seconds) + " removed · See log"
+        case .rulesChanged: "Rules updated · See log"
+        case .connectToRestoreAwayTime: "Connect to restore away time"
+        case .cannotSync: "This save can’t sync"
+        case .stepReached(let text): text
+        case .updateRequired: "Update to sync"
         }
     }
 }
@@ -556,13 +610,13 @@ struct NoticeRow: View {
             case .rulesChanged(let what): text("The rules changed", what.joined(separator: "\n"))
             case .connectToRestoreAwayTime: text("Time away could not be counted", "This device's clock moved back. Connect once and the missing time is added.")
             case .cannotSync: text("This save cannot sync", "You can keep playing it on this device.")
-            case .stepReached(let what): Text(what).font(.headline).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
+            case .stepReached(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
             case .updateRequired: text("An update is needed to sync", "Update SILICON in the App Store. You can keep playing until then.")
             }
         }
         .accessibilityElement(children: .combine)
     }
-    @ViewBuilder private func text(_ title: String, _ detail: String) -> some View { Text(title).font(.headline); Text(detail).font(.subheadline).foregroundStyle(Color.faint) }
+    @ViewBuilder private func text(_ title: String, _ detail: String) -> some View { Text(title).font(.pixel(24)); Text(detail).font(.pixel(20)).foregroundStyle(Color.faint) }
 }
 /// A number and its caption are one thing to VoiceOver, read as one sentence.
 private struct Said: ViewModifier {

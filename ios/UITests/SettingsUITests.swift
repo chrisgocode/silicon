@@ -58,7 +58,7 @@ import XCTest
         app.absent("profile.name", "rate", "cycles", "buy.supply")
         XCTAssertFalse(app.staticTexts["Ada"].exists)
         app.show("picture")
-        XCTAssertTrue(app.buttons["tab.machine"].isSelected)
+        XCTAssertTrue(app.buttons["stage"].isHittable)
         app.go("portrait")
         app.says("profile.name", "Grace")
         app.go("back", "tab.build")
@@ -88,7 +88,7 @@ import XCTest
     // @spec CLI-REV-003, CLI-REV-020, CLI-REV-022, CLI-REV-024, CLI-REV-025
     func testDuplicateNamesAndAReplacedComparison() {
         let app = scenario("sameDeviceNamesWithdrawThenResolve")
-        for tab in ["build", "lab", "skills", "machine"] {
+        for tab in ["build", "lab", "skills", "skills"] {
             app.go("tab." + tab)
             app.show("review")
         }

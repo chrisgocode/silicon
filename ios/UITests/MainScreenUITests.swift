@@ -7,11 +7,9 @@ import XCTest
     func testTheFullMachinePassesAppleAccessibilityAudit() throws {
         let app = reach("workstation")
         sleep(3) // The picture zooms out for two seconds when a stage is reached.
-        // The stage card and wrapped terminal message both take space from the room.
-        // A partially clipped status can still exist in the accessibility tree.
-        let status = app.staticTexts["status"], tab = app.buttons["tab.machine"]
-        XCTAssertTrue(status.exists && tab.exists)
-        XCTAssertLessThanOrEqual(status.frame.maxY, tab.frame.minY - 4)
+        let shortcut = app.buttons["lab.shortcut"], tab = app.buttons["tab.build"]
+        XCTAssertTrue(shortcut.exists && tab.exists)
+        XCTAssertLessThanOrEqual(shortcut.frame.maxY, tab.frame.minY - 4)
         try audit(app)
         tap("card", in: app)
         tap("card.close", in: app)
@@ -91,7 +89,7 @@ import XCTest
         XCTAssertTrue(appears(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'buy.core' AND label != %@", before)).firstMatch, within: 3))
         tap("section.power", in: app)
         _ = bring("buy.supply", in: app)
-        tap("tab.machine", in: app)
+        tap("tab.build", in: app)
         tap("card", in: app)
         XCTAssertTrue(appears(app.buttons["card.close"], within: 3))
     }
@@ -224,7 +222,7 @@ import XCTest
     func testReducedMotionKeepsTheStatus() {
         let app = launch(["-uiTestReduceMotion", "YES"])
         XCTAssertEqual(app.images["picture"].value as? String, "still")
-        XCTAssertTrue(app.descendants(matching: .any)["status"].exists)
+        app.show("progress", "overclock", "message")
     }
     // An app from Xcode offers the page. Its numbers are checked in PictureTests.swift.
     // @spec CLI-PIC-044, CLI-PIC-047, CLI-PIC-060
