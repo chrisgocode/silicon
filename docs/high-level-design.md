@@ -91,7 +91,7 @@ It starts right after Supercomputer V and takes a regular player about two weeks
 
 **A Breakthrough is chosen from three, and the other two come back.** The first three are Photonic links, Stacked circuits and Error-free qubits. Each changes a different thing: a section, milestones, jobs. The two that are not taken are offered again at the next Grand Challenge beside a new one. The choice sets the order and closes nothing, so it needs no way back.
 
-**Jobs live in Lab.** Lab shows Research and Jobs one above the other, and the bar keeps three tabs. A running job shows how much is left and what it pays. A finished one pays by itself, also while away, and the return summary names it.
+**Jobs, the Challenge and the Breakthroughs live in the [Hub](#the-hub).** A finished job pays by itself, also while away, and the return summary names it and leads to the next choice.
 
 **Part counts need more room.** A machine of the Networks era owns a quadrillion of a part by its third stage, which is the most that the rules allow today. The new rule version keeps these counts the way it keeps Cycles, without a limit in practice.
 
@@ -120,26 +120,43 @@ It starts right after Supercomputer V and takes a regular player about two weeks
 
 **The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with artificial intelligence. Which messages a machine has reached follows from its save, so every device shows the same ones.
 
-### Four places to play
+### Six places to play
 
-Machine is home. The bar has three labeled tabs in order, Build, Lab and Skills. Tap a tab to open its task, switch directly to another, or tap the selected one again to return home. Preserve the same edit protections on every exit. On phones, Build keeps the live machine above a half-height, independently scrolling two-column upgrade grid. Give Lab and Skills room for their longer tasks. A wide tablet can place the machine alongside its task.
+Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, Lab and Skills. On the left is what Cycles buy, on the right what time and Insights bring, and in the middle what the machine is used for. The bar gets this form together with the Networks era. Until then it has Build, Lab and Skills, with Designs inside Build. Tap a tab to open its task, switch directly to another, or tap the selected one again to return home. Preserve the same edit protections on every exit. On phones, Build and Designs keep the live machine above a half-height, independently scrolling two-column grid. Give the Hub, Lab and Skills room for their longer tasks. A wide tablet can place the machine alongside its task.
 
 | Place | First things in reach | Details available on demand |
 |---|---|---|
 | Machine | Living picture, next goal, Overclock, brief return summary and links to work that needs attention | Progress, time away and the machine log |
-| Build | Compute, Memory, Power and Designs as they unlock. A part or upgrade shows the quantity, cost and benefit together | Exact numbers, milestone details and explanations. Designs groups Open, Next and Built and omits batch controls |
+| Build | Compute, Memory, Power and Network as they unlock. A part or upgrade shows the quantity, cost and benefit together | Exact numbers, milestone details and explanations |
+| Designs | Open, Next and Built designs with their one-time prices | What a closed design needs |
+| Hub | What opens next, and a tile with the present state of each system | The page of each system, and all stages |
 | Lab | Active work, free capacity, projects and the next planned job | Project details and plan editing |
-| Skills | Spendable Insights, connected skill board and selected node | Prerequisites, swapping a choice and automation settings |
+| Skills | Spendable Insights, connected skill board and selected node | Prerequisites, swapping a choice |
 
 **Keep the route short.** Start on Machine. Build initially shows the two starting parts together. A tab awaiting its first unlock explains the next prerequisite without exposing the full catalog. When the current rules lack that feature, explain the need for compatible rules and keep offline play available. Keep the bar in place as the player progresses. The compact return summary can take the player directly to a newly opened design. A notice never changes the current tab on its own. Neither opening a destination nor inspecting a name spends anything.
 
 **Leave room for the decision.** Keep Cycles, production rate and the player portrait in reach. Show an actionable save problem in words on every tab. Routine sync status belongs in Settings. A price button makes a purchase using the displayed quote. Retain the price and meaningful change on the same tile, including non-production benefits like time away. Move explanations and history out of the purchase path first. On a short screen the current batch size opens a picker. Let a long list or larger text scroll within its destination before shrinking labels or touch targets. Keep section selection reachable.
 
-**Return to the same work.** Within one machine's session, remember the selected Build section, batch size, Designs filter, skill branch and each list's place. A switch from Designs to Lab and back to Build returns to Designs. Keep unfinished edits in explicit editors with their own exit behavior. A tab change by itself cannot submit an order or change a plan. Reset navigation on a change of machine. Only the existing game actions change a save.
+**Return to the same work.** Within one machine's session, remember the selected Build section, batch size, Designs filter, skill branch and each list's place. A switch from Power to Lab and back to Build returns to Power. Keep unfinished edits in explicit editors with their own exit behavior. A tab change by itself cannot submit an order or change a plan. Reset navigation on a change of machine. Only the existing game actions change a save.
 
-**Keep one machine.** Client owns the navigation state. All four destinations read the same local machine and use the existing command path. Give accessible feedback where the action happened. A hidden picture stops drawing, and an unseen stage transition waits for the visible machine. On compact screens this replaces the floating picture strip during purchases. The player can always return to the picture in one tap from another tab.
+**Keep one machine.** Client owns the navigation state. All destinations read the same local machine and use the existing command path. Give accessible feedback where the action happened. A hidden picture stops drawing, and an unseen stage transition waits for the visible machine. On compact screens this replaces the floating picture strip during purchases. The player can always return to the picture in one tap from another tab.
 
-**Why three tabs.** A dedicated Machine tab repeats the home view. Keeping the machine visible while shopping gives immediate feedback, and pairing upgrades leaves space to compare costs. At accessibility sizes prioritize readable, reachable upgrades over the picture and column count. Use scalable pixel text for game content. Keep transient feedback out of layout and use the existing countdown for cooldowns. The clock reopens the same compact summary. There is no separate report screen.
+**Why no tab for Machine.** A dedicated Machine tab repeats the home view. Keeping the machine visible while shopping gives immediate feedback, and pairing upgrades leaves space to compare costs. At accessibility sizes prioritize readable, reachable upgrades over the picture and column count. Use scalable pixel text for game content. Keep transient feedback out of layout and use the existing countdown for cooldowns. The clock reopens the same compact summary. There is no separate report screen.
+
+### The Hub
+
+**Build, Designs, Lab and Skills make the machine better. The Hub holds what the machine is used for.** This rule decides where a new system goes. A system that runs beside production gets a tile. More parts, designs, projects or skills go where their kind already is.
+
+- **One page of equal tiles, two in a row.** Each system has one tile with a fixed place, color and icon. A new one is added after the others, and none ever moves.
+- **A tile says how things stand**, so that opening it is only needed to decide something: time left, what can be chosen, on or off.
+- **Every tile of the installed rules is there from the first day.** A closed one is grey and names the stage or step that opens it. Systems that a later update brings are not announced.
+- **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine.
+- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
+- **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
+- **Something that waits is two taps away.** Machine shows one key for it beside Overclock, and the return summary has the same link. Neither moves the layout.
+- **The Hub tab always opens the page of tiles.** Tapped again it shows Machine, as every tab does. A system's page has a key back to the tiles.
+
+The bar has room for no sixth tab. The page has room for eight tiles and a row of up to four small keys, and the planned eras use seven tiles. When more than six are open, a tile puts its icon beside its name. The [study](ideas/hub-study.md) compares this with jobs in Lab, a tab for each system and sections.
 
 ### Pixel art and the skill board
 
@@ -147,7 +164,7 @@ Machine is home. The bar has three labeled tabs in order, Build, Lab and Skills.
 
 Show all skill branches as tracks on a board around a processor. Four fit in its corners. Networking is the fifth and a sixth follows in the last era, so the board gets an arrangement with room for six when Networking arrives. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
 
-The previous section selector for Skills is easier to read at large sizes but hides the relation between branches. Use the full board where it fits comfortably and the branch list where labels or touch targets would suffer. The pixel grid applies to artwork. Text and interaction targets can grow independently. Respect reduced motion in all four destinations.
+The previous section selector for Skills is easier to read at large sizes but hides the relation between branches. Use the full board where it fits comfortably and the branch list where labels or touch targets would suffer. The pixel grid applies to artwork. Text and interaction targets can grow independently. Respect reduced motion in all destinations.
 
 ### Player profile and private settings
 
@@ -322,8 +339,9 @@ These examples count prospective design areas whose behavior changes. They do no
 | Add a kind of purchase, such as designs | **4 · Economy, Content, Machine, Client** | Define its price, condition and effects in a new rule version, publish a catalog with a tested transition, move confirmed saves at a zero-time boundary, then show it beside the sections. A new design with a known effect needs Content alone |
 | Add a skill with a known effect | **1 · Content** | Publish a new catalog. Saves keep their skills and can learn the new one with the Insights they have |
 | Change how the machine looks, or what it says | **1 · Client** | Redraw a picture or rewrite a line. Rules, saves and the server stay as they are |
-| Move Designs into Build | **1 · Client** | Route notices to Build → Designs and preserve the previous parts list and quantity. Keep the existing quote and purchase paths |
-| Expand a return summary | **1 · Client** | Add only relevant work to the existing modal. Build, Lab and Skills keep their positions |
+| Give Designs its own tab | **1 · Client** | Route notices to Designs and keep the section and quantity of Build. Keep the existing quote and purchase paths |
+| Show a new kind of system, such as companions | **1 · Client** | Once its rules exist, add one tile and its page. The bar and every other tile stay as they are |
+| Expand a return summary | **1 · Client** | Add only relevant work to the existing modal. The tabs keep their positions |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
 The first six changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
@@ -345,7 +363,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Recovery | Ten retries of a lost response cause one economic effect. No silent branch loss in the two-device conflict scenarios. Every invalid merge leaves both histories recoverable |
 | Time and parity | Exact equality on shared reference histories, including boost expiry, offline cap, research completion and simultaneous events. No doubled elapsed interval |
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
-| Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
+| Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine, and start a waiting job within two. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
 | Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about two weeks. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |

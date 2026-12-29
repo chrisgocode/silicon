@@ -1,6 +1,6 @@
 # SILICON · An 8-bit machine
 
-**Phase 1 approved · Four tabs, pixel art, private profile and save safety.** The [high-level design](high-level-design.md#four-places-to-play) now groups purchases under Build. This is a proposal for the next client update before Networks. Build 30000014, the server, game rules and saves are unchanged. The [physical phone measurement](living-machine-phase-6-review.md) for the living machine remains open.
+**Phase 1 approved · Four tabs, pixel art, private profile and save safety.** The [high-level design](high-level-design.md#six-places-to-play) now groups purchases under Build. This is a proposal for the next client update before Networks. Build 30000014, the server, game rules and saves are unchanged. The [physical phone measurement](living-machine-phase-6-review.md) for the living machine remains open.
 
 [Play with the 8-bit study](ideas/pixel-navigation.html) · [Screen-by-screen review](navigation-screen-review.md) · [Screen inventory and Orbivore observations](ideas/navigation-study.md) · [Research and sources](ideas/navigation-research.md)
 

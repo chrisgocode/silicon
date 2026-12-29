@@ -374,4 +374,4 @@ Whether SwiftUI Canvas is fast and cool enough is decided by the measurement on 
 
 ## References
 
-[High-level design](../../high-level-design.md) · [Four places to play](../../high-level-design.md#four-places-to-play) · [Player profile and private settings](../../high-level-design.md#player-profile-and-private-settings) · [Solo play](../../high-level-design.md#solo-play-works-without-permission-from-a-server).
+[High-level design](../../high-level-design.md) · [Six places to play](../../high-level-design.md#six-places-to-play) · [Player profile and private settings](../../high-level-design.md#player-profile-and-private-settings) · [Solo play](../../high-level-design.md#solo-play-works-without-permission-from-a-server).

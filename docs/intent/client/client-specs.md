@@ -146,7 +146,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## Navigation and task state
 
 - [x] **CLI-NAV-001**: When the app starts a new process, the app shall open Machine with a fresh navigation session for the selected local save.
-- [x] **CLI-NAV-002**: While playing, the app shall keep one labeled tab bar in the order given by [Four places to play](../../high-level-design.md#four-places-to-play), including destinations awaiting unlock.
+- [x] **CLI-NAV-002**: While playing, the app shall keep one labeled tab bar in the order given by [Six places to play](../../high-level-design.md#six-places-to-play), including destinations awaiting unlock.
 - [x] **CLI-NAV-003**: While playing, the app shall keep one header with Cycles, Operations per second and the player portrait visible during scrolling.
 - [x] **CLI-NAV-004**: While a tab is locked by progression, the app shall offer a direct link naming the next reachable prerequisite without exposing unrevealed entries, balances or rewards.
 - [x] **CLI-NAV-005**: When a new player first opens Machine, the app shall offer a direct route to the starting parts in Build.

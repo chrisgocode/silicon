@@ -1,6 +1,6 @@
 # Networks · Phase 1 review
 
-**Status: waiting for approval.** This phase changes the [high-level design](high-level-design.md#the-networks-era) only. No requirement, rule, server or app code has changed.
+**Status: the era was approved on 29 December 2026. The [Hub](#the-hub) replaces jobs in Lab and waits for approval.** This phase changes the [high-level design](high-level-design.md#the-networks-era) only. No requirement, rule, server or app code has changed.
 
 ## Why now
 
@@ -24,7 +24,22 @@ About two weeks for a regular player. Each stage has five steps that pay Insight
 - A job counts what your machine makes anyway and takes nothing from it. A stronger machine or Overclock finishes it sooner. It also runs while you are away.
 - It pays Cycles or lab time, and the first time also Insights.
 - It cannot fail or expire, and there is no chance in it. Two offline phones see the same three offers.
-- Jobs are in Lab, below research. There is no fourth tab.
+- Jobs are in the Hub, the new middle tab.
+
+## The Hub
+
+**A middle tab for everything the machine is used for.** The bar becomes Build, Designs, **Hub**, Lab, Skills. On the left is what Cycles buy, on the right what time and Insights bring. The [pictures](ideas/hub.html) show it, and the [study](ideas/hub-study.md) has the research.
+
+- **At the top:** what opens next, and at which stage. It leads to all stages.
+- **Below:** one tile for each system. Now Jobs, Challenge, Breakthroughs and Automation. Later Companions, Sites and Universes.
+- A tile says how things stand, for example how long a job still takes. Orbivore's tiles only have a name.
+- The page looks the same from the first day. Closed tiles are grey and say where they open.
+- A mark appears only when you can do something now.
+- When a job is waiting, Machine shows a key for it beside Overclock. So the next job is two taps away.
+
+**Designs gets its own tab.** The Hub is only in the middle with two tabs on each side. Without Designs, Build has four sections instead of five in half a screen.
+
+**Automation moves out of Skills.** You still learn it there, but switch it on and off in the Hub.
 
 ## Grand Challenge and Breakthrough
 
@@ -46,11 +61,18 @@ I played a rough version with the real engine: five stages, 25 new things to buy
 
 All numbers are estimates. Parts at their limit slow the end of the trial, so the real strengths come from phase 5.
 
-## Decisions
+## Decided on 29 December 2026
 
-1. **Jobs in Lab, or a fourth tab?** Recommended: Lab. Both are work that runs by itself, and a tab for three cards would be mostly empty.
-2. **May the two other Breakthroughs come back?** Recommended: yes. The alternative is a choice for ever, which only hurts players who chose without knowing.
-3. **Twelve hours alone as a gift, or as something to buy?** Recommended: a gift. Whoever sleeps eight hours gains nothing from it, so buying it would break your 10% rule.
+- The stages, jobs and the Grand Challenge are approved.
+- The two other Breakthroughs come back.
+- Twelve hours alone are a gift.
+- Jobs do not go into Lab.
+
+## Still to decide
+
+1. **Is the Hub right as drawn?** Recommended: yes.
+2. **Designs as its own tab?** Recommended: yes. Otherwise nothing is really in the middle.
+3. **The name.** Recommended: Hub. It is short and says what it is. Core and Network are already names of other things.
 
 ## Later phases
 

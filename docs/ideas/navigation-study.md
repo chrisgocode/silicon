@@ -2,7 +2,7 @@
 
 The [8-bit study](pixel-navigation.html) supersedes this visual treatment. The screen inventory and comparison below explain the four-tab choice.
 
-This Phase 1 comparison records the alternatives behind the [selected four-tab layout](../high-level-design.md#four-places-to-play). It accompanies the [interactive study](navigation.html) and the [research brief](navigation-research.md). The phone uses sample amounts. Its drawing comes from our [living machine study](living-machine-pictures.html). No game state, network or store is connected.
+This Phase 1 comparison records the alternatives behind the [selected four-tab layout](../high-level-design.md#six-places-to-play). It accompanies the [interactive study](navigation.html) and the [research brief](navigation-research.md). The phone uses sample amounts. Its drawing comes from our [living machine study](living-machine-pictures.html). No game state, network or store is connected.
 
 ## Where the scroll comes from
 
