@@ -151,14 +151,14 @@ import XCTest
         app.says("skill.detail", "Can replace Twin machine")
         let balance = app.element("insights").label
         app.go("swap.scaling")
-        app.says("fork.summary", "Free", "Next swap at Server")
+        app.says("fork.summary", "Free", "Next swap at Supercomputer")
         app.go("cancel", "skill.twin")
         app.show("learned.twin")
         app.go("skill.scaling", "swap.scaling", "fork.confirm")
         app.show("learned.scaling")
         XCTAssertEqual(app.element("insights").label, balance)
         app.go("skill.twin")
-        app.says("skill.detail", "Next swap at Server")
+        app.says("skill.detail", "Next swap at Supercomputer")
         XCTAssertFalse(app.element("swap.twin").isEnabled)
     }
 
