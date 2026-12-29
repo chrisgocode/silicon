@@ -49,8 +49,8 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-043**: If a rule 4 catalog lacks a branch, skill or step of any rule 4 catalog whose saves would move to it, moves a skill to another place, or puts a new step before one that is already there, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-044**: If a rule 4 catalog lets a skill raise or grow with something else than in any rule 4 catalog whose saves would move to it, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-045**: When a rule 4 catalog passes every other check and raises thresholds of stages, changes costs, bonuses, intervals or Insights of skills and steps, or only adds skills and later steps, the release service shall allow its activation.
-- [ ] **CAT-PUB-046**: If a rule 3 catalog has an upgrade that compounds, or a rule 4 catalog has one that raises awaySeconds, overclockSeconds, partPrices or researchTime, then the release service shall reject it.
-- [ ] **CAT-PUB-047**: If all levels of an upgrade that compounds would together give more than a hundredth of the largest whole number in points, then the release service shall reject the catalog.
+- [x] **CAT-PUB-046**: If a rule 3 catalog has an upgrade that compounds, or a rule 4 catalog has one that raises awaySeconds, overclockSeconds, partPrices or researchTime, then the release service shall reject it.
+- [x] **CAT-PUB-047**: If all levels of an upgrade that compounds would together give more than a hundredth of the largest whole number in points, then the release service shall reject the catalog.
 
 ## Activation
 
@@ -100,4 +100,4 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-020**: When a solo state migrates between two rule 4 catalogs, the migration shall keep its learned skills, steps, settings for orders and an available rebuild.
 - [x] **CAT-MIG-021**: When a new rule 4 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
 - [x] **CAT-MIG-022**: When a migration between two rule 4 catalogs commits, the app shall meet CAT-MIG-016 (a short notice), and the notice shall also name the factor if the machine moved with its goal, and the Insights received.
-- [ ] **CAT-MIG-023**: When a migration makes an upgrade compound that the player owns, the notice under CAT-MIG-016 shall say that levels cost less and that the player's levels rose to match their strength, and shall not name such an upgrade as stronger.
+- [x] **CAT-MIG-023**: When a migration makes an upgrade compound that the player owns, the notice under CAT-MIG-016 shall say that levels cost less and that the player's levels rose to match their strength, and shall not name such an upgrade as stronger.

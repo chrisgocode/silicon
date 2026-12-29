@@ -1,12 +1,28 @@
-# SILICON · Upgrade prices · Research and proposal
+# SILICON · Gentler prices and faster buying · Review
 
-**Status: a proposal of 29 December 2026. Nothing in the game has changed.**
+**Status: built on 29 December 2026 on the branch `feature/fast-buying`. The three questions of the proposal were answered with yes the same day.**
+
+## What changed
+
+1. **Levels multiply.** Each level of the ten upgrades that raise production multiplies the one before it, so level 200 helps as much as level 2.
+2. **Gentler prices.** The next level of these ten costs 30% more instead of 100% more. Coolers, Capacitors, Voltage and Standby power stay as they were.
+3. **Same length.** A level gives 2% where it gave 10%, and 1% where it gave 5%. The goals from Computer on are set again, and Supercomputer still takes 6.6 days.
+4. **Every item still matters.** Leaving out any upgrade, design, project or skill delays Supercomputer by at least 10%. Four skills became a little stronger for that: Wide memory, Power planes, Better masks and Shared notes.
+5. **Every quick tap buys.** The key no longer waits for the last purchase to be saved. In a test of 30 taps at 15 to 20 a second, the old app bought 14 and the new one 27. The three it missed came 33 milliseconds after the tap before, faster than a finger.
+
+The exact numbers are in the economy design under [Gentler prices](intent/economy/economy-design.md#gentler-prices).
+
+## Existing saves
+
+They keep all their strength. Their levels rise to the number that gives this strength under the new rule: Clock speed at level 60 becomes level 99, and its next level costs less than before.
+
+**Later saves run ahead.** They start with the strength of the old levels and find cheap new ones. The simulated player who moves in the first morning still needs 6.5 days, one who moves on the third day reaches Supercomputer after 2.6.
 
 ## Finding
 
-The prices are too steep from the second day on, and the levels are too weak for them.
+The prices were too steep from the second day on, and the levels were too weak for them.
 
-| | SILICON today | Other idle games |
+| | SILICON before | Other idle games |
 |---|---|---|
 | Price of the next upgrade level | +100% for most upgrades | +7% in AdVenture Capitalist, about +10% in Idle Idol, +15% in Eric Guan's example |
 | What a level gives | +5% or +10% of the first value, added up. Level 81 of Clock speed makes cores about 1.1% better | Often added up too, but with a far flatter price, or +10% that compounds |
@@ -18,15 +34,15 @@ A steep price alone is not wrong. It becomes a wall when each level also gives l
 
 The regular player of the [economy design](intent/economy/economy-design.md#checking-the-pace), seven visits a day. Both games reach Supercomputer after 6.6 days.
 
-| Day | Today: upgrade levels bought per visit | Visits without one | Proposal: levels per visit | Visits without one |
+| Day | Before: levels bought per visit | Visits without one | Now | Visits without one |
 |---|---|---|---|---|
-| 1 | 26 | 1 of 7 | 50 | 1 of 7 |
-| 2 | 3.9 | 3 of 7 | 40 | 3 of 7 |
-| 3 | 1.1 | 4 of 7 | 6.7 | 1 of 7 |
-| 4 | 1.0 | 2 of 7 | 3.6 | 1 of 7 |
-| 5 | 1.1 | 0 of 7 | 4.3 | 1 of 7 |
-| 6 | 0.6 | 4 of 7 | 3.4 | 1 of 7 |
-| 7 | 0.8 | 2 of 5 | 2.2 | 1 of 5 |
+| 1 | 25.9 | 1 of 7 | 51.9 | 0 of 7 |
+| 2 | 3.9 | 3 of 7 | 47.7 | 3 of 7 |
+| 3 | 1.1 | 4 of 7 | 6.4 | 1 of 7 |
+| 4 | 1.0 | 2 of 7 | 3.7 | 1 of 7 |
+| 5 | 1.1 | 0 of 7 | 3.6 | 0 of 7 |
+| 6 | 0.6 | 4 of 7 | 2.4 | 2 of 7 |
+| 7 | 1.0 | 1 of 4 | 3.5 | 0 of 4 |
 
 The simulated player buys what pays best. A person who spreads purchases evenly probably meets the wall earlier.
 
@@ -37,23 +53,12 @@ The simulated player buys what pays best. A person who spreads purchases evenly 
 | Only a flatter price, at the same strength | The era shrinks from 6.6 to between 0.8 and 3.9 days. Upgrades are soon too weak to be worth buying, and the last days have almost none |
 | Only a flatter price and weaker levels | Same length, but from the fourth day mostly 0 to 1 levels per visit |
 | More doublings for parts | A little faster, still about one level or fewer per visit |
-| Compounding levels at today's price and strength | Income runs away beyond the limits of the engine |
-| **Compounding levels, price +30%, strength 2% or 1%** | **Same length, 3 to 7 levels per visit on most later days** |
+| Compounding levels at the old price and strength | Income runs away beyond the limits of the engine |
+| **Compounding levels, price +30%, strength 2% or 1%** | **Same length, 2 to 6 levels per visit on the later days** |
 
-## Proposal
+## Decision that differs from the proposal
 
-1. Each level of an upgrade that raises production multiplies the one before it, so level 200 helps as much as level 2.
-2. The next level of these ten upgrades costs 30% more instead of 100% more. The other four stay as they are for now.
-3. Each level gives 2% where it gives 10% today, and 1% where it gives 5%.
-4. The goals from Computer on rise, so that the era keeps its length. Operations end near 10^48 instead of 10^42.
-
-Leaving out one choice must still delay Supercomputer by at least 10%. With these first numbers 41 of 43 upgrades, designs and projects pass. Power grid (8.5%) and Dual rail (9.2%) need slightly more strength. The skills have not been measured yet.
-
-## What it needs
-
-- **A new rule version.** Levels add up in the engine today, so this is more than new numbers: engine, catalog, a new app build and a publication on the server.
-- **A rule for existing saves.** They must only gain. Bought levels stay, and Operations, Cycles and prices rise together with the goals, as in the last update.
-- **The compounding was simulated** by handing the engine the compounded bonus after each step. The final numbers have to come from the changed engine.
+The proposal expected a new rule version. Instead a catalog can say for each upgrade that its levels multiply. Saves need no new format, and apps that do not know the field are kept away by the minimum build.
 
 ## Sources
 

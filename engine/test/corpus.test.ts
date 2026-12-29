@@ -189,7 +189,7 @@ collect('machines-4', put => {
 
 describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
-  // @spec ECO-CON-017
+  // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
     expect(text(engine[c.call](bytes(c.input)))).toBe(c.output)
   })

@@ -134,6 +134,7 @@ private struct Shop {
             Words.about(upgrade?.raises ?? "", gives)
         }
     }
+    // @spec CLI-UI-118
     /// What the bought levels of an upgrade add by now, with everything that strengthens upgrades. Seconds stand beside their total instead.
     private func worth(_ u: DesignsCatalog.Upgrade) -> String? {
         var points = s.bonus(Item(u.item))
