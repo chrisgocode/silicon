@@ -10,6 +10,7 @@ const goals: Record<string, string[]> = {
 /** The catalog of the design, typed by hand like machines.3. A test compares it with the tables there and with the shipped file. */
 export const gentle: SkillsCatalog = edited(c => {
   c.catalogId = 'machines.4'
+  c.planSkill = 'labs'
   for (const p of c.parts) p.limit = 10 ** 15
   for (const s of c.stages) if (goals[s.feature]) [s.operations, ...s.steps.map(x => x.operations)].forEach((_, i) => { (i ? s.steps[i - 1]! : s).operations = goals[s.feature]![i]! })
   for (const u of c.upgrades) if (['core', 'memory', 'supply', 'operations', 'cycles'].includes(u.raises)) Object.assign(u, { bonus: ['operations', 'cycles'].includes(u.raises) ? 100 : 200, compounds: true, growth: 13, limit: 1000 })

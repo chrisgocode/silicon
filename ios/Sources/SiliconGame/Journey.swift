@@ -219,6 +219,7 @@ extension Game {
                 s.jobs = [.init(startId:"first",feature:"parallelism",level:5,dueTick:5,paid:"1",bonusBps:500),
                           .init(startId:"second",feature:"lithography",level:1,dueTick:5,paid:"1",bonusBps:500)]
             }
+            if name == "planEligibilityChanges" { s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == book.planSkill }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) } }
             if name == "longBuild" {
                 s.cores = 100; s.memory = 100
                 s.designs = book.designs.filter { ["copper","bus","trench"].contains($0.item) }.map { .init(item:$0.item,bonus:$0.bonus) }

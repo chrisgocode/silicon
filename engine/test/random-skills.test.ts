@@ -8,7 +8,7 @@ import { referenceEngine } from './reference'
 const KINDS: Raises[] = ['core', 'memory', 'supply', 'production', 'operations', 'cycles', 'away', 'awaySeconds', 'overclock', 'overclockSeconds', 'overclockLength', 'partPrices', 'researchTime']
 const NEW: SkillRaises[] = ['doublings', 'projects', 'levels', 'labs', 'orders', 'autoOverclock']
 // The same idea as random-designs.test.ts for rule 4. Intervals of a few seconds make automation frequent.
-// @spec ECO-COMP-001, ECO-COMP-002, ECO-COMP-004, ECO-CON-006, ECO-CON-017, ECO-VER-012, ECO-MOVE-013, ECO-MOVE-019, ECO-AUTO-018, ECO-AUTO-024
+// @spec ECO-COMP-001, ECO-COMP-002, ECO-COMP-004, ECO-PLAN-015, ECO-PLAN-016, ECO-PLAN-017, ECO-CON-006, ECO-CON-017, ECO-VER-012, ECO-MOVE-013, ECO-MOVE-019, ECO-AUTO-018, ECO-AUTO-024
 test('random games under rule 4 match the calculator, also when paused', () => {
   const seen: Record<string, number> = {}, count = (k: string) => { seen[k] = (seen[k] ?? 0) + 1 }
   for (let seed = 1; seed <= Number(process.env.GAMES ?? 300); seed++) {
@@ -35,6 +35,7 @@ test('random games under rule 4 match the calculator, also when paused', () => {
           })
         }))) }))
     }
+    const every = catalog.tree.flatMap(b => b.places.flat()); if (seed % 2) catalog.planSkill = every[seed % every.length]!.item
     const o: Options = { catalog, mode: p(8) ? 'solo' : 'season' }, tick = p(50), reached = p(4), unlocks = stages.slice(0, reached).map(f => ({ feature: f, source: f, catalogId: 'foundation.1', tick: 0 })), known = catalog.tree.flatMap(b => b.places.slice(0, p(5)).map(pl => pick(pl)))
     const shared = { tick, cycles: String(p(20_000)), operations: String(p(9000)), cyclesRemainder: p(1000), opsRemainder: p(1000), cores: up(9), memory: up(9), cooldownUntil: p(80), unlocks, ...(p(3) ? {} : { away: { used: 3, allowance: 3 + p(150) } }) }
     const some = <T extends { item?: string; feature?: string }>(list: T[]) => list.filter(() => !p(3)), job = p(2) ? { job: { startId: 'j', feature: 'parallelism', level: 2, dueTick: tick + up(60), paid: '5', bonusBps: p(500) } } : {}, plan = p(3) ? {} : { plan: { order: ['parallelism'], ceiling: '90' } }

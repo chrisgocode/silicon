@@ -127,6 +127,8 @@ public struct SkillsCatalog: Codable, Sendable, Equatable {
     public struct Branch: Codable, Sendable, Equatable { public var branch: String, name: String, places: [[Skill]] }
     public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, awaySeconds: Int, boost: Catalog.Boost, milestones: [Int]
     public var parts: [MachinesCatalog.Part], upgrades: [DesignsCatalog.Upgrade], designs: [DesignsCatalog.Design], research: [DesignsCatalog.Project], planFrom: String, stages: [Stage]
+    /// The skill that opens research plans. Without it every machine has them.
+    public var planSkill: String?
     /// The skills, and the goals of rule 3 for saves that enter from there.
     public var tree: [Branch], earlierGoals: [Catalog.Milestone]
 }
@@ -201,6 +203,8 @@ extension DesignsCatalog {
     func limit(_ item: Item) -> Int { parts.first { $0.item == item.rawValue }?.limit ?? upgrades.first { $0.item == item.rawValue }?.limit ?? 1 }
 }
 extension SkillsCatalog {
+    /// The skill that opens research plans, if they need one.
+    var plans: Skill? { planSkill.flatMap { id in tree.flatMap(\.places).joined().first { $0.item == id } } }
     /// The same list without steps and skills. The whole part of the screen that sells things is the one of rule 3.
     var shop: DesignsCatalog {
         .init(catalogId: catalogId, ruleVersion: ruleVersion, stateVersion: stateVersion, minimumBuild: minimumBuild, startCycles: startCycles, awaySeconds: awaySeconds, boost: boost, milestones: milestones,

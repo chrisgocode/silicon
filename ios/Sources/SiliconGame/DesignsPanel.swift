@@ -310,9 +310,9 @@ extension Words {
         return what + (g.every == 1 ? " for each \(one(g.with))" : " for every \(grouped(String(g.every))) \(counted(g.with))") + (g.most.map { ", up to \(percent($0))" } ?? "")
     }
     /// What a new list with the same rules brings to a machine that was on the old one.
-    /// The last three add what only rules with skills have.
+    /// The last four add what only rules with skills have. `lost` says that `more` names something that is gone.
     // @spec CAT-MIG-016
-    static func news(_ a: DesignsCatalog, _ was: MachineState, _ b: DesignsCatalog, _ s: MachineState, further: Catalog.Milestone?, new skills: [String] = [], stronger known: [String] = [], more: [String] = []) -> [String] {
+    static func news(_ a: DesignsCatalog, _ was: MachineState, _ b: DesignsCatalog, _ s: MachineState, further: Catalog.Milestone?, new skills: [String] = [], stronger known: [String] = [], more: [String] = [], lost: Bool = false) -> [String] {
         let owned = Set(a.upgrades.map(\.item) + a.designs.map(\.item) + a.research.map(\.feature) + a.parts.map(\.item))
         let new = (b.upgrades.map { ($0.item, $0.name) } + b.designs.map { ($0.item, $0.name) } + b.research.map { ($0.feature, $0.name) }).filter { !owned.contains($0.0) }.map(\.1) + skills
         // A bonus once bought never falls, so only what it was worth on this device counts.
@@ -325,6 +325,6 @@ extension Words {
         // @spec CAT-MIG-023
         let gentler = b.upgrades.contains { u in u.compounds == true && s.level(Item(u.item)) > 0 && a.upgrades.contains { $0.item == u.item && $0.compounds != true } }
         let parts = b.parts.filter { p in s.level(Item(p.item)) > 0 && a.parts.first { $0.item == p.item }?.rate ?? .max < p.rate }.map { part(Item($0.item)) }, stronger = parts + upgrades + designs + projects + known
-        return (new.isEmpty ? [] : ["New: \(list(new))."]) + (stronger.isEmpty ? [] : ["Stronger now: \(list(stronger))."]) + (further.map { ["\(name($0.feature)) now needs \(Amount($0.operations).short) Operations."] } ?? []) + (gentler ? ["Upgrade levels cost less now. Yours went up to match their strength."] : []) + more + ["Nothing was taken away."]
+        return (new.isEmpty ? [] : ["New: \(list(new))."]) + (stronger.isEmpty ? [] : ["Stronger now: \(list(stronger))."]) + (further.map { ["\(name($0.feature)) now needs \(Amount($0.operations).short) Operations."] } ?? []) + (gentler ? ["Upgrade levels cost less now. Yours went up to match their strength."] : []) + more + [lost ? "Nothing else was taken away." : "Nothing was taken away."]
     }
 }

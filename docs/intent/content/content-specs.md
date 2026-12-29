@@ -51,6 +51,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-045**: When a rule 4 catalog passes every other check and raises thresholds of stages, changes costs, bonuses, intervals or Insights of skills and steps, or only adds skills and later steps, the release service shall allow its activation.
 - [x] **CAT-PUB-046**: If a rule 3 catalog has an upgrade that compounds, or a rule 4 catalog has one that raises awaySeconds, overclockSeconds, partPrices or researchTime, then the release service shall reject it.
 - [x] **CAT-PUB-047**: If all levels of an upgrade that compounds would together give more than a hundredth of the largest whole number in points, then the release service shall reject the catalog.
+- [x] **CAT-PUB-048**: If a rule 4 catalog names a skill for research plans that its tree does not have, then the release service shall reject the catalog.
 
 ## Activation
 
@@ -81,7 +82,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-001**: When a solo state migrates to another catalog, the migration shall preserve balances, remainders, levels, tick, unlocks and their sources, active jobs, boosts, cooldowns and any open absence, apart from the bonuses that ECO-MOVE-005 and ECO-MOVE-006 raise (moving to a rule 3 or rule 4 catalog), the changes that a stage applied during the migration makes under ECO-STAGE-001 to ECO-STAGE-007 (what reaching a stage does), and the factor of ECO-GOAL-002 (a higher threshold).
 - [x] **CAT-MIG-002**: While a device has pending events or an open upload, the app shall not request a catalog migration.
 - [x] **CAT-MIG-003**: While a solo conflict is unresolved, the release service shall allow migration of the confirmed state.
-- [x] **CAT-MIG-004**: When a solo state migrates, the migration shall turn off research repeat or the research plan until the player accepts the new prices.
+- [x] **CAT-MIG-004**: When a solo state migrates, the migration shall turn off research repeat or the research plan until the player accepts the new prices, unless CAT-MIG-024 (unchanged prices) applies.
 - [x] **CAT-MIG-005**: When a new catalog lowers a level limit, the migration shall keep levels already owned and prevent purchases above the new limit.
 - [x] **CAT-MIG-006**: When a new rule 1 or rule 2 catalog changes research bonuses, the migration shall keep bonuses already earned and promised by the current job.
 - [x] **CAT-MIG-007**: When an old-catalog history arrives after migration, the player object shall evaluate it with its original catalog before comparing it.
@@ -101,3 +102,5 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-021**: When a new rule 4 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
 - [x] **CAT-MIG-022**: When a migration between two rule 4 catalogs commits, the app shall meet CAT-MIG-016 (a short notice), and the notice shall also name the factor if the machine moved with its goal, and the Insights received.
 - [x] **CAT-MIG-023**: When a migration makes an upgrade compound that the player owns, the notice under CAT-MIG-016 shall say that levels cost less and that the player's levels rose to match their strength, and shall not name such an upgrade as stronger.
+- [x] **CAT-MIG-024**: When a solo state migrates between two rule 4 catalogs that have the same projects with the same prices and levels, the migration shall keep the research plan, with its highest price raised by the factor of every other price, also if the player has not learned the skill that the new catalog names for plans.
+- [x] **CAT-MIG-025**: When a migration makes research plans need a skill that the player has not learned, the notice under CAT-MIG-016 shall name that skill, and say that a plan that is set keeps running or, if none is set, that nothing else was taken away.

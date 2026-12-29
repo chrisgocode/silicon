@@ -75,6 +75,7 @@ enum Brief {
     /// What automatic research does next.
     // @spec CLI-UI-026
     static func plan(_ p: PlanPanel, _ projects: [Research]) -> String {
+        if p.locked { return "Auto research" }
         if p.order.isEmpty { return "Auto research · Off" }
         if let next = projects.first(where: { $0.feature == p.next }) { return "Next · \(next.name) \(next.nextLevel)" }
         return projects.contains { p.order.contains($0.feature) && $0.price != nil } ? "Auto research · Over price limit" : "Auto research · Nothing left"

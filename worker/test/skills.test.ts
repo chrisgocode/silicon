@@ -175,6 +175,8 @@ describe('checking a rule 4 catalog', () => {
     ['two slots in two skills', c => deeper(c), c => deeper(c, { effects: [{ raises: 'labs', bonus: 1 }] })],
     ['a slot without a long project', c => { project(c as never, 'distributed').limit = 1000 }, c => { project(c as never, 'distributed').limit = 999 }]
   ])('%s is refused', check4)
+  // @spec CAT-PUB-048
+  test.each<Pair4>([['a skill for plans that the tree does not have', c => { c.planSkill = 'notes' }, c => { c.planSkill = 'magic' }]])('%s is refused', check4)
   // @spec CAT-PUB-041
   test.each<Pair4>([
     ['before power', c => { c.stages[2]!.insights = 1 }, c => { c.stages[1]!.insights = 1 }],

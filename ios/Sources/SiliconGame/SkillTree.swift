@@ -49,6 +49,8 @@ public struct SkillBranch: Sendable, Equatable { public var id: String, name: St
 public struct Rearranging: Sendable, Equatable { public var marked: Set<Item>, left: Int, changes: [Change], ready: Bool, why: String?
     /// Said when the last tap could not mark a skill.
     public var refusal: String? = nil
+    /// The machine would lose the skill for research plans while a plan is set.
+    public var stopsResearch = false
     /// How many skills of a branch are marked.
     public func chosen(_ b: SkillBranch) -> Int { b.places.flatMap(\.skills).filter { marked.contains($0.item) }.count }
 }
@@ -108,7 +110,7 @@ struct Skills {
         let left = s.spendable, can = try c.tree.contains { try $0.places.contains { try $0.contains { try $0.cost <= left && quote($0)?.after != nil } } }
         return SkillsRow(insights: left, affordable: can, isNew: false, text: Words.insights(left), spoken: "Skill tree. \(Words.insights(left)) to spend." + (can ? " You can learn a skill." : ""), earned: s.insights)
     }
-    // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-106
+    // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-106, CLI-UI-120
     func row(_ skill: Skill) throws -> SkillRow {
         let q = try quote(skill), standing = standing(skill, q), way = way(to: skill.item), others = way.last!.filter { $0.item != skill.item }.map(\.name), price = cost(skill)
         let status = switch standing {
@@ -119,13 +121,13 @@ struct Skills {
         case .notChosen: "Not chosen"
         case .needsFirst(let what): what
         }
-        let sooner = way.dropLast().contains { $0.contains { $0.effects.contains { $0.raises == "autoOverclock" } } }
-        let about = skill.effects.map { $0.raises == "autoOverclock" && sooner ? "Overclock starts by itself more often while you are away" : Words.about($0.raises, $0.bonus, $0.grows) }.joined(separator: ". ")
+        let plans = c.planSkill == skill.item, sooner = way.dropLast().contains { $0.contains { $0.effects.contains { $0.raises == "autoOverclock" } } }
+        let about = skill.effects.map { $0.raises == "autoOverclock" && sooner ? "Overclock starts by itself more often while you are away" : Words.about($0.raises, $0.bonus, $0.grows) }.joined(separator: ". ") + (plans ? ". It also brings automatic research" : "")
         let changes = q.map { Change.all($0).filter { $0.before != $0.after } } ?? [], note = note(skill)
         let question = standing == .available && !others.isEmpty ? "Learn \(skill.name)? You can only choose one: \(Words.either([skill.name] + others))." : nil
         let spoken = ([skill.name, about, "\(standing == .learned ? "Cost" : "Costs") \(Words.insights(price))", status] + changes.map(\.text) + [note].compactMap { $0 }).map { $0 + "." }.joined(separator: " ")
         return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, forfeited: way.last!.filter { $0.item != skill.item }.map { Item($0.item) }, spoken: spoken,
-            brief: skill.effects.map { Brief.about($0.raises, $0.bonus, $0.grows) }.joined(separator: ", "))
+            brief: (skill.effects.map { Brief.about($0.raises, $0.bonus, $0.grows) } + (plans ? ["Auto research"] : [])).joined(separator: ", "))
     }
     /// When the machine will act, or how many projects run at once.
     // @spec CLI-UI-090
@@ -213,13 +215,14 @@ struct Skills {
         if try clash(marks) == nil && rebuilt(marked(marks).items).after != nil { return marks }
         return try marks.filter { try lacks($0) == nil }
     }
-    // @spec CLI-UI-093, CLI-UI-094
+    // @spec CLI-UI-093, CLI-UI-094, CLI-UI-121
     func rearranging(_ marks: Set<Item>, _ refusal: String?) throws -> Rearranging {
         let (items, cost) = marked(marks), left = s.insights - cost, clash = clash(marks)
         let why = marks == Set(s.skills.map { Item($0.item) }) ? "Nothing has changed yet." : clash ?? (left < 0 ? "This costs \(Words.insights(-left)) more than you have." : nil)
         let always: Set<Change.Value> = [.operations, .away, .awaySeconds, .overclock, .overclockSeconds]
         let changes = clash == nil ? Change.all(try rebuilt(items)).filter { always.contains($0.value) || $0.before != $0.after } : []
-        return Rearranging(marked: marks, left: left, changes: changes, ready: why == nil, why: why, refusal: refusal)
+        let stops = c.planSkill.map { s.plan != nil && s.knows($0) && !marks.contains(Item($0)) } ?? false
+        return Rearranging(marked: marks, left: left, changes: changes, ready: why == nil, why: why, refusal: refusal, stopsResearch: stops)
     }
 }
 private func with<T>(_ value: T, _ change: (inout T) -> Void) -> T { var v = value; change(&v); return v }
@@ -264,6 +267,11 @@ extension Panel {
         }
         if s.steps > 0, s.steps <= ladder.count { let name = ladder[s.steps - 1].name; stage = StageLine(text: name, spoken: "Stage: \(Words.aloud(name))") }
         skills = try Skills(s: s, c: c, rules: rules).summary()
+        // @spec CLI-UI-119
+        if let skill = c.plans, !s.knows(skill.item), plan != nil {
+            plan!.needs = .init(item: Item(skill.item), name: skill.name)
+            if plan!.locked { plan!.text = "Automatic research needs the skill \(skill.name)." }
+        }
         // The goal that opens the skill tree is the first one that pays, which is not always the next one.
         // @spec CLI-UI-082
         if s.insights == 0, let pays = ladder.dropFirst(s.steps).first(where: { $0.insights > 0 }) {
@@ -344,8 +352,10 @@ extension Words {
                 (["orders", "autoOverclock"].contains(now.raises) ? now.bonus < then.1 : now.bonus > then.1) || (now.grows?.every ?? 0) < (then.0.grows?.every ?? 0)
             }
         }.map(\.name)
+        // @spec CAT-MIG-025
+        let learn = b.plans.flatMap { k in a.planSkill == nil && !s.knows(k.item) ? "Automatic research now needs the skill \(k.name)." + (s.plan == nil ? "" : " Yours keeps running.") : nil }
         let paid = b.ladder.prefix(was.steps).reduce(0) { $0 + $1.insights } - was.insights
-        return news(a.shop, was, b.shop, s, further: nil, new: new, stronger: stronger, more: (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []))
+        return news(a.shop, was, b.shop, s, further: nil, new: new, stronger: stronger, more: (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
     }
 }
 
@@ -370,6 +380,9 @@ extension Game {
     }
     // @spec CLI-UI-086
     public func show(branch: String) { view.branch = branch; drawTree() }
+    /// Opens the branch of a skill, where the tree shows one at a time.
+    // @spec CLI-UI-119
+    public func show(skill: Item) { if let branch = screen.tree?.branches.first(where: { $0.places.contains { $0.skills.contains { $0.item == skill } } }) { show(branch: branch.id) } }
     // @spec CLI-UI-098, CLI-UI-099
     public func change(orders: OrderSettings) {
         if view.orders == nil { draftBase = orderBase }

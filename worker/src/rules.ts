@@ -123,7 +123,7 @@ function checkDesigns(c: DesignsCatalog | SkillsCatalog, stages: string[]) {
   if (discounts.some(points => points >= 9000)) throw wrong('largeDiscount')
 }
 
-// @spec CAT-PUB-031, CAT-PUB-033, CAT-PUB-035, CAT-PUB-036, CAT-PUB-037, CAT-PUB-038, CAT-PUB-040, CAT-PUB-041
+// @spec CAT-PUB-031, CAT-PUB-033, CAT-PUB-035, CAT-PUB-036, CAT-PUB-037, CAT-PUB-038, CAT-PUB-040, CAT-PUB-041, CAT-PUB-048
 function checkSkills(c: SkillsCatalog, stages: string[]) {
   const steps = c.stages.flatMap(s => [s, ...s.steps].map(({ operations, insights }) => ({ stage: s.feature, operations, insights })))
   if (!rising(steps.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
@@ -142,6 +142,7 @@ function checkSkills(c: SkillsCatalog, stages: string[]) {
     if (e.raises === 'autoOverclock' && (e.bonus < SHORTEST || e.bonus <= c.boost.cooldown || e.bonus / 2 >= c.awaySeconds)) throw wrong('badInterval')
   }
   const slots = skills.flatMap(s => s.skill.effects).filter(e => e.raises === 'labs').reduce((sum, e) => sum + e.bonus, 0)
+  if (c.planSkill !== undefined && !skills.some(s => s.skill.item === c.planSkill)) throw wrong('unknownSkill')
   if (slots > 1 || (slots && !c.research.some(p => p.limit >= 1000))) throw wrong('idleLab')
 }
 /** The shortest time away, in seconds, after which a machine acts by itself again. It bounds the work for one absence. */
@@ -200,4 +201,10 @@ function misplaces(from: Machines, to: SkillsCatalog) {
     const next = now.get(skill.item)!
     return next.branch !== branch || next.depth !== depth || skill.effects.some((e, i) => growsLess(e, next.skill.effects[i]!))
   })
+}
+/** Whether every project costs the same under both rules, so that a research plan needs no new consent. */
+// @spec CAT-MIG-024
+export function samePrices(from: Catalog, to: Catalog): boolean {
+  const prices = (c: Catalog) => isSkills(c) ? JSON.stringify(c.research.map(p => [p.feature, p.baseCost, p.costPower, p.limit]).sort()) : undefined
+  return prices(from) !== undefined && prices(from) === prices(to)
 }

@@ -105,6 +105,7 @@ export function shape(c: C, a: A | { kind: 'wait' }, fail: Fail) {
   if (a.kind === 'startResearch' && !c.research.some(p => p.feature === a.item)) fail('malformed')
   if (a.kind === 'planOn' && (!a.order.length || new Set(a.order).size !== a.order.length || a.order.some(f => !c.research.some(p => p.feature === f)))) fail('malformed')
   const known = (item: string) => listed(c).some(k => k.item === item)
+  if (c.planSkill !== undefined && !known(c.planSkill)) fail('malformed')
   if (a.kind === 'learn' && !known(a.item)) fail('malformed')
   if (a.kind === 'rebuild' && (new Set(a.skills).size !== a.skills.length || !a.skills.every(known))) fail('malformed')
   if (a.kind === 'setOrders' && !(a.orders.reserveBps >= 0 && a.orders.reserveBps <= 9000)) fail('malformed')
@@ -127,6 +128,7 @@ function open(s: S, c: C, item: string, named: string[]) {
 }
 function refusal(s: S, c: C, a: A, checkQuote: boolean): SkillsReason | undefined {
   if (a.kind === 'planOff') return undefined
+  if (a.kind === 'planOn' && !s.plan && c.planSkill !== undefined && !learnt(s, c.planSkill)) return 'locked'
   if (a.kind === 'planOn') return has(s, c.planFrom) || (a.order.length === 1 && has(s, project(s, c, a.order[0]!).p.from)) ? undefined : 'locked'
   if (a.kind === 'overclock') return s.tick < s.cooldownUntil ? 'cooling' : undefined
   if (a.kind === 'setOrders') return interval(s, c, 'orders') === undefined ? 'locked' : undefined
@@ -385,9 +387,10 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       change(s, c, () => plant(s, c, [...s.skills.map(k => k.item), a.item]))
       emit({ sourceId: e.eventId, kind: 'learned', targetId: a.item, level: 1 })
     } else if (a.kind === 'rebuild') {
-      const drops = s.skills.some(k => !a.skills.includes(k.item))
+      const drops = s.skills.some(k => !a.skills.includes(k.item)), planned = () => c.planSkill !== undefined && !!learnt(s, c.planSkill), had = planned()
       change(s, c, () => plant(s, c, a.skills))
       if (drops) s.rebuild = false
+      if (had && !planned()) delete s.plan
       emit({ sourceId: e.eventId, kind: 'rebuilt', targetId: 'skills', level: a.skills.length })
     } else if (a.kind === 'setOrders') s.orders = { ...a.orders }
     else if (a.kind === 'planOn') s.plan = { order: a.order, ceiling: a.ceiling }

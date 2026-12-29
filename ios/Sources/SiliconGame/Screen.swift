@@ -105,6 +105,11 @@ public struct PlanPanel: Sendable, Equatable {
     public var next: String?
     /// Open projects that are not in the plan.
     public var missing: [String]
+    /// The skill that opens plans, while the machine lacks it. A plan that is already set goes on without it.
+    public var needs: Needs? = nil
+    public struct Needs: Sendable, Equatable { public var item: Item, name: String }
+    /// No plan can be set.
+    public var locked: Bool { needs != nil && order.isEmpty }
 }
 /// A plan while the player edits it. Nothing is saved until the tap it makes is sent.
 public struct PlanDraft: Sendable, Equatable {

@@ -212,6 +212,10 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PLAN-012**: When no project in a plan can start, the engine shall keep the plan set.
 - [x] **ECO-PLAN-013**: When a stage opens a project while the engine waits for funds for a later project of the plan, the engine shall select again under ECO-PLAN-001 (first possible project).
 - [x] **ECO-PLAN-014**: While a rule 3 machine runs, the engine shall meet every requirement from ECO-PLAN-001 to ECO-PLAN-013 (research plans) as for a rule 2 machine.
+- [x] **ECO-PLAN-015**: If a player sets a research plan while none is set and has not learned the skill that the catalog names for plans, then the engine shall reject it with locked.
+- [x] **ECO-PLAN-016**: When a rebuild drops the skill that the catalog names for plans, the engine shall turn the research plan off and leave running projects alone.
+- [x] **ECO-PLAN-017**: When a player without the skill for plans replaces a research plan that is set, the engine shall meet ECO-PLAN-005 to ECO-PLAN-011 (setting a plan) as if the skill were learned.
+- [x] **ECO-PLAN-018**: If a rule 4 catalog names a skill for plans that its tree does not have, then the engine shall return a malformed fault.
 
 ## Moving a save from rule 1 to rule 2
 
@@ -320,7 +324,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-REB-006**: If the quoted Insights differ from the cost of all named skills, then the engine shall reject the rebuild with priceChanged.
 - [x] **ECO-REB-007**: If the named skills cost more than the Insights earned, then the engine shall reject the rebuild with insufficientInsights.
 - [x] **ECO-REB-008**: When a rebuild names a skill that is already learned, the engine shall keep the cost and bonuses held for it, and shall use that cost in the total.
-- [x] **ECO-REB-009**: When a player rebuilds the tree, the engine shall leave balances, parts, upgrades, designs, finished projects, steps, Insights earned, the research plan and the settings for orders unchanged.
+- [x] **ECO-REB-009**: When a player rebuilds the tree, the engine shall leave balances, parts, upgrades, designs, finished projects, steps, Insights earned and the settings for orders unchanged, and the research plan too unless ECO-PLAN-016 (a dropped skill) applies.
 - [x] **ECO-REB-010**: When a rebuild changes the length or strength of Overclock or the research time, the engine shall never end a running Overclock earlier, weaken it or make a running project take longer.
 - [x] **ECO-REB-011**: When a rebuild drops a skill that adds a research slot while every slot works, the engine shall let each running project finish and shall start another only when fewer projects run than there are slots.
 - [x] **ECO-REB-012**: If a rebuild names a skill twice or one that the catalog does not have, then the engine shall return a malformed fault.
@@ -410,8 +414,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-007**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall learn skills as the economy design defines and shall reach new stages at the times required by the Pace metric in the high-level design.
 - [x] **ECO-PACE-008**: When the balance simulator plays a rule 4 catalog that is ready for publication, the regular player shall buy, or have ordered by the machine, at least ten different parts, upgrades and designs on every day until the last stage, and shall wait no longer than 36 hours for something never had before, skills included, or after the last of them for the last stage.
 - [x] **ECO-PACE-009**: When the balance simulator plays a rule 4 catalog that is ready for publication and leaves out any one upgrade, design, project or the research plan, the regular player shall reach the last stage at least 10% later.
-- [x] **ECO-PACE-010**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes the branch of a skill first, leaving out that skill, and any later one that only shortens its interval, with their Insights unspent shall make this player reach the last stage at least 10% later, for each skill and both choices of a place.
-- [x] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
+- [x] **ECO-PACE-010**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns the skill for research plans and then completes the branch of a skill first, leaving out that skill, and any later one that only shortens its interval, with their Insights unspent shall make this player reach the last stage at least 10% later, for each skill and both choices of a place.
+- [x] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns the skill for research plans and then completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
 - [x] **ECO-PACE-012**: When the balance simulator moves a machine of a rule 3 or rule 4 catalog to the rule 4 catalog that would replace it, at each of eight moments spread over the era, that machine shall reach its next stage no later than without the move.
 - [x] **ECO-PACE-013**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns Automation first and keeps the first settings for orders, that player shall find something affordable to buy on at least nine of ten visits after the first day.
 

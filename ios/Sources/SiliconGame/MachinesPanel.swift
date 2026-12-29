@@ -94,18 +94,19 @@ extension Rulebook {
 }
 extension Card {
     /// `s` is on the rules in `c`. `before` and `after` are rates in thousandths and only belong to a change of rules.
-    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105
+    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105, CAT-MIG-025
     init(_ told: Record.Told, _ c: Rulebook) {
         let stages = c.stages.filter { told.stages.contains($0.feature) }.map { Stage(feature: $0.feature, name: Words.name($0.feature), speed: $0.speed, opens: c.opens($0.feature)) }
         let each = stages.map { "\($0.name) reached." + ($0.speed > 1 ? " Production is \($0.speed) times faster." : "") + ($0.opens.isEmpty ? "" : " It opens \(Words.list($0.opens)).") }
         let grew = "Prices and saved Cycles grew together, so your Cycles buy as much as before."
         if let before = told.before, let after = told.after {
-            let from = Amount(milli: before), to = Amount(milli: after), again = told.plan ? " Automatic research was turned off, because prices changed. Set it again if you want it." : ""
+            let from = Amount(milli: before), to = Amount(milli: after), skill = if case .skills(let book) = c { book.plans?.name } else { String?.none }
+            let again = told.plan ? " Automatic research was turned off, because prices changed. " + (skill.map { "It now needs the skill \($0)." } ?? "Set it again if you want it.") : ""
             let news = c.ruleVersion > 2 && told.from ?? 0 < 3 ? " Every part now doubles when you own certain numbers of it, and there are designs to build." : ""
             let further = c.stages.first { $0.feature == told.further }.map { " \(Words.name($0.feature)) now needs \(Amount($0.operations).short) Operations." } ?? ""
             let larger = told.factor.map { " Your Operations, Cycles, production and prices are \(Words.grouped(String($0))) times larger than before, because later goals are higher now." + (told.from == 3 ? " Your progress to the next stage stayed the same." : "") } ?? ""
             let tree = c.ruleVersion < 4 ? "" : told.insights.map { " You received \(Words.insights($0)) to spend in the new skill tree." } ?? " There is also a skill tree. Further steps will bring the first Insights for it."
-            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing was taken away.\(larger)\(news)\(tree)\(further)\(again)" }
+            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing \(told.plan && skill != nil ? "else " : "")was taken away.\(larger)\(news)\(tree)\(further)\(again)" }
             self.init(kind: .newRules, stages: stages, before: from, after: to, text: text(from.short, to.short), spoken: (["Your machine has new rules.", text(from.spoken, to.spoken)] + each).joined(separator: " "))
         } else {
             let text = grew + (told.insights.map { " You also received \(Words.insights($0))." } ?? "")

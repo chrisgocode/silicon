@@ -149,7 +149,7 @@ impl<'a> Rules<'a> {
         // Seconds and points off cannot multiply each other. An upgrade that adds up leaves the field out.
         let odd = c.upgrades.iter().any(|u| u.compounds == Some(false) || u.compounds.is_some() && matches!(u.raises, Effects::AwaySeconds | Effects::OverclockSeconds | Effects::PartPrices | Effects::ResearchTime));
         let complete = c.parts.len() == 3 && [Part::Core, Part::Memory, Part::Supply].iter().all(|&item| c.parts.iter().any(|p| p.item == item)) && !c.stages.is_empty();
-        if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.into_iter().any(|n| n > MAX_INTEGER) || steep || odd || !complete {
+        if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.into_iter().any(|n| n > MAX_INTEGER) || steep || odd || !complete || c.plan_skill.as_ref().is_some_and(|id| !skills.iter().any(|k| k.rule.item == *id)) {
             return Err(Fault::Malformed);
         }
         let prices = |all: Vec<&String>| all.into_iter().map(|t| amount(t)).collect::<Result<Vec<_>, _>>();
@@ -934,7 +934,7 @@ impl Machine for Skills<'_> {
         &self.books
     }
     /// Reasons are checked in the order the contract gives.
-    // @spec ECO-SKILL-004, ECO-SKILL-005, ECO-SKILL-006, ECO-REB-005, ECO-REB-006, ECO-REB-007, ECO-SLOT-002, ECO-AUTO-021, ECO-CON-024
+    // @spec ECO-PLAN-015, ECO-PLAN-016, ECO-SKILL-004, ECO-SKILL-005, ECO-SKILL-006, ECO-REB-005, ECO-REB-006, ECO-REB-007, ECO-SLOT-002, ECO-AUTO-021, ECO-CON-024
     fn refusal(&self, action: &Action) -> Option<&'static str> {
         let c = self.rules.catalog;
         let insights = |quoted: &Option<u64>, cost: u64, have: u64| if quoted.is_some_and(|q| q != cost) { Some("priceChanged") } else if have < cost { Some("insufficientInsights") } else { None };
@@ -942,7 +942,9 @@ impl Machine for Skills<'_> {
             Action::PlanOff => return None,
             Action::PlanOn { order, .. } => {
                 let one_open = matches!(order[..], [p] if self.reached(&c.research[p].from));
-                return if one_open || self.reached(&c.plan_from) { None } else { Some("locked") };
+                // A plan that runs may be changed, so a save from before the skill keeps what it has.
+                let open = self.s.plan.is_some() || c.plan_skill.as_ref().is_none_or(|id| self.learned(id).is_some());
+                return if open && (one_open || self.reached(&c.plan_from)) { None } else { Some("locked") };
             }
             Action::Overclock => return if self.s.tick < self.s.cooldown_until { Some("cooling") } else { None },
             Action::SetOrders(_) => return if self.taught(SkillRaises::Orders).is_empty() { Some("locked") } else { None },
@@ -1079,7 +1081,12 @@ impl Machine for Skills<'_> {
             }
             Action::Rebuild { skills, .. } => {
                 let drops = self.s.skills.iter().any(|k| !skills.iter().any(|&i| self.rules.skills[i].rule.item == k.item));
+                let planned = |m: &Self| c.plan_skill.as_ref().is_some_and(|id| m.learned(id).is_some());
+                let had = planned(&self);
                 self.change(|m| m.plant(&skills))?;
+                if had && !planned(&self) {
+                    (self.s.plan, self.ceiling) = (None, None);
+                }
                 self.s.rebuild &= !drops;
                 self.emit(id, "rebuilt", "skills", None, skills.len() as u64);
             }

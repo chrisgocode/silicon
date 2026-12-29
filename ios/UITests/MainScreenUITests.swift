@@ -54,7 +54,7 @@ import XCTest
         }
         try audit(app, for: [.dynamicType, .textClipped])
         tap("tab.lab", in: app)
-        for id in ["start.lowPower", "plan.edit"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
+        for id in ["start.lowPower", "plan.skill"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         try audit(app, for: [.dynamicType, .textClipped])
     }
 }
@@ -99,10 +99,18 @@ import XCTest
         tap("card", in: app)
         XCTAssertTrue(appears(app.buttons["card.close"], within: 3))
     }
-    // @spec CLI-UI-024
-    func testThePlanIsReorderedWithButtons() {
+    // The key in Lab leads to the skill that opens plans. With it learned the same place edits the plan.
+    // @spec CLI-UI-024, CLI-UI-119, CLI-UI-120
+    func testThePlanOpensWithItsSkillAndIsReorderedWithButtons() {
         let app = reach("computer")
         tap("tab.lab", in: app)
+        XCTAssertFalse(app.buttons["plan.edit"].exists)
+        tap("plan.skill", in: app)
+        XCTAssertTrue(bring("skill.detail", in: app).label.contains("automatic research"))
+        tap("learn.labs", in: app)
+        XCTAssertTrue(appears(app.descendants(matching: .any)["learned.labs"], within: 5))
+        tap("tab.lab", in: app)
+        XCTAssertFalse(app.buttons["plan.skill"].exists)
         tap("plan.edit", in: app)
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
         XCTAssertTrue(appears(app.descendants(matching: .any)["plan.row.lowPower"], within: 5))

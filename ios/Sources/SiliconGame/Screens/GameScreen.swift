@@ -196,7 +196,11 @@ private struct Console: View {
         case .build: Workbench(game: game, state: $build)
         case .lab:
             if p.projects.isEmpty && p.research == nil { locked("Lab", p.progress) }
-            else { Laboratory(game: game, selected: $selectedProject, offset: $labOffset, focusRequest: labRequest, moving: visible && motion.moves, plan: { sheet = .plan }, tap: tap) }
+            else { Laboratory(game: game, selected: $selectedProject, offset: $labOffset, focusRequest: labRequest, moving: visible && motion.moves, plan: { sheet = .plan }, openSkill: { skill in
+                selectedSkill = skill
+                go(.skills)
+                game.show(skill: skill)
+            }, tap: tap) }
         case .skills:
             if s.state.stateVersion < 4 { olderRules }
             else if let tree = s.tree { Board(game:game, tree:tree, selected:$selectedSkill, editing:$editingOrders, offset:$skillOffset) { project in

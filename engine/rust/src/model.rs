@@ -368,6 +368,9 @@ model! {
         pub minimum_build: u64,
         pub parts: Vec<PartRule>,
         pub plan_from: String,
+        /// The skill that opens research plans. Without it every player has them.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub plan_skill: Option<String>,
         pub research: Vec<NamedProject>,
         pub rule_version: u64,
         pub stages: Vec<SteppedStage>,

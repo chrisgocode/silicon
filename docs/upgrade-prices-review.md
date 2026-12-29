@@ -1,4 +1,4 @@
-# SILICON · Gentler prices and faster buying · Review
+# SILICON · Gentler prices, faster buying and automatic research as a skill · Review
 
 **Status: built on 29 December 2026 on the branch `feature/fast-buying`. The three questions of the proposal were answered with yes the same day.**
 
@@ -10,6 +10,8 @@
 4. **Every item still matters.** Leaving out any upgrade, design, project or skill delays Supercomputer by at least 10%. Four skills became a little stronger for that: Wide memory, Power planes, Better masks and Shared notes.
 5. **Every quick tap buys.** The key no longer waits for the last purchase to be saved. In a test of 30 taps at 15 to 20 a second, the old app bought 14 and the new one 27. The three it missed came 33 milliseconds after the tap before, faster than a finger.
 
+6. **Automatic research is a skill.** It comes with Faster labs, the first Intelligence skill, for 2 Insights. Until then every project is started by hand, and Lab names the skill with a key that leads to it.
+
 The exact numbers are in the economy design under [Gentler prices](intent/economy/economy-design.md#gentler-prices).
 
 ## Existing saves
@@ -17,6 +19,18 @@ The exact numbers are in the economy design under [Gentler prices](intent/econom
 They keep all their strength. Their levels rise to the number that gives this strength under the new rule: Clock speed at level 60 becomes level 99, and its next level costs less than before.
 
 **Later saves run ahead.** They start with the strength of the old levels and find cheap new ones. The simulated player who moves in the first morning still needs 6.5 days, one who moves on the third day reaches Supercomputer after 2.6.
+
+**A research plan that runs keeps running.** It can be changed as before. Once it is turned off, setting a new one needs Faster labs. A rebuild that drops the skill stops the plan, and the screen says so before.
+
+## Automatic research as a skill
+
+| Question | Answer |
+|---|---|
+| Why Faster labs? | It is the first skill of its branch, so a player can have it with the first two Insights, at Adder. Two other places were tried: with Second lab about twenty items fell below 10%, and with Automatic orders the Intelligence branch needed 50% longer |
+| What is it worth? | A player who leaves it out reaches Supercomputer 67% later. That is the strongest skill of the game |
+| Is a branch a trap? | No, for a player who learns Faster labs before the rest: Architecture +6%, Efficiency +5%, Intelligence +24%, Automation +16% |
+
+**One measurement changed for this.** The rule is that completing one branch first costs at most 25%. A player who finishes Architecture, Efficiency or Automation without Faster labs first needs 33%, 26% or 48% longer. That is the price of having no automatic research, not of the branch, so the check now lets this player learn Faster labs first.
 
 ## Finding
 

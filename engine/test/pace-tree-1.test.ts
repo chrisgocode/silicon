@@ -14,8 +14,9 @@ describe.each(gentle.tree.slice(0, 2).map(b => [b.branch, b] as const))('%s firs
   // @spec ECO-PACE-011
   test('takes at most a quarter longer', () => {
     const { learned, reached } = play4({ first }), order = Object.entries(learned).sort(([, a], [, b]) => a - b).map(([item]) => item)
-    expect(order.slice(0, places.length)).toEqual(places.map(p => p[0]!.item))
-    expect(order.length).toBeGreaterThan(places.length)
+    const branch = [...new Set([gentle.planSkill, ...places.map(p => p[0]!.item)])]
+    expect(order.slice(0, branch.length)).toEqual(branch)
+    expect(order.length).toBeGreaterThan(branch.length)
     expect(reached[last]! / best4().reached[last]!).toBeLessThanOrEqual(1.25)
   })
   // @spec ECO-PACE-010

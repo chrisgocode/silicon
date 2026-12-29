@@ -27,7 +27,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
 | **Machines** | Adder | 6 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
 | | Processor | 6 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
-| | Computer | 640 quadrillion | × 100 | **A research plan** that starts projects in the player's order, with low-power design. Cache and voltage |
+| | Computer | 640 quadrillion | × 100 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
 | | Workstation | 42 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
 | | Server | 160 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
 | | Supercomputer | 140 duodecillion | × 100 | The end of the era |

@@ -222,11 +222,12 @@ class SkillsMind extends DesignsMind<SkillsState> {
   }
 }
 const FIELD_4 = { core: 'cores', memory: 'memory', supply: 'supplies' } as const
-/** The order in which a player learns: one branch if it comes first, then the lowest place of every branch, and one skill of each place. */
+/** The order in which a player learns: one branch if it comes first, after the skill that opens research plans, then the lowest place of every branch, and one skill of each place. */
 // @spec ECO-PACE-007
-function path({ tree }: SkillsCatalog, first?: string, prefer?: string): Skill[] {
+function path({ tree, planSkill }: SkillsCatalog, first?: string, prefer?: string): Skill[] {
   const pick = (place: Skill[]) => place.find(s => s.item === prefer) ?? place[0]!, depth = Math.max(...tree.map(b => b.places.length)), before = tree.filter(b => b.branch === first), after = tree.filter(b => b.branch !== first)
-  return [...before.flatMap(b => b.places.map(pick)), ...Array.from({ length: depth }, (_, i) => after.flatMap(b => b.places[i] ? [pick(b.places[i])] : [])).flat()]
+  const plans = first === undefined ? [] : tree.flatMap(b => b.places.flat()).filter(s => s.item === planSkill)
+  return [...new Set([...plans, ...before.flatMap(b => b.places.map(pick)), ...Array.from({ length: depth }, (_, i) => after.flatMap(b => b.places[i] ? [pick(b.places[i])] : [])).flat()])]
 }
 
 /** What happened in a game: when each stage was reached, and the seconds at which each part, upgrade and design was bought. */
@@ -243,7 +244,7 @@ type AnyState = MachinesState | DesignsState | SkillsState
 // @spec ECO-PACE-001, ECO-PACE-003, ECO-PACE-004, ECO-PACE-005, ECO-PACE-007, ECO-PACE-008, ECO-PACE-009, ECO-PACE-010, ECO-PACE-011, ECO-PACE-012, ECO-PACE-013
 export function journey({ engine, catalog, player, days, without, first, prefer, move }: Setup): Journey {
   const end = days * 86_400, bought: Journey['bought'] = {}, seen: Journey['steps'] = {}, learned: Journey['learned'] = {}, visits: Journey['visits'] = []
-  let published = '', c!: AnyCatalog, state: AnyState | undefined, count = 0, wanted: Skill[] = [], left: string[] = [], unspent = 0
+  let published = '', c!: AnyCatalog, state: AnyState | undefined, count = 0, wanted: Skill[] = [], left: string[] = [], unspent = 0, noPlans = false
   function follow(bytes: Uint8Array) {
     published = new TextDecoder().decode(bytes); c = JSON.parse(published) as AnyCatalog
     if (!('tree' in c)) return
@@ -255,6 +256,8 @@ export function journey({ engine, catalog, player, days, without, first, prefer,
     const kinds = (s?: Skill) => s?.effects.map(e => e.raises).filter(r => r === 'orders' || r === 'autoOverclock') ?? [], at = wanted.findIndex(s => s.item === without)
     left = wanted.filter((s, i) => i === at || at >= 0 && i > at && kinds(s).some(r => kinds(wanted[at]).includes(r))).map(s => s.item)
     for (const b of c.tree) b.places = b.places.filter(place => !place.some(s => s.item === without || left.includes(s.item)))
+    // Leaving out the skill that opens research plans leaves out the plans as well.
+    if (without === c.planSkill) { delete c.planSkill; noPlans = true }
     published = JSON.stringify(c)
   }
   follow(catalog)
@@ -291,7 +294,9 @@ export function journey({ engine, catalog, player, days, without, first, prefer,
   function turn(): SkillsEvent[] {
     if ('jobs' in state!) { const skills = learn(state); if (skills.length) send(skills) }
     const s = structuredClone(state!), events: SkillsEvent[] = [], start = look(s)
-    if (without === 'plan') {
+    // Plans can need a skill. Until then this player starts every project by hand too.
+    const byHand = without === 'plan' || noPlans || 'planSkill' in c && 'skills' in s && !s.plan && !s.skills.some(k => k.item === (c as SkillsCatalog).planSkill)
+    if (byHand) {
       for (let free = start.slots - start.running.length; free > 0; free--) {
         const next = start.project(), cost = next && start.studyPrice(next.feature)
         if (!next || big(s.cycles) < cost!) break

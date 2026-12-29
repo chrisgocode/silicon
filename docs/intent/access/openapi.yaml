@@ -4207,6 +4207,9 @@ components:
           maxItems: 128
           items:
             $ref: '#/components/schemas/SteppedStage'
+        planSkill:
+          description: The skill that opens research plans. Without it every player has them.
+          $ref: '#/components/schemas/Id'
         tree:
           type: array
           minItems: 1

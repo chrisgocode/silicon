@@ -6,6 +6,7 @@ import type { Env } from './env'
 import { Problem, canonical, failure, ok, type Reply } from './http'
 import { Recovery } from './recovery'
 import { Replays, type Task, type Upload } from './replay'
+import { samePrices } from './rules'
 import { audit, backoff, readBackup, writeFile, type Benefit, type Save } from './work'
 
 export interface Input { params: Record<string, string>; query: Record<string, string>; body: any; key: string; bodyDigest: string; downloaded?: number }
@@ -124,15 +125,16 @@ export class Player extends DurableObject<Env> {
       conflicts: ids(`select id from conflict where status = 'open' order by rowid`), uploads: ids(`select id from upload where status in ('receiving', 'replaying', 'held') order by number`)
     })
   }
-  // @spec MCH-MIG-001, MCH-MIG-002, MCH-MIG-003, MCH-MIG-004, CAT-MIG-001, CAT-MIG-003, CAT-MIG-004, CAT-MIG-005, CAT-MIG-006, CAT-MIG-012, CAT-MIG-017
+  // @spec MCH-MIG-001, MCH-MIG-002, MCH-MIG-003, MCH-MIG-004, CAT-MIG-001, CAT-MIG-003, CAT-MIG-004, CAT-MIG-005, CAT-MIG-006, CAT-MIG-012, CAT-MIG-017, CAT-MIG-024
   private async migrate(p: Principal, body: { expected: Position; target: { catalogId: string; digest: string } }): Promise<Reply> {
     const { core } = this, head = core.head(), policy = core.get<Policy>('policy')!
     if (canonical(body.expected) !== canonical(core.position(head))) throw new Problem('stalePosition', { position: core.position(head) })
     if (body.target.catalogId !== policy.active || body.target.digest !== policy.digest) throw new Problem('unsupportedVersion', { catalogId: policy.active })
     if (head.catalog === policy.active) return ok(core.view(head, p.device))
     if (!await this.env.DB.prepare('select 1 from transition where source = ? and target = ?').bind(head.catalog, policy.active).first()) throw new Problem('unsupportedVersion', { catalogId: policy.active })
-    // New prices need the player's consent, so automatic spending stops here.
-    const { repeatCeiling: _, plan: __, ...state } = JSON.parse(head.state) as State, moved = await core.evaluate({ catalog: (await core.catalog(policy.active)).body, events: [], state, start: state.tick })
+    // New prices need the player's consent, so automatic spending stops here unless research costs the same.
+    const { repeatCeiling: _, plan, ...rest } = JSON.parse(head.state) as State & { plan?: unknown }, catalog = (await core.catalog(policy.active)).body
+    const state = (plan && samePrices((await core.catalog(head.catalog)).body, catalog) ? { ...rest, plan } : rest) as State, moved = await core.evaluate({ catalog, events: [], state, start: state.tick })
     if (moved.result !== 'complete') throw new Problem('unsupportedVersion', { catalogId: policy.active })
     const next = core.atomic(() => {
       const row = core.publish({ kind: 'migration', catalog: policy.active, state: moved.state, anchor: head.anchor, deviceName: head.deviceName, parent: head.id, generation: head.generation, revision: head.revision + 1 })

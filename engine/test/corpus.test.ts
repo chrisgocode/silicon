@@ -182,6 +182,11 @@ collect('machines-4', put => {
   history('entering from machines.1', [wait(1), gone(9000)], M.at('workstation', { tick: 50, cycles: '777', cores: 900, memory: 800, supplies: 950, coolers: 3, upgrades: [{ item: 'clock', level: 9, bonus: 4500 }], plan: { order: ['lowPower'], ceiling: '9' } }))
   history('entering from machines.2', [wait(1), gone(9000)], D.at('computer', { tick: 50, cycles: '777', operations: `3${'0'.repeat(19)}`, cores: 9000, memory: 8000, supplies: 9500, upgrades: [own('clock', 90), own('branch', 7), own('cooler', 3)], designs: D.built('copper', 'sleep') }))
   history('entering from machines.3', [wait(1), gone(9000)], { ...at('workstation', { insights: 40, cycles: rich, cores: 90_000, memory: 80_000, supplies: 95_000, upgrades: [own('clock', 60), own('branch', 45), own('cooler', 24), own('voltage', 20)], skills: knows('dense', 'wide') }), tick: 50 })
+  const plan = { order: ['parallelism', 'lowPower'], ceiling: rich }
+  history('a plan needs its skill', [K.learn('labs'), K.planOn(plan.order, rich), wait(30)], large)
+  history('refused: a plan without its skill', [K.planOn(plan.order, rich)], { ...large, skills: knows('dense') })
+  history('a plan from before its skill', [K.planOn(['cooling'], rich), wait(30), K.planOff()], { ...large, plan })
+  history('a rebuild that drops the skill for plans', [wait(3), K.rebuild(['dense']), wait(9000)], { ...large, plan, skills: knows('labs', 'dense') })
   ask('one level', { ...large, upgrades: [{ item: 'clock', level: 80, bonus: 38_754 }] }, { kind: 'buy', item: 'clock', levels: 1 })
   ask('as many as the balance pays for', { ...large, cycles: rich }, { kind: 'buy', item: 'vector', levels: 10 })
   ask('beyond the last level', { ...large, upgrades: [{ item: 'clock', level: 1000, bonus: 3_900_000_000_000 }] }, { kind: 'buy', item: 'clock', levels: 1 })

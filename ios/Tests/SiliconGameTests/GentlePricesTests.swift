@@ -55,9 +55,69 @@ private let rich = String(repeating: "9", count: 60)
         if elsewhere { p.cloud.saves[p.save.id]!.catalog = gentle; p.become(try SkillsRules.run([], from: p.save.state, catalog: gentle).0) }
         await p.connect(g)
         let text = try #require(g.screen.notices.compactMap { if case .rulesChanged(let what) = $0 { what.joined(separator: "\n") } else { nil } }.first)
-        #expect(says(text, "Upgrade levels cost less now", "match their strength", "nothing was taken") && !says(text, "Clock speed"), "\(text)")
+        #expect(says(text, "Upgrade levels cost less now", "match their strength", "nothing else was taken") && !says(text, "Clock speed"), "\(text)")
         #expect(g.screen.state.level(Item("clock")) == 99)
         #expect(Digits.atLeast(g.screen.panel.rate.exact, rate.exact))
+    }
+    // @spec CAT-MIG-025, CAT-MIG-024
+    @Test(arguments: [(true, false), (false, false), (true, true)]) func theMoveSaysThatPlansNeedASkill(_ plan: Bool, _ learned: Bool) async throws {
+        let (p, g) = try await Phone.learner(learning("server") { $0.cores = 50; if learned { $0.skills = knows("labs") }; if plan { $0.plan = .init(order: ["parallelism"], ceiling: "5") } })
+        p.offerSkills(gentle, from: ["machines.3"]); await p.connect(g)
+        let text = try #require(g.screen.notices.compactMap { if case .rulesChanged(let what) = $0 { what.joined(separator: "\n") } else { nil } }.first)
+        #expect(says(text, "needs the skill Faster labs") == !learned && says(text, "Yours keeps running") == (plan && !learned), "\(text)")
+        #expect(says(text, plan ? "Nothing was taken away" : "Nothing else was taken away"))
+        #expect((g.screen.state.plan != nil) == plan && g.screen.panel.plan?.locked == !plan)
+    }
+    // @spec CAT-MIG-025, CLI-UI-031
+    @Test func aPlanFromOlderRulesNeedsTheSkillNow() async throws {
+        let p = Phone(); p.offerSkills(gentle); let g = try await p.launch(); await g.idle()
+        p.cloud.saves[p.save.id]!.catalog = designs; p.become(building("computer") { $0.plan = .init(order: ["parallelism"], ceiling: "5") }); await p.connect(g)
+        let text = g.screen.card?.text ?? ""
+        #expect(g.screen.state.stateVersion == 4 && g.screen.state.plan == nil)
+        #expect(says(text, "turned off", "needs the skill Faster labs", "Nothing else was taken away"), "\(text)")
+    }
+
+    // MARK: Automatic research
+
+    // @spec CLI-UI-119, ECO-PLAN-015
+    @Test func theLabNamesTheSkillForPlansUntilItIsLearned() async throws {
+        let (_, g) = try await shop(), plan = try #require(g.screen.panel.plan)
+        #expect(plan.locked && plan.needs == .init(item: Item("labs"), name: "Faster labs") && says(plan.text, "needs the skill Faster labs"))
+        #expect(Brief.plan(plan, g.screen.panel.projects) == "Auto research")
+        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "5")) == .refused("This is not unlocked yet."))
+        #expect(await g.tap(.learn(Item("labs"), quoted: 2)) == .saved)
+        let open = try #require(g.screen.panel.plan)
+        #expect(!open.locked && open.needs == nil && Brief.plan(open, g.screen.panel.projects) == "Auto research · Off")
+        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "5")) == .saved)
+    }
+    // @spec CLI-UI-119, ECO-PLAN-017
+    @Test func aPlanFromBeforeTheSkillCanBeChanged() async throws {
+        let (_, g) = try await shop { $0.plan = .init(order: ["parallelism"], ceiling: "5") }, plan = try #require(g.screen.panel.plan)
+        #expect(!plan.locked && plan.needs?.name == "Faster labs")
+        #expect(await g.tap(.plan(order: ["lowPower"], ceiling: "7")) == .saved)
+        #expect(await g.tap(.stopPlan) == .saved && g.screen.panel.plan?.locked == true)
+    }
+    // @spec CLI-UI-119
+    @Test func theSkillIsShownInItsOwnBranch() async throws {
+        let (_, g) = try await shop(); g.openSkills(); g.show(skill: Item("labs"))
+        #expect(g.screen.tree?.open == "intelligence")
+    }
+    // @spec CLI-UI-120
+    @Test func theSkillSaysThatItBringsAutomaticResearch() async throws {
+        let (_, g) = try await shop(); g.openSkills()
+        let rows = try #require(g.screen.tree).branches.flatMap(\.places).flatMap(\.skills), row = try #require(rows.first { $0.item == Item("labs") })
+        #expect(row.brief.hasSuffix(", Auto research") && says(row.about, "automatic research") && says(row.spoken, "automatic research"))
+        #expect(rows.filter { says($0.brief, "Auto research") }.count == 1)
+        let (_, old) = try await Phone.learner(learning("server")); old.openSkills()
+        #expect(old.screen.tree?.branches.flatMap(\.places).flatMap(\.skills).contains { says($0.brief, "Auto research") } == false && old.screen.panel.plan?.needs == nil)
+    }
+    // @spec CLI-UI-121, ECO-PLAN-016
+    @Test(arguments: [true, false]) func aRebuildSaysThatAutomaticResearchStops(_ plan: Bool) async throws {
+        let (_, g) = try await shop { $0.skills = knows("dense", "labs"); $0.rebuild = true; if plan { $0.plan = .init(order: ["parallelism"], ceiling: "5") } }; g.openSkills(); g.rearrange()
+        #expect(g.screen.tree?.rearranging?.stopsResearch == false)
+        g.mark(Item("labs"))
+        #expect(g.screen.tree?.rearranging?.stopsResearch == plan)
+        #expect(await g.confirmRebuild() == .saved && g.screen.state.plan == nil && g.screen.panel.plan?.locked == true)
     }
     // @spec CAT-MIG-023
     @Test func theMoveSaysNothingAboutLevelsWithoutAny() async throws {

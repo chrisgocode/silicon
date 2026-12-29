@@ -97,20 +97,35 @@ describe('moving a save to rule 4', () => {
     expect(second.state.unlocks.at(-1).feature).toBe('computer') // So it moves with the goal of Workstation, by 280.
     expect(from2.state).toMatchObject({ tick: second.state.tick, cycles: times(second.state.cycles, 280n), cores: 4, jobs: [second.state.job], boost: { opsBps: 30_000 } })
   })
-  // @spec CAT-MIG-019, CAT-MIG-020, CAT-MIG-021, CAT-MIG-004
+  // @spec CAT-MIG-019, CAT-MIG-020, CAT-MIG-021, CAT-MIG-024
   test('the next rule 4 catalog keeps skills, steps, settings and an open rebuild, and moves the machine with its goal', async () => {
     await staff.publish(quick4)
     const d = await Device.guest({ catalogId: 'machines.3' })
     const before = await d.play(...story<SkillsState>(quick4, undefined, ...opening, [1, know('orders')], [1, orders({ parts: false, reserveBps: 1000 })], [1, know('longBurst')], [1, know('labs')], [1, know('notes')], [1, study('pipelining')], [1, { kind: 'planOn', order: ['parallelism'], ceiling: '500' }]).events)
     const c = near(c => { last(c).operations = '150001'; last(c).steps.forEach((s, i) => { s.operations = String(160_000 + i) }); Object.assign(last(c), { speed: 7, prices: 5 }); Object.assign(c.stages[2]!, { speed: 9, prices: 9 }) })
     await staff.publish(c)
-    const { plan, ...kept } = before.state as SkillsState, after = await migrate(d, 'machines.4')
-    expect(plan).toBeDefined()
-    expect(after.state).toEqual({ ...kept, speed: '3', priceLevel: '3', goal: { feature: 'supercomputer', operations: '150001' }, ...remainders(kept) })
+    const kept = before.state as SkillsState, after = await migrate(d, 'machines.4')
+    expect(kept.plan).toBeDefined()
+    expect(after.state).toEqual({ ...kept, speed: '3', priceLevel: '3', plan: { order: ['parallelism'], ceiling: '1500' }, goal: { feature: 'supercomputer', operations: '150001' }, ...remainders(kept) })
     expect(after.state).toMatchObject({ steps: 19, insights: 38, rebuild: true, orders: { parts: false, reserveBps: 1000 }, skills: [{ item: 'longBurst' }, { item: 'labs' }, { item: 'notes' }, { item: 'orders' }] })
     const later = await d.play(wait(4000))
     expect(later.state).toMatchObject({ speed: '21', priceLevel: '15', steps: 24 }) // The last stage brings its new factors. That of Adder changed too late.
     expect(later.state).toEqual(worth4([wait(4000)], after.state, c))
+  })
+  // @spec CAT-MIG-004, CAT-MIG-024
+  test.each<[string, boolean, (c: SkillsCatalog) => void]>([
+    ['the same prices and a skill for plans', true, c => { c.planSkill = 'labs' }],
+    ['another price', false, c => { c.research[0]!.baseCost += '0' }], ['steeper prices', false, c => { const p = c.research[1]!; p.costPower = 3 - p.costPower }], ['more levels', false, c => { c.research[2]!.limit += 1 }]
+  ])('a research plan and rules with %s: kept is %s', async (_name, kept, edit) => {
+    await staff.publish(quick4)
+    const d = await Device.guest({ catalogId: 'machines.3' }), c = near(edit), plan = { order: ['parallelism'], ceiling: '90' }
+    await d.play(...story<SkillsState>(quick4, undefined, ...opening, [1, { kind: 'planOn', ...plan }]).events)
+    await staff.publish(c)
+    const { state } = await migrate(d, 'machines.4')
+    if (!kept) return expect(state.plan).toBeUndefined()
+    expect(state.plan.order).toEqual(plan.order)
+    const changed = story<SkillsState>(c, state, [5, { kind: 'planOn', order: ['pipelining'], ceiling: '70' }])
+    expect((await d.play(...changed.events)).state).toMatchObject({ plan: { order: ['pipelining'], ceiling: '70' }, skills: [] })
   })
   // Pins: levels rise to what their points are worth, and the next ones compound (economy, Levels that compound).
   // @spec CAT-MIG-019, ECO-COMP-001, ECO-COMP-004

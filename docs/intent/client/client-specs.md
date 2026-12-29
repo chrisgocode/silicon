@@ -426,6 +426,9 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-116**: When a purchase, project start or learned skill is saved, the app shall answer with a light knock and a burst of pixels on that tile, replaced by a short light under reduced motion.
 - [x] **CLI-UI-117**: While Build shows the picture, the app shall offer Overclock on it with the same state and effect as on Machine.
 - [x] **CLI-UI-118**: When showing an upgrade that compounds, the app shall show what the selected levels give together from the first one on and what is owned, both in whole percents from 10% on, as a factor with two digits after the point from twice as much on, and as a whole factor from a hundred times on.
+- [x] **CLI-UI-119**: While research plans need a skill that the player has not learned and no plan is set, Lab shall name that skill where the plan stands and offer a key that opens it in Skills.
+- [x] **CLI-UI-120**: When showing the skill that opens research plans, the app shall say that it brings automatic research.
+- [x] **CLI-UI-121**: While the marked skills of a rebuild leave out the learned skill for research plans and a plan is set, the app shall say that automatic research stops.
 
 ## The living machine
 

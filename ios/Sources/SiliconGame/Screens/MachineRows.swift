@@ -88,12 +88,14 @@ struct PlanSheet: View {
     private var invalid: [String] { draft.order.filter { id in !projects.contains { $0.feature == id && $0.price != nil } } }
     @State private var draft: PlanDraft
     private let choices: [String], running: Bool
+    /// The skill without which a plan that is turned off stays off.
+    private let needs: String?
     private let dismiss: () -> Void
 
     init(projects: [Research], plan: PlanPanel?, committed: MachineState.Plan?, close: @escaping () -> Void, tap: @escaping (Tap, MachineState.Plan?) async -> TapOutcome) {
         self.committed = committed; dismiss = close
         _baseline = State(initialValue:committed)
-        self.projects = projects; self.tap = tap; running = plan?.order.isEmpty == false
+        self.projects = projects; self.tap = tap; running = plan?.order.isEmpty == false; needs = plan?.needs?.name
         let open = projects.filter { $0.price != nil }, dearest = open.compactMap(\.price?.exact).max { !Digits.atLeast($0, $1) } ?? "1"
         choices = Self.steps(dearest, plan?.ceiling?.exact)
         current = PlanDraft(order: running ? plan!.order : open.map(\.feature), ceiling: plan?.ceiling?.exact ?? choices[1])
@@ -113,7 +115,7 @@ struct PlanSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     title("Order")
-                    if draft.order.isEmpty { Text("Auto research · Off").card() }
+                    if draft.order.isEmpty { Text("Auto research · Off" + (needs.map { " until \($0)" } ?? "")).card() }
                     ForEach(draft.order, id: \.self) { p in row(p) }
                     let rest = projects.filter { $0.price != nil && !draft.order.contains($0.feature) }
                     ForEach(rest, id: \.feature) { p in

@@ -179,6 +179,8 @@ export interface SkillsCatalog extends Omit<DesignsCatalog, 'stages' | 'upgrades
   /** `insights` is what reaching the stage pays, which is its first step. `steps` are the further ones. */
   stages: { feature: string; operations: Amount; speed: number; prices: number; insights: number; steps: { operations: Amount; insights: number }[] }[]
   tree: SkillBranch[]
+  /** The skill that opens research plans. Left out if every player has them. */
+  planSkill?: string
   /** The thresholds of rule 3, for saves that enter from there. */
   earlierGoals: { feature: string; operations: Amount }[]
 }

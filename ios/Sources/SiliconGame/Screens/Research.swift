@@ -8,7 +8,7 @@ struct Laboratory: View {
     @Binding var offset: CGFloat
     let focusRequest: Int
     @AccessibilityFocusState private var capacityFocused: Bool
-    let moving: Bool, plan: () -> Void, tap: (Tap) -> Void
+    let moving: Bool, plan: () -> Void, openSkill: (Item) -> Void, tap: (Tap) -> Void
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     @State private var offered: Research?
     @State private var problem: String?
@@ -28,7 +28,12 @@ struct Laboratory: View {
                     Ends {
                         Text(Brief.plan(planInfo, p.projects)).font(.pixel(21)).accessibilityLabel(planInfo.text).accessibilityIdentifier("plan.summary")
                     } end: {
-                        Button("Plan") { plan() }.buttonStyle(ArcadeKey(color:.sea,filled:false)).accessibilityLabel("Edit research plan").accessibilityIdentifier("plan.edit")
+                        // @spec CLI-UI-119
+                        if planInfo.locked, let skill = planInfo.needs {
+                            Button("Needs " + skill.name) { openSkill(skill.item) }.buttonStyle(ArcadeKey(color:.violet,filled:false)).accessibilityIdentifier("plan.skill")
+                        } else {
+                            Button("Plan") { plan() }.buttonStyle(ArcadeKey(color:.sea,filled:false)).accessibilityLabel("Edit research plan").accessibilityIdentifier("plan.edit")
+                        }
                     }.padding(.leading, 10).background(Color.deck).border(Color.edge, width: 2)
                 }
                 LazyVGrid(columns: columns(2), spacing: 8) { ForEach(p.projects,id:\.feature) { card($0) } }
@@ -406,6 +411,7 @@ struct Board: View {
             if !lost.isEmpty {
                 Text("Removed · " + lost.map { name(Item($0.item)) }.joined(separator:", "))
                 if lost.contains(where:{ $0.item == "orders" }) { Text("Auto orders stop") }
+                if p.stopsResearch { Text("Auto research stops").accessibilityIdentifier("rebuild.research") }
             }
             if let why = p.why { Text(why).foregroundStyle(Color.gold) }
             ForEach(p.changes,id:\.value) { change in
