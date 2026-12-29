@@ -27,27 +27,34 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
 | **Machines** | Adder | 6 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
 | | Processor | 6 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
-| | Computer | 640 quadrillion | × 100 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
-| | Workstation | 42 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
-| | Server | 160 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 140 duodecillion | × 100 | The end of the era |
+| | Computer | 160 quadrillion | × 100 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
+| | Workstation | 27 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
+| | Server | 430 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
+| | Supercomputer | 1.2 quattuordecillion | × 100 | The end of the era |
+| **Networks** | Data Center | set in phase 5 | × 100 | **Network**, a fourth section made of links |
+| | Edge Network | set in phase 5 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
+| | Compute Grid | set in phase 5 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
+| | Quantum Computer | set in phase 5 | × 100 | **The first Grand Challenge**, whose reward is a Breakthrough |
+| | Neural Network | set in phase 5 | × 250 | The largest jump and the end of the era |
 
-Four more eras are planned, each with its own update: **Networks** with a fourth section and workloads, **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The Networks era is designed and not built yet. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
-**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server and Supercomputer take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
+**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every stage of the Networks era take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
-**There are six ways to improve the machine.**
+**There are eight ways to improve the machine.**
 
 | Kind | How it works | Role |
 |---|---|---|
-| **Parts** | Cores, memory and power supplies, one kind for each section: Compute, Memory and Power. Production is the sum of the three | Always on sale |
-| **Upgrades** | Bought level by level in the same three sections. The price rises by a fixed percentage for each level | A steady choice between more parts and better ones |
+| **Parts** | Cores, memory, power supplies and links, one kind for each section: Compute, Memory, Power and Network. Production is the sum of the four | Always on sale |
+| **Upgrades** | Bought level by level in the same sections. The price rises by a fixed percentage for each level | A steady choice between more parts and better ones |
 | **Designs** | Bought once. Each opens when the player owns enough of one part or of all three, most of them also after a stage. A design can multiply one part, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
 | **Research** | Takes time instead of a decision during a visit. One project runs at once | Progress while away |
 | **Milestones** | A part doubles, free, when the player owns a published number of it | A reason to concentrate on one part for a while |
-| **Skills** | Bought once with Insights, which come only from steps. Each branch of the tree is learned in order | A direction of its own for each machine |
+| **Skills** | Bought once with Insights, which come from steps and from the first time that each job is done. Each branch of the tree is learned in order | A direction of its own for each machine |
+| **Jobs** | Chosen from three. Done when the machine has made a stated number of Operations. Pays Cycles or lab time | Something to decide at each visit, free |
+| **Breakthroughs** | One of three at the end of a Grand Challenge | A lasting turn for the machine, once in an era |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
 
@@ -57,11 +64,38 @@ A stage opens upgrades and projects. A number of parts opens designs. The player
 
 **Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report.
 
-Heat explains the limit on income while away: two hours at first, up to eight with every cooler. Other purchases can raise what the machine earns in that time, but not extend it. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
+Heat explains the limit on income while away: two hours at first, up to eight with every cooler, and four more from Compute Grid on. Other purchases can raise what the machine earns in that time, but not extend it. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 
 A section that arrives with a stage only adds. When Power opens, the machine receives as many power supplies as it has cores, without charge, so production rises at once and every upgrade in the new section has something to improve. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
 
 **When an update moves a goal further away, the machine moves with it.** Its Operations, production, prices and Cycles are multiplied by the same number as its next goal. Progress towards that goal stays at the same percentage and the time to reach it stays the same. What the update adds then makes it faster. With the skill tree, a machine receives the Insights of every step it has passed at once.
+
+### The Networks era
+
+It starts right after Supercomputer V and takes a regular player about two weeks. Every idea of the first two eras stays as it is.
+
+**Network is a fourth section.** Its part is the link. Like Power, it opens with as many links as the machine has cores, without charge. It has upgrades, designs and milestones of its own, and some of its designs let one section strengthen another. Its branch of the skill tree, **Networking**, opens with Data Center II, so that the two do not arrive together. It has the same shape as the others: four skills in a row and a choice between two. One of its skills lets two jobs run at once.
+
+**A job runs beside production and takes nothing from it.** A job is an amount of work, stated in Operations. The machine keeps all the Operations it makes and the job counts them as well, so it needs no clock of its own, progresses while the player is away within the time that heat allows, and is done sooner by a stronger machine or by Overclock. It cannot fail, expire or be missed.
+
+- **Three offers, always one short, one medium and one long:** about one, three and eight hours at the production of the moment they appear. A player picks by when they will be back.
+- **The pay is fixed with the offer.** It is Cycles or lab time. In Cycles it is about as much as the machine earns in the same time, so doing jobs all day doubles the Cycles. Lab time shortens running projects. What no project can use is kept for the next one, so a job never pays nothing.
+- **Work and pay grow together.** Neither waiting for a stronger machine nor starting early changes what an hour of work pays.
+- **Each kind of job pays Insights the first time it is done, and never again.** So the number of Insights in the game stays known, and trying a new kind is always worth something.
+- **Which offers come next follows from the jobs already done.** There is no chance in it. Two devices see the same three, also offline.
+- Without a chosen job nothing is lost. A skill of the Networking branch starts the next one by the player's rule while they are away.
+
+**Twelve hours alone come free with Compute Grid.** A purchase would fail the 10% rule, because a player who sleeps eight hours gains nothing from it. As a gift it helps those who visit twice a day.
+
+**A Grand Challenge is one great job.** The First Thought starts by itself when Quantum Computer is reached and runs beside the others. It counts Operations as a job does, Operations made during Overclock count twice, and every other job finished meanwhile takes a share of it away. It waits for a player who leaves and never loses progress. It takes about three days, so its reward arrives with Neural Network and helps through the whole last stage. A reward at the very end would have nothing left to improve until the next era.
+
+**A Breakthrough is chosen from three, and the other two come back.** The first three are Photonic links, Stacked circuits and Error-free qubits. Each changes a different thing: a section, milestones, jobs. The two that are not taken are offered again at the next Grand Challenge beside a new one. The choice sets the order and closes nothing, so it needs no way back.
+
+**Jobs live in Lab.** Lab shows Research and Jobs one above the other, and the bar keeps three tabs. A running job shows how much is left and what it pays. A finished one pays by itself, also while away, and the return summary names it.
+
+**Part counts need more room.** A machine of the Networks era owns a quadrillion of a part by its third stage, which is the most that the rules allow today. The new rule version keeps these counts the way it keeps Cycles, without a limit in practice.
+
+**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back.
 
 ### The living picture
 
@@ -111,7 +145,7 @@ Machine is home. The bar has three labeled tabs in order, Build, Lab and Skills.
 
 **Selected visual direction.** Draw the machine in its surroundings on a low-resolution grid. A player at Server sees a rack made from earlier machines, operating fans and a diagnostic terminal. Use a consistent set of original sprites for resources, parts, tabs and the lab. Separate scenery from game state. The sky does not measure elapsed time. A purchase updates the relevant hardware, while Overclock lights up the equipment. Preserve the stage transition and earlier machine within the current one. The room is scenery. Touching it does nothing. The stage label opens the next goal and time away. The terminal opens the machine log. The [interactive sketch](ideas/pixel-navigation.html) explores Server only.
 
-Show all four skill branches as tracks on a board around a processor. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
+Show all skill branches as tracks on a board around a processor. Four fit in its corners. Networking is the fifth and a sixth follows in the last era, so the board gets an arrangement with room for six when Networking arrives. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
 
 The previous section selector for Skills is easier to read at large sizes but hides the relation between branches. Use the full board where it fits comfortably and the branch list where labels or touch targets would suffer. The pixel grid applies to artwork. Text and interaction targets can grow independently. Respect reduced motion in all four destinations.
 
@@ -243,7 +277,7 @@ A Cloudflare Queue can deliver an event more than once. A pending event must sur
 
 This binds **Client, Machine, Content and Economy**. An installed app launches in airplane mode, including on first run. A player can progress, spend ordinary currency, change hardware, Overclock, start and finish research, use unlocked automation and earn ordinary solo rewards. Pending confirmation does not expire access to play. Never require a Wi-Fi connection. Let players restrict mobile data use. Cloud recovery, new store grants and official competition need connectivity.
 
-**Time policy.** Use monotonic time while running. Keep durable checkpoints for closure and reboot. Device time after a restart is an estimate. A backward jump cannot debit time. Repeated reconnects cannot pay the same interval twice. For previously synced play, the server bounds elapsed credit using the common checkpoint and server time. Activity while open earns normal production. Apply the away cap to each genuine closed interval, not the length of a network outage. The cap starts at two hours and grows with the coolers a player owns, to at most eight. Active offline play can continue indefinitely.
+**Time policy.** Use monotonic time while running. Keep durable checkpoints for closure and reboot. Device time after a restart is an estimate. A backward jump cannot debit time. Repeated reconnects cannot pay the same interval twice. For previously synced play, the server bounds elapsed credit using the common checkpoint and server time. Activity while open earns normal production. Apply the away cap to each genuine closed interval, not the length of a network outage. The cap starts at two hours and grows with the coolers a player owns, to at most eight, and by four more in the Networks era. Active offline play can continue indefinitely.
 
 **First launch and uncertain time.** A new offline guest has no trusted starting timestamp. Replay the solo history from the bundled starting state, accept plausible elapsed claims for this isolated economy and flag unconfirmable differences for review. The exact clock tolerance and bounded import policy belong in detailed design. A long absence or an expired session cannot wipe a local machine. Never accept a client balance as proof of purchase, server time or competitive progress.
 
@@ -313,7 +347,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
 | Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
-| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about two weeks. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 

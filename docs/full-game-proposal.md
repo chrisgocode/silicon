@@ -59,6 +59,8 @@ The picture is the weakest part of the app compared with the vision. This update
 
 ### Era 3: Networks and workloads
 
+**This was the first draft.** The [phase 1 review](networks-phase-1-review.md) has the present version, in which workloads are called jobs.
+
 A workload is a job for your machine, such as predicting the weather. You choose one of three. It runs next to production, also while you are away, and pays Insights, Cycles or research time. **It cannot fail and takes nothing from your income.** A stronger machine finishes it sooner.
 
 ### Era 4: AI companions
