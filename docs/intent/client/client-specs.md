@@ -92,8 +92,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [x] **CLI-REV-001**: While a solo save has unconfirmed decisions or has never been confirmed, with neither recovery hold nor conflict, Saves & account shall show “Saved on this device”.
 - [x] **CLI-REV-002**: While a solo save has been confirmed with no pending decisions, conflict or recovery hold, Saves & account shall show “Synced” even offline.
-- [x] **CLI-REV-003**: While a conflict is unresolved outside recovery hold, every play tab shall offer “Review two saves” in one tap without blocking play.
-- [x] **CLI-REV-004**: When comparing versions, the app shall show each supplied role, device, Operations, Cycles, manual purchase count, running levels and applicable time adjustment with the last shared sync if supplied.
+- [ ] **CLI-REV-003**: While a conflict is unresolved outside recovery hold, every play tab shall offer the save comparison in one tap through a warning key of fixed size, without blocking play.
+- [ ] **CLI-REV-004**: When comparing versions, the app shall name each supplied role and device, show those of Operations, Cycles, manual purchase count, running levels and rule version that differ or changed, and state the applicable time adjustment with the last shared sync if supplied.
 - [x] **CLI-REV-005**: When showing two versions with incompatible purchases, the app shall recommend the current cloud version and state why.
 - [x] **CLI-REV-006**: When selecting a version, the app shall submit the displayed conflict ID, comparison ID, expected position and selected role as one bound choice under MCH-CONF-003.
 - [x] **CLI-REV-007**: If a choice returns staleComparison or stalePosition with the conflict still open, then the app shall require a fresh choice against the replacement comparison under MCH-CONF-004 and MCH-CONF-005.
@@ -157,7 +157,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-NAV-008**: The app shall track each task list's reading position by first visible item ID and offset independently for each Build section and Designs filter.
 - [ ] **CLI-NAV-009**: When a player follows a current in-game link, the app shall open and focus the named destination and item without performing its purchase or command.
 - [x] **CLI-NAV-010**: If a linked target no longer exists at activation, then the app shall explain the change at the caller without activating a replacement row.
-- [ ] **CLI-NAV-011**: When leaving a report, detail, settings or Profile through Back, the app shall restore the caller's place and focus subject to CLI-EDIT-002.
+- [ ] **CLI-NAV-011**: When leaving a report, detail or Profile through Back, the app shall restore the caller's place and focus subject to CLI-EDIT-002.
 - [x] **CLI-NAV-012**: When the app returns from the background in the same session, the app shall preserve the active task.
 - [ ] **CLI-NAV-013**: When an unlock, completion or rules notice arrives outside a player-initiated navigation action, the app shall preserve the selected tab and any still-valid focus.
 - [ ] **CLI-NAV-014**: When a newer revision, generation or restored branch replaces state for the same player and local machine, the app shall preserve surviving selections by stable ID subject to CLI-NAV-017.
@@ -186,7 +186,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-LAY-001**: While on a phone or when the available width cannot fit both columns at the current text size, the app shall show one task at a time.
 - [ ] **CLI-LAY-002**: While a tablet can fit both columns at the current text size without clipping labels, shrinking targets or duplicating controls, the app shall show Machine beside the selected Build, Lab or Skills destination unless a full-width presentation is open.
 - [x] **CLI-LAY-003**: While showing Machine by itself, the app shall center its single drawing.
-- [x] **CLI-LAY-004**: While showing Profile, Settings or save comparison, the app shall use the whole task area for that presentation.
+- [ ] **CLI-LAY-004**: While showing Profile, a stage, the machine log or a save comparison, the app shall use the whole task area for that presentation.
 - [ ] **CLI-LAY-005**: When a window collapses to one column, the app shall keep the selected tab, its active editor and any surviving focus in that task regardless of the last interaction with the Machine column.
 - [x] **CLI-LAY-006**: When content needs additional height, the app shall scroll only the active task content within its destination under CLI-NAV-002 and CLI-NAV-003.
 - [x] **CLI-LAY-007**: While space is short, the app shall reduce the picture height on Machine before requiring the player to scroll.
@@ -194,7 +194,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-LAY-009**: While an accessibility text size is selected, the app shall use scalable native text with stacked controls where necessary to prevent clipping.
 - [x] **CLI-LAY-010**: While the keyboard is visible, the app shall keep the focused input and a way to finish editing reachable above it.
 - [ ] **CLI-LAY-011**: When traversing controls with VoiceOver or Switch Control, the app shall follow visual reading order with each control's name, state, relevant amount and consequence grouped together.
-- [ ] **CLI-LAY-012**: While a dialog is open, the app shall confine interaction focus to that dialog.
+- [ ] **CLI-LAY-012**: While a dialog or window is open, the app shall confine interaction focus to it.
 - [ ] **CLI-LAY-013**: When a dialog closes, the app shall return focus to its trigger in the current layout or, if it disappeared, to the surviving heading in preference to the adjacent row of CLI-NAV-015.
 - [x] **CLI-LAY-014**: While a Build list scrolls, the app shall keep the active section selector reachable without scrolling back through purchase rows.
 - [ ] **CLI-LAY-015**: When a window expands or changes size without collapsing, the app shall retain the selected task, editor and surviving focus across the layout change.
@@ -204,6 +204,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-LAY-019**: When validation, a temporary failure, a countdown or a finished job changes what a screen says, the app shall preserve the positions of unrelated controls and keep corrective actions reachable.
 - [ ] **CLI-LAY-020**: While displaying its own text, including dialogs, page bars and signs, the app shall use the scalable pixel typeface with a fallback only for characters that a player typed.
 - [ ] **CLI-LAY-021**: While Overclock is running or cooling down, the app shall display its remaining time and prevent repeat activation without adding a message row.
+- [ ] **CLI-LAY-022**: When showing an effect, a state, a consequence or a notice, the app shall write it in the shortest wording that names the value and its unit, with the full sentence for VoiceOver.
+- [ ] **CLI-LAY-023**: The app shall give every part, upgrade, project and skill on a page its own symbol, draw symbols in whole pixels and break text only between words at every text size.
+- [ ] **CLI-LAY-024**: Except for Sign in with Apple, the app shall draw its own keys, switches, choices, fields, loaders, lists and page bars with one page margin, no scroll bars, a pressed state that moves without fading and a flat look when unavailable.
+- [ ] **CLI-LAY-025**: When a page, window or dialog opens or closes, the app shall show its finished contents at once in place of or above the game without a slide, an empty frame or a change in the size of the picture behind it.
 
 ## Build and purchase safety
 
@@ -237,15 +241,15 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [x] **CLI-LAB-001**: While research is open, Machine shall link to Lab with available capacity and, if running, the earliest completion by project, level and remaining time, breaking ties in start order.
 - [x] **CLI-LAB-002**: While Lab is visible, the app shall show one tile for each slot with its running level or as free, the plan summary and eligible projects under CLI-UI-022 and CLI-UI-026.
-- [x] **CLI-LAB-003**: When a player inspects a Lab project, the app shall open its current offer without starting work.
+- [ ] **CLI-LAB-003**: When Lab lists a project, its card shall hold the whole offer with the Start action, so that one tap on the price starts the displayed level.
 - [x] **CLI-LAB-004**: When Start is activated, the app shall submit only the displayed project, next level and price once subject to current eligibility under ECO-SLOT-001 through ECO-SLOT-003 for rule 4.
 - [x] **CLI-LAB-005**: When a completion, automatic start, capacity change or adoption alters an offer, the app shall refresh Lab and any open project detail from the same snapshot.
-- [x] **CLI-LAB-006**: While Start is unavailable, the Start button shall name the reason with a busy state only when no slot is free.
+- [ ] **CLI-LAB-006**: While Start is unavailable, its button shall read “Busy” exactly while no slot is free, “Max” at the last level and otherwise show the unaffordable price as inactive.
 - [x] **CLI-LAB-007**: If the target, level, price, duration, benefit or eligibility changes between pressing Start and execution, then Lab shall require a fresh activation on the current project offer.
 - [x] **CLI-LAB-008**: When a displayed research timer reaches zero, the app shall show completion only upon the corresponding simulation update.
 - [x] **CLI-LAB-009**: When capacity falls under ECO-REB-011, Lab shall show all running levels with free slots equal to max(0, capacity − running levels) and a capacity block on Start exactly while no slot is free, subject to the other eligibility checks in CLI-LAB-004.
 - [x] **CLI-LAB-010**: When a player selects Plan, Lab shall open the applicable editor under CLI-UI-023 or CLI-UI-044.
-- [x] **CLI-LAB-011**: When editing a multi-project plan, the app shall offer drag ordering alongside the non-drag controls of CLI-UI-024.
+- [ ] **CLI-LAB-011**: When editing a multi-project plan, the app shall offer keys to move a project earlier, move it later or remove it.
 - [x] **CLI-LAB-012**: When a new eligible project opens, the app shall leave the saved plan unchanged until explicitly edited.
 
 ## Skill selection and availability
@@ -307,7 +311,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [x] **CLI-UI-001**: While the main machine is visible, the app shall show its production rate and next milestone, and under rule 1 its limiting resource.
 - [x] **CLI-UI-002**: When showing a part or an upgrade that raises production, the app shall show the exact price of the levels a tap would buy and the resulting change in production.
-- [x] **CLI-UI-003**: When showing an abbreviated amount, the app shall provide access to the exact amount.
+- [ ] **CLI-UI-003**: When showing an abbreviated amount, the app shall give the exact amount to VoiceOver, with the exact level of a part on its detail window.
 - [x] **CLI-UI-004**: When showing the limiting resource of a rule 1 machine, the app shall identify it by text or shape as well as color.
 - [ ] **CLI-UI-005**: The app shall support Dynamic Type, VoiceOver and Switch Control on every destination, editor, status and dialog.
 - [x] **CLI-UI-006**: Where Reduce Motion is enabled, the picture of the machine shall move nothing and shall keep all status information.
@@ -326,7 +330,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-019**: If a part, cooler or upgrade has fewer levels left than the chosen number, then the app shall offer the levels that are left.
 - [x] **CLI-UI-020**: When the app is launched, the app shall choose one level for each tap.
 - [x] **CLI-UI-021**: While a machine has reached the stage that opens power, the picture shall show power as a third line beside core and memory.
-- [ ] **CLI-UI-022**: When Lab lists an unlocked project with a further level, the app shall show one inspection target with that level, price, duration and effect regardless of available funds or slots.
+- [ ] **CLI-UI-022**: When Lab lists an unlocked project with a further level, the app shall show its current level with the price, duration and effect of the next one on a card regardless of available funds or slots.
 - [x] **CLI-UI-023**: When the player of a rule 2 machine that has reached the stage for plans with several projects opens the research plan, the app shall let them add, remove and reorder projects and set the highest price for one level.
 - [x] **CLI-UI-024**: The app shall offer a way to reorder the research plan without dragging.
 - [x] **CLI-UI-025**: When the player saves a research plan, the app shall record it as one decision.
@@ -391,8 +395,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-084**: When a step awards Insights, the Skills tab shall show New until the player views Skills for this save on this device after the award.
 - [x] **CLI-UI-085**: While the skill tree is open, the app shall show the next paying step with its threshold if one remains, checks on learned skills and learned counts by branch in the branch list and to VoiceOver.
 - [x] **CLI-UI-086**: When the full board cannot accommodate the catalog topology, labels or touch targets, Skills shall present a branch selector with the selected branch in catalog order.
-- [x] **CLI-UI-087**: When two skills share a place, the Skills board and branch list shall present them together as a single “Choose one” fork.
-- [x] **CLI-UI-088**: When inspecting a skill, the app shall show its name, effect, cost and one state in words identifying learned, affordable, exact Insights shortfall, missing predecessor, chosen sibling or other unmet prerequisite.
+- [ ] **CLI-UI-087**: When two skills share a place, the Skills board and branch list shall present them together as a single fork, with the choice named when one of them is inspected.
+- [ ] **CLI-UI-088**: When inspecting a skill, the app shall show its name, effect and exactly one of a check when learned, its cost on the Learn action, the exact Insights shortfall, the missing predecessor, the chosen sibling or another unmet prerequisite.
 - [x] **CLI-UI-089**: When a skill can be learned, the app shall show each value that it changes for this machine before and after, as the engine's quote gives it, and nothing that stays the same.
 - [x] **CLI-UI-090**: When showing a skill that raises orders, autoOverclock or labs, the app shall say when the machine will act or how many projects will run at once.
 - [x] **CLI-UI-091**: When Learn is tapped at a fork, the app shall request confirmation naming the selected skill, its cost and the alternative forfeited before spending any Insights.
@@ -514,7 +518,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [x] **CLI-PROF-001**: When the player activates the header portrait on any tab, the app shall open Profile without requiring sign-in or connectivity.
 - [x] **CLI-PROF-002**: The app shall label the portrait control “Player profile and settings” for assistive technology.
-- [x] **CLI-PROF-003**: While Profile is open, the app shall show the saved appearance with routes to Edit profile, Machine log, Player card and Settings.
+- [ ] **CLI-PROF-003**: While Profile is open, the app shall show the saved appearance, the earned counts, the switches of CLI-SET-002 and CLI-PROF-014, and routes to Edit profile, Machine log and Saves & account on a single page.
 - [x] **CLI-PROF-004**: When the active machine changes or rolls back, Profile shall derive the visible stage and earned counts from that machine's current save and compatible catalog without revealing locked totals.
 - [x] **CLI-PROF-005**: When a local player has no saved appearance, the app shall initialize a neutral guest name, bundled default portrait, no title and a hidden stage.
 - [x] **CLI-PROF-006**: When the player edits a profile, the app shall preview the draft name and selection of bundled portraits and optional cosmetic titles only inside the editor.
@@ -524,11 +528,11 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PROF-010**: The app shall render display names as plain text.
 - [x] **CLI-PROF-011**: When a profile save succeeds, the app shall refresh the owner's visible appearance from the single committed revision.
 - [x] **CLI-PROF-012**: When a profile edit is saved, the app shall explain that the saved appearance applies only on this device.
-- [x] **CLI-PROF-013**: When rendering a private player card, the app shall limit player data in both its visible and accessible contents to the saved name, portrait, optional title and the stage allowed by CLI-PROF-014.
-- [x] **CLI-PROF-014**: While previewing a player card, the app shall include the current stage only with the owner's saved local preview switch enabled.
-- [x] **CLI-PROF-015**: When the player changes the private card's stage preview switch, the app shall store that choice for this local owner without authorizing publication.
-- [x] **CLI-PROF-016**: When displaying the player card preview, the app shall label it “Only you can see this”.
-- [x] **CLI-PROF-017**: The app shall expose no search, contact, invitation, upload or sharing action from the private card.
+- [ ] **CLI-PROF-013**: When rendering the private profile, the app shall limit player data in both its visible and accessible contents to the saved name, portrait, optional title, earned counts and the stage allowed by CLI-PROF-014.
+- [ ] **CLI-PROF-014**: While showing the profile, the app shall include the current stage only with the owner's saved Show stage switch enabled.
+- [ ] **CLI-PROF-015**: When the player changes the Show stage switch, the app shall store that choice for this local owner without authorizing publication.
+- [ ] **CLI-PROF-016**: While no profile is published, the app shall show no rank, public link or other sign that another player can see it.
+- [ ] **CLI-PROF-017**: The app shall expose no search, contact, invitation, upload or sharing action from the private profile.
 - [x] **CLI-PROF-018**: If a name contains a line or paragraph break, a Unicode control character or a bidirectional formatting control, or has no visible content, then the app shall reject it under CLI-PROF-009.
 
 ## Local profile ownership
@@ -571,10 +575,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Settings and guarded actions
 
-- [x] **CLI-SET-001**: When the player opens Settings from Profile, the app shall provide separate routes for game preferences, Saves & account and measurement where allowed by CLI-PIC-044.
-- [x] **CLI-SET-002**: When a device preference changes, Settings shall remain open with the current Reduce Motion and Wi-Fi-only choices.
+- [ ] **CLI-SET-001**: When the player opens Saves & account from Profile, the app shall provide separate routes to local machines, old saves and erasing, with measurement on Profile where allowed by CLI-PIC-044.
+- [ ] **CLI-SET-002**: When a device preference changes, Profile shall remain open with the current Reduce Motion and Wi-Fi-only choices.
 - [x] **CLI-SET-003**: While either the system or app requests reduced motion, the app shall enforce CLI-UI-006 and CLI-PIC-036 without altering the stored device preference.
-- [x] **CLI-SET-004**: When opening Saves & account, the app shall identify the open machine with its sync state, manual sync, applicable account access actions and routes to local machines and recoverable saves.
+- [ ] **CLI-SET-004**: When opening Saves & account, the app shall identify the open machine with its sync state, manual sync, applicable account access actions and routes to local machines and old saves, keeping each action at the same place across sign-in states.
 - [x] **CLI-SET-005**: When listing local machines, the app shall show each machine's stable private number assigned at first discovery, stage and last played time independently of display names and list order.
 - [x] **CLI-SET-006**: When preparing to leave a machine with unsent work, the app shall explain which progress remains on this device.
 - [x] **CLI-SET-007**: While a local save failure remains unresolved, the app shall keep its warning visible independently of cloud status and beside the affected action when displayed.
@@ -586,14 +590,14 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-SET-013**: While a guarded account or restore action is pending or its outcome is unknown, the app shall prevent duplicate submissions without blocking reconciliation under CLI-SYNC-005.
 - [x] **CLI-SET-014**: When a guarded account or restore action succeeds, the app shall present the refreshed result only in the originating account context subject to CLI-DEL-012.
 - [x] **CLI-SET-015**: If a guarded account or restore action fails, then the app shall present a readable error with a safe way to retry or leave in the originating account context.
-- [x] **CLI-SET-016**: When the system forces Reduce Motion, Settings shall identify the system override alongside the saved app preference.
+- [ ] **CLI-SET-016**: When the system forces Reduce Motion, Profile shall identify the system override alongside the saved app preference.
 - [ ] **CLI-SET-017**: When preparing a sign-out, machine switch or local erase, the app shall apply CLI-SYNC-025 and CLI-SYNC-026 before presenting the final consequences, counting unconfirmed work as at risk.
 
 ## Save comparison and archive availability
 
 - [x] **CLI-REV-018**: While no save problem requires attention, the app shall keep routine sync status in Saves & account without a persistent cloud icon on play tabs.
 - [x] **CLI-REV-019**: While recovery hold is active, the app shall suspend ordinary conflict selection and cloud archive restoration without blocking the recovery actions of CLI-REC-001 through CLI-REC-007.
-- [x] **CLI-REV-020**: When listing version choices, the app shall label each visible and accessible keep action with its role and supplied device name even when names coincide, separately from a time recheck.
+- [ ] **CLI-REV-020**: When listing version choices, the app shall head each version with its role and supplied device name, including both in the spoken label of its Keep action even when names coincide, separately from a time recheck.
 - [x] **CLI-REV-021**: When displaying a comparison, the app shall enable only the current server choices under MCH-CONF-006 through MCH-CONF-010 even during a recheck.
 - [x] **CLI-REV-022**: When explaining a save difference, the app shall limit claims to supplied comparison data without inferring individual purchases from totals.
 - [x] **CLI-REV-023**: When a refreshed comparison replaces an earlier one, the app shall mark changed values by version role including missing fields, jobs, Insights, learned skill counts, rules, timing and eligible actions.

@@ -47,7 +47,7 @@ import XCTest
         }
         try audit(app, for: [.dynamicType, .textClipped])
         tap("tab.lab", in: app)
-        for id in ["research.lowPower", "plan.edit"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
+        for id in ["start.lowPower", "plan.edit"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         try audit(app, for: [.dynamicType, .textClipped])
     }
 }
@@ -213,7 +213,7 @@ import XCTest
         XCTAssertTrue(app.buttons["stage"].isHittable)
         XCTAssertFalse(app.descendants(matching: .any)["picture.alone"].exists)
         tap("stage", in: app)
-        for id in ["goal", "away"] { _ = bring(id, in: app) }
+        _ = bring("goal", in: app)
         tap("back", in: app)
         tap("message", in: app)
         _ = bring("message.0", in: app)
@@ -229,14 +229,13 @@ import XCTest
     func testTheMeasurementStartsWithTaps() {
         let app = launch(["-uiTestOrigin", "xcode"])
         tap("portrait", in: app)
-        tap("settings", in: app)
         bring("measure", in: app).tap()
         tap("measure.start", in: app)
         let button = app.buttons["measure.tap"]
         XCTAssertTrue(appears(button, within: 5) && button.label.contains("20"))
         button.tap()
         XCTAssertTrue(appears(app.buttons.matching(NSPredicate(format: "identifier == 'measure.tap' AND label CONTAINS '19'")).firstMatch, within: 3))
-        app.navigationBars.buttons.firstMatch.tap()
+        tap("back", in: app)
         bring("measure", in: app).tap()
         XCTAssertTrue(appears(app.buttons["measure.restart"], within: 5))
         XCTAssertFalse(app.descendants(matching: .any)["measure.result"].exists)

@@ -136,6 +136,8 @@ public struct Panel: Sendable, Equatable {
     public var progress: Progress? = nil, circuit: [CircuitLine] = []
     /// Empty until a stage divides the machine into sections. The rows are then in `sections` and not in `upgrades`.
     public var sections: [SectionPanel] = []
+    /// Cycles per second without Overclock, for the time until something can be paid.
+    public var income = 0.0
     /// Empty until several levels can be bought with one tap.
     public var batches: [Batch] = []
     /// Open projects under rule 2.
@@ -145,7 +147,7 @@ public struct Panel: Sendable, Equatable {
     /// Only under rule 3. `designs` is here until the machine has sections.
     public var away: AwayLine? = nil, designs: SectionPanel? = nil
     /// Only under rule 4. `nextStage` is there while a step comes before it.
-    public var stage: StageLine? = nil, nextStage: String? = nil, skills: SkillsRow? = nil, running: [RunningProject] = []
+    public var stage: StageLine? = nil, nextStage: String? = nil, skills: SkillsRow? = nil, firstAward: Progress? = nil, running: [RunningProject] = []
     /// What the picture of the machine shows.
     public var picture: Picture? = nil
     /// One spoken description for every control and status on the main screen.

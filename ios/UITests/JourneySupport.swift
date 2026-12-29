@@ -29,7 +29,7 @@ let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCatego
         continueAfterFailure = true; defer { continueAfterFailure = false }
         try app.performAccessibilityAudit(for: kinds) { issue in
             // Preserve the failing element in text-only CI logs as well as the result bundle.
-            if let element = issue.element { print("Audit failure", element.identifier, element.label) }
+            print("Audit failure", issue.compactDescription, issue.element.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? issue.detailedDescription)
             return false
         }
     }

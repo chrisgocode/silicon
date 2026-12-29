@@ -75,6 +75,8 @@ private struct Console: View {
     }
     @State var departure: Departure?
     @State var seen = 1.0
+    /// Lights up Ops/s for a moment after a purchase.
+    @State var gained = false
     var s: Screen { game.screen }
     var p: Panel { s.panel }
     var stage: String { Words.name(MachineStage(of: s.state).rawValue) }
@@ -85,7 +87,7 @@ private struct Console: View {
         return summary
     }
     var welcome: ReturnSummary? {
-        guard tab == .machine, sheet == nil, departure == nil, lastAbsence != summaryClosed else { return nil }
+        guard sheet == nil, departure == nil, lastAbsence != summaryClosed else { return nil }
         return lastAbsence
     }
     var covered: Bool { sheet != nil || welcome != nil || departure != nil }
@@ -122,7 +124,11 @@ private struct Console: View {
             .onChange(of: Watched(s, motion, visible && show ? seen : 0), initial: true) { _, w in
                 live.update(s, large: true, seen: w.seen, motion) { stage in Task { await game.pictured(stage) } }
             }
-            .onChange(of: game.arrived) { if let a = game.arrived { live.add(a.target, seen: show && visible) } }
+            .onChange(of: game.arrived) {
+                if let a = game.arrived { live.add(a.target, seen: show && visible) }
+                gained = true
+                Task { try? await Task.sleep(for: .milliseconds(350)); gained = false }
+            }
         }
         .ignoresSafeArea(.keyboard)
         // Everything opens over the game within one frame. The game stays drawn, but nothing can reach it.
@@ -142,7 +148,8 @@ private struct Console: View {
             }
         }
         .background(Color.wafer.ignoresSafeArea()).foregroundStyle(Color.ink)
-        .tint(Color.sea).buttonStyle(Quiet())
+        .tint(Color.sea).buttonStyle(Quiet()).environment(\.calm, !motion.moves)
+        .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { Knock.reward() } }
         .onChange(of: s.summary) { _, summary in
             missing = []
             if summary == nil { summaryClosed = nil }
@@ -154,7 +161,7 @@ private struct Console: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     stageBar
-                    scene
+                    scene.overlay(alignment: .top) { card }.overlay(alignment: .bottomLeading) { quickBoost }.overlay(alignment: .bottomTrailing) { clock }
                 }.frame(height: size.height / 2)
                 task.padding(.top, 8).overlay(alignment: .top) { Color.edge.frame(height: 2) }
             }.frame(maxWidth: 580)
@@ -188,7 +195,7 @@ private struct Console: View {
         case .machine: EmptyView()
         case .build: Workbench(game: game, state: $build)
         case .lab:
-            if p.projects.isEmpty && p.research == nil { locked("Lab") }
+            if p.projects.isEmpty && p.research == nil { locked("Lab", p.progress) }
             else { Laboratory(game: game, selected: $selectedProject, offset: $labOffset, focusRequest: labRequest, moving: visible && motion.moves, plan: { sheet = .plan }, tap: tap) }
         case .skills:
             if s.state.stateVersion < 4 { olderRules }
@@ -198,7 +205,7 @@ private struct Console: View {
                 labRequest += 1
                 go(.lab)
             } }
-            else { locked("Skills") }
+            else { locked("Skills", p.firstAward ?? p.progress) }
         }
     }
     // @spec CLI-TREE-001, CLI-TREE-002, CLI-TREE-003, CLI-TREE-004, CLI-TREE-005
@@ -213,11 +220,11 @@ private struct Console: View {
         }.padding()
     }
     // @spec CLI-NAV-004, CLI-TREE-006
-    func locked(_ title: String) -> some View {
+    func locked(_ title: String, _ goal: Progress?) -> some View {
         VStack(spacing: 16) {
             Sprite("lock", 52)
             Text(title).font(.pixel(36))
-            Button { go(.machine) } label: { goalLine }.accessibilityLabel(p.progress?.text ?? "Show machine")
+            Button { go(.machine) } label: { goalLine(goal) }.accessibilityLabel(goal?.text ?? "Show machine")
                 .buttonStyle(ArcadeKey(color: tab.color, filled: false)).accessibilityIdentifier("prerequisite")
         }.padding()
     }
@@ -262,19 +269,15 @@ private struct Console: View {
             ForEach([Destination.build, .lab, .skills], id: \.self) { dest in
                 let active = dest == tab
                 let summary = dest == .skills ? p.skills : nil
-                let fresh = summary?.isNew == true && !active
-                let ready = summary?.affordable == true
+                // @spec CLI-UI-083, CLI-UI-084, CLI-UI-114
+                let fresh = !active && (dest == .build ? p.workshop?.isNew : summary?.isNew) == true
+                let ready = switch dest { case .build: p.designReady; case .lab: p.labReady; default: summary?.affordable == true }
+                let can = switch dest { case .build: "Design ready"; case .lab: "Slot free"; default: "Can learn" }
                 Button { go(active ? .machine : dest) } label: {
                     VStack(spacing: 1) {
                         let slot: CGFloat? = textSize.isAccessibilitySize ? nil : 30
                         HStack(spacing: 2) {
-                            ZStack {
-                                if ready && !fresh {
-                                    Color.sea
-                                    Rectangle().fill(Color.shade).frame(width: 10, height: 2)
-                                    Rectangle().fill(Color.shade).frame(width: 2, height: 10)
-                                }
-                            }.frame(width: 16, height: 16).accessibilityHidden(true).frame(width: slot, alignment: .trailing)
+                            ZStack { if ready && !fresh { Plus() } }.frame(width: 16, height: 16).accessibilityHidden(true).frame(width: slot, alignment: .trailing)
                             if !(fresh && textSize.isAccessibilitySize) { Sprite(dest.sprite, 28) }
                             ZStack {
                                 if fresh { Text("NEW").font(.pixel(15)).lineLimit(1).minimumScaleFactor(0.35).foregroundStyle(Color.gold) }
@@ -287,7 +290,7 @@ private struct Console: View {
                     .overlay(alignment: .top) { Rectangle().fill(active ? dest.color : Color.edge).frame(height: 3) }
                 }.accessibilityIdentifier("tab." + dest.rawValue)
                     .accessibilityLabel(dest.rawValue.capitalized)
-                    .accessibilityValue([summary?.text, ready ? "Can learn" : nil, fresh ? "New" : nil].compactMap { $0 }.joined(separator: ". "))
+                    .accessibilityValue([summary?.text, ready ? can : nil, fresh ? "New" : nil].compactMap { $0 }.joined(separator: ". "))
                     .accessibilityHint(active ? "Tap again to show Machine" : "")
                     .accessibilityAddTraits(active ? .isSelected : [])
             }
@@ -301,7 +304,7 @@ private struct Console: View {
     var header: some View {
         HStack(spacing: 5) {
             stat("coin","Cycles",p.cycles,"cycles",.gold)
-            stat("wave","Ops/s",p.rate,"rate",.sea)
+            stat("wave","Ops/s",p.rate,"rate",gained ? .ink : .sea)
             if s.state.insights > 0 { stat("gem","Insights", Amount(String(s.state.spendable)),"insights",.violet, spoken: Words.insights(s.state.spendable)) }
             // Always there, so that a warning moves no counter.
             ZStack { warnings }.frame(width: 44, height: 44)
@@ -314,7 +317,8 @@ private struct Console: View {
     }
     /// All counters share one size, also when large text leaves no room for their symbols.
     func stat(_ art: String, _ label: String, _ value: Amount, _ id: String, _ hue: Color, spoken: String? = nil) -> some View {
-        let large = textScale > 1.25, figure = min(22, (large ? 31 : 25) / textScale)
+        // Grows with the text size, but slower than the page, because three counters share one line.
+        let large = textScale > 1.25, figure = 22 * (1 + 0.2 * (textScale - 1)) / textScale
         return HStack(spacing: 4) {
             if !large { Sprite(art, 16) }
             VStack(alignment: .leading,spacing: 0) {
@@ -338,12 +342,15 @@ private struct Console: View {
             }
         } else if !s.offers.isEmpty {
             warning("Account", "reviewAccount") { sheet = .account }
+        } else if let c = s.card, tab == .lab || tab == .skills {
+            // Build and Machine show it on the picture.
+            warning(c.spoken, "card", "star") { sheet = .card }
         }
     }
 
-    func warning(_ label: String, _ id: String, action: @escaping () -> Void) -> some View {
+    func warning(_ label: String, _ id: String, _ art: String = "alert", action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Sprite("alert", 21).frame(width: 40, height: 40).background(Color.raised).border(Color.gold, width: 2)
+            Sprite(art, 21).frame(width: 40, height: 40).background(Color.raised).border(Color.gold, width: 2)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }.accessibilityLabel(label).accessibilityIdentifier(id).accessibilityFocused($caller, equals: id == "review" ? .review : .account)
     }
@@ -355,21 +362,10 @@ private struct Console: View {
         ScrollView {
             MachineStack(viewport: height) {
                 stageBar
-                scene.overlay(alignment: .top) {
-                    if let c = s.card {
-                        Button { sheet = .card } label: { HStack { Sprite("star", 16); Text(c.stages.last.map { $0.name + " reached" } ?? "New rules"); Sprite("arrow", 16) }.frame(maxWidth: .infinity,minHeight: 44).background(Color.raised) }
-                            .foregroundStyle(Color.gold).accessibilityLabel(c.spoken).accessibilityIdentifier("card")
-                    }
-                }.overlay(alignment: .bottomTrailing) {
-                    if lastAbsence != nil {
-                        Button { missing = []; summaryClosed = nil } label: {
-                            Sprite("clock", 21).frame(width: 44, height: 44).background(Color.deck).border(Color.edge, width: 2)
-                        }.padding(8).accessibilityLabel("While away").accessibilityIdentifier("return.clock")
-                    }
-                }.layoutValue(key: MachineStack.Room.self, value: true)
+                scene.overlay(alignment: .top) { card }.overlay(alignment: .bottomTrailing) { clock }.layoutValue(key: MachineStack.Room.self, value: true)
                 let message = s.notices.last.map { $0.headline } ?? Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state))
                 Button { sheet = .messages } label: {
-                    HStack { Text(">").foregroundStyle(Color.sea); Text(message).lineLimit(textSize.isAccessibilitySize ? nil : 1); Spacer(minLength: 0); Sprite("book",21) }
+                    HStack { Text(">").foregroundStyle(Color.sea); Text(message).multilineTextAlignment(.leading).lineLimit(textSize.isAccessibilitySize ? 9 : textScale > 1 ? 2 : 1, reservesSpace: textScale > 1 && !textSize.isAccessibilitySize); Spacer(minLength: 0); Sprite("book",21) }
                         .font(.pixel(21)).frame(minHeight: 44).padding(.horizontal,12).background(Color.deck)
                 }.accessibilityLabel(message).accessibilityIdentifier("message").accessibilityFocused($caller, equals: .messages)
                 VStack(spacing: 8) {
@@ -400,16 +396,16 @@ private struct Console: View {
         }.padding(.horizontal,12).accessibilityIdentifier("stage").accessibilityFocused($caller, equals: .stage)
         VStack(alignment: .leading,spacing: 4) {
             Meter(share: p.progress?.share ?? 1)
-            goalLine.font(.pixel(19)).foregroundStyle(Color.faint)
+            goalLine(p.progress).font(.pixel(19)).foregroundStyle(Color.faint)
         }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.ignore).accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(p.progress?.text ?? "Final stage").accessibilityIdentifier("progress")
     }
     /// The next goal with what it pays.
     // @spec CLI-UI-013, CLI-UI-077
-    var goalLine: some View {
+    func goalLine(_ goal: Progress?) -> some View {
         HStack(spacing: 5) {
-            Text(p.progress.map(Brief.goal) ?? "Final stage").lineLimit(1).minimumScaleFactor(0.5)
-            if let pays = p.progress?.insights { Text("· +\(pays)").lineLimit(1).minimumScaleFactor(0.5); Sprite("gem", 16) }
+            Text(goal.map(Brief.goal) ?? "Final stage").lineLimit(1).minimumScaleFactor(0.5)
+            if let pays = goal?.insights { Text("· +\(pays)").lineLimit(1).minimumScaleFactor(0.5); Sprite("gem", 16) }
         }
     }
     /// The first level to finish, or the free slots while nothing runs.
@@ -464,6 +460,35 @@ private struct Console: View {
             .disabled(!available)
             .accessibilityIdentifier("overclock").accessibilityLabel(p.spoken["overclock"] ?? o.text)
     }
+    // @spec CLI-PIC-051, CLI-NAV-023, CLI-UI-028, CLI-UI-029
+    @ViewBuilder var card: some View {
+        if let c = s.card {
+            Button { sheet = .card } label: {
+                HStack { Sprite("star", 16); Text(c.stages.last.map { $0.name + " reached" } ?? "New rules").lineLimit(1).minimumScaleFactor(0.5); Sprite("arrow", 16) }
+                    .frame(maxWidth: .infinity, minHeight: 44).background(Color.raised)
+            }.foregroundStyle(Color.gold).accessibilityLabel(c.spoken).accessibilityIdentifier("card")
+        }
+    }
+    // @spec CLI-NAV-031
+    @ViewBuilder var clock: some View {
+        if lastAbsence != nil {
+            Button { missing = []; summaryClosed = nil } label: {
+                Sprite("clock", 21).frame(width: 44, height: 44).background(Color.deck).border(Color.edge, width: 2)
+            }.padding(8).accessibilityLabel("While away").accessibilityIdentifier("return.clock")
+        }
+    }
+    /// Overclock without leaving Build. It stands on the picture, where Machine has room for the whole key.
+    // @spec CLI-UI-117
+    var quickBoost: some View {
+        let o = p.overclock, available = o.ready && !o.active
+        return Button { if available { tap(.overclock) } } label: {
+            HStack(spacing: 4) {
+                Sprite("bolt", 21).colorMultiply(available ? .shade : .white)
+                Text(available ? o.brief : span(o.seconds))
+            }.lineLimit(1)
+        }.buttonStyle(ArcadeKey(color: o.active ? .sea : .gold, filled: available, lit: o.active)).disabled(!available).padding(8)
+            .accessibilityIdentifier("overclock").accessibilityLabel(p.spoken["overclock"] ?? o.text)
+    }
     @ViewBuilder func destination(_ page: Page) -> some View {
         switch page {
         case .profile, .account: PlayerPage(game:game, system:reduced || calm, account:page == .account, close:close)
@@ -493,8 +518,20 @@ private struct Console: View {
             Text("Auto orders · " + orders.descriptionForPlayer).accessibilityIdentifier("return.orders")
             Text("Unsaved edits skipped").foregroundStyle(Color.gold).accessibilityIdentifier("orders.skipped")
         }
-        ForEach(a.designs,id:\.self) { id in
-            Button(missing.contains(id) ? "No longer available" : "View " + (game.rules?.catalog.name(id) ?? Words.name(id))) {
+        // What happened leads to where the player can answer it.
+        // @spec CLI-NAV-025
+        if a.overheated, a.cappedSeconds > 0 {
+            returnKey("fire", "Overheated after " + span(a.awaySeconds - a.cappedSeconds), .gold, "return.coolers", spoken: (a.limit ?? "") + " Show Coolers") {
+                build.focus(.cooler, in: PartGroup.power.rawValue)
+                game.show(.power); go(.build); summaryClosed = a
+            }
+        }
+        if !a.completed.isEmpty {
+            returnKey("flask", a.completed.count == 1 ? "1 Lab level done" : "\(a.completed.count) Lab levels done", .sea, "return.lab") { go(.lab); summaryClosed = a }
+        }
+        if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }
+        ForEach(a.designs.prefix(3),id:\.self) { id in
+            returnKey("bot", missing.contains(id) ? "No longer available" : "Built " + (game.rules?.catalog.name(id) ?? Words.name(id)), .sea, missing.contains(id) ? "target.changed" : "return."+id) {
                 let list = p.designs ?? p.sections.first { $0.section == .designs }
                 let built = list?.built.contains { $0.item.rawValue == id } == true
                 guard built || p.openDesigns.contains(id) else { missing.insert(id); return }
@@ -504,15 +541,25 @@ private struct Console: View {
                 game.selectSection(.designs)
                 go(.build)
                 summaryClosed = a
-            }.buttonStyle(ArcadeKey(color: .sky, filled: false, wide: true)).disabled(missing.contains(id))
-                .accessibilityIdentifier(missing.contains(id) ? "target.changed" : "return."+id)
+            }.disabled(missing.contains(id))
         }
+        if a.designs.count > 3 {
+            returnKey("bot", "\(a.designs.count - 3) more built", .sea, "return.designs") {
+                build.earlyDesigns = true; build.filter = "built"
+                game.selectSection(.designs); go(.build); summaryClosed = a
+            }
+        }
+    }
+    private func returnKey(_ art: String, _ text: String, _ hue: Color, _ id: String, spoken: String? = nil, _ work: @escaping () -> Void) -> some View {
+        Button(action: work) {
+            HStack(spacing: 10) { Sprite(art, 21); Text(text).multilineTextAlignment(.leading); Spacer(minLength: 0); Sprite("arrow", 16) }
+        }.buttonStyle(ArcadeKey(color: hue, filled: false, wide: true)).accessibilityLabel(spoken ?? text).accessibilityIdentifier(id)
     }
     // @spec CLI-SAVE-002, CLI-SAVE-003, CLI-UI-008
     private func tap(_ t: Tap) {
         Task {
             switch await game.tap(t) {
-            case .saved: refusal = nil
+            case .saved: refusal = nil; Knock.key()
             case .priceChanged: refusal = Brief.changed
             case .refused(let why): refusal = why
             case .notSaved: refusal = Brief.notSaved

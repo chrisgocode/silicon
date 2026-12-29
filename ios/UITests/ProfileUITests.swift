@@ -8,7 +8,7 @@ import XCTest
             if tab != "machine" { app.go("tab." + tab) }
             XCTAssertEqual(app.buttons["portrait"].label, "Player profile and settings")
             app.go("portrait")
-            app.show("profile.edit", "messages", "playerCard", "settings", "profile.portrait")
+            app.show("profile.edit", "messages", "account", "motion", "profile.portrait")
             app.says("profile.name", "Guest")
             app.absent("profile.title", "cycles", "rate", "tab.build", "buy.core")
             if tab == "machine" { try audit(app) }
@@ -91,22 +91,22 @@ import XCTest
     }
 
     // @spec CLI-PROF-013, CLI-PROF-014, CLI-PROF-015, CLI-PROF-016, CLI-PROF-017, CLI-OWN-009
-    func testCardIsPrivateByDefaultEvenInTheAccessibilityTree() {
+    func testTheStageIsHiddenByDefaultEvenInTheAccessibilityTree() {
         let app = scenario("adaServer")
-        app.go("portrait", "playerCard")
-        app.says("card.privacy", "Only you can see this")
-        app.show("card.name", "card.portrait", "card.title")
-        app.absent("card.stage", "cycles", "rate", "profile.stats", "share", "invite", "search", "upload", "contact")
+        app.go("portrait")
+        app.show("profile.name", "profile.portrait.1", "profile.title.1", "profile.stats")
+        app.absent("profile.stage", "cycles", "rate", "rank", "share", "invite", "search", "upload", "contact")
         let spoken = app.descendants(matching: .any).allElementsBoundByIndex.map {
             $0.label + " " + ($0.value as? String ?? "")
         }.joined(separator: " ")
         for secret in ["Server", "owner-secret", "machine-secret", "Insights", "Cycles", "Operations", "Ada@example.org"] {
             XCTAssertFalse(spoken.localizedCaseInsensitiveContains(secret), secret)
         }
-        app.go("card.showStage")
+        app.go("profile.showStage")
+        app.says("profile.stage", "Server")
         app.resumeSave()
-        app.go("portrait", "playerCard")
-        app.says("card.stage", "Server")
+        app.go("portrait")
+        app.says("profile.stage", "Server")
         app.absent("share", "upload")
     }
 
@@ -114,11 +114,10 @@ import XCTest
     func testCloudProgressOnANewInstallCannotImportAnotherPortrait() {
         let app = scenario("recoveredServerNewDevice")
         app.go("portrait")
-        app.says("profile.stage", "Server")
         app.says("profile.name", "Guest")
-        app.absent("profile.title", "profile.lockedTotal")
-        app.go("playerCard")
-        app.absent("card.stage")
+        app.absent("profile.title", "profile.lockedTotal", "profile.stage")
+        app.go("profile.showStage")
+        app.says("profile.stage", "Server")
     }
 
     // @spec CLI-OWN-010, CLI-OWN-011, CLI-OWN-033
@@ -180,7 +179,7 @@ import XCTest
         app.go("portrait")
         app.says("profile.name", "Grace")
         app.absent("profile.choose")
-        app.go("settings", "account", "machines")
+        app.go("account", "machines")
         app.says("machine.1", "Machine 1", "Transistor")
         app.says("machine.2", "Machine 2", "Server")
         app.go("machine.2", "switch.confirm", "portrait")
@@ -199,8 +198,7 @@ import XCTest
             app.says("profile.name", name)
             XCTAssertEqual(app.element("profile.choose").exists, choice)
             if fixture == "onlyPreviewEdited" {
-                app.go("playerCard")
-                app.show("card.stage")
+                app.show("profile.stage")
             }
             if fixture == "partlyVerified" { app.absent("candidate.2", "machine.2") }
             if fixture == "equalThenDifferent" {

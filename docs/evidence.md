@@ -5,7 +5,7 @@ These active requirements cannot be proved by an automated test on a computer. S
 | Requirement | How it will be shown | When |
 |---|---|---|
 | CLI-LAY-005 | On a wide iPad, edit a Lab plan, use the Machine column and narrow the window until the drawing disappears. Verify Lab keeps its editor, changes and focus. Expand again and check there is one drawing. | First native navigation build |
-| CLI-LAY-011 | Traverse every tab, Profile, Settings and a save comparison with VoiceOver, then Switch Control. Record the order and verify each actionable element groups the name, state, amount and consequence. Repeat at accessibility text size. | First native navigation build |
+| CLI-LAY-011 | Traverse every tab, Profile, Saves & account and a save comparison with VoiceOver, then Switch Control. Record the order and verify each actionable element groups the name, state, amount and consequence. Repeat at accessibility text size. | First native navigation build |
 | CLI-LAY-012 | With both assistive technologies, cycle past each end of a discard, fork and deletion dialog. No underlying control may receive focus or activation. | First native navigation build |
 | CLI-LAY-013 | Dismiss a dialog after rotation and verify focus returns to its trigger. Repeat after sync removes the trigger. The heading must receive focus ahead of the adjacent row. | First native navigation build |
 | CLI-TREE-008 | Inspect the board with a learned parent, selected child, reachable but unaffordable child and locked path. Check the tick, outline, dotted path and muted path in normal and increased contrast. | First native navigation build |

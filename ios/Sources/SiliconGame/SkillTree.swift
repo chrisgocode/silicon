@@ -264,6 +264,14 @@ extension Panel {
         }
         if s.steps > 0, s.steps <= ladder.count { let name = ladder[s.steps - 1].name; stage = StageLine(text: name, spoken: "Stage: \(Words.aloud(name))") }
         skills = try Skills(s: s, c: c, rules: rules).summary()
+        // The goal that opens the skill tree is the first one that pays, which is not always the next one.
+        // @spec CLI-UI-082
+        if s.insights == 0, let pays = ladder.dropFirst(s.steps).first(where: { $0.insights > 0 }) {
+            var p = Progress(.init(feature: pays.stage, operations: pays.operations), s.operations)
+            p.step = pays.number; p.insights = pays.insights
+            p.text = "\(Words.aloud(pays.name)) at \(Words.goal(pays.operations)) Operations, pays \(Words.insights(pays.insights))"
+            firstAward = p
+        }
         running = s.jobs.map { j in
             let name = rules.catalog.name(j.feature ?? ""), left = j.dueTick - s.tick
             return RunningProject(feature: j.feature ?? "", name: name, level: j.level, seconds: left, spoken: "\(name), level \(j.level), is ready in \(Words.span(left))")

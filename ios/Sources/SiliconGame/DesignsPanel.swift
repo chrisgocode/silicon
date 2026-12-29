@@ -10,6 +10,8 @@ extension Panel {
         self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) },
             overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), boost.seconds), finished: "Every stage is reached")
         batches = power ? Batch.allCases : []
+        // Overclock lasts seconds. With it, every waiting time would jump twice.
+        income = (Double(now.rates.cyclesMilli) ?? 0) / 1000 / (overclock.active ? Double(boost.cyclesBps) / 10_000 : 1)
         let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
         spoken["circuit"] = Words.circuit(now.shares)
 
@@ -45,8 +47,22 @@ extension Panel {
         if let i = sections.firstIndex(where: { $0.section == .designs }) { sections[i] = marked(sections[i]) }
         if let earned = skills?.earned, earned > insights { skills!.isNew = true; skills!.spoken += " New." }
     }
-    /// The open designs, wherever they stand.
-    var openDesigns: [String] { ((designs ?? sections.first { $0.section == .designs })?.rows ?? []).map(\.item.rawValue) }
+    /// The designs, wherever they stand.
+    var workshop: SectionPanel? { designs ?? sections.first { $0.section == .designs } }
+    var openDesigns: [String] { (workshop?.rows ?? []).map(\.item.rawValue) }
+    /// Whether a design can be bought. Parts almost always can, so a mark for them would never go out.
+    // @spec CLI-UI-114
+    var designReady: Bool { workshop?.rows.contains { $0.available } == true }
+    /// Whether a slot is free for a level that can be paid.
+    // @spec CLI-UI-114
+    var labReady: Bool { running.count < labs && projects.contains { $0.available } }
+    /// Seconds until the balance pays for something, at the present income. Missing if it already does, or if it takes more than 99 days.
+    // @spec CLI-UI-115
+    func wait(for price: Amount?) -> Int? {
+        guard income > 0, let price, let cost = Double(price.exact), let have = Double(cycles.exact), cost > have else { return nil }
+        let seconds = ((cost - have) / income).rounded(.up)
+        return seconds <= 99 * 86_400 ? max(1, Int(seconds)) : nil
+    }
 }
 extension SectionPanel {
     /// What VoiceOver says about the section as a whole.

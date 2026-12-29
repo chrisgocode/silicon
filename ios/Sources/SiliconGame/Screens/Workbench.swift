@@ -20,6 +20,7 @@ struct Workbench: View {
     @State private var pressed: Upgrade?
     @State private var pending: Set<Item> = []
     @State private var showBatches = false
+    @State private var bought: [Item: Int] = [:]
     var panel: Panel { game.screen.panel }
     var groups: [PartGroup] { panel.sections.isEmpty ? [.compute,.designs] : panel.sections.map(\.section) }
     var group: PartGroup { panel.sections.isEmpty ? (state.earlyDesigns ? .designs : .compute) : game.screen.section ?? .compute }
@@ -28,14 +29,13 @@ struct Workbench: View {
     var rows: [Upgrade] {
         guard group == .designs else { return section?.rows ?? panel.upgrades }
         switch state.filter {
-        case "next": return section?.closed ?? []
         case "built": return section?.built ?? []
         default:
             let ready = section?.rows ?? []
             let installed = Set((section?.built ?? []).map(\.item))
             return state.openOrder.compactMap { initial in
                 ready.first { $0.item == initial.item } ?? (installed.contains(initial.item) ? initial : nil)
-            } + ready.filter { row in !state.openOrder.contains { $0.item == row.item } }
+            } + ready.filter { row in !state.openOrder.contains { $0.item == row.item } } + (section?.closed ?? [])
         }
     }
     // @spec CLI-NAV-016
@@ -45,13 +45,14 @@ struct Workbench: View {
             HStack(spacing: 2) {
                 ForEach(groups,id:\.self) { g in
                     let label = panel.sections.isEmpty && g == .compute ? "Parts" : g.rawValue.capitalized
-                    chip(label,"section."+g.rawValue,g == group) { select(g) }
+                    let mine = panel.sections.first { $0.section == g } ?? (g == .designs ? panel.designs : nil)
+                    chip(label,"section."+g.rawValue,g == group,mark: mine?.affordable == true) { select(g) }
                 }
             }
             if group == .designs {
                 HStack(spacing:2) {
-                    ForEach(["open","next","built"],id:\.self) { f in
-                        chip(f.capitalized,"designs."+f,state.filter == f) {
+                    ForEach(["open","built"],id:\.self) { f in
+                        chip(f == "open" ? "To build" : "Built","designs."+f,state.filter == f) {
                             if f != state.filter { state.openOrder = []; state.filter = f }
                         }
                     }
@@ -108,8 +109,9 @@ struct Workbench: View {
         .window(Binding(get:{ details != nil }, set:{ if !$0 { details = nil } })) { if let u = details { detail(u) } }
     }
     private func label(_ b: Batch) -> String { switch b { case .next: "To ×2"; case .max: "Max"; default: "×" + b.rawValue } }
-    func chip(_ text:String,_ id:String,_ on:Bool,_ action:@escaping () -> Void) -> some View {
-        Button(text, action: action).buttonStyle(Chip(on: on)).accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
+    // @spec CLI-UI-037
+    func chip(_ text:String,_ id:String,_ on:Bool,mark: Bool = false,_ action:@escaping () -> Void) -> some View {
+        Button(text, action: action).buttonStyle(Chip(on: on, mark: mark)).accessibilityValue(mark ? "You can afford something here" : "").accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
     }
     func select(_ g: PartGroup) {
         if group != g { state.openOrder = []; pressed = nil }
@@ -118,8 +120,8 @@ struct Workbench: View {
     }
     // @spec CLI-BUY-007, CLI-BUY-009, CLI-BUY-014, CLI-BUY-015
     @ViewBuilder var footer: some View {
-        if rows.isEmpty || state.filter == "open" && section?.rows.isEmpty != false {
-            Text(state.filter == "built" ? "None built yet" : state.filter == "next" ? "None left in this stage" : "None ready. See Next.")
+        if state.filter == "built" ? rows.isEmpty : section?.rows.isEmpty != false && section?.closed.isEmpty != false {
+            Text(state.filter == "built" ? "None built yet" : "None left in this stage")
                 .foregroundStyle(Color.faint).padding().accessibilityIdentifier("designs.empty")
         }
         if let more = section?.more { Text(more).font(.pixel(21)).foregroundStyle(Color.faint).padding(.vertical, 8).accessibilityIdentifier("designs.more") }
@@ -128,7 +130,8 @@ struct Workbench: View {
     func row(_ u: Upgrade) -> some View {
         let id = u.item.rawValue, installed = group == .designs && state.filter == "open" && section?.built.contains { $0.item == u.item } == true
         let name = u.name.isEmpty ? Words.name(id) : u.name
-        let closed = group == .designs && state.filter != "open"
+        let built = group == .designs && state.filter == "built", coming = group == .designs && !built && section?.closed.contains { $0.item == u.item } == true
+        let closed = built || coming
         return VStack(alignment:.leading,spacing:5) {
             Button { details = installed ? section?.built.first { $0.item == u.item } : u } label: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -141,12 +144,12 @@ struct Workbench: View {
                     Spacer(minLength: 0)
                     if !closed { Text(Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea) }
                 }.frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
-            }.accessibilityIdentifier((closed ? (state.filter == "next" ? "closed." : "built.") : "detail.") + id)
+            }.accessibilityIdentifier((built ? "built." : coming ? "closed." : "detail.") + id)
                 .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owned) owned, \(max(0,$0.count-$0.owned)) missing" }.joined(separator:", "))
             if group != .designs {
                 HStack(spacing: 6) {
                     Text("Lv \(u.level)").font(.pixel(18)).foregroundStyle(Color.sky).accessibilityIdentifier("owned."+id)
-                    if let d = u.doubles { Meter(share: d.share, color: .sky) }
+                    if let d = u.doubles { Meter(share: d.share, color: .sky); Text("×2").font(.pixel(18)).foregroundStyle(Color.faint).accessibilityHidden(true) }
                 }
             }
             if !closed { price(u, installed) }
@@ -161,8 +164,8 @@ struct Workbench: View {
                     }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityLabel("\(Words.name(need.item.rawValue)), \(need.owned) of \(need.count). Build \(need.count-need.owned) more").accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
                 }
             }
-        }.padding(9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(Color.edge,width:2)
-        .onAppear { if closed && state.filter == "built" { game.sawBuilt(u.item) } }
+        }.padding(9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(coming ? Color.raised : Color.edge,width:2).burst(bought[u.item] ?? 0, .gold)
+        .onAppear { if built { game.sawBuilt(u.item) } }
     }
     // @spec CLI-BUY-010, CLI-BUY-011, CLI-BUY-013, CLI-BUY-016, CLI-BUY-019
     func price(_ u: Upgrade,_ installed: Bool) -> some View {
@@ -177,21 +180,21 @@ struct Workbench: View {
                 switch await game.purchase(quote) {
                 case .saved:
                     state.error = nil
+                    bought[u.item, default: 0] += 1; Knock.key()
                 case .priceChanged: state.error = (u.item,Brief.changed)
                 case .refused(let why): state.error = (u.item,why)
                 case .notSaved: state.error = (u.item,Brief.notSaved)
                 }
             }
         } label: {
-            HStack(spacing: 4) {
-                if u.price != nil && !installed { Sprite("coin", 16) }
-                Text(installed ? "Installed" : u.price?.short ?? "Max")
-                if !installed && u.levels > 1 { Text("×\(u.levels)").font(.pixel(17)) }
+            Group {
+                if let price = u.price, !installed { PriceTag(price: price, wait: panel.wait(for: price), count: u.levels) }
+                else { Text(installed ? "Installed" : "Max") }
             }.frame(minHeight: 36)
         }.buttonStyle(ArcadeKey(wide:true,onPress:{ pressed = u }))
             .disabled(installed || pending.contains(u.item) || !u.available)
             .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \(u.levels) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
-            .accessibilityValue(installed || u.available || u.price == nil ? "" : "You need more Cycles")
+            .accessibilityValue(installed || u.available || u.price == nil ? "" : PriceTag.spoken(panel.wait(for: u.price)))
     }
     /// What an entry does, without repeating what its tile says about the price.
     // @spec CLI-BUY-009, CLI-UI-003, CLI-UI-058, CLI-UI-062, CLI-UI-063

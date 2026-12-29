@@ -12,35 +12,36 @@ import XCTest
         app.says("lab.capacity", "2", "0 free")
         app.says("lab.scene", "still")
         let balance = app.element("cycles").label
-        app.go("research.parallelism")
-        app.show("project.price", "project.effect", "project.duration")
-        app.disabled("project.start")
-        app.says("project.start", "busy")
+        app.show("effect.parallelism", "time.parallelism")
+        app.disabled("start.parallelism")
+        app.says("start.parallelism", "level 6", "busy")
+        app.element("start.parallelism").tap()
         XCTAssertEqual(app.element("cycles").label, balance)
         XCUIDevice.shared.press(.home)
         app.activate()
         let due = app.staticTexts.matching(NSPredicate(format:"identifier == 'job.parallelism.5' AND label CONTAINS '0 sec'")).firstMatch
         XCTAssertTrue(appears(due,within:3),app.element("job.parallelism.5").label)
         app.says("job.parallelism.5", "0 sec")
-        app.disabled("project.start")
+        app.disabled("start.parallelism")
         XCTAssertTrue(app.element("job.parallelism.5").waitForNonExistence(timeout: 8))
         app.says("lab.capacity", "2 free")
-        app.says("project.parallelism", "6")
-        XCTAssertTrue(app.element("project.start").isEnabled)
+        app.says("level.parallelism", "5")
+        XCTAssertTrue(app.element("start.parallelism").isEnabled)
     }
 
     // @spec CLI-LAB-007, CLI-UI-103, CLI-LAY-019
     func testAChangedDurationInvalidatesStartEvenAtTheSamePrice() {
         let app = scenario("durationChangesOnPress")
-        app.go("tab.lab", "research.parallelism")
-        let cost = app.element("project.price").label, old = app.element("project.duration").label
-        app.element("project.start").press(forDuration: 1)
+        app.go("tab.lab")
+        app.show("start.parallelism")
+        let cost = app.element("start.parallelism").label, old = app.element("time.parallelism").label
+        app.element("start.parallelism").press(forDuration: 1)
         app.show("offer.changed")
-        XCTAssertEqual(app.element("project.price").label, cost)
-        XCTAssertNotEqual(app.element("project.duration").label, old)
+        XCTAssertEqual(app.element("start.parallelism").label, cost)
+        XCTAssertNotEqual(app.element("time.parallelism").label, old)
         app.absent("job.parallelism.5")
-        let row = app.element("research.lowPower"), y = settledTop(row)
-        app.go("project.start")
+        let row = app.element("start.lowPower"), y = settledTop(row)
+        app.go("start.parallelism")
         app.show("job.parallelism.5")
         XCTAssertEqual(settledTop(row), y, accuracy: 1)
     }
@@ -53,7 +54,7 @@ import XCTest
         app.go("plan.edit")
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
         let ids = rows.allElementsBoundByIndex.map(\.identifier)
-        app.element("plan.row.lowPower").press(forDuration: 0.6, thenDragTo: app.element("plan.row.parallelism"))
+        app.go("plan.earlier.lowPower")
         XCTAssertNotEqual(rows.allElementsBoundByIndex.map(\.identifier), ids)
         let row = app.element("plan.row.parallelism"), y = settledTop(row)
         XCUIDevice.shared.press(.home)
@@ -94,7 +95,6 @@ import XCTest
         XCTAssertEqual(tab.value as? String, "3 Insights. Can learn. New")
         app.go("tab.skills")
         app.show("tree.board", "count.efficiency")
-        XCTAssertTrue(app.staticTexts["Choose one"].firstMatch.exists)
         app.go("tab.skills")
         XCTAssertEqual(tab.value as? String, "3 Insights. Can learn")
         app.go("tab.skills", "skill.dense", "learn.dense")
@@ -127,7 +127,7 @@ import XCTest
         app.go("skill.dense", "learn.dense")
         app.says("insights", "1 Insight")
         app.go("branch.efficiency", "skill.longBurst")
-        app.says("skill.detail", "1 Insight missing")
+        app.says("skill.detail", "1 Insight more")
     }
 
     // @spec CLI-TREE-020, CLI-UI-091

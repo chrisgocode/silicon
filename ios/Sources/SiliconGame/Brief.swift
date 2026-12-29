@@ -10,6 +10,12 @@ enum Brief {
     /// The next goal without its Insights, which stand behind it with their symbol.
     static func goal(_ p: Progress) -> String { "\(name(p)) · \(Words.goal(p.threshold.exact))" }
     static func name(_ p: Progress) -> String { Words.name(p.stage) + (p.step > 1 ? " " + Words.roman(p.step) : "") }
+    /// One unit, rounded up, so that it counts down calmly.
+    // @spec CLI-UI-115
+    static func wait(_ seconds: Int) -> String {
+        let up = { (unit: Int) in (seconds + unit - 1) / unit * unit }
+        return span(seconds <= 55 ? up(5) : seconds <= 59 * 60 ? up(60) : seconds <= 23 * 3600 ? up(3600) : up(86_400))
+    }
     // @spec CLI-UI-065
     static func away(_ a: AwayLine) -> String { "Away \(rate(a.rate)) · max \(span(a.seconds))" }
 

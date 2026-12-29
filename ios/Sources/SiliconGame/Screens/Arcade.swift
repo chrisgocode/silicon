@@ -86,12 +86,15 @@ struct Quiet: ButtonStyle {
 struct Chip: ButtonStyle {
     let on: Bool
     var color = Color.gold
+    /// Something behind it can be bought.
+    var mark = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.pixel(20)).lineLimit(1).minimumScaleFactor(0.24).padding(.horizontal, 4)
             .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             .foregroundStyle(on ? Color.ink : Color.faint)
             .background(on || configuration.isPressed ? Color.raised : Color.deck)
             .overlay(alignment: .bottom) { if on { Rectangle().fill(color).frame(height: 4) } }
+            .overlay(alignment: .topTrailing) { if mark { Color.sea.frame(width: 6, height: 6).padding(5) } }
             .border(on ? Color.edge : Color.shade, width: 2)
             .animation(nil, value: configuration.isPressed)
     }
@@ -116,6 +119,74 @@ struct PixelToggle: ToggleStyle {
             }.frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(Quiet())
             .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
+    }
+}
+/// A price with the time until the balance pays for it.
+// @spec CLI-UI-115
+struct PriceTag: View {
+    let price: Amount, wait: Int?
+    var count = 1
+    var body: some View {
+        HStack(spacing: 4) {
+            Sprite("coin", 16); Text(price.short)
+            if count > 1 { Text("×\(count)").font(.pixel(17)) }
+            if let wait { Sprite("clock", 16).padding(.leading, 3); Text(Brief.wait(wait)).font(.pixel(18)) }
+        }.lineLimit(1).minimumScaleFactor(0.5)
+    }
+    static func spoken(_ wait: Int?) -> String { "You need more Cycles." + (wait.map { " Enough in about " + Brief.wait($0) } ?? "") }
+}
+/// The knock of a key that did something, and a longer one for a skill or a stage.
+// @spec CLI-UI-116
+@MainActor enum Knock {
+    static func key() { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
+    static func reward() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+}
+extension EnvironmentValues { @Entry var calm = false }
+/// Pixels that fly out of what was just bought. With less motion its frame lights up instead.
+// @spec CLI-UI-116
+struct Burst: ViewModifier {
+    let count: Int, color: Color
+    @SwiftUI.Environment(\.calm) private var calm
+    @State private var began: Date?
+    private static let length = 0.45
+    func body(content: Content) -> some View {
+        content.overlay {
+            if let began {
+                TimelineView(.animation(paused: calm)) { t in
+                    let age = calm ? 0 : min(1, max(0, t.date.timeIntervalSince(began) / Self.length))
+                    Canvas { c, size in
+                        let frame = CGRect(origin: .zero, size: size).insetBy(dx: 28, dy: 28)
+                        if age < 0.4 { c.stroke(Path(frame.insetBy(dx: 1.5, dy: 1.5)), with: .color(color), lineWidth: 3) }
+                        guard !calm else { return }
+                        for i in 0..<14 {
+                            // Spread around the frame, each a little faster or slower than its neighbor.
+                            let turn = Double(i) / 14 * 2 * .pi, reach = 0.42 + 0.07 * age * Double(1 + i % 3)
+                            let side = (6 * (1 - age)).rounded(.up)
+                            let x = frame.midX + cos(turn) * frame.width * reach, y = frame.midY + sin(turn) * frame.height * reach
+                            c.fill(Path(CGRect(x: x.rounded() - side / 2, y: y.rounded() - side / 2, width: side, height: side)), with: .color(i % 2 == 0 ? color : .ink))
+                        }
+                    }.padding(-28)
+                }.allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }.task(id: count) {
+            guard count > 0 else { return }
+            began = .now
+            try? await Task.sleep(for: .seconds(Self.length))
+            began = nil
+        }
+    }
+}
+extension View { func burst(_ count: Int, _ color: Color) -> some View { modifier(Burst(count: count, color: color)) } }
+/// The green plus that says that something can be had here.
+// @spec CLI-UI-114
+struct Plus: View {
+    var side: CGFloat = 16
+    var body: some View {
+        ZStack {
+            Color.sea
+            Rectangle().fill(Color.shade).frame(width: side - 6, height: 2)
+            Rectangle().fill(Color.shade).frame(width: 2, height: side - 6)
+        }.frame(width: side, height: side).accessibilityHidden(true)
     }
 }
 /// Two things at the ends of a line. At the largest text sizes the second goes below, so no word breaks.

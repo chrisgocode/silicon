@@ -35,15 +35,9 @@ struct ReturnDialog<Links: View>: View {
             Rectangle().fill(Color.edge).frame(height: 2)
             row("wave", "Operations", "+" + Amount(summary.awayOperations).short, .sky)
             row("clock", "Time away", span(summary.awaySeconds), .ink)
-            if summary.cappedSeconds > 0 {
-                if summary.overheated { row("fire", "Overheated after", span(summary.awaySeconds - summary.cappedSeconds), .gold).accessibilityElement(children: .ignore).accessibilityLabel(summary.limit ?? "") }
-                else { row("clock", "Time capped", span(summary.cappedSeconds), .gold) }
-            }
-            if !summary.completed.isEmpty {
-                row("flask", "Lab levels", String(summary.completed.count), .sea)
-            }
-            if let steps = summary.steps { detail("gem", steps, .violet) }
-            ForEach(summary.orders, id: \.self) { order in detail("bot", order, .sea) }
+            if summary.cappedSeconds > 0, !summary.overheated { row("clock", "Time capped", span(summary.cappedSeconds), .gold) }
+            // Designs follow as keys that lead to them.
+            ForEach(summary.orders.filter { !$0.hasPrefix("Built ") }, id: \.self) { order in detail("bot", order, .sea) }
             if let boosts = summary.overclocks { detail("bolt", boosts, .gold) }
         }.padding(.vertical, 8).accessibilityElement(children: .combine)
             .accessibilityIdentifier("return.summary").accessibilityFocused($focused)

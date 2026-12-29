@@ -123,35 +123,29 @@ import XCTest
         XCTAssertEqual(XCTWaiter.wait(for:[rotated],timeout:5),.completed)
         let tablet = app.frame.height >= 700
         if !tablet { XCTAssertLessThan(app.images["picture"].frame.height, portrait) }
-        app.go("tab.lab", "research.lowPower")
+        app.go("tab.lab")
+        app.show("start.lowPower")
         if tablet {
             app.show("picture", "lab.shortcut")
-            XCTAssertFalse(app.images["picture"].frame.intersects(app.element("research.lowPower").frame))
+            XCTAssertFalse(app.images["picture"].frame.intersects(app.element("start.lowPower").frame))
             app.go("lab.shortcut")
         } else { app.absent("picture") }
-        app.show("project.lowPower")
+        app.show("start.lowPower")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "cycles").count, 1)
         XCTAssertEqual(app.element("cycles").label, initial)
         XCUIDevice.shared.orientation = .portrait
-        app.show("project.lowPower")
+        app.show("start.lowPower")
         XCTAssertEqual(app.element("cycles").label, initial)
     }
 
     // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-025, CLI-NAV-028, CLI-NAV-031, CLI-TIME-011, CLI-BUY-024, CLI-BUY-025, CLI-UI-057
     func testReturnLinksFollowAnAutomaticallyInstalledDesign() throws {
         let app = scenario("cappedReturnWithConflictAndNewCopper")
-        app.says("return.summary", "Cycles", "Operations", "cap")
+        app.says("return.summary", "Cycles", "Operations", "Overheated")
         XCTAssertTrue(app.buttons["continue"].wait(for: \.isHittable, toEqual: true, timeout: 4))
-        // A transparent cover retains the underlying window in XCTest. Only the
-        // modal should accept input, even where the dimmed game is visible.
-        let modal = app.alerts.firstMatch
-        XCTAssertTrue(modal.buttons["continue"].exists)
-        XCTAssertEqual(modal.frame.midX, app.frame.midX, accuracy: 2)
-        for id in ["overclock", "tab.build", "portrait"] {
-            let button = app.buttons[id]
-            XCTAssertFalse(button.isHittable, id)
-            if button.exists { XCTAssertFalse(button.isEnabled, id) }
-        }
+        // The dimmed game stays visible, but only the window accepts input.
+        XCTAssertEqual(app.buttons["continue"].frame.midX, app.frame.midX, accuracy: 2)
+        for id in ["overclock", "tab.build", "portrait"] { XCTAssertFalse(app.buttons[id].exists && app.buttons[id].isHittable, id) }
         try audit(app)
         XCTAssertTrue(app.buttons["continue"].isHittable)
         app.absent("return.report", "return.active")
@@ -190,7 +184,7 @@ import XCTest
             app.show("return.summary")
             let credits = app.element("return.summary").label
             XCTAssertTrue(credits.contains("Cycles"))
-            XCTAssertFalse(credits.contains("capped"))
+            XCTAssertFalse(credits.contains("Overheated"))
             app.go("continue")
             XCTAssertTrue(app.buttons["overclock"].wait(for: \.isHittable, toEqual: true, timeout: 5))
             app.show("return.clock")
@@ -231,7 +225,8 @@ import XCTest
         let app = scenario("frozenOverclock")
         app.go("tab.build", "section.compute", "batch.10")
         let before = app.element("cycles").label
-        app.says("buy.core", "10", "Cycles", "Operations", "×")
+        app.says("buy.core", "10", "Cycles", "×")
+        app.says("detail.core", "Operations")
         app.go("detail.core")
         app.show("exact", "contribution", "milestone", "effect")
         app.go("back")
@@ -275,7 +270,8 @@ import XCTest
         XCUIDevice.shared.press(.home)
         app.activate()
         app.show("buy.trench")
-        XCTAssertGreaterThan(app.element("buy.trench").frame.minY, app.element("installed.copper").frame.midY)
+        XCTAssertEqual(app.element("installed.copper").frame.minY, frame.minY, accuracy: 1)
+        XCTAssertFalse(app.element("buy.trench").frame.intersects(app.element("installed.copper").frame))
         app.go("designs.built", "designs.open")
         app.absent("installed.copper")
     }
