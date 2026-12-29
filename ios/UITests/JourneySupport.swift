@@ -11,7 +11,9 @@ let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCatego
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication(); app.launchArguments = ["-uiTest", "offline"] + more; app.launch()
-        XCTAssertTrue(appears(app.staticTexts["rate"], within: 5))
+        let ready = more.contains("cappedReturnWithConflictAndNewCopper") || more.contains("removeCopperOnReportLink")
+            ? app.buttons["continue"] : app.staticTexts["rate"]
+        XCTAssertTrue(appears(ready, within: 5))
         XCTAssertTrue(app.frame.height >= app.frame.width, "The starting layout must be portrait")
         height = app.frame.height
         return app

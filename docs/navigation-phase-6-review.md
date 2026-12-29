@@ -16,6 +16,12 @@
 - [Store](../ios/Sources/SiliconGame/Store.swift) checks offers and the base for automated orders inside the serialized write. [Skills tests](../ios/Tests/SiliconGameTests/SkillsTests.swift) exercise overlapping Done and background entry, replacement settings and busy research slots.
 - [Game](../ios/Sources/SiliconGame/Game.swift), [Courier](../ios/Sources/SiliconGame/Courier.swift) and [Vault](../ios/Sources/SiliconGame/Vault.swift) coordinate restore preparation, branch preservation and account-specific deletion records. See the [recovery](../ios/Tests/SiliconGameTests/NavigationRecoveryTests.swift) and [account](../ios/Tests/SiliconGameTests/NavigationAccountTests.swift) tests. A partial list cannot authorize cloud restore. Undecodable deletion records now fail closed.
 
+## Return modal follow-up · 29 December
+
+After a minute away, return to Machine. The [return modal](../ios/Sources/SiliconGame/Screens/ReturnDialog.swift) presents net Cycles, Operations, time away, any limit and work completed while the game was closed. Use the book for full details or Continue to resume play. The clock beside the stage reopens the report. Income is already settled when the modal opens.
+
+The [return journeys](../ios/UITests/NavigationUITests.swift) cover CLI-NAV-023, CLI-NAV-024 and CLI-NAV-031. The initial test exposed accessible controls behind the inline summary. The updated tests verify modal presentation, disabled background controls, the full accessibility audit, 59 seconds away, two consecutive 60-second returns, maximum text size, pending save review, and links to both surviving and removed designs. All four return journeys and 357 Linux app tests passed. The checks below record the original navigation rollout.
+
 ## Automated checks
 
 The local 61-test Xcode run used the Silicon scheme, the entire SiliconUITests target and an iPhone 17 Pro simulator running iOS 26.0.1. Debug built for testing and Release compiled for the simulator. That run passed all four Apple accessibility audit tests, including the previously failing Build, Designs and Skills checks. No audit categories were excluded from those four tests. The separate largest-text checks target clipping and Dynamic Type. The repository check passed in 265.6 seconds.

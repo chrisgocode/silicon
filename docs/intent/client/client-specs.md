@@ -169,15 +169,15 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-020**: If a player or machine switch fails, then the app shall resume the original session at its last valid task without restoring explicitly discarded edits.
 - [ ] **CLI-NAV-021**: When presenting live values across a window, the app shall derive both columns and all active offers from the same numbered machine snapshot independently of labeled historical comparisons.
 - [x] **CLI-NAV-022**: When a view appears, disappears or changes column, the app shall issue no gameplay decision solely because of that view event.
-- [x] **CLI-NAV-023**: When a return report is available, Machine shall offer a compact summary of total gains and capped time with Continue and a route to the full report under CLI-TIME-011 and CLI-TIME-018 through CLI-TIME-023.
-- [x] **CLI-NAV-024**: When Continue is tapped on Machine, the app shall collapse the summary without dismissing urgent warnings.
+- [x] **CLI-NAV-023**: When Machine is in front after at least 60 seconds away, it shall present a compact modal once per absence with signed net Cycles, Operations gained, time away, any capped time, Continue and a route to the full report under CLI-TIME-011 and CLI-TIME-018 through CLI-TIME-023.
+- [x] **CLI-NAV-024**: When Continue, accessibility Escape or the full report is selected in the return modal, the app shall dismiss the modal without changing earnings or dismissing urgent warnings.
 - [ ] **CLI-NAV-025**: When a return report names newly opened work, the app shall link directly to its destination under CLI-NAV-009.
 - [x] **CLI-NAV-026**: When the stage label is activated, Machine shall open goal and time-away details.
 - [x] **CLI-NAV-027**: When the terminal line is activated, Machine shall open the log under CLI-MSG-005.
 - [x] **CLI-NAV-028**: When an unresolved save warning exists, Machine shall keep it visible independently of the return summary and full report.
 - [x] **CLI-NAV-029**: While Machine is visible, the app shall present the living picture, terminal line and progress with Overclock and the Lab shortcut when unlocked.
 - [ ] **CLI-NAV-030**: If a saved scroll anchor is gone, then the app shall use the fallback order of CLI-NAV-015 for the viewport, giving an explicit link or restored interaction focus precedence.
-- [x] **CLI-NAV-031**: When Continue collapses a return summary, Machine shall keep the full report available in that session until a later absence replaces it.
+- [x] **CLI-NAV-031**: After the return modal closes, Machine shall keep the full report available via the clock beside the stage in that session until a later absence replaces it.
 
 ## Layout and accessibility
 

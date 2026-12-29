@@ -12,7 +12,7 @@ extension Environment {
     public mutating func prepareJourney(_ name: String) throws {
         try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
         if ["powerCatalogRevisions","cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
-        if name.hasPrefix("changeDuringPress.") { clock = StillClock() }
+        if name.hasPrefix("changeDuringPress.") || name == "returnBoundary" { clock = StillClock() }
         if JourneyService.handles(name) {
             clock = StillClock()
             transport = JourneyService(name)
@@ -71,6 +71,14 @@ extension Game {
                     try await source.removeJourneyRegulator()
                     self?.afterBackground = { try await source.change { $0.state = fresh } }
                 }
+            }
+        case "returnBoundary":
+            await source.enterForeground()
+            await source.enterBackground()
+            try await source.change { $0.mark -= 59; $0.continuous -= 59 }
+            await source.enterForeground()
+            afterBackground = {
+                try await source.change { $0.mark -= 60; $0.continuous -= 60 }
             }
         case "cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink":
             guard case .skills(let book) = rules?.catalog, let order = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "orders" }) else { throw NotNow.gone }

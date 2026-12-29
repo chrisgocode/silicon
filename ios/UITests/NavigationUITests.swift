@@ -93,12 +93,28 @@ import XCTest
     }
 
     // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-025, CLI-NAV-028, CLI-NAV-031, CLI-TIME-011, CLI-BUY-024, CLI-BUY-025, CLI-UI-057
-    func testReturnLinksFollowAnAutomaticallyInstalledDesign() {
+    func testReturnLinksFollowAnAutomaticallyInstalledDesign() throws {
         let app = scenario("cappedReturnWithConflictAndNewCopper")
-        app.says("return.summary", "Cycles", "cap")
+        app.says("return.summary", "Cycles", "Operations", "cap")
+        XCTAssertTrue(app.buttons["continue"].wait(for: \.isHittable, toEqual: true, timeout: 4))
+        // A transparent cover retains the underlying window in XCTest. Only the
+        // modal should accept input, even where the dimmed game is visible.
+        let modal = app.alerts.firstMatch
+        XCTAssertTrue(modal.buttons["continue"].exists)
+        XCTAssertEqual(modal.frame.midX, app.frame.midX, accuracy: 2)
+        for id in ["overclock", "tab.build", "portrait"] {
+            let button = app.buttons[id]
+            XCTAssertFalse(button.isHittable, id)
+            if button.exists { XCTAssertFalse(button.isEnabled, id) }
+        }
+        try audit(app)
+        XCTAssertTrue(app.buttons["continue"].isHittable)
+        XCTAssertTrue(app.buttons["return.report"].isHittable)
         app.go("continue")
-        app.absent("return.summary")
-        app.show("review")
+        XCTAssertTrue(app.element("return.summary").waitForNonExistence(timeout: 4))
+        app.show("review", "overclock")
+        app.go("tab.build", "tab.machine")
+        app.absent("continue", "return.summary")
         app.go("return.report")
         app.show("return.active", "return.away", "return.capped", "return.completed", "return.pending")
         app.go("return.copper")
@@ -107,6 +123,34 @@ import XCTest
         app.go("tab.machine", "tab.build")
         XCTAssertFalse(app.element("built.copper").label.contains("New"))
         app.show("review")
+    }
+
+    // @spec CLI-UI-005, CLI-NAV-023, CLI-NAV-024, CLI-NAV-031
+    func testReturnDialogAtLargestTypeCanOpenReportAndDismissOnce() {
+        let app = scenario("cappedReturnWithConflictAndNewCopper", largestText)
+        XCTAssertTrue(app.buttons["continue"].isHittable)
+        app.go("return.report")
+        app.show("return.away")
+        app.go("back")
+        app.absent("continue", "return.summary")
+        app.show("review", "return.report")
+    }
+
+    // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-031
+    func testOneWelcomePerMinuteLongAbsenceAndNoneForShorterBreaks() {
+        let app = scenario("returnBoundary")
+        app.absent("return.summary", "return.report")
+        for _ in 0..<2 {
+            XCUIDevice.shared.press(.home)
+            app.activate()
+            app.show("return.summary")
+            let credits = app.element("return.summary").label
+            XCTAssertTrue(credits.contains("Cycles"))
+            XCTAssertFalse(credits.contains("capped"))
+            app.go("continue")
+            XCTAssertTrue(app.buttons["overclock"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+            app.show("return.report")
+        }
     }
 
     // @spec CLI-NAV-010, CLI-NAV-017

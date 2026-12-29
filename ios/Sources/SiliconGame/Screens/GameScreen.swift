@@ -75,7 +75,21 @@ private struct Console: View {
     var p: Panel { s.panel }
     var stage: String { Words.name(MachineStage(of: s.state).rawValue) }
     var motion: PictureMotion { PhoneState.shared.motion(reduceMotion: calm || preference || reduced) }
-    var visible: Bool { phase == .active && sheet == nil }
+    // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-031, CLI-PIC-040
+    var returnReport: ReturnSummary? {
+        guard let summary = s.summary, summary.awaySeconds >= 60 else { return nil }
+        return summary
+    }
+    var welcome: ReturnSummary? {
+        guard tab == .machine, sheet == nil, departure == nil, returnReport != summaryClosed else { return nil }
+        return returnReport
+    }
+    var visible: Bool { phase == .active && sheet == nil && welcome == nil }
+    func openReport(_ summary: ReturnSummary) {
+        summaryClosed = summary
+        missingTarget = false
+        sheet = .report
+    }
     // @spec CLI-NAV-001, CLI-NAV-002, CLI-NAV-003, CLI-NAV-005, CLI-NAV-017, CLI-NAV-018, CLI-NAV-021, CLI-NAV-022
     // @spec CLI-LAY-001, CLI-LAY-002, CLI-LAY-003, CLI-LAY-004, CLI-LAY-005, CLI-LAY-006, CLI-LAY-007, CLI-LAY-008
     var body: some View {
@@ -110,8 +124,25 @@ private struct Console: View {
         }
         .background(Color.wafer.ignoresSafeArea()).foregroundStyle(Color.ink)
         .tint(Color.sea).buttonStyle(.plain)
-        .fullScreenCover(item: $sheet) { page in
-            destination(page).foregroundStyle(Color.ink).tint(Color.sea)
+        .disabled(welcome != nil)
+        .accessibilityHidden(welcome != nil)
+        .fullScreenCover(item: Binding(
+            get: { sheet ?? (welcome == nil ? nil : Page.report) },
+            set: { sheet = $0 }
+        )) { page in
+            // The welcome and its details share a presentation, so opening the
+            // report never briefly returns focus to the controls underneath.
+            if page == .report, let summary = welcome {
+                ReturnDialog(summary: summary, report: { openReport(summary) },
+                             dismiss: { summaryClosed = summary })
+                    .foregroundStyle(Color.ink).presentationBackground(.clear)
+                    .interactiveDismissDisabled()
+            } else {
+                destination(page).foregroundStyle(Color.ink).tint(Color.sea)
+            }
+        }
+        .onChange(of: s.summary) { _, summary in
+            if summary == nil { summaryClosed = nil }
         }
         .disabled(departure != nil)
         .accessibilityHidden(departure != nil)
@@ -290,14 +321,21 @@ private struct Console: View {
                         .frame(maxWidth: .infinity,minHeight: 44).background(Color.raised).foregroundStyle(Color.gold)
                         .accessibilityLabel(c.spoken).accessibilityIdentifier("card")
                 }
-                Button { sheet = .stage } label: {
-                    HStack {
-                        Text(stage.uppercased()).font(.pixel(32)).lineLimit(1).minimumScaleFactor(0.34)
-                        Spacer()
-                        Text(p.operations.short + " OPS").font(.pixel()).lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(Color.sky)
-                        Sprite("arrow",18)
-                    }.frame(minHeight: 44).contentShape(Rectangle())
-                }.accessibilityIdentifier("stage").padding(.horizontal,12)
+                HStack(spacing: 4) {
+                    Button { sheet = .stage } label: {
+                        HStack {
+                            Text(stage.uppercased()).font(.pixel(32)).lineLimit(1).minimumScaleFactor(0.34)
+                            Spacer()
+                            Text(p.operations.short + " OPS").font(.pixel()).lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(Color.sky)
+                            Sprite("arrow",18)
+                        }.frame(minHeight: 44).contentShape(Rectangle())
+                    }.accessibilityIdentifier("stage")
+                    if welcome == nil, let summary = returnReport {
+                        Button { openReport(summary) } label: {
+                            Sprite("clock", 26).frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.accessibilityLabel("Return report").accessibilityIdentifier("return.report")
+                    }
+                }.padding(.horizontal,12)
                 VStack(alignment: .leading,spacing: 4) {
                     Meter(share: p.progress?.share ?? 1)
                     Text(p.progress?.text ?? "Final stage").font(.pixel(19)).foregroundStyle(Color.faint)
@@ -321,14 +359,6 @@ private struct Console: View {
                     }
                     Text(p.limitingText ?? p.away?.text ?? p.overclock.text)
                         .font(.footnote).foregroundStyle(Color.faint).accessibilityIdentifier("status")
-                    if let summary = s.summary, summary.awaySeconds >= 60 {
-                        if summary != summaryClosed {
-                            Text("While away · \(summary.netCycles) net Cycles · \(Amount(summary.awayOperations).short) Operations · \(span(summary.cappedSeconds)) capped")
-                                .font(.pixel(20)).accessibilityIdentifier("return.summary")
-                            Button("Continue") { summaryClosed = summary }.buttonStyle(ArcadeKey()).accessibilityIdentifier("continue")
-                        }
-                        Button("Return report") { missingTarget = false; sheet = .report }.accessibilityIdentifier("return.report").buttonStyle(ArcadeKey())
-                    }
                     ForEach(Array(s.notices.enumerated()), id: \.offset) { _, n in NoticeRow(notice:n) }
                 }.padding(12)
             }
