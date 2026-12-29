@@ -1,26 +1,27 @@
 import { describe, expect, test } from 'vitest'
-import { best3, play3 } from './pace-support'
-import { names, skills } from './skills-support'
+import { best4, play4 } from './pace-support'
+import { gentle } from './gentle-support'
+import { names } from './skills-support'
 
 const last = names.at(-1)!
-describe.each(skills.tree.slice(0, 2).map(b => [b.branch, b] as const))('%s first', (first, { places }) => {
+describe.each(gentle.tree.slice(0, 2).map(b => [b.branch, b] as const))('%s first', (first, { places }) => {
   // Each place with one of its skills. Only the last ones have two.
   const games = new Map<string, number>(), day = (prefer?: string) => {
     const key = prefer ?? ''
-    if (!games.has(key)) games.set(key, play3({ first, ...(prefer ? { prefer } : {}) }).reached[last] ?? Infinity)
+    if (!games.has(key)) games.set(key, play4({ first, ...(prefer ? { prefer } : {}) }).reached[last] ?? Infinity)
     return games.get(key)!
   }
   // @spec ECO-PACE-011
   test('takes at most a quarter longer', () => {
-    const { learned, reached } = play3({ first }), order = Object.entries(learned).sort(([, a], [, b]) => a - b).map(([item]) => item)
+    const { learned, reached } = play4({ first }), order = Object.entries(learned).sort(([, a], [, b]) => a - b).map(([item]) => item)
     expect(order.slice(0, places.length)).toEqual(places.map(p => p[0]!.item))
     expect(order.length).toBeGreaterThan(places.length)
-    expect(reached[last]! / best3().reached[last]!).toBeLessThanOrEqual(1.25)
+    expect(reached[last]! / best4().reached[last]!).toBeLessThanOrEqual(1.25)
   })
   // @spec ECO-PACE-010
   test.each(places.flatMap(p => p.map(s => [s.item, p.indexOf(s) ? s.item : undefined] as const)))('leaving out %s delays the last stage by at least a tenth', (without, prefer) => {
     // Its Insights stay unspent and the places below it stay open, or leaving it out would cost more than this one skill.
-    const game = play3({ first, without, ...(prefer ? { prefer } : {}) }), order = Object.keys(game.learned)
+    const game = play4({ first, without, ...(prefer ? { prefer } : {}) }), order = Object.keys(game.learned)
     expect(order).not.toContain(without)
     // One that only shortens its interval goes with it.
     const kinds = (item: string) => places.flat().find(s => s.item === item)!.effects.map(e => e.raises).filter(r => r === 'orders' || r === 'autoOverclock'), depth = places.findIndex(p => p.some(s => s.item === without))

@@ -78,6 +78,7 @@ function checkMachines(c: MachinesCatalog, stages: string[]) {
 }
 
 interface Growing { bonus: number; grows?: { with: string; every: number; most?: number } }
+const SECONDS = ['awaySeconds', 'overclockSeconds']
 const lowers = (raises: string) => raises === 'partPrices' || raises === 'researchTime'
 /** What a design that grows gives at a number owned. */
 function grown({ bonus, grows }: Growing, owned: number) {
@@ -100,6 +101,12 @@ function checkDesigns(c: DesignsCatalog | SkillsCatalog, stages: string[]) {
   if (c.stages.some(s => s.prices > s.speed)) throw wrong('slowerStage')
   if (all.some(x => /\p{C}/u.test(x.name))) throw wrong('badName')
   if (c.upgrades.some(u => u.limit > 1000)) throw wrong('tooManyLevels')
+  // @spec CAT-PUB-046, CAT-PUB-047
+  // Seconds and points off cannot multiply each other.
+  const compounding = c.upgrades.filter((u: SkillsCatalog['upgrades'][number]) => u.compounds)
+  if (compounding.some(u => !isSkills(c) || SECONDS.includes(u.raises) || lowers(u.raises))) throw wrong('oddLevels')
+  // Leaves room for a save that brings a hundred times the bonus of a new machine.
+  if (compounding.some(u => 10_000 * (1 + u.bonus / 10_000) ** u.limit > Number.MAX_SAFE_INTEGER / 100)) throw wrong('tooManyLevels')
   if (!rising(c.milestones)) throw wrong('unorderedMilestones')
   if (c.parts.some(p => c.milestones.at(-1)! > p.limit)) throw wrong('unreachableMilestone')
 

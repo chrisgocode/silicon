@@ -14,6 +14,7 @@ export { active, away, buy, event, foundation, overclock, repeatOff, repeatOn, r
 export { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } from '../../../engine/test/machines-support'
 export { built, designs, done, edited, own } from '../../../engine/test/designs-support'
 export { allOrders, edited as edited4, knows, learn, rebuild, setOrders, skillOf, skills } from '../../../engine/test/skills-support'
+export { gentle } from '../../../engine/test/gentle-support'
 export * from './api'
 export * from './providers'
 /** A decision under any rules. */

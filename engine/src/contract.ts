@@ -173,7 +173,9 @@ export interface SkillBranch {
   /** From top to bottom. A place with two skills is a choice between them. */
   places: Skill[][]
 }
-export interface SkillsCatalog extends Omit<DesignsCatalog, 'stages'> {
+export interface SkillsCatalog extends Omit<DesignsCatalog, 'stages' | 'upgrades'> {
+  /** The levels of an upgrade that `compounds` multiply each other. Those of the others add up, and the field is left out. */
+  upgrades: (DesignsCatalog['upgrades'][number] & { compounds?: true })[]
   /** `insights` is what reaching the stage pays, which is its first step. `steps` are the further ones. */
   stages: { feature: string; operations: Amount; speed: number; prices: number; insights: number; steps: { operations: Amount; insights: number }[] }[]
   tree: SkillBranch[]

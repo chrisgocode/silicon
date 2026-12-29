@@ -29,6 +29,8 @@ export type Reached = Partial<Record<string, number>>
 
 const big = BigInt, REACTION = 5, NO_LIMIT = '9'.repeat(60)
 const FIELD = { core: 'cores', memory: 'memory', supply: 'supplies', cooler: 'coolers' } as const
+/** What so many levels of an upgrade give, on top of the points that it has. */
+const points = (u: { bonus: number; compounds?: true }, levels: number, from = 0) => u.compounds ? (10_000 + from) * (1 + u.bonus / 10_000) ** levels - 10_000 : from + levels * u.bonus
 type Choice = { item: string; levels: number; price: bigint }
 
 /** What the scripted player sees and wants. It only estimates. Prices are exact, or the engine would refuse them. */
@@ -46,8 +48,8 @@ abstract class Mind<C extends MachinesCatalog | DesignsCatalog, S extends Machin
     const { s } = this, upgrade = this.c.upgrades.find(u => u.item === item), own = s.upgrades.find(u => u.item === item), field = item === 'core' ? 'cores' : item === 'memory' ? 'memory' : item === 'supply' ? 'supplies' : undefined
     s.cycles = String(big(s.cycles) - price)
     if (field) s[field] += levels
-    else if (own) { own.level += levels; own.bonus += levels * upgrade!.bonus }
-    else if (upgrade) s.upgrades.push({ item, level: levels, bonus: levels * upgrade.bonus })
+    else if (own) { own.level += levels; own.bonus = points(upgrade!, levels, own.bonus) }
+    else if (upgrade) s.upgrades.push({ item, level: levels, bonus: points(upgrade, levels) })
     else if ('coolers' in s) s.coolers += levels
     else s.designs.push({ item, bonus: (this.c as DesignsCatalog).designs.find(d => d.item === item)!.bonus })
   }
@@ -130,7 +132,11 @@ class DesignsMind<S extends DesignsState | SkillsState = DesignsState> extends M
       else f[raises] *= raises === 'partPrices' || raises === 'researchTime' ? 1 - points / 10_000 : 1 + points * refined / 10_000
     }
     for (const { raises, points } of this.taught(own)) if (raises in f) levels(raises as Raises, points, 1)
-    for (const u of this.c.upgrades) if (own[u.item]) levels(u.raises, own[u.item]! * u.bonus, f.levels)
+    for (const u of this.c.upgrades) {
+      // A machine from an earlier catalog may have more than its levels would give now, and it keeps that.
+      const has = this.s.upgrades.find(o => o.item === u.item)
+      if (own[u.item]) levels(u.raises, points(u, own[u.item]! - (has?.level ?? 0), has?.bonus), f.levels)
+    }
     for (const p of this.c.research) if (own[p.feature]) levels(p.raises, own[p.feature]! * p.bonusBps, f.projects)
     return f
   }
@@ -170,6 +176,7 @@ class DesignsMind<S extends DesignsState | SkillsState = DesignsState> extends M
     const cost = (part: Part, to: number) => Number(c.parts.find(p => p.item === part)!.baseCost) * (squares(to) - squares(own[part]!)) * level * cheaper
     for (const p of this.parts) {
       const n = own[p]!, next = c.milestones.find(m => m > n)
+      if (n + step(n) > c.parts.find(x => x.item === p)!.limit) continue
       weigh(p, step(n), cost(p, n + step(n)), { [p]: n + step(n) })
       if (next !== undefined && next <= n * 1.6 + 12) weigh(p, Math.min(step(n), next - n), cost(p, next), { [p]: next })
     }
@@ -240,7 +247,8 @@ export function journey({ engine, catalog, player, days, without, first, prefer,
   function follow(bytes: Uint8Array) {
     published = new TextDecoder().decode(bytes); c = JSON.parse(published) as AnyCatalog
     if (!('tree' in c)) return
-    wanted = path(c, first, prefer)
+    const known = state && 'skills' in state ? state.skills.map(k => k.item) : []
+    wanted = path(c, first, prefer).filter(k => !known.includes(k.item))
     if (without === undefined) return
     // Automatic orders would buy what this player leaves out, and a skill opens the place below it. So a copy of the catalog lacks it.
     c.upgrades = c.upgrades.filter(u => u.item !== without); c.designs = c.designs.filter(d => d.item !== without)

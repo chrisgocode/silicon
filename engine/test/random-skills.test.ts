@@ -8,7 +8,7 @@ import { referenceEngine } from './reference'
 const KINDS: Raises[] = ['core', 'memory', 'supply', 'production', 'operations', 'cycles', 'away', 'awaySeconds', 'overclock', 'overclockSeconds', 'overclockLength', 'partPrices', 'researchTime']
 const NEW: SkillRaises[] = ['doublings', 'projects', 'levels', 'labs', 'orders', 'autoOverclock']
 // The same idea as random-designs.test.ts for rule 4. Intervals of a few seconds make automation frequent.
-// @spec ECO-CON-006, ECO-CON-017, ECO-VER-012, ECO-MOVE-013, ECO-MOVE-019, ECO-AUTO-018, ECO-AUTO-024
+// @spec ECO-COMP-001, ECO-COMP-002, ECO-COMP-004, ECO-CON-006, ECO-CON-017, ECO-VER-012, ECO-MOVE-013, ECO-MOVE-019, ECO-AUTO-018, ECO-AUTO-024
 test('random games under rule 4 match the calculator, also when paused', () => {
   const seen: Record<string, number> = {}, count = (k: string) => { seen[k] = (seen[k] ?? 0) + 1 }
   for (let seed = 1; seed <= Number(process.env.GAMES ?? 300); seed++) {
@@ -18,7 +18,7 @@ test('random games under rule 4 match the calculator, also when paused', () => {
     const catalog: SkillsCatalog = {
       catalogId: 'fuzz.4', ruleVersion: 4, stateVersion: 4, minimumBuild: 1, startCycles: String(p(900)), awaySeconds: up(200), boost: { duration: up(60), cooldown: 20 + p(40), cyclesFactor: up(3), opsFactor: up(4) },
       parts: skills.parts.map(x => ({ ...x, baseCost: String(up(60)), rate: up(15), limit: up(60), ...(x.item === 'supply' ? { from: power } : {}) })), milestones: [3, 7, 20].map(n => n + p(3)),
-      upgrades: skills.upgrades.slice(0, 11).map(u => { const raises = u.item === 'cooler' ? 'awaySeconds' : pick(KINDS), limit = up(5); return { ...u, raises, from: opens(), baseCost: String(up(900)), growth: 11 + p(20), bonus: bonus(raises, limit), limit } }),
+      upgrades: skills.upgrades.slice(0, 11).map(u => { const raises = u.item === 'cooler' ? 'awaySeconds' : pick(KINDS), limit = up(5); return { ...u, raises, from: opens(), baseCost: String(up(900)), growth: 11 + p(20), bonus: bonus(raises, limit), limit, ...(seconds(raises) || off(raises) || p(2) ? {} : { compounds: true as const }) } }),
       designs: skills.designs.slice(0, 8).map((d, i) => {
         const raises = i === 5 ? 'levels' as const : pick(KINDS), { from, grows, ...rest } = d, step = up(4)
         return { ...rest, raises, ...(p(3) ? { from: opens() } : {}), needs: [{ item: pick(['core', 'memory', 'supply'] as Part[]), count: up(4) }], baseCost: String(up(2000)), bonus: bonus(raises, 1), ...(p(3) || raises === 'levels' ? {} : { grows: { with: pick(['core', 'memory', 'supply', 'research'] as const), every: step, ...(p(4) || off(raises) ? { most: off(raises) ? up(8900) : up(20_000) } : {}) } }) }

@@ -358,6 +358,43 @@ What the player does not allow is left out, and the later steps get that money. 
 
 On one tick the order is: boosts end, projects finish, stages, steps, plan, automatic Overclock, orders. Each automatic start and each item of an order is an effect. Its source is `auto.overclock` or `auto.orders` with the tick, joined by a period, and the effect of an order carries the levels bought. An absence has at most eight orders and eight starts under machines.3, because the longest allowance is eight hours.
 
+### Levels that compound
+
+An upgrade of a rule 4 catalog can say that it **compounds**. Then each level multiplies everything that the levels before it gave: with p points banked and b points for one level, the points after it are (10,000 + p) × (10,000 + b) / 10,000 − 10,000, rounded down. Ten levels bought at once and one after the other give the same. Without the field the levels add up as before. Seconds and points off never compound, because their sums have a meaning of their own.
+
+A level that adds up is worth less with every level before it. Level 81 of Clock speed made cores 1.1% better at twice the price of level 80. A level that compounds is worth the same at every height, so its price can rise gently and there is always another one within reach.
+
+The banked points stay the only thing that a save keeps, and everything that reads them stays as it is: refinements still multiply the points of the whole upgrade. A save may have more points than its levels would give under the new catalog. It keeps every one of them, and its level rises to the first one that gives as much. So it is at least as strong as before, and its next level costs less than before. If it only kept the points, it could buy all the cheap low levels on top of them: in the simulation a save from the first morning then finished in 3.7 days instead of 6.6. With the raised levels it takes 6.5. A save from a later day still runs ahead, because it starts with the strength of the old levels and finds cheap new ones.
+
+### Gentler prices
+
+Catalog machines.4 uses rule 4 and state 4 and keeps everything of machines.3 that this section does not change. A regular player bought about one level on a visit from the third day on, because every level cost twice as much as the one before and added less. Now ten upgrades compound, and each level costs 1.3 times as much as the one before. A visit on the third day buys about six levels, and later ones two to four.
+
+| Upgrades | Each level | Price growth, tenths | Highest level |
+|---|---|---|---|
+| Clock speed, Load balancing, Bandwidth, Error correction, Voltage regulators, Hot-swap power | 200, compounds | 13 | 1,000 |
+| Branch prediction, Vector units, Prefetching, Cache | 100, compounds | 13 | 1,000 |
+
+Coolers, Capacitors, Voltage and Standby power stay as they are. Their levels already add seconds or strength at a price that fits. Each part has room for 10^15.
+
+The machines get stronger by this, so the goals from Computer on are set again. A regular player reaches every stage and step at the same time as under machines.3, and Supercomputer after 6.6 days.
+
+| Stage | Threshold, step I | Step II | Step III | Step IV | Step V |
+|---|---|---|---|---|---|
+| Computer | 1.6 × 10^17 | 3.5 × 10^20 | 2.7 × 10^21 | | |
+| Workstation | 2.7 × 10^22 | 3.2 × 10^26 | 1.4 × 10^28 | | |
+| Server | 4.3 × 10^29 | 6.8 × 10^40 | 5.6 × 10^42 | 5.8 × 10^43 | 3.5 × 10^44 |
+| Supercomputer | 1.2 × 10^45 | 2.5 × 10^47 | 9.3 × 10^47 | 2.7 × 10^48 | 1.2 × 10^49 |
+
+Next to stronger upgrades four skills would matter by less than 10% or leave their branch behind, so they give more:
+
+| Skill | Bonus |
+|---|---|
+| Wide memory | 22,500 |
+| Power planes | 27,500 |
+| Better masks | 5,500 |
+| Shared notes | 200 for each research level |
+
 ### Goals that move
 
 machines.3 raises four goals, because skills make every machine faster. A save must not lose progress by that.
@@ -450,6 +487,7 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Rebuild | One decision with the whole new tree | Take back first, then learn one by one | No moment exists in which the machine is weaker than before and after. |
 | Choosing what to order | Designs, cheap upgrades, then parts in equal shares | Whatever adds most for its price | A player can predict it. The best choice needs an estimate for every kind of bonus, and in the trial it gained a regular player only a few percent. |
 | When automation acts | At fixed amounts of paid time away | As soon as something is affordable | The work for one absence is bounded, and a return can be explained in a few lines. |
+| Levels of upgrades | May compound, for each upgrade that says so | Always add up, or a rule version of its own | Added levels fade while their price rises. A new rule version would need a new state and a move of every save for one optional field. Older apps never see such a catalog, because it names the first build that knows the field. |
 | Second lab | May work on the same project | Only on another one | Once all other projects end, a second lab without work would be a purchase for nothing. |
 
 ## Open Questions & Future Decisions

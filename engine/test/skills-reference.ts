@@ -162,12 +162,19 @@ function sort(s: S, c: C) {
   const upgrades = place(c.upgrades.map(u => u.item)), designs = place(c.designs.map(d => d.item)), research = place(c.research.map(p => p.feature)), skills = place(listed(c).map(k => k.item))
   s.upgrades.sort((a, b) => upgrades(a.item, b.item)); s.designs.sort((a, b) => designs(a.item, b.item)); s.research.sort((a, b) => research(a.feature, b.feature)); s.skills.sort((a, b) => skills(a.item, b.item))
 }
+/** The points of an upgrade after further levels. */
+function after(u: C['upgrades'][number], points: number, levels: number) {
+  if (!u.compounds) return points + levels * u.bonus
+  let factor = 10_000n + big(points)
+  for (let i = 0; i < levels; i++) factor = factor * big(10_000 + u.bonus) / 10_000n
+  return Number(factor - 10_000n)
+}
 /** Adds what was bought, without charging for it. */
 function install(s: S, c: C, item: string, levels: number) {
   const upgrade = c.upgrades.find(u => u.item === item), design = c.designs.find(d => d.item === item), mine = s.upgrades.find(u => u.item === item)
   if (item in FIELD) s[FIELD[item as Part]] += levels
   else if (design) s.designs.push({ item, bonus: design.bonus })
-  else if (mine) { mine.level += levels; mine.bonus += levels * upgrade!.bonus } else s.upgrades.push({ item, level: levels, bonus: levels * upgrade!.bonus })
+  else if (mine) { mine.level += levels; mine.bonus = after(upgrade!, mine.bonus, levels) } else s.upgrades.push({ item, level: levels, bonus: after(upgrade!, 0, levels) })
   sort(s, c)
 }
 function study(s: S, c: C, feature: string, level: number, bonusBps: number) {
@@ -196,7 +203,11 @@ function change(s: S, c: C, apply: () => void) {
 const ladder = (c: C) => c.stages.flatMap(stage => [{ stage: stage.feature, number: 1, operations: stage.operations, insights: stage.insights }, ...stage.steps.map((x, i) => ({ stage: stage.feature, number: i + 2, ...x }))])
 /** Bonuses that the catalog in force makes better are improved, and never made worse. */
 function raise(s: S, c: C) {
-  for (const o of s.upgrades) { const u = c.upgrades.find(u => u.item === o.item)!; o.bonus = Math.max(o.bonus, Math.min(o.level, u.limit) * u.bonus) }
+  for (const o of s.upgrades) {
+    const u = c.upgrades.find(u => u.item === o.item)!
+    if (u.compounds) while (o.level < u.limit && after(u, 0, o.level) < o.bonus) o.level++
+    o.bonus = Math.max(o.bonus, after(u, 0, Math.min(o.level, u.limit)))
+  }
   for (const o of s.designs) o.bonus = Math.max(o.bonus, c.designs.find(d => d.item === o.item)!.bonus)
   for (const o of s.research) { const p = c.research.find(p => p.feature === o.feature)!; o.bonusBps = Math.max(o.bonusBps, Math.min(o.level, p.limit) * p.bonusBps) }
   for (const j of s.jobs) { const p = c.research.find(p => p.feature === j.feature)!; if (j.level <= p.limit) j.bonusBps = Math.max(j.bonusBps, p.bonusBps) }

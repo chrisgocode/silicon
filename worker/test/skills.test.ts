@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { SkillsCatalog } from '../../engine/src/contract'
 import { activate, better, checks, discounts, effects, free, gone, lattice, live, meanings, missing, needs, nothing, offer, optics, project, setBack, shapes, slower, stage, starts, stronger, turbine, twice, unreachable, weaker, without, withdrawn, worthless, type Edit } from './support/catalog-checks'
-import { api, canonical, designs, edited, edited4, got, machines, skillOf, skills, staff } from './support/world'
+import { api, canonical, designs, edited, edited4, gentle, got, machines, skillOf, skills, staff } from './support/world'
 
 type Edit4 = (c: SkillsCatalog) => void
 type Pair4 = [string, Edit4, Edit4, number?]
@@ -25,6 +25,27 @@ describe('checking a rule 4 catalog', () => {
     await staff.stage(skills)
     expect(canonical(got(await api('GET', '/v1/catalogs/machines.3'), 200))).toBe(canonical(skills))
   })
+  // @spec CAT-PUB-031
+  test('machines.4 with levels that compound is accepted and served byte for byte', async () => {
+    await staff.stage(gentle)
+    expect(canonical(got(await api('GET', '/v1/catalogs/machines.4'), 200))).toBe(canonical(gentle))
+  })
+  const compounds = (item: string, more: object = {}): Edit4 => c => { Object.assign(c.upgrades.find(u => u.item === item)!, { compounds: true, ...more }) }
+  // @spec CAT-PUB-046
+  test.each<Pair4>([
+    ['seconds away that compound', compounds('voltage'), compounds('cooler')], ['seconds of Overclock that compound', compounds('standby'), compounds('capacitor')],
+    ['a discount that compounds', nothing, compounds('clock', { raises: 'partPrices', bonus: 5 })], ['shorter research that compounds', nothing, compounds('clock', { raises: 'researchTime', bonus: 5 })],
+    ['an upgrade that says it does not compound', nothing, compounds('clock', { compounds: false }), 400]
+  ])('%s is refused', check4)
+  // @spec CAT-PUB-046
+  test('a rule 3 catalog cannot have levels that compound', async () => {
+    const rule3 = (more: object) => edited(c => { c.catalogId = 'machines.7'; Object.assign(c.upgrades[0]!, more) })
+    got(await offer(rule3({ compounds: true })), 422, 'illegalAction')
+    got(await offer(rule3({})), 201)
+  })
+  // 1.05^470 passes 9 × 10^9, a hundredth of the largest whole number in points.
+  // @spec CAT-PUB-047
+  test.each<Pair4>([['more points than a save can hold', compounds('clock', { bonus: 500, limit: 469 }), compounds('clock', { bonus: 500, limit: 470 })]])('%s is refused', check4)
   // @spec CAT-PUB-031
   test('a catalog with a branch, skills and steps that no earlier one had is accepted', async () => {
     got(await offer(next(c => { c.tree.push(optical()); deeper(c, { item: 'mirror' }); steps(c, 'supercomputer').push({ operations: `1${'0'.repeat(50)}`, insights: 5 }) })), 201)
@@ -169,6 +190,8 @@ describe('replacing a catalog by one of rule 4', () => {
   test('machines.3 can go live after every earlier catalog', async () => {
     for (const c of [machines, designs, skills]) await staff.publish(c)
     expect(await live()).toBe('machines.3')
+    await staff.publish(gentle)
+    expect(await live()).toBe('machines.4')
   })
   describe.each([['rule 3', 'machines.2'], ['rule 4', 'machines.3']] as const)('from %s', (_rule, before) => {
     const id = before === 'machines.2' ? 'machines.3' : 'machines.4', on = (edit: Edit) => next(same(edit), id)

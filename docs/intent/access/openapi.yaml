@@ -3684,6 +3684,10 @@ components:
           type: integer
           minimum: 1
           maximum: 9007199254740991
+        compounds:
+          description: Every level multiplies what the levels before it gave, instead of adding to it. Only from rule 4 on. An upgrade that adds up leaves this out.
+          type: boolean
+          const: true
         limit:
           type: integer
           minimum: 1

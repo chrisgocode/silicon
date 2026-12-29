@@ -4,6 +4,7 @@ import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
 import * as D from './designs-support'
+import { gentle } from './gentle-support'
 import * as M from './machines-support'
 import * as K from './skills-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
@@ -165,7 +166,28 @@ collect('machines-3', put => {
   ask('refused', large, { kind: 'learn', item: 'twin' })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3'])('pinned corpus %s', name => {
+// Only what machines.4 does differently. Everything else of rule 4 is pinned above.
+collect('machines-4', put => {
+  const { at, gone, knows, own, rich, wait } = K, plenty = '9'.repeat(170)
+  const history = (name: string, events: K.SkillsEvent[], state?: K.Options['state']) => put(name, 'evaluate', K.inputOf(events.map((e, i) => ({ ...e, eventId: `s${i + 1}` })), { catalog: gentle, ...(state ? { state } : {}) }))
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: gentle, state, action })
+  const take = (state: ReturnType<typeof at>, item: string, levels: number, after = 0) => K.act({ kind: 'buy', item, levels, quotedCost: K.buying(state, item, levels, gentle).price }, after)
+  const large = { ...at('server', { insights: 1000, cycles: plenty, cores: 80_000_000, memory: 100_000_000, supplies: 100_000_000, unlocks: gentle.stages.slice(0, 7).map(s => K.reached(s.feature, 0, 'machines.4')) }), goal: K.goalOf('supercomputer', gentle), operations: K.goalOf('server', gentle).operations }
+  history('new machine', [])
+  history('one level of everything that compounds', gentle.upgrades.filter(u => u.compounds).map((u, i) => take(large, u.item, 1 + i % 3, 2)), large)
+  history('a thousand levels at once', [take(large, 'clock', 1000), take(large, 'cache', 999), wait(5)], large)
+  history('levels that compound and levels that add up', [take(large, 'voltage', 7), take(large, 'correction', 70), wait(100)], { ...large, skills: knows('labs', 'notes', 'refinement') })
+  history('eight hours with everything automatic', [gone(40_000), wait(3)], { ...large, cycles: '9'.repeat(40), upgrades: [own('cooler', 24)], skills: knows('orders', 'autoclock', 'tuning', 'rhythm') })
+  history('one level too many', [K.act({ kind: 'buy', item: 'clock', levels: 1001, quotedCost: '1' })], large)
+  history('entering from machines.1', [wait(1), gone(9000)], M.at('workstation', { tick: 50, cycles: '777', cores: 900, memory: 800, supplies: 950, coolers: 3, upgrades: [{ item: 'clock', level: 9, bonus: 4500 }], plan: { order: ['lowPower'], ceiling: '9' } }))
+  history('entering from machines.2', [wait(1), gone(9000)], D.at('computer', { tick: 50, cycles: '777', operations: `3${'0'.repeat(19)}`, cores: 9000, memory: 8000, supplies: 9500, upgrades: [own('clock', 90), own('branch', 7), own('cooler', 3)], designs: D.built('copper', 'sleep') }))
+  history('entering from machines.3', [wait(1), gone(9000)], { ...at('workstation', { insights: 40, cycles: rich, cores: 90_000, memory: 80_000, supplies: 95_000, upgrades: [own('clock', 60), own('branch', 45), own('cooler', 24), own('voltage', 20)], skills: knows('dense', 'wide') }), tick: 50 })
+  ask('one level', { ...large, upgrades: [{ item: 'clock', level: 80, bonus: 38_754 }] }, { kind: 'buy', item: 'clock', levels: 1 })
+  ask('as many as the balance pays for', { ...large, cycles: rich }, { kind: 'buy', item: 'vector', levels: 10 })
+  ask('beyond the last level', { ...large, upgrades: [{ item: 'clock', level: 1000, bonus: 3_900_000_000_000 }] }, { kind: 'buy', item: 'clock', levels: 1 })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

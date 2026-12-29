@@ -258,10 +258,13 @@ model! {
         pub unlocks: Vec<Unlock>,
         pub upgrades: Vec<Installed>,
     }
-    /// An upgrade whose price grows by `growth` tenths with every level.
+    /// An upgrade whose price grows by `growth` tenths with every level. Its levels add up unless it compounds, which only
+    /// rule 4 knows. Then every level multiplies everything that the levels before it gave.
     pub struct LevelledRule {
         pub base_cost: String,
         pub bonus: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub compounds: Option<bool>,
         pub from: String,
         pub growth: u32,
         pub item: String,

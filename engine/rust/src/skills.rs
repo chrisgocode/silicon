@@ -94,6 +94,18 @@ struct Rung<'a> {
     goal: BigUint,
     insights: u64,
 }
+/// The points of an upgrade after so many further levels, or nothing if they pass the largest whole number. A level that
+/// compounds multiplies the present factor and drops the fraction of a point, so it always adds at least its own points.
+// @spec ECO-COMP-001, ECO-COMP-002, ECO-COMP-003, ECO-COMP-004
+fn points(rule: &LevelledRule, from: u64, levels: u64) -> Option<u64> {
+    if rule.compounds.is_none() {
+        return rule.bonus.checked_mul(levels)?.checked_add(from).filter(|&n| n <= MAX_INTEGER);
+    }
+    (0..levels).try_fold(from, |points, _| {
+        let factor = (10_000 + u128::from(points)) * (10_000 + u128::from(rule.bonus)) / 10_000;
+        u64::try_from(factor - 10_000).ok().filter(|&n| n <= MAX_INTEGER)
+    })
+}
 /// Rules with their amounts parsed once.
 struct Rules<'a> {
     catalog: &'a SkillsCatalog,
@@ -133,8 +145,11 @@ impl<'a> Rules<'a> {
         let paid = c.stages.iter().flat_map(|s| [s.insights].into_iter().chain(s.steps.iter().map(|x| x.insights)));
         let others = [c.away_seconds, c.minimum_build, c.boost.cooldown, c.boost.cycles_factor, c.boost.ops_factor].into_iter().chain(paid);
         let steep = c.upgrades.iter().any(|u| u.limit > MOST_UPGRADES || u.growth > 100) || c.research.iter().any(|p| p.cost_power > 3);
+        // @spec ECO-COMP-005
+        // Seconds and points off cannot multiply each other. An upgrade that adds up leaves the field out.
+        let odd = c.upgrades.iter().any(|u| u.compounds == Some(false) || u.compounds.is_some() && matches!(u.raises, Effects::AwaySeconds | Effects::OverclockSeconds | Effects::PartPrices | Effects::ResearchTime));
         let complete = c.parts.len() == 3 && [Part::Core, Part::Memory, Part::Supply].iter().all(|&item| c.parts.iter().any(|p| p.item == item)) && !c.stages.is_empty();
-        if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.into_iter().any(|n| n > MAX_INTEGER) || steep || !complete {
+        if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.into_iter().any(|n| n > MAX_INTEGER) || steep || odd || !complete {
             return Err(Fault::Malformed);
         }
         let prices = |all: Vec<&String>| all.into_iter().map(|t| amount(t)).collect::<Result<Vec<_>, _>>();
@@ -303,7 +318,13 @@ impl<'a> Skills<'a> {
         let (c, rules) = (self.rules.catalog, self.rules);
         for own in &mut self.s.upgrades {
             if let Some(u) = c.upgrades.iter().find(|u| u.item == own.item) {
-                own.bonus = own.bonus.max(own.level.min(u.limit).saturating_mul(u.bonus).min(MAX_INTEGER));
+                let mut worth = points(u, 0, own.level.min(u.limit)).unwrap_or(MAX_INTEGER);
+                // A save that has more than its levels are worth now gets the levels that are worth it.
+                while u.compounds.is_some() && own.level < u.limit && worth < own.bonus {
+                    worth = points(u, worth, 1).unwrap_or(MAX_INTEGER);
+                    own.level += 1;
+                }
+                own.bonus = own.bonus.max(worth);
             }
         }
         for own in &mut self.s.designs {
@@ -702,10 +723,10 @@ impl<'a> Skills<'a> {
             } = level,
             Item::Upgrade(i) => {
                 let rule = &c.upgrades[i];
-                let bonus = rule.bonus.checked_mul(levels).ok_or(Fault::NumericLimit)?;
+                let after = |bonus| points(rule, bonus, levels).ok_or(Fault::NumericLimit);
                 match self.s.upgrades.iter_mut().find(|u| u.item == rule.item) {
-                    Some(u) => (u.level, u.bonus) = (level, tick(&[u.bonus, bonus])?),
-                    None => self.s.upgrades.push(Installed { bonus: tick(&[bonus])?, item: rule.item.clone(), level }),
+                    Some(u) => (u.level, u.bonus) = (level, after(u.bonus)?),
+                    None => self.s.upgrades.push(Installed { bonus: after(0)?, item: rule.item.clone(), level }),
                 }
             }
             Item::Design(i) => self.s.designs.push(Built { bonus: c.designs[i].bonus, item: c.designs[i].item.clone() }),
@@ -1108,7 +1129,7 @@ fn through_designs<S: designs::Start>(state: S, c: &SkillsCatalog, initial_tick:
     let old = DesignsCatalog {
         away_seconds: c.away_seconds, boost: c.boost.clone(), catalog_id: c.catalog_id.clone(), designs: c.designs.clone(), milestones: c.milestones.clone(), minimum_build: c.minimum_build,
         parts: c.parts.clone(), plan_from: c.plan_from.clone(), research: c.research.clone(), rule_version: 3, stages: earlier_stages(c), start_cycles: c.start_cycles.clone(), state_version: 3,
-        upgrades: c.upgrades.clone(),
+        upgrades: c.upgrades.iter().map(|u| LevelledRule { compounds: None, ..u.clone() }).collect(),
     };
     let (state, effects) = designs::arrive(&old, state, initial_tick)?;
     Ok((convert(state, c)?, effects))

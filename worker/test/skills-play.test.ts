@@ -112,6 +112,23 @@ describe('moving a save to rule 4', () => {
     expect(later.state).toMatchObject({ speed: '21', priceLevel: '15', steps: 24 }) // The last stage brings its new factors. That of Adder changed too late.
     expect(later.state).toEqual(worth4([wait(4000)], after.state, c))
   })
+  // Pins: levels rise to what their points are worth, and the next ones compound (economy, Levels that compound).
+  // @spec CAT-MIG-019, ECO-COMP-001, ECO-COMP-004
+  test('a save with levels that added up goes on with levels that compound', async () => {
+    await staff.publish(quick4)
+    const d = await Device.guest({ catalogId: 'machines.3' }), before = await d.play(...story<SkillsState>(quick4, undefined, ...opening, [900, get('clock', 2)], [900, get('clock', 2)]).events), own = before.state.upgrades[0]
+    const c = near(c => { Object.assign(c.upgrades.find(u => u.item === 'clock')!, { bonus: 200, compounds: true, growth: 13, limit: 1000 }) })
+    await staff.publish(c)
+    const after = await migrate(d, 'machines.4'), clock = after.state.upgrades[0]
+    expect([own.level, own.bonus]).toEqual([4, 4000])
+    expect(clock.level).toBeGreaterThan(4)
+    expect(clock.bonus).toBeGreaterThanOrEqual(own.bonus)
+    expect(clock.bonus).toBeLessThan(own.bonus + 400)
+    expect(after.state).toEqual(worth4([], before.state, c))
+    const more = story<SkillsState>(c, after.state, [5, get('clock', 3)])
+    expect((await d.play(...more.events)).state).toEqual(more.state)
+    expect(more.state.upgrades[0]!.level).toBe(clock.level + 3)
+  })
   // @spec CAT-MIG-019, CAT-MIG-020
   test('a rebuild that was used stays used, and the same goals change no balance', async () => {
     await staff.publish(quick4)

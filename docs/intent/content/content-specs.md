@@ -49,6 +49,8 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-043**: If a rule 4 catalog lacks a branch, skill or step of any rule 4 catalog whose saves would move to it, moves a skill to another place, or puts a new step before one that is already there, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-044**: If a rule 4 catalog lets a skill raise or grow with something else than in any rule 4 catalog whose saves would move to it, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-045**: When a rule 4 catalog passes every other check and raises thresholds of stages, changes costs, bonuses, intervals or Insights of skills and steps, or only adds skills and later steps, the release service shall allow its activation.
+- [ ] **CAT-PUB-046**: If a rule 3 catalog has an upgrade that compounds, or a rule 4 catalog has one that raises awaySeconds, overclockSeconds, partPrices or researchTime, then the release service shall reject it.
+- [ ] **CAT-PUB-047**: If all levels of an upgrade that compounds would together give more than a hundredth of the largest whole number in points, then the release service shall reject the catalog.
 
 ## Activation
 

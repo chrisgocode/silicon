@@ -127,6 +127,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-015**: If a host calls quote for a version 1, version 2 or version 3 state with a rule 4 catalog, then the engine shall return a versionMismatch fault.
 - [x] **ECO-VER-016**: The machines.3 catalog shall contain the steps, Insights, skills, goals and stronger designs given in the economy design under Skills rules and, for everything else, the values of machines.2.
 - [x] **ECO-VER-017**: When creating a machine from machines.3, the engine shall start it as ECO-VER-011 (start of machines.2) states, with no steps, no Insights, no skills, no rebuild available, orders allowed for parts, upgrades and designs with a reserve of 5,000 basis points, and Logic Gate as its goal.
+- [ ] **ECO-VER-018**: The machines.4 catalog shall contain the upgrades, goals, limits of parts and skills given in the economy design under Gentler prices and, for everything else, the values of machines.3.
 
 ## Stages under rule 2
 
@@ -360,6 +361,15 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-AUTO-022**: When a player sets the values that already hold for orders, the engine shall accept the decision and change nothing else.
 - [x] **ECO-AUTO-023**: If a reserve is above 9,000 basis points, then the engine shall return a malformed fault.
 - [x] **ECO-AUTO-024**: When an evaluation reaches its event allowance, the engine shall not divide an order between two results.
+
+## Levels that compound
+
+- [ ] **ECO-COMP-001**: When a machine gains levels of an upgrade that compounds, by a purchase or an order, the engine shall for each level multiply 10,000 plus the points banked by 10,000 plus the bonus of one level, divide by 10,000, round down and bank the result less 10,000.
+- [ ] **ECO-COMP-002**: When a machine gains levels of an upgrade that does not compound, the engine shall add the bonus of each level to the points banked.
+- [ ] **ECO-COMP-003**: When a machine gains the same levels of an upgrade in any number of purchases, the engine shall bank the same points.
+- [ ] **ECO-COMP-004**: When a catalog makes an upgrade compound that a machine owns, the engine shall raise its level to the first one whose points, counted from the first level on, reach its present points, at most to the limit, and bank the larger of both.
+- [ ] **ECO-COMP-005**: If a rule 3 catalog has an upgrade that compounds, or a rule 4 catalog has one that raises awaySeconds, overclockSeconds, partPrices or researchTime, or states that an upgrade does not compound, then the engine shall return a malformed fault.
+- [ ] **ECO-COMP-006**: When given any published case of foundation.1, machines.1, machines.2 or machines.3, an engine that supports compounding shall return the same bytes as the engine before it.
 
 ## Goals that move
 

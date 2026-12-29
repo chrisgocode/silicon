@@ -110,6 +110,7 @@ impl<'a> Rules<'a> {
             .chain(c.stages.iter().flat_map(|s| [s.speed, s.prices]));
         let others = [c.away_seconds, c.minimum_build, c.boost.cooldown, c.boost.cycles_factor, c.boost.ops_factor];
         let steep = c.upgrades.iter().any(|u| u.limit > MOST_UPGRADES || u.growth > 100) || c.research.iter().any(|p| p.cost_power > 3);
+        let steep = steep || c.upgrades.iter().any(|u| u.compounds.is_some());
         let complete = c.parts.len() == 3 && [Part::Core, Part::Memory, Part::Supply].iter().all(|&item| c.parts.iter().any(|p| p.item == item));
         if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.iter().any(|&n| n > MAX_INTEGER) || steep || !complete {
             return Err(Fault::Malformed);

@@ -83,7 +83,7 @@ export function offered(state: SkillsState, action: SkillsProposal, catalog = sk
 }
 /** What a machine is worth now. Starting an Overclock that has cooled down is always allowed, so its quote always answers. */
 export const present = (state: SkillsState, catalog = skills) => offered({ ...state, cooldownUntil: 0 }, { kind: 'overclock' }, catalog).present
-export const buying = (state: SkillsState, item: string, levels = 1, catalog = skills) => offered({ ...state, cycles: '9'.repeat(100) }, { kind: 'buy', item, levels }, catalog) as Extract<SkillsQuote, { allowed: true }> & { price: string; most: number }
+export const buying = (state: SkillsState, item: string, levels = 1, catalog = skills) => offered({ ...state, cycles: '9'.repeat(180) }, { kind: 'buy', item, levels }, catalog) as Extract<SkillsQuote, { allowed: true }> & { price: string; most: number }
 export const reached = (stage: string, tick = 0, catalogId = 'machines.3') => ({ feature: stage, source: stage, catalogId, tick })
 /** A machine that has reached every stage up to the named one and every step before it, with everything that follows from that. */
 export function at(stage: string | undefined, changes: Partial<SkillsState> = {}): SkillsState {
