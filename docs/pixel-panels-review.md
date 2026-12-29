@@ -44,8 +44,11 @@ Reworded: CLI-TIME-011, CLI-NAV-006, -007, -023 to -025, -028, -029 and -031, CL
 
 ## Checks
 
-The Linux checks passed. The simulator tests have not run on this version yet, because a second look at every screen comes first.
+The Linux checks passed, including 369 tests of the app's logic. All 66 simulator tests passed, with Apple's accessibility audit on the main pages. That audit also complains about rows that the tab bar or the list's upper edge covers, often without naming them. The tests therefore scroll covered rows into view, audit again and measure the contrast of each visible text themselves whenever a complaint has no name. The lowest measured value is 7.0 to 1.
+
+The 20 app tests against a live server were adapted to the new rule for two saves, but have not run.
 
 ## Still open
 
+- The pixels and the knock after a purchase, a started project and a learned skill (CLI-UI-116) need a look on a real iPhone.
 - A real iPhone and iPad have not been checked with VoiceOver, Switch Control or a keyboard.
