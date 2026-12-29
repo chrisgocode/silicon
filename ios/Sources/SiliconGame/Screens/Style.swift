@@ -30,7 +30,7 @@ extension View {
 /// A list whose rows have the color of the game.
 struct Rows<Content: View>: View {
     @ViewBuilder let content: Content
-    var body: some View { List { Group { content }.listRowBackground(Color.raised) }.onWafer() }
+    var body: some View { List { Group { content }.listRowBackground(Color.raised).listRowSeparatorTint(Color.edge) }.listStyle(.plain).onWafer() }
 }
 /// A part of such a list. Apple's own grey for headings is too weak on this background.
 struct Part<Content: View>: View {

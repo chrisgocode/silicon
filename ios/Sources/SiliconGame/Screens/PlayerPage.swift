@@ -257,10 +257,6 @@ struct PlayerPage: View {
             Text("Account closed. This machine stays on this device.").accessibilityIdentifier("deletion.status")
         } else {
             Text(game.screen.status.rawValue).accessibilityIdentifier("syncState")
-            if game.screen.status == .recovering {
-                Text("Your device copy is safe. You can keep playing while the cloud save is checked. Sync again to check for recovery options.")
-                    .accessibilityIdentifier("recovery.options")
-            }
             ActionButton("Sync now") { try await game.syncNow() }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("syncNow")
             OfferRows(game:game)
             if game.accountOffers.contains(.linkApple) { AppleRow { try await game.accept(.linkApple) } }
@@ -273,6 +269,13 @@ struct PlayerPage: View {
             }
         }
         guarded("Erase local machine","local.erase",game.eraseLocalSave)
+        // These come and go with the server's answer, so they stand last and move no button.
+        if !game.closedAccount {
+            if game.screen.status == .recovering {
+                Text("Your device copy is safe. Keep playing, and sync again to check for recovery options.").accessibilityIdentifier("recovery.options")
+            }
+            if game.screen.offers.contains(.confirmDeletionAgain) { Text("Your account was not deleted. Choose Delete account to try again.").accessibilityIdentifier("deletion.again") }
+        }
     }
     @ViewBuilder var local: some View {
         ForEach(machines) { item in
@@ -280,7 +283,7 @@ struct PlayerPage: View {
                 run("preparing") {
                     await game.courier.handOver()
                     let n = await game.store.decisions()
-                    question = Question(label:"Switch to Machine \(item.number)",warning:"\(n) unsent decisions stay on this device.",id:"switch.confirm",source:game.screen.saveId) {
+                    question = Question(label:"Switch to Machine \(item.number)",warning:"Stays on this device: \(Words.unsent(n)).",id:"switch.confirm",source:game.screen.saveId) {
                         try await game.open(save:item.id); dismiss()
                     }
                 }
@@ -331,11 +334,11 @@ struct PlayerPage: View {
                     await game.courier.handOver()
                     let n = await game.store.decisions()
                     let warning = id == "local.erase" ? "Erase this machine from the device? Unsent play will be lost. Cloud access requires a linked account." : "Sign out on this device? Unsent play stays here. Cloud access requires your linked account."
-                    result = .needsConfirmation(losing:"\(warning) \(n) unsent decisions.")
+                    result = .needsConfirmation(losing:"\(warning) \(Words.unsent(n)).")
                 } else { result = try await work(false) }
                 guard case let .needsConfirmation(losing:warning) = result else { return }
                 let count = await game.store.decisions()
-                let detail = id == "account.delete" ? warning + " \(count) unsent decisions remain local." : warning
+                let detail = id == "account.delete" ? warning + " Stays on this device: \(Words.unsent(count))." : warning
                 let action = id.hasPrefix("restore.") ? game.restoreStage.map { "Restore " + $0 } ?? label : label
                 question = Question(label:action+" · "+machine,warning:detail,id:id.contains("restore.") ? "restore.confirm" : "confirm",source:source) {
                     guard await game.store.decisions() == count else { throw NotNow.gone }

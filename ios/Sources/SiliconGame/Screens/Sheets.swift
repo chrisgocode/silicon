@@ -46,7 +46,6 @@ struct OfferRows: View {
     var body: some View {
         if has(.retrySaving) { row("Your last action was not saved", "Free some space on this device. Everything before it is safe.", [("Try again", .retrySaving)]) }
         if has(.replaceDamagedSave) { row("This save is damaged", "The damaged file is kept. You can start a new machine now.", [("Start a new machine", .replaceDamagedSave)]) }
-        if has(.confirmDeletionAgain) { Text("Your account was not deleted. Choose Delete account below to review the request again.") }
         if let r = game.screen.recovery, has(.restoreRecovered) {
             row("A save from \(Words.plain(r.date.formatted(date: .abbreviated, time: .shortened))) can be restored", "It has \(Amount(r.operations).short) Operations, \(Amount(r.cycles).short) Cycles and \(r.upgrades) upgrades. \(r.warning)", [("Restore this save", .restoreRecovered)] + (has(.playSeparately) ? [("Start a new machine", .playSeparately)] : []), later: !has(.playSeparately))
         } else if has(.loadCloudSave) && has(.playSeparately) { row("You have a cloud save", "Load it here, or start a new machine beside it.", [("Load cloud save", .loadCloudSave), ("Start a new machine", .playSeparately)]) }

@@ -9,6 +9,7 @@ enum Words {
     static func several(_ feature: String) -> String { ["supply": "Power supplies", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
     static func list(_ words: [String]) -> String { words.count < 2 ? words.joined() : words.dropLast().joined(separator: ", ") + " and " + words.last! }
     static func levels(_ n: Int) -> String { n == 1 ? "1 level" : "\(grouped(String(n))) levels" }
+    static func unsent(_ n: Int) -> String { n == 0 ? "No unsent decisions" : n == 1 ? "1 unsent decision" : "\(grouped(String(n))) unsent decisions" }
     /// What a part is called where it stands for everything that belongs to it.
     static func part(_ item: Item) -> String { item == .supply ? "Power" : name(item.rawValue) }
     /// What each part makes of production, for VoiceOver.

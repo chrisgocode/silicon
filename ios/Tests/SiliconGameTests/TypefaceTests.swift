@@ -59,3 +59,8 @@ import Testing
         #expect(p.goal == "Server II at 90 Operations, pays 4 Insights")
     }
 }
+
+// @spec CLI-SET-006
+@Test func unsentDecisionsAreCountedInPlainWords() {
+    #expect([0, 1, 2, 1200].map(Words.unsent) == ["No unsent decisions", "1 unsent decision", "2 unsent decisions", "1,200 unsent decisions"])
+}

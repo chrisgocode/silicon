@@ -95,6 +95,20 @@ struct Laboratory: View {
     }
 }
 
+/// What a value is now and what it would be. VoiceOver reads the whole sentence.
+// @spec CLI-UI-089
+struct ChangeRow: View {
+    let change: Change
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    var body: some View {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
+            Text(change.name).foregroundStyle(Color.faint)
+            if !size.isAccessibilitySize { Spacer(minLength: 0) }
+            HStack(spacing: 6) { Text(change.was); Sprite("arrow", 14); Text(change.now).foregroundStyle(Color.sea) }
+        }.font(.pixel(20)).accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(change.text)
+    }
+}
 extension OrderSettings {
     var descriptionForPlayer: String {
         let enabled = [parts ? "parts" : nil, upgrades ? "upgrades" : nil, designs ? "designs" : nil].compactMap { $0 }
@@ -263,7 +277,7 @@ struct Board: View {
             }
             Text(row.about).font(.pixel(21))
             Text(row.status).font(.pixel(21)).foregroundStyle(Color.gold).accessibilityIdentifier("skill.detail")
-            ForEach(row.changes,id:\.value) { Text($0.text).font(.pixel(18)) }
+            ForEach(row.changes,id:\.value) { ChangeRow(change: $0) }
             if row.standing == .needsAbove, let branch = tree.branches.first(where:{ $0.places.flatMap(\.skills).contains(row) }),
                let prior = branch.places.flatMap(\.skills).first(where:{ $0.standing != .learned }) {
                 Button("Inspect " + prior.name) { selected = prior.item }.accessibilityIdentifier("prerequisite."+prior.item.rawValue).buttonStyle(ArcadeKey())
@@ -321,7 +335,7 @@ struct Board: View {
             }
             if let why = p.why { Text(why) }
             ForEach(p.changes,id:\.value) { change in
-                Text(change.text).font(.pixel(21)).accessibilityIdentifier("rebuild." + (change.value == .operations ? "rate" : change.value.rawValue))
+                ChangeRow(change: change).accessibilityIdentifier("rebuild." + (change.value == .operations ? "rate" : change.value.rawValue))
             }
         }
     }
