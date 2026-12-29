@@ -84,7 +84,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -99,7 +99,13 @@ public struct MachinesCatalog: Codable, Sendable, Equatable {
 
 /// The rules with designs, rule version 3.
 public struct DesignsCatalog: Codable, Sendable, Equatable {
-    public struct Upgrade: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, from: String, baseCost: String, growth: Int, bonus: Int, limit: Int }
+    public struct Upgrade: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, from: String, baseCost: String, growth: Int, bonus: Int, limit: Int
+        /// Whether every level multiplies what the levels before it gave, instead of adding to it. Left out when it adds.
+        public var compounds: Bool?
+        /// The points that a new machine has after so many levels.
+        // @spec CLI-UI-066
+        func points(_ levels: Int) -> Int { compounds == true ? (0..<levels).reduce(0) { all, _ in (10_000 + all) * (10_000 + bonus) / 10_000 - 10_000 } : bonus * levels }
+    }
     public struct Need: Codable, Sendable, Equatable { public var item: String, count: Int }
     public struct Growth: Codable, Sendable, Equatable { public var with: String, every: Int, most: Int? }
     public struct Design: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, from: String?, needs: [Need], baseCost: String, bonus: Int, grows: Growth? }

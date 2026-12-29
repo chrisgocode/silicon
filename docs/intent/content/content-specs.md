@@ -100,3 +100,4 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-020**: When a solo state migrates between two rule 4 catalogs, the migration shall keep its learned skills, steps, settings for orders and an available rebuild.
 - [x] **CAT-MIG-021**: When a new rule 4 catalog changes a stage's factors, the engine shall apply the new factors only to a machine that reaches the stage later.
 - [x] **CAT-MIG-022**: When a migration between two rule 4 catalogs commits, the app shall meet CAT-MIG-016 (a short notice), and the notice shall also name the factor if the machine moved with its goal, and the Insights received.
+- [ ] **CAT-MIG-023**: When a migration makes an upgrade compound that the player owns, the notice under CAT-MIG-016 shall say that levels cost less and that the player's levels rose to match their strength, and shall not name such an upgrade as stronger.

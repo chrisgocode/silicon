@@ -95,7 +95,7 @@ struct Laboratory: View {
                     if let reason { Text(reason) } else if let price = r.price { PriceTag(price: price, wait: p.wait(for: price)) }
                 }.frame(minHeight: 36)
             }
-                .buttonStyle(ArcadeKey(wide:true,onPress:{ offered = r })).disabled(reason != nil || !r.available)
+                .buttonStyle(ArcadeKey(wide:true,onPress:{ offered = $0 ? r : nil })).disabled(reason != nil || !r.available)
                 .accessibilityLabel(r.price.map { "Start \(r.name), level \(r.nextLevel), for \($0.spoken) Cycles" } ?? "\(r.name) is at its highest level")
                 .accessibilityValue(r.price == nil ? "" : free == 0 ? "Slots busy" : r.available ? "" : PriceTag.spoken(p.wait(for: r.price)))
                 .accessibilityIdentifier("start." + id)
@@ -397,7 +397,7 @@ struct Board: View {
                 case .priceChanged: problem = Brief.changed
                 }
             }
-        }.buttonStyle(ArcadeKey(color:.violet,onPress:{ pressedPlan = p })).disabled(!p.ready || confirming).accessibilityIdentifier("rebuild.confirm")
+        }.buttonStyle(ArcadeKey(color:.violet,onPress:{ pressedPlan = $0 ? p : nil })).disabled(!p.ready || confirming).accessibilityIdentifier("rebuild.confirm")
     }
     func rebuild(_ p:Rearranging) -> some View {
         VStack(alignment: .leading, spacing: 4) {

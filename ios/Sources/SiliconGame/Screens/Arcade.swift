@@ -57,7 +57,8 @@ struct ArcadeKey: ButtonStyle {
     /// Keeps its color while it shows something that runs.
     var lit = false
     // Observe the native press. A zero-distance drag steals vertical pans from the task list.
-    var onPress: (() -> Void)? = nil
+    /// Called when a finger goes down and when it leaves. A quick tap acts before either call.
+    var onPress: ((Bool) -> Void)? = nil
     @SwiftUI.Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         let live = enabled || lit, solid = filled && live, down = configuration.isPressed && enabled
@@ -71,7 +72,7 @@ struct ArcadeKey: ButtonStyle {
             .overlay { if down { Color.shade.opacity(0.2) } }
             .border(live ? Color.shade : Color.edge, width: 2)
             .animation(nil, value: configuration.isPressed)
-            .onChange(of:configuration.isPressed) { _, pressed in if pressed { onPress?() } }
+            .onChange(of:configuration.isPressed) { _, pressed in onPress?(pressed) }
     }
 }
 /// Rows, tabs and pictures that are buttons. They darken at once and never fade the way Apple's do.

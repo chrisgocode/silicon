@@ -38,11 +38,10 @@ private func threshold(_ stage: String, _ step: Int = 1) -> String { steps().fir
 private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.subtract(threshold(stage, step), "1") }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct RulesWithSkills {
-    // Pins: the newest catalog in the app is the published one (content, distribution).
     // @spec CAT-DIST-007
     @Test func theAppShipsTheRulesWithSkillsAsPublished() throws {
         let shipped = try Catalog.bundled(), published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/machines.3.json"))
-        #expect(digest(shipped.last!) == digest(published))
+        #expect(digest(shipped[3]) == digest(published))
         var rules = try JSONDecoder().decode(SkillsCatalog.self, from: published); rules.minimumBuild = skills.minimumBuild
         #expect(rules == skills)
     }

@@ -197,7 +197,7 @@ struct Workbench: View {
                 if let price = u.price, !installed { PriceTag(price: price, wait: panel.wait(for: price), count: u.levels) }
                 else { Text(installed ? "Installed" : "Max") }
             }.frame(minHeight: 36)
-        }.buttonStyle(ArcadeKey(wide:true,onPress:{ pressed = u }))
+        }.buttonStyle(ArcadeKey(wide:true,onPress:{ pressed = $0 ? u : nil }))
             .disabled(installed || pending.contains(u.item) || !u.available)
             .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \(u.levels) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
             .accessibilityValue(installed || u.available || u.price == nil ? "" : PriceTag.spoken(panel.wait(for: u.price)))

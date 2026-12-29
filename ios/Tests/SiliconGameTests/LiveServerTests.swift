@@ -66,8 +66,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     var game: Game!
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
-    /// Installs the app that came with the Machines rules, the one with designs or the one with skills.
-    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007][n]! }
+    /// Installs the app that came with the Machines rules, the one with designs, the one with skills or the one with gentler prices.
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
@@ -476,6 +476,12 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect((p.state.cores, p.state.memory) == (before.cores, before.memory))
         #expect(Digits.atLeast(p.game.screen.panel.rate.exact, rate.exact))
         #expect(same(p, q), "\(p.state) \(q.state)")
+        // The gentler prices reach an app that knows them. The other one plays on and asks for the update.
+        try await p.publish("machines.4", Catalog.bundled()[4]); p.update("gentle"); try await p.open()
+        for x in [p, q, p, q] { try await x.settle(); await x.game.refresh() }
+        #expect(p.state.unlocks.count == q.state.unlocks.count && p.game.rules?.catalog.catalogId == "machines.4")
+        q.update("gentle"); try await q.open(); try await q.settle(); await q.game.refresh()
+        #expect(q.game.rules?.catalog.catalogId == "machines.4" && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
     // @spec CLI-TREE-014, CLI-SYNC-030
@@ -517,6 +523,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         for x in phones { x.line.loss = 15 }
         for step in 0..<44 {
             if step == 6 { try await owner.publish("machines.3", Catalog.bundled()[3]) }
+            if step == 24 { try await owner.publish("machines.4", Catalog.bundled()[4]) }
             let x = dice.pick(phones), panel = x.game.screen.panel
             switch dice.below(18) {
             case 0...4:
@@ -529,7 +536,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"], ceiling: "999999999999") : .stopPlan) }
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
-            case 10: if step > 6 { x.update("skills") }; try await x.open() // The app was killed, perhaps by its update.
+            case 10: if step > 6 { x.update(step > 24 ? "gentle" : "skills") }; try await x.open() // The app was killed, perhaps by its update.
             case 11: try await x.settle(4)
             case 12, 13:
                 x.game.openSkills(); let all = open(x)
@@ -543,7 +550,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             default: try await x.settle(2)
             }
         }
-        for x in phones where x.build < 30_000_007 { x.update("skills"); try await x.open() }
+        for x in phones where x.build < 30_000_020 { x.update("gentle"); try await x.open() }
         try await agree(p, q, seed)
         #expect(p.state.stateVersion == 4)
     }

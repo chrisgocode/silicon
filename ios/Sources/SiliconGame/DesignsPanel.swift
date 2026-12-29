@@ -128,9 +128,10 @@ private struct Shop {
     }
     private func row(_ item: Item, _ q: Rules.Quote, _ levels: Int, _ doubles: Doubling?) -> Upgrade {
         let upgrade = c.upgrades.first { $0.item == item.rawValue }, name = upgrade?.name ?? Words.name(item.rawValue), level = s.level(item)
+        let gives = upgrade.map { $0.compounds == true ? Words.tidy($0.points(levels)) : $0.points(levels) } ?? 0
         let has = upgrade.flatMap(worth), start = ["\(name), level \(Words.grouped(String(level)))."] + [has, doubles?.text].compactMap { $0.map { $0 + "." } }
-        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", (upgrade?.bonus ?? 0) * levels), raises: upgrade?.raises ?? item.rawValue), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
-            Words.about(upgrade?.raises ?? "", (upgrade?.bonus ?? 0) * levels)
+        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", gives), raises: upgrade?.raises ?? item.rawValue), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
+            Words.about(upgrade?.raises ?? "", gives)
         }
     }
     /// What the bought levels of an upgrade add by now, with everything that strengthens upgrades. Seconds stand beside their total instead.
@@ -142,7 +143,8 @@ private struct Shop {
             let stronger = c.upgrades.filter { $0.raises == "levels" }.map { s.bonus(Item($0.item)) } + s.designs.filter { d in c.designs.contains { $0.item == d.item && $0.raises == "levels" } }.map(\.bonus) + s.research.filter { p in c.research.contains { $0.feature == p.feature && $0.raises == "levels" } }.map(\.bonusBps)
             for bonus in stronger { points += points * bonus / 10_000 }
         }
-        return "+\(Words.percent(points)) now"
+        if u.compounds == true, points >= 10_000 { return "×\(Words.factor(Words.tidy(points) + 10_000)) now" }
+        return "+\(Words.percent(u.compounds == true ? Words.tidy(points) : points)) now"
     }
 
     /// Open designs first and then the next closed ones, three of them once the machine has sections.
@@ -248,6 +250,8 @@ extension Words {
         var part = String(String(bps % 10_000 + 10_000).dropFirst()); while part.last == "0" { part.removeLast() }
         return grouped(String(bps / 10_000)) + (part.isEmpty ? "" : "." + part)
     }
+    /// Points without digits that nobody reads: whole percents from 10% on, hundredths of a factor from twice as much on, and whole factors from a hundred on.
+    static func tidy(_ points: Int) -> Int { let unit = points >= 990_000 ? 10_000 : points >= 1000 ? 100 : 1; return points / unit * unit }
     /// What is left of a price or a time, from millionths. Small values keep three digits.
     static func left(_ millionths: Int) -> String {
         let percent = Double(millionths) / 10_000
@@ -311,13 +315,15 @@ extension Words {
         let owned = Set(a.upgrades.map(\.item) + a.designs.map(\.item) + a.research.map(\.feature) + a.parts.map(\.item))
         let new = (b.upgrades.map { ($0.item, $0.name) } + b.designs.map { ($0.item, $0.name) } + b.research.map { ($0.feature, $0.name) }).filter { !owned.contains($0.0) }.map(\.1) + skills
         // A bonus once bought never falls, so only what it was worth on this device counts.
-        let upgrades = b.upgrades.filter { u in let i = Item(u.item), n = min(was.level(i) > 0 ? was.level(i) : s.level(i), u.limit); return n > 0 && (was.level(i) > 0 ? was.bonus(i) : n * (a.upgrades.first { $0.item == u.item }?.bonus ?? .max / n)) < n * u.bonus }.map(\.name)
+        let upgrades = b.upgrades.filter { u in guard u.compounds != true else { return false }; let i = Item(u.item), n = min(was.level(i) > 0 ? was.level(i) : s.level(i), u.limit); return n > 0 && (was.level(i) > 0 ? was.bonus(i) : n * (a.upgrades.first { $0.item == u.item }?.bonus ?? .max / n)) < n * u.bonus }.map(\.name)
         let designs = b.designs.filter { d in
             guard s.level(Item(d.item)) > 0, let old = a.designs.first(where: { $0.item == d.item }) else { return false }
             return (was.designs.first { $0.item == d.item }?.bonus ?? old.bonus) < d.bonus || (old.grows.map { o in d.grows.map { $0.every < o.every || o.most != nil && $0.most ?? .max > o.most! } ?? false } ?? false)
         }.map(\.name)
         let projects = b.research.filter { p in let n = min(was.studied(p.feature) > 0 ? was.studied(p.feature) : s.studied(p.feature), p.limit); return n > 0 && (was.research.first { $0.feature == p.feature }?.bonusBps ?? n * (a.research.first { $0.feature == p.feature }?.bonusBps ?? .max / n)) < n * p.bonusBps }.map(\.name)
+        // @spec CAT-MIG-023
+        let gentler = b.upgrades.contains { u in u.compounds == true && s.level(Item(u.item)) > 0 && a.upgrades.contains { $0.item == u.item && $0.compounds != true } }
         let parts = b.parts.filter { p in s.level(Item(p.item)) > 0 && a.parts.first { $0.item == p.item }?.rate ?? .max < p.rate }.map { part(Item($0.item)) }, stronger = parts + upgrades + designs + projects + known
-        return (new.isEmpty ? [] : ["New: \(list(new))."]) + (stronger.isEmpty ? [] : ["Stronger now: \(list(stronger))."]) + (further.map { ["\(name($0.feature)) now needs \(Amount($0.operations).short) Operations."] } ?? []) + more + ["Nothing was taken away."]
+        return (new.isEmpty ? [] : ["New: \(list(new))."]) + (stronger.isEmpty ? [] : ["Stronger now: \(list(stronger))."]) + (further.map { ["\(name($0.feature)) now needs \(Amount($0.operations).short) Operations."] } ?? []) + (gentler ? ["Upgrade levels cost less now. Yours went up to match their strength."] : []) + more + ["Nothing was taken away."]
     }
 }
