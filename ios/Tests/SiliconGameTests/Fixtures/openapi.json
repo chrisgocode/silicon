@@ -1010,6 +1010,9 @@
     },
     {
      "$ref": "#/components/schemas/SkillsCatalog"
+    },
+    {
+     "$ref": "#/components/schemas/NetworksCatalog"
     }
    ]
   },
@@ -1490,11 +1493,13 @@
      "maxLength": 40
     },
     "raises": {
+     "description": "Link only from rule 5 on.",
      "type": "string",
      "enum": [
       "core",
       "memory",
       "supply",
+      "link",
       "production",
       "operations",
       "cycles",
@@ -1678,11 +1683,13 @@
      "maxLength": 40
     },
     "raises": {
+     "description": "Link only from rule 5 on.",
      "type": "string",
      "enum": [
       "core",
       "memory",
       "supply",
+      "link",
       "production",
       "operations",
       "cycles",
@@ -1873,11 +1880,13 @@
    "additionalProperties": false,
    "properties": {
     "raises": {
+     "description": "Link and the words with task only from rule 5 on.",
      "type": "string",
      "enum": [
       "core",
       "memory",
       "supply",
+      "link",
       "production",
       "operations",
       "cycles",
@@ -1893,11 +1902,15 @@
       "projects",
       "labs",
       "orders",
-      "autoOverclock"
+      "autoOverclock",
+      "taskSlots",
+      "taskPay",
+      "taskWork",
+      "autoTasks"
      ]
     },
     "bonus": {
-     "description": "Seconds for awaySeconds, overclockSeconds, orders and autoOverclock, a number of slots for labs and basis points for everything else. The bonus of one step if it grows.",
+     "description": "Seconds for awaySeconds, overclockSeconds, orders and autoOverclock, a number of slots for labs and taskSlots, 1 for autoTasks and basis points for everything else. The bonus of one step if it grows.",
      "type": "integer",
      "minimum": 1,
      "maximum": 9007199254740991
@@ -1921,6 +1934,7 @@
       "core",
       "memory",
       "supply",
+      "link",
       "research",
       "designs",
       "skills"
@@ -1989,6 +2003,10 @@
      "minLength": 1,
      "maxLength": 40
     },
+    "from": {
+     "description": "The step that opens the branch, such as dataCenter.2. Absent if it opens with the first Insights. Only from rule 5 on.",
+     "$ref": "#/components/schemas/Id"
+    },
     "places": {
      "description": "From top to bottom. A place with two skills is a choice between them.",
      "type": "array",
@@ -2049,6 +2067,12 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 1000000
+    },
+    "awaySeconds": {
+     "description": "Paid time away that the stage adds for good. Only from rule 5 on.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
     },
     "insights": {
      "description": "What reaching the stage pays, which is its first step.",
@@ -2231,6 +2255,544 @@
     "stages",
     "tree",
     "earlierGoals"
+   ]
+  },
+  "CountedPart": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "link"
+     ]
+    },
+    "baseCost": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "rate": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "limit": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "from": {
+     "description": "The stage that opens it and raises its number to the number of cores. Absent for core and memory.",
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "item",
+    "baseCost",
+    "rate",
+    "limit"
+   ]
+  },
+  "CountedNeed": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "link"
+     ]
+    },
+    "count": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "item",
+    "count"
+   ]
+  },
+  "DesignGrowth": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "with": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "link",
+      "research"
+     ]
+    },
+    "every": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "most": {
+     "description": "The highest bonus it can reach. Required for a part.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "with",
+    "every"
+   ]
+  },
+  "DesignEffect": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "raises": {
+     "type": "string",
+     "enum": [
+      "core",
+      "memory",
+      "supply",
+      "link",
+      "production",
+      "operations",
+      "cycles",
+      "away",
+      "overclock",
+      "overclockLength",
+      "partPrices",
+      "researchTime",
+      "awaySeconds",
+      "overclockSeconds",
+      "levels"
+     ]
+    },
+    "bonus": {
+     "description": "Its bonus, or the bonus of one step if it grows.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "grows": {
+     "$ref": "#/components/schemas/DesignGrowth"
+    }
+   },
+   "required": [
+    "raises",
+    "bonus"
+   ]
+  },
+  "EffectDesign": {
+   "description": "A design from rule 5 on. It has its effects in a list, as a skill does.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "from": {
+     "description": "The stage it waits for. Absent for a design of the starting machine.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "needs": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/components/schemas/CountedNeed"
+     }
+    },
+    "baseCost": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "effects": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "items": {
+      "$ref": "#/components/schemas/DesignEffect"
+     }
+    }
+   },
+   "required": [
+    "item",
+    "name",
+    "needs",
+    "baseCost",
+    "effects"
+   ]
+  },
+  "TaskLength": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "length": {
+     "type": "string",
+     "enum": [
+      "short",
+      "medium",
+      "long"
+     ]
+    },
+    "seconds": {
+     "description": "The work of the task, in seconds of present normal production.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "cyclesBps": {
+     "description": "The pay in Cycles, as a share of what the machine earns by itself in that time.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "labBps": {
+     "description": "The pay in lab time, as a share of those seconds.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "length",
+    "seconds",
+    "cyclesBps",
+    "labBps"
+   ]
+  },
+  "TaskKind": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "length": {
+     "type": "string",
+     "enum": [
+      "short",
+      "medium",
+      "long"
+     ]
+    },
+    "pays": {
+     "type": "string",
+     "enum": [
+      "cycles",
+      "labTime"
+     ]
+    },
+    "insights": {
+     "description": "What it pays the first time it is done.",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000
+    }
+   },
+   "required": [
+    "item",
+    "name",
+    "length",
+    "pays",
+    "insights"
+   ]
+  },
+  "TaskRules": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "from": {
+     "description": "The stage that opens tasks.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "overclock": {
+     "description": "How often a second of Overclock counts for tasks and Challenges.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "lengths": {
+     "description": "In the order short, medium, long.",
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 3,
+     "items": {
+      "$ref": "#/components/schemas/TaskLength"
+     }
+    },
+    "kinds": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/TaskKind"
+     }
+    }
+   },
+   "required": [
+    "from",
+    "overclock",
+    "lengths",
+    "kinds"
+   ]
+  },
+  "GrandChallenge": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "from": {
+     "description": "The stage that starts it.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "operations": {
+     "description": "The work, counted like that of a task.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "taskBps": {
+     "description": "The share of the work that every finished task adds.",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10000
+    }
+   },
+   "required": [
+    "item",
+    "name",
+    "from",
+    "operations",
+    "taskBps"
+   ]
+  },
+  "Breakthrough": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "effects": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "items": {
+      "$ref": "#/components/schemas/SkillEffect"
+     }
+    },
+    "from": {
+     "description": "The Challenge that first offers it.",
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "item",
+    "name",
+    "effects",
+    "from"
+   ]
+  },
+  "NetworksCatalog": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "catalogId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "ruleVersion": {
+     "type": "integer",
+     "minimum": 5,
+     "maximum": 9007199254740991
+    },
+    "stateVersion": {
+     "type": "integer",
+     "minimum": 5,
+     "maximum": 9007199254740991
+    },
+    "minimumBuild": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "startCycles": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "awaySeconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "boost": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "duration": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "cooldown": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "cyclesFactor": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "opsFactor": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "duration",
+      "cooldown",
+      "cyclesFactor",
+      "opsFactor"
+     ]
+    },
+    "parts": {
+     "type": "array",
+     "minItems": 4,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/components/schemas/CountedPart"
+     }
+    },
+    "milestones": {
+     "description": "The numbers of a part at which it doubles, rising.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/Amount"
+     }
+    },
+    "upgrades": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/LevelledUpgrade"
+     }
+    },
+    "designs": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/EffectDesign"
+     }
+    },
+    "research": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/components/schemas/NamedProject"
+     }
+    },
+    "planFrom": {
+     "description": "The stage that opens research plans with several projects.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "stages": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/SteppedStage"
+     }
+    },
+    "planSkill": {
+     "description": "The skill that opens research plans. Without it every player has them.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "tree": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/components/schemas/SkillBranch"
+     }
+    },
+    "tasks": {
+     "$ref": "#/components/schemas/TaskRules"
+    },
+    "challenges": {
+     "description": "In the order in which they run, one at a time.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/components/schemas/GrandChallenge"
+     }
+    },
+    "breakthroughs": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/Breakthrough"
+     }
+    },
+    "earlierGoals": {
+     "description": "The threshold of each stage under rule 3, for saves that enter from there. In stage order.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/Threshold"
+     }
+    }
+   },
+   "required": [
+    "catalogId",
+    "ruleVersion",
+    "stateVersion",
+    "minimumBuild",
+    "startCycles",
+    "awaySeconds",
+    "boost",
+    "parts",
+    "milestones",
+    "upgrades",
+    "designs",
+    "research",
+    "planFrom",
+    "stages",
+    "tree",
+    "earlierGoals",
+    "tasks",
+    "challenges",
+    "breakthroughs"
    ]
   },
   "Bootstrap": {
@@ -2717,6 +3279,9 @@
     },
     {
      "$ref": "#/components/schemas/SkillsState"
+    },
+    {
+     "$ref": "#/components/schemas/NetworksState"
     }
    ]
   },
@@ -3395,6 +3960,334 @@
     "goal"
    ]
   },
+  "BuiltDesign": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "bonuses": {
+     "description": "The bonus of each effect, in catalog order, when it was bought or a better one from a later catalog.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     }
+    }
+   },
+   "required": [
+    "item",
+    "bonuses"
+   ]
+  },
+  "RunningTask": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "startId": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "size": {
+     "description": "The whole work, in thousandths of an Operation, fixed at the start.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "done": {
+     "description": "The work done so far, in the same unit.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "pay": {
+     "description": "What it pays before bonuses, fixed at the start, in thousandths of a Cycle or of a second of lab time.",
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "item",
+    "startId",
+    "size",
+    "done",
+    "pay"
+   ]
+  },
+  "FinishedTask": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "item",
+    "count"
+   ]
+  },
+  "TasksState": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "running": {
+     "description": "In the order in which they started, at most one for each slot, or more after a rebuild that dropped a slot.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/components/schemas/RunningTask"
+     }
+    },
+    "finished": {
+     "description": "One entry for each kind that was done at least once, in catalog order. The three offers follow from it.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/FinishedTask"
+     }
+    },
+    "labSeconds": {
+     "description": "Lab time that no project could use yet.",
+     "$ref": "#/components/schemas/Count"
+    },
+    "next": {
+     "$ref": "#/components/schemas/NextTask"
+    }
+   },
+   "required": [
+    "running",
+    "finished",
+    "labSeconds",
+    "next"
+   ]
+  },
+  "NextTask": {
+   "description": "The length of the task that the machine starts by itself while the player is away. It has no effect before a skill with autoTasks is learned.",
+   "type": "string",
+   "enum": [
+    "off",
+    "short",
+    "medium",
+    "long"
+   ]
+  },
+  "RunningChallenge": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "goal": {
+     "description": "The whole work, in thousandths of an Operation, fixed at the start.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "done": {
+     "$ref": "#/components/schemas/Amount"
+    }
+   },
+   "required": [
+    "item",
+    "goal",
+    "done"
+   ]
+  },
+  "NetworksState": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "stateVersion": {
+     "type": "integer",
+     "minimum": 5,
+     "maximum": 9007199254740991
+    },
+    "tick": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "cycles": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "operations": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "cyclesRemainder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 999
+    },
+    "opsRemainder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 999
+    },
+    "speed": {
+     "description": "The product of the speed factors of every stage reached so far.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "priceLevel": {
+     "description": "The product of the price factors of every stage reached so far.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "cores": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "memory": {
+     "$ref": "#/components/schemas/Amount"
+    },
+    "supplies": {
+     "description": "Zero until its stage is reached.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "links": {
+     "description": "Zero until its stage is reached.",
+     "$ref": "#/components/schemas/Amount"
+    },
+    "upgrades": {
+     "description": "One entry for each upgrade with at least one level, coolers included, in catalog order.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/components/schemas/UpgradeLevel"
+     }
+    },
+    "designs": {
+     "description": "One entry for each design that was built, in catalog order.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 128,
+     "items": {
+      "$ref": "#/components/schemas/BuiltDesign"
+     }
+    },
+    "away": {
+     "$ref": "#/components/schemas/Absence"
+    },
+    "cooldownUntil": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "boost": {
+     "$ref": "#/components/schemas/RunningOverclock"
+    },
+    "research": {
+     "description": "Finished levels, one entry for each project with at least one, in catalog order.",
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/components/schemas/ResearchLevel"
+     }
+    },
+    "jobs": {
+     "description": "Running projects in the order in which they started, at most one for each research slot, or more after a rebuild that dropped a slot.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/components/schemas/ProjectJob"
+     }
+    },
+    "steps": {
+     "description": "How many steps were reached, counted through all stages of the catalog.",
+     "$ref": "#/components/schemas/Count"
+    },
+    "insights": {
+     "description": "All Insights earned so far. What can be spent is this less the cost of every learned skill.",
+     "$ref": "#/components/schemas/Count"
+    },
+    "skills": {
+     "description": "In catalog order.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 256,
+     "items": {
+      "$ref": "#/components/schemas/LearnedSkill"
+     }
+    },
+    "rebuild": {
+     "description": "Whether the tree can be rebuilt now.",
+     "type": "boolean"
+    },
+    "orders": {
+     "$ref": "#/components/schemas/OrderSettings"
+    },
+    "goal": {
+     "description": "The next stage and its threshold, or the last stage once every stage is reached. A catalog with a higher one multiplies Operations, Cycles, speed and price level.",
+     "$ref": "#/components/schemas/Threshold"
+    },
+    "tasks": {
+     "$ref": "#/components/schemas/TasksState"
+    },
+    "challenge": {
+     "description": "The Challenge that runs now. Absent before the first and between two.",
+     "$ref": "#/components/schemas/RunningChallenge"
+    },
+    "challengesDone": {
+     "description": "The finished Challenges in the order in which they ended. Each one more than there are Breakthroughs is an open choice.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/components/schemas/Id"
+     }
+    },
+    "breakthroughs": {
+     "description": "The chosen ones in catalog order.",
+     "type": "array",
+     "minItems": 0,
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/components/schemas/BuiltDesign"
+     }
+    },
+    "plan": {
+     "$ref": "#/components/schemas/Plan"
+    },
+    "unlocks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/Unlock"
+     }
+    }
+   },
+   "required": [
+    "stateVersion",
+    "tick",
+    "cycles",
+    "operations",
+    "cyclesRemainder",
+    "opsRemainder",
+    "speed",
+    "priceLevel",
+    "cores",
+    "memory",
+    "supplies",
+    "upgrades",
+    "designs",
+    "cooldownUntil",
+    "research",
+    "unlocks",
+    "jobs",
+    "steps",
+    "insights",
+    "skills",
+    "rebuild",
+    "orders",
+    "goal",
+    "links",
+    "tasks",
+    "challengesDone",
+    "breakthroughs"
+   ]
+  },
   "Checkpoint": {
    "type": "object",
    "additionalProperties": false,
@@ -3528,10 +4421,17 @@
      "$ref": "#/components/schemas/Id"
     },
     "levels": {
-     "description": "How many levels to buy at once. Absent under rule 1, at most 1,000 under rule 2, and 1 for a design.",
-     "type": "integer",
-     "minimum": 1,
-     "maximum": 9007199254740991
+     "description": "How many levels to buy at once. Absent under rule 1, at most 1,000 under rule 2, and 1 for a design. An Amount from rule 5 on, a number before.",
+     "oneOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      {
+       "$ref": "#/components/schemas/Amount"
+      }
+     ]
     },
     "quotedCost": {
      "description": "The total for all levels.",
@@ -3737,6 +4637,64 @@
     "orders"
    ]
   },
+  "StartTask": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "startTask"
+     ]
+    },
+    "item": {
+     "description": "One of the three kinds on offer now.",
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "kind",
+    "item"
+   ]
+  },
+  "SetNextTask": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "setNextTask"
+     ]
+    },
+    "length": {
+     "$ref": "#/components/schemas/NextTask"
+    }
+   },
+   "required": [
+    "kind",
+    "length"
+   ]
+  },
+  "ChooseBreakthrough": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "chooseBreakthrough"
+     ]
+    },
+    "item": {
+     "$ref": "#/components/schemas/Id"
+    }
+   },
+   "required": [
+    "kind",
+    "item"
+   ]
+  },
   "Wait": {
    "type": "object",
    "additionalProperties": false,
@@ -3783,6 +4741,15 @@
     },
     {
      "$ref": "#/components/schemas/SetOrders"
+    },
+    {
+     "$ref": "#/components/schemas/StartTask"
+    },
+    {
+     "$ref": "#/components/schemas/SetNextTask"
+    },
+    {
+     "$ref": "#/components/schemas/ChooseBreakthrough"
     }
    ]
   },

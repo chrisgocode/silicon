@@ -31,13 +31,13 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Workstation | 27 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
 | | Server | 430 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
 | | Supercomputer | 1.2 quattuordecillion | × 100 | The end of the era |
-| **Networks** | Data Center | set in phase 5 | × 100 | **Network**, a fourth section made of links |
-| | Edge Network | set in phase 5 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
-| | Compute Grid | set in phase 5 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
-| | Quantum Computer | set in phase 5 | × 100 | **The first Grand Challenge**, whose reward is a Breakthrough |
-| | Neural Network | set in phase 5 | × 250 | The largest jump and the end of the era |
+| **Networks** | Data Center | about 10^49 | × 100 | **Network**, a fourth section made of links |
+| | Edge Network | about 10^55 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
+| | Compute Grid | about 10^62 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
+| | Quantum Computer | about 10^71 | × 100 | **The first Grand Challenge**, whose reward is a Breakthrough |
+| | Neural Network | about 10^84 | × 250 | The largest jump and the end of the era |
 
-The Networks era is designed and not built yet. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The Networks era is designed and not built yet. Phase 5 sets its exact goals. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every stage of the Networks era take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
@@ -49,11 +49,11 @@ The Networks era is designed and not built yet. Three more are planned, each wit
 |---|---|---|
 | **Parts** | Cores, memory, power supplies and links, one kind for each section: Compute, Memory, Power and Network. Production is the sum of the four | Always on sale |
 | **Upgrades** | Bought level by level in the same sections. The price rises by a fixed percentage for each level | A steady choice between more parts and better ones |
-| **Designs** | Bought once. Each opens when the player owns enough of one part or of all three, most of them also after a stage. A design can multiply one part, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
+| **Designs** | Bought once. Each opens when the player owns enough of one or more parts, most of them also after a stage. A design can multiply one or two parts, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
 | **Research** | Takes time instead of a decision during a visit. One project runs at once | Progress while away |
 | **Milestones** | A part doubles, free, when the player owns a published number of it | A reason to concentrate on one part for a while |
 | **Skills** | Bought once with Insights, which come from steps and from the first time that each job is done. Each branch of the tree is learned in order | A direction of its own for each machine |
-| **Jobs** | Chosen from three. Done when the machine has made a stated number of Operations. Pays Cycles or lab time | Something to decide at each visit, free |
+| **Jobs** | Chosen from three. Done when the machine has done a stated amount of work beside everything else. Pays Cycles or lab time | Something to decide at each visit, free |
 | **Breakthroughs** | One of three at the end of a Grand Challenge | A lasting turn for the machine, once in an era |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
@@ -76,10 +76,11 @@ It starts right after Supercomputer V and takes a regular player about two weeks
 
 **Network is a fourth section.** Its part is the link. Like Power, it opens with as many links as the machine has cores, without charge. It has upgrades, designs and milestones of its own, and some of its designs let one section strengthen another. Its branch of the skill tree, **Networking**, opens with Data Center II, so that the two do not arrive together. It has the same shape as the others: four skills in a row and a choice between two. One of its skills lets two jobs run at once.
 
-**A job runs beside production and takes nothing from it.** A job is an amount of work, stated in Operations. The machine keeps all the Operations it makes and the job counts them as well, so it needs no clock of its own, progresses while the player is away within the time that heat allows, and is done sooner by a stronger machine or by Overclock. It cannot fail, expire or be missed.
+**A job runs beside production and takes nothing from it.** A job is an amount of work. The machine keeps all the Operations it makes and the job counts beside them, so it needs no clock of its own, progresses while the player is away within the time that heat allows, and is done sooner by a stronger machine or by Overclock. It cannot fail, expire or be missed.
 
-- **Three offers, always one short, one medium and one long:** about one, three and eight hours at the production of the moment they appear. A player picks by when they will be back.
-- **The pay is fixed with the offer.** It is Cycles or lab time. In Cycles it is about as much as the machine earns in the same time, so doing jobs all day doubles the Cycles. Lab time shortens running projects. What no project can use is kept for the next one, so a job never pays nothing.
+- **Three offers, always one short, one medium and one long:** one, three and eight hours at most. A player picks by when they will be back, and at that time the job is done.
+- **A job counts normal production, and Overclock twice.** What the machine makes more of while the player is away does not count. It is a hundred times as much by the end of the era, and a job of eight hours would be over in minutes.
+- **Size and pay are fixed when the job starts.** The pay is Cycles or lab time. It follows from what the machine earns alone, so doing jobs all day comes close to doubling the Cycles. Lab time shortens running projects. What no project can use is kept for the next one, so a job never pays nothing.
 - **Work and pay grow together.** Neither waiting for a stronger machine nor starting early changes what an hour of work pays.
 - **Each kind of job pays Insights the first time it is done, and never again.** So the number of Insights in the game stays known, and trying a new kind is always worth something.
 - **Which offers come next follows from the jobs already done.** There is no chance in it. Two devices see the same three, also offline.
@@ -87,7 +88,7 @@ It starts right after Supercomputer V and takes a regular player about two weeks
 
 **Twelve hours alone come free with Compute Grid.** A purchase would fail the 10% rule, because a player who sleeps eight hours gains nothing from it. As a gift it helps those who visit twice a day.
 
-**A Grand Challenge is one great job.** The First Thought starts by itself when Quantum Computer is reached and runs beside the others. It counts Operations as a job does, Operations made during Overclock count twice, and every other job finished meanwhile takes a share of it away. It waits for a player who leaves and never loses progress. It takes about three days, so its reward arrives with Neural Network and helps through the whole last stage. A reward at the very end would have nothing left to improve until the next era.
+**A Grand Challenge is one great job.** The First Thought starts by itself when Quantum Computer is reached and runs beside the others. It counts work as a job does, Overclock twice, and every other job finished meanwhile takes a share of it away. While the machine rests it waits, and it never loses progress. It takes about three and a half days, so its reward arrives with Neural Network and helps through the whole last stage. A reward at the very end would have nothing left to improve until the next era.
 
 **A Breakthrough is chosen from three, and the other two come back.** The first three are Photonic links, Stacked circuits and Error-free qubits. Each changes a different thing: a section, milestones, jobs. The two that are not taken are offered again at the next Grand Challenge beside a new one. The choice sets the order and closes nothing, so it needs no way back.
 
@@ -95,7 +96,7 @@ It starts right after Supercomputer V and takes a regular player about two weeks
 
 **Part counts need more room.** A machine of the Networks era owns a quadrillion of a part by its third stage, which is the most that the rules allow today. The new rule version keeps these counts the way it keeps Cycles, without a limit in practice.
 
-**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back.
+**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: after a wait of 50 days nine days of it are left, after 110 days more than six.
 
 ### The living picture
 
@@ -162,7 +163,7 @@ The bar has room for no sixth tab. The page has room for eight tiles and a row o
 
 **Selected visual direction.** Draw the machine in its surroundings on a low-resolution grid. A player at Server sees a rack made from earlier machines, operating fans and a diagnostic terminal. Use a consistent set of original sprites for resources, parts, tabs and the lab. Separate scenery from game state. The sky does not measure elapsed time. A purchase updates the relevant hardware, while Overclock lights up the equipment. Preserve the stage transition and earlier machine within the current one. The room is scenery. Touching it does nothing. The stage label opens the next goal and time away. The terminal opens the machine log. The [interactive sketch](ideas/pixel-navigation.html) explores Server only.
 
-Show all skill branches as tracks on a board around a processor. Four fit in its corners. Networking is the fifth and a sixth follows in the last era, so the board gets an arrangement with room for six when Networking arrives. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
+Show all skill branches as tracks on a board around a processor. The board has three rows of two branches around a line in the middle. Networking is the fifth and a sixth follows in the last era, and no branch ever moves. Until Networking arrives, four stand in the corners. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
 
 The previous section selector for Skills is easier to read at large sizes but hides the relation between branches. Use the full board where it fits comfortably and the branch list where labels or touch targets would suffer. The pixel grid applies to artwork. Text and interaction targets can grow independently. Respect reduced motion in all destinations.
 

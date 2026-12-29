@@ -1,6 +1,6 @@
 # Networks · Phase 1 review
 
-**Status: the era was approved on 29 December 2026. The [Hub](#the-hub) replaces jobs in Lab and waits for approval.** This phase changes the [high-level design](high-level-design.md#the-networks-era) only. No requirement, rule, server or app code has changed.
+**Status: approved on 29 December 2026, with the [Hub](#the-hub) and all recommendations.** The [phase 2 review](networks-phase-2-review.md) continues from here. This phase changes the [high-level design](high-level-design.md#the-networks-era) only. No requirement, rule, server or app code has changed.
 
 ## Why now
 
@@ -67,8 +67,9 @@ All numbers are estimates. Parts at their limit slow the end of the trial, so th
 - The two other Breakthroughs come back.
 - Twelve hours alone are a gift.
 - Jobs do not go into Lab.
+- The Hub is right as drawn, Designs gets its own tab, and the name is Hub.
 
-## Still to decide
+## The questions about the Hub
 
 1. **Is the Hub right as drawn?** Recommended: yes.
 2. **Designs as its own tab?** Recommended: yes. Otherwise nothing is really in the middle.
