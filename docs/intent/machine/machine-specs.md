@@ -89,12 +89,13 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-017**: When only the tick of a step or the Insights paid on a tick differ in a combined history and the step is the same, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-018**: When stating how many purchases a version of a save holds, the player object shall count only purchases that the player made and leave out automatic orders.
 - [ ] **MCH-MERGE-019**: When only the size, pay or finishing tick of a job, the Cycles or lab time it paid, or the work done of a Challenge differ in a combined history and the job has the same start ID and kind, the player object shall treat the branches as compatible.
-- [ ] **MCH-MERGE-020**: If a job that the player started is not on offer or finds no free slot in the combined history, then the player object shall not combine the branches automatically.
+- [ ] **MCH-MERGE-020**: If a job that the player started is not on offer or finds no free slot in the combined history, then the player object shall leave out that start, and shall combine the branches if every other decision stays lawful without it.
 - [ ] **MCH-MERGE-021**: If a job that the machine started by itself is missing, starts on another tick or is of another kind in the combined history, or the combined history holds one that neither branch had, then the player object shall not combine the branches automatically, subject to MCH-MERGE-015 (one side holds only time).
 - [ ] **MCH-MERGE-022**: If both branches chose a Breakthrough and the combined history has fewer open choices than that, or both chose the same one, then the player object shall not combine them automatically.
-- [ ] **MCH-MERGE-023**: When both branches set the length of automatic jobs, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
+- [ ] **MCH-MERGE-023**: When both branches turned automatic jobs on or off, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
 - [ ] **MCH-MERGE-024**: When only the number of links granted with a stage differs in a combined history and its source matches, the player object shall treat the branches as compatible.
 - [ ] **MCH-MERGE-025**: When stating how many purchases a version of a save holds, the player object shall also leave out jobs that the machine started by itself.
+- [ ] **MCH-MERGE-026**: When a start is left out under MCH-MERGE-020 (no place for a job), the player object shall record it with the combination, and the app shall show the jobs of the combined save without a message.
 
 ## Choosing a version
 

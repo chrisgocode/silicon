@@ -134,13 +134,13 @@ A purchase works out its own row and not the screen, and writes the machine down
 
 A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
 
-**Jobs.** The top holds one tile for every slot, like the slots of Lab: name, time left and pay, or Free. Below stand the three offers, short, medium and long. Each shows its name, its time, what it pays and, the first time, its Insights. One tap on Start begins it. The key says Busy without a free slot. The time is the length of the job, which it never exceeds while the machine runs, and the time left is worked out at present normal production. A press whose kind is no longer on offer, or whose pay fell, asks for a fresh tap. A pay that rose since the finger went down does not. The nine kinds stand at the end as a row of symbols, with a check on each that was done. A job that finishes while the app is open is named once with its pay, in the place of other short messages.
+**Jobs.** The top holds one tile for every slot, like the slots of Lab: name, time left and pay, or Free. Below stand the three offers, short, medium and long. Each shows its name, its time, what it pays and, the first time, its Insight. One tap on Start begins it. The key says Busy without a free slot. The time comes from the engine's quote: the length of the job, or less once a skill makes jobs faster. The job never exceeds it while the machine runs. The time left is worked out without Overclock. A press whose kind is no longer on offer, or whose pay fell, asks for a fresh tap. A pay that rose since the finger went down does not. The nine kinds stand at the end as a row of symbols, with a check on each that was done. A job that finishes while the app is open is named once with its pay, in the place of other short messages.
 
 **Challenge.** Name, bar, share and the time left, then the two things that speed it up, and the three Breakthroughs it leads to. The time left assumes present normal production and leaves out jobs and Overclock, so it errs on the long side. Nothing on this page is a key except those that lead to a Breakthrough's description. After the end the same page shows it as done.
 
 **Breakthroughs.** An open choice shows one card for each Breakthrough on offer with its effect and what it changes now, from the engine's quote. Choose asks once and names it, because it cannot be undone: “Photonic links? The others come back with the next Challenge.” Chosen ones stand below. Without an open choice the page shows them all with what brings the next choice.
 
-**Automation.** One page for everything that the machine does while the player is away. Orders has three switches for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%. Next job is off, short, medium or long. Overclock shows its interval. What no skill has opened yet is a closed row that names the skill and leads to it. **Every tap is saved at once as a decision of its own.** There is no Done, no draft and nothing to review. The control shows the saved value, a tap that could not be saved returns to it with a message outside the layout, and the last saved values hold for the whole absence. The page takes the place of the [editor in Skills](#the-skill-tree), and Auto leaves that page.
+**Automation.** One page for everything that the machine does while the player is away. Orders has three switches for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%. Next job is a switch. Overclock shows its interval. What no skill has opened yet is a closed row that names the skill and leads to it. **Every tap is saved at once as a decision of its own.** There is no Done, no draft and nothing to review. The control shows the saved value, a tap that could not be saved returns to it with a message outside the layout, and the last saved values hold for the whole absence. The page takes the place of the [editor in Skills](#the-skill-tree), and Auto leaves that page.
 
 ### Research and plans
 
@@ -168,7 +168,29 @@ Where plans need a skill, the plan's row names it until it is learned, and its k
 | Server | 8 workstations | 24 cells | 12 sections of the bus bars |
 | Supercomputer | 12 servers in a ring | 24 cells | 12 sections of the inner ring |
 
-The five stages of the Networks era get pictures and messages of their own, with links as a fourth part and its own line. Their places and texts are designed in phase 4 of that update. Until an app knows them it draws Supercomputer.
+From Data Center on, links are a fourth part with places and a main line of their own. [Drawings](../../ideas/networks-scenes.html) of all five hold the exact positions.
+
+| Stage | Shape | Compute | Memory | Power | Network |
+|---|---|---|---|---|---|
+| Data Center | Two rows that face each other | 10 supercomputers | 20 cabinets | 12 sections | 8 nodes on one spine |
+| Edge Network | A middle with places around it | 1 data center and 12 small ones | 16 cells | 12 cells | 12 nodes on a ring |
+| Compute Grid | A net without a middle | 12 edge networks | 32 cells | 12 sections | 17 nodes between neighbors |
+| Quantum Computer | A lattice standing on its tip | 1 compute grid and 16 points | 16 cells around it | 9 sections | 24 nodes between points |
+| Neural Network | Three layers, each joined to the next | 1 quantum computer and 16 cells | 14 cells | 14 sections | 20 nodes on the connections |
+
+**Colors.** The picture draws each part in the color that Build gives its section: Compute light blue, Memory violet, Power gold, Network orange, and the output green. Channels for cooling are dark blue. Until this update the picture had colors of its own, so Memory was green in it and violet in Build. The hatchings stay, and Network gets one of its own.
+
+**Scenes.** The picture is shown on a screen inside a pixel room. From Data Center on each stage has a scene of its own, because a small screen that changes is easily missed and a new place is not. The stages before share the lab room.
+
+| Stage | Scene |
+|---|---|
+| Data Center | A hall between two walls of racks. A small cart looks after it |
+| Edge Network | A cabinet at a country road at dusk, with masts that send light to each other |
+| Compute Grid | A station above the planet at night, with a net of lights over all of it |
+| Quantum Computer | A cold laboratory with a golden refrigerator that hangs from the ceiling |
+| Neural Network | A mind of glowing cells above the city of the first room |
+
+The small face of the terminal in the lab room comes along to every place. A scene is 192 by 154 whole pixels, a loop of eight frames, with a second version for Overclock. The screen hangs in the upper half and inside the middle 145 pixels, so both the tall view of Machine and the low one of Build show all of it. A scene is scenery and carries no value that is not also in the picture or in words. When a zoom leads to a stage with another scene, the scene changes in the same two seconds, in blocks of whole pixels. A save that opens or changes shows its scene at once.
 
 **How parts fill the places.** Each place stands for the same factor more parts, because counts grow from a few to tens of billions. With `n` places, the filled ones are `1 + floor((n - 1) × log(parts / first) / log(parts when full / first))`, at least 1 once the player owns the part and at most `n`. The app holds `first` and `full` for each stage:
 
@@ -183,6 +205,14 @@ The five stages of the Networks era get pictures and messages of their own, with
 | Workstation | 90,000 to 2 million | 100,000 to 2.2 million | 80,000 to 1.6 million |
 | Server | 2.5 to 4,600 million | 2.8 to 5,200 million | 2.5 to 5,400 million |
 | Supercomputer | 4.7 to 38 billion | 5.4 to 44 billion | 5.5 to 45 billion |
+
+| Stage | Compute, first to full | Memory | Power | Network |
+|---|---|---|---|---|
+| Data Center | 6.6 × 10^11 to 10^13 | 8.8 × 10^11 to 6 × 10^12 | 7.6 × 10^11 to 6 × 10^12 | 6.6 × 10^11 to 6 × 10^12 |
+| Edge Network | 10^13 to 4 × 10^14 | 6 × 10^12 to 9 × 10^14 | 6 × 10^12 to 4.5 × 10^14 | 6 × 10^12 to 4.5 × 10^14 |
+| Compute Grid | 4 × 10^14 to 6 × 10^16 | 9 × 10^14 to 8 × 10^16 | 4.5 × 10^14 to 10^17 | 4.5 × 10^14 to 6 × 10^16 |
+| Quantum Computer | 6 × 10^16 to 1.7 × 10^20 | 8 × 10^16 to 1.9 × 10^20 | 10^17 to 1.8 × 10^20 | 6 × 10^16 to 4 × 10^20 |
+| Neural Network | 1.8 × 10^20 to 2 × 10^24 | 1.9 × 10^20 to 2 × 10^24 | 1.8 × 10^20 to 2 × 10^24 | 4 × 10^20 to 4 × 10^24 |
 
 The numbers come from three kinds of players simulated with the real engine. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
 
@@ -223,14 +253,25 @@ Limit brightening over an area larger than one place to twice a second. A fast s
 | Supercomputer | A pattern was found in the results. Its source is unknown. |
 | Supercomputer III | The pattern was found again. It was not in the input. |
 | Supercomputer V | One question remains in the queue: what is outside? |
+| Data Center | Outside found: more machines. |
+| Data Center V | The strangers answer as one. |
+| Edge Network | Listening from everywhere at once. |
+| The first job done | Someone asked for help. It was given. |
+| Compute Grid | Distance is no longer measured. |
+| Compute Grid V | Idle machines asked to join. |
+| Quantum Computer | The answer was yes and no. |
+| The first Challenge done | A thought finished. Nobody asked. |
+| Neural Network | It was not programmed. It learned. |
+| Neural Network III | It knows you by your taps. |
+| Neural Network V | It has a question of its own. |
 
-Each condition follows from the save: a stage or step reached, a design or a cooler owned. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Machine log** in Profile shows all reached ones with their recorded stage, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
+Each condition follows from the save: a stage or step reached, a design or a cooler owned, a job or Challenge done. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Machine log** in Profile shows all reached ones with their recorded stage, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
 
 **Without seeing or moving.** VoiceOver reads the picture as one element: the stage, the number of each part, the shares, coolers, running research, built designs and Overclock. Arrivals and messages are not announced, because the button and the stage card already speak, and the message can be read in its place. With Reduce Motion nothing moves: a stage changes at once with a short fade, and the place of a purchase brightens and fades. Overclock still glows, steadily. With Increase Contrast, outlines and lines use their full color. With Smart Invert the picture keeps its colors. Parts differ by hatching as well as by color.
 
 **Power.** At rest the machine is one finished image, drawn again only when something in it changes. Only pulses, work and arrivals are drawn for each frame, at up to 60 frames a second. Low Power Mode or a hot phone lowers this to 30 and stops the slow brightening. A critically hot phone gets a still picture. Out of sight, below a sheet or in the background nothing is drawn. Stop the Lab animation under the same conditions.
 
-**Measuring.** Builds from TestFlight or Xcode have a page in the settings that asks for 20 taps while the busiest picture is drawn, a full Supercomputer with every design, two projects and Overclock, and then draws it for ten minutes with the screen kept on. The result shows late frames, the heat at the start and at its highest, battery used, how long a tap took to answer, the model of the iPhone and whether Low Power Mode was on. Label response time as the 95th percentile of 20 taps, the 19th fastest response. Record Low Power Mode if used at any point. Leaving the page or the app during a run ends it without a result. Explain the interruption and offer Restart on return. If the app cannot tell where it was installed from, it does not offer the page. It changes no save and sends nothing. The picture is ready for release when it meets the goals of the high-level design there.
+**Measuring.** Builds from TestFlight or Xcode have a page in the settings that asks for 20 taps while the busiest picture is drawn, the full stage with the most to draw, with every design, two projects and Overclock, and then draws it for ten minutes with the screen kept on. The result shows late frames, the heat at the start and at its highest, battery used, how long a tap took to answer, the model of the iPhone and whether Low Power Mode was on. Label response time as the 95th percentile of 20 taps, the 19th fastest response. Record Low Power Mode if used at any point. Leaving the page or the app during a run ends it without a result. Explain the interruption and offer Restart on return. If the app cannot tell where it was installed from, it does not offer the page. It changes no save and sends nothing. The picture is ready for release when it meets the goals of the high-level design there.
 
 ### The skill tree
 

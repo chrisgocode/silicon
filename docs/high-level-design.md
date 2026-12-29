@@ -72,7 +72,7 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 
 ### The Networks era
 
-It starts right after Supercomputer V and takes a regular player about two weeks. Every idea of the first two eras stays as it is.
+It starts right after Supercomputer V and takes a regular player about ten days, with a new stage every two days and something new at least once a day. Every idea of the first two eras stays as it is.
 
 **Network is a fourth section.** Its part is the link. Like Power, it opens with as many links as the machine has cores, without charge. It has upgrades, designs and milestones of its own, and some of its designs let one section strengthen another. Its branch of the skill tree, **Networking**, opens with Data Center II, so that the two do not arrive together. It has the same shape as the others: one skill, then two paths, one of which ends in a choice between two. One of its skills lets two jobs run at once.
 
@@ -80,15 +80,15 @@ It starts right after Supercomputer V and takes a regular player about two weeks
 
 - **Three offers, always one short, one medium and one long:** one, three and eight hours at most. A player picks by when they will be back, and at that time the job is done.
 - **A job counts normal production, and Overclock twice.** What the machine makes more of while the player is away does not count. It is a hundred times as much by the end of the era, and a job of eight hours would be over in minutes.
-- **Size and pay are fixed when the job starts.** The pay is Cycles or lab time. It follows from what the machine earns alone, so doing jobs all day comes close to doubling the Cycles. Lab time shortens running projects. What no project can use is kept for the next one, so a job never pays nothing.
+- **Size and pay are fixed when the job starts.** The pay is Cycles or lab time. It follows from what the machine earns alone, so doing jobs all day brings about a quarter more Cycles. Lab time shortens running projects. What no project can use is kept for the next one, so a job never pays nothing.
 - **Work and pay grow together.** Neither waiting for a stronger machine nor starting early changes what an hour of work pays.
 - **Each kind of job pays Insights the first time it is done, and never again.** So the number of Insights in the game stays known, and trying a new kind is always worth something.
 - **Which offers come next follows from the jobs already done.** There is no chance in it. Two devices see the same three, also offline.
-- Without a chosen job nothing is lost. A skill of the Networking branch starts the next one by the player's rule while they are away.
+- Without a chosen job nothing is lost. A skill of the Networking branch starts the next one by itself while they are away.
 
 **Twelve hours alone come free with Compute Grid.** A purchase would fail the 10% rule, because a player who sleeps eight hours gains nothing from it. As a gift it helps those who visit twice a day.
 
-**A Grand Challenge is one great job.** The First Thought starts by itself when Quantum Computer is reached and runs beside the others. It counts work as a job does, Overclock twice, and every other job finished meanwhile takes a share of it away. While the machine rests it waits, and it never loses progress. It takes about three and a half days, so its reward arrives with Neural Network and helps through the whole last stage. A reward at the very end would have nothing left to improve until the next era.
+**A Grand Challenge is one great job.** The First Thought starts by itself when Quantum Computer is reached and runs beside the others. It counts work as a job does, Overclock twice, and every other job finished meanwhile takes a share of it away. While the machine rests it waits, and it never loses progress. It takes almost two days, so its reward arrives with Neural Network and helps through the whole last stage. A reward at the very end would have nothing left to improve until the next era.
 
 **A Breakthrough is chosen from three, and the other two come back.** The first three are Photonic links, Stacked circuits and Error-free qubits. Each changes a different thing: a section, milestones, jobs. The two that are not taken are offered again at the next Grand Challenge beside a new one. The choice sets the order and closes nothing, so it needs no way back.
 
@@ -366,7 +366,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
 | Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine, and start a waiting job within two. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
-| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about two weeks. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about ten days. In it this player never waits longer than 24 hours for something new, nor longer than 12 for a stage, a step or something new. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 

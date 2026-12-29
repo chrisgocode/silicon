@@ -1,6 +1,6 @@
 # Networks · Phase 3 review
 
-**Status: waits for approval.** This phase turns the approved design into numbered requirements that can be tested. No game, server or app code has changed, and there are no new tests yet.
+**Status: approved on 29 December 2026, with both recommendations and the wish for faster progress.** The numbers below are those of that day. [Phase 4](networks-phase-4-review.md) replaced them. This phase turns the approved design into numbered requirements that can be tested. No game, server or app code has changed, and there are no new tests yet.
 
 ## What changed
 

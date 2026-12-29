@@ -335,11 +335,11 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## Jobs, Challenge and Breakthroughs on screen
 
 - [ ] **CLI-JOB-001**: While Jobs is open, the app shall show one tile for each slot with the name, time left and pay of its job, or as free.
-- [ ] **CLI-JOB-002**: While Jobs is open, the app shall show the three jobs on offer in the order short, medium, long, each with its name, its length as the longest time it takes, what it pays with every bonus and, before its kind is done, its Insights, all from the engine's quote.
+- [ ] **CLI-JOB-002**: While Jobs is open, the app shall show the three jobs on offer in the order short, medium, long, each with its name, the longest time it takes, what it pays with every bonus and, before its kind is done, its Insights, all from the engine's quote.
 - [ ] **CLI-JOB-003**: When Start is tapped, the app shall start exactly the job shown, as one decision, without asking.
 - [ ] **CLI-JOB-004**: While no slot is free, every Start key shall read Busy and start nothing.
 - [ ] **CLI-JOB-005**: If the kind is no longer on offer, no slot is free or its pay has fallen between touch and execution, then the app shall start nothing and show the present offer, and it shall start the job if only its pay has risen.
-- [ ] **CLI-JOB-006**: The app shall work out the time left of a job from its remaining work at the present normal production and show it as at most the rest of its length.
+- [ ] **CLI-JOB-006**: The app shall work out the time left of a job from its remaining work and the work that a second adds at present without Overclock (ECO-TASK-005), rounded up.
 - [ ] **CLI-JOB-007**: While Jobs is open, the app shall show every kind as a symbol, with a check and for VoiceOver the count on each that was done.
 - [ ] **CLI-JOB-008**: When a job finishes while the app is open, the app shall name it and what it paid in one message outside the layout, and announce it once to VoiceOver.
 - [ ] **CLI-JOB-009**: When a further slot opens or the skill for automatic jobs is learned, the app shall show it on this page without moving the offers under a touch.
@@ -349,6 +349,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-JOB-013**: When Choose is tapped, the app shall ask once, naming the Breakthrough and that the others come back with the next Challenge, or that no further Challenge is known, before it records the choice.
 - [ ] **CLI-JOB-014**: If the Breakthroughs on offer change between touch and confirmation, then the app shall choose nothing and show the present offer.
 - [ ] **CLI-JOB-015**: While no Breakthrough can be chosen, its page shall show the chosen ones with their effect and the others with what brings the next choice.
+- [ ] **CLI-JOB-016**: When a Challenge finishes while the app is open, the app shall name it and say that a Breakthrough can be chosen in one message outside the layout, and announce it once to VoiceOver.
+- [ ] **CLI-JOB-017**: When a job or Challenge finishes during a zoom, a card or another short message, the app shall show its message after that one, and shall join the messages of several jobs into one with their number and total pay.
 
 ## Automation on one page
 
@@ -356,7 +358,7 @@ These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI
 
 - [ ] **CLI-AUTO-001**: The app shall offer the settings for what the machine does by itself only on the Automation page of the Hub, and the card of a skill that brings one of them shall lead there once it is learned.
 - [ ] **CLI-AUTO-002**: While the player has Automatic orders, the page shall offer a switch each for parts, upgrades and designs, and a reserve of 0, 10, 25, 50 or 75%.
-- [ ] **CLI-AUTO-003**: While the player has the skill for automatic jobs, the page shall offer off, short, medium and long for the next job.
+- [ ] **CLI-AUTO-003**: While the player has the skill for automatic jobs, the page shall offer a switch for the next job.
 - [ ] **CLI-AUTO-004**: While the player has a skill that starts Overclock by itself, the page shall state its interval.
 - [ ] **CLI-AUTO-005**: While no learned skill brings a setting, its row shall be closed, name the skill that does and lead to it in Skills.
 - [ ] **CLI-AUTO-006**: When a setting is tapped, the app shall record it at once as one decision with every other setting unchanged, without a draft or a key to finish.
@@ -521,6 +523,13 @@ These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI
 - [x] **CLI-PIC-014**: If the machine has reached a stage that the app has no picture for, then the app shall draw the last stage it knows.
 - [ ] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, with places for links as well as for the other parts.
 - [ ] **CLI-PIC-064**: While a machine has links, the picture shall draw their main line as a fourth one and describe their number and share to VoiceOver, and shall show the mark of a design that raises link in the color and hatching of Network.
+- [ ] **CLI-PIC-065**: While the open save has reached Data Center, Machine and Build shall show the scene that the client design gives to its highest known stage, with the machine's picture on the screen inside it, and before that the lab room.
+- [ ] **CLI-PIC-066**: When a zoom leads to a stage with another scene, the app shall change the scene within the zoom in whole pixels, and with Reduce Motion by one fade of at most half a second.
+- [ ] **CLI-PIC-067**: While Machine or Build is open on a supported phone in portrait, the whole screen with the machine's picture shall lie inside the visible part of the scene, and no key or card shall cover it at the default text size except the card of a new stage.
+- [ ] **CLI-PIC-068**: The app shall draw every scene in whole pixels with a loop of eight frames and a second version for Overclock, and shall let it stand still whenever the picture does.
+- [ ] **CLI-PIC-069**: The picture shall draw Compute, Memory, Power and Network in the colors that Build gives these sections, in every stage, and shall keep a hatching of its own for each.
+- [ ] **CLI-PIC-070**: The scenes shall add at most one megabyte to the app.
+- [ ] **CLI-PIC-071**: When a save opens, changes or moves to other rules, the app shall show the scene of its stage at once without passing through others.
 
 ### Purchases
 
@@ -555,7 +564,7 @@ These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI
 
 - [x] **CLI-PIC-039**: While the phone reports a critical thermal state, the app shall draw the picture still.
 - [x] **CLI-PIC-040**: While Machine or Lab is hidden, covered by a sheet or in the background, the app shall stop drawing the hidden scene.
-- [ ] **CLI-PIC-042**: While the busiest picture, a Supercomputer with every place filled, every design, two projects and Overclock running, is drawn for ten minutes on a supported iPhone without Low Power Mode, at least 99 of 100 frames shall appear on time at 60 a second and the phone shall report no more than a fair thermal state.
+- [ ] **CLI-PIC-042**: While the busiest picture, that of the stage with the most drawing steps with every place filled, every design, two projects and Overclock running, is drawn for ten minutes on a supported iPhone without Low Power Mode, at least 99 of 100 frames shall appear on time at 60 a second and the phone shall report no more than a fair thermal state.
 - [ ] **CLI-PIC-043**: While the picture of CLI-PIC-042 (the busiest one) is drawn on a supported iPhone, the app shall show feedback to 95 of 100 taps within 100 milliseconds.
 - [x] **CLI-PIC-044**: Where the app was installed through TestFlight or Xcode, the settings shall offer a page that measures CLI-PIC-042 (frames and heat) and CLI-PIC-043 (taps), and shall not offer it otherwise or while the app cannot tell.
 - [x] **CLI-PIC-045**: While the measurement runs, the app shall keep the screen on.

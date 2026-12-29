@@ -4005,6 +4005,12 @@
     "startId": {
      "$ref": "#/components/schemas/Id"
     },
+    "seconds": {
+     "description": "The longest time it takes, fixed at the start. Every paid second adds at least the size divided by this.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
     "size": {
      "description": "The whole work, in thousandths of an Operation, fixed at the start.",
      "$ref": "#/components/schemas/Amount"
@@ -4021,6 +4027,7 @@
    "required": [
     "item",
     "startId",
+    "seconds",
     "size",
     "done",
     "pay"
@@ -4070,25 +4077,16 @@
      "description": "Lab time that no project could use yet.",
      "$ref": "#/components/schemas/Count"
     },
-    "next": {
-     "$ref": "#/components/schemas/NextTask"
+    "auto": {
+     "description": "Whether the machine starts tasks by itself while the player is away. It has no effect before a skill with autoTasks is learned.",
+     "type": "boolean"
     }
    },
    "required": [
     "running",
     "finished",
     "labSeconds",
-    "next"
-   ]
-  },
-  "NextTask": {
-   "description": "The length of the task that the machine starts by itself while the player is away. It has no effect before a skill with autoTasks is learned.",
-   "type": "string",
-   "enum": [
-    "off",
-    "short",
-    "medium",
-    "long"
+    "auto"
    ]
   },
   "RunningChallenge": {
@@ -4668,23 +4666,23 @@
     "item"
    ]
   },
-  "SetNextTask": {
+  "SetAutoTasks": {
    "type": "object",
    "additionalProperties": false,
    "properties": {
     "kind": {
      "type": "string",
      "enum": [
-      "setNextTask"
+      "setAutoTasks"
      ]
     },
-    "length": {
-     "$ref": "#/components/schemas/NextTask"
+    "on": {
+     "type": "boolean"
     }
    },
    "required": [
     "kind",
-    "length"
+    "on"
    ]
   },
   "ChooseBreakthrough": {
@@ -4757,7 +4755,7 @@
      "$ref": "#/components/schemas/StartTask"
     },
     {
-     "$ref": "#/components/schemas/SetNextTask"
+     "$ref": "#/components/schemas/SetAutoTasks"
     },
     {
      "$ref": "#/components/schemas/ChooseBreakthrough"

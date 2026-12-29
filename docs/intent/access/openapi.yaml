@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.19
+  version: 1.0.0-draft.20
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -12,7 +12,7 @@ info:
     limitToRegistration asks the server to count from then instead. States and catalogs come in one shape for each
     rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
     and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
-    Rule 5 adds startTask, setNextTask and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
+    Rule 5 adds startTask, setAutoTasks and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
     job. The name job already belongs to a running research project.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
@@ -5572,6 +5572,11 @@ components:
           $ref: '#/components/schemas/Id'
         startId:
           $ref: '#/components/schemas/Id'
+        seconds:
+          description: The longest time it takes, fixed at the start. Every paid second adds at least the size divided by this.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
         size:
           description: The whole work, in thousandths of an Operation, fixed at the start.
           $ref: '#/components/schemas/Amount'
@@ -5584,6 +5589,7 @@ components:
       required:
       - item
       - startId
+      - seconds
       - size
       - done
       - pay
@@ -5621,21 +5627,14 @@ components:
         labSeconds:
           description: Lab time that no project could use yet.
           $ref: '#/components/schemas/Count'
-        next:
-          $ref: '#/components/schemas/NextTask'
+        auto:
+          description: Whether the machine starts tasks by itself while the player is away. It has no effect before a skill with autoTasks is learned.
+          type: boolean
       required:
       - running
       - finished
       - labSeconds
-      - next
-    NextTask:
-      description: The length of the task that the machine starts by itself while the player is away. It has no effect before a skill with autoTasks is learned.
-      type: string
-      enum:
-      - 'off'
-      - short
-      - medium
-      - long
+      - auto
     RunningChallenge:
       type: object
       additionalProperties: false
@@ -6057,19 +6056,19 @@ components:
       required:
       - kind
       - item
-    SetNextTask:
+    SetAutoTasks:
       type: object
       additionalProperties: false
       properties:
         kind:
           type: string
           enum:
-          - setNextTask
-        length:
-          $ref: '#/components/schemas/NextTask'
+          - setAutoTasks
+        'on':
+          type: boolean
       required:
       - kind
-      - length
+      - 'on'
     ChooseBreakthrough:
       type: object
       additionalProperties: false
@@ -6106,7 +6105,7 @@ components:
       - $ref: '#/components/schemas/Rebuild'
       - $ref: '#/components/schemas/SetOrders'
       - $ref: '#/components/schemas/StartTask'
-      - $ref: '#/components/schemas/SetNextTask'
+      - $ref: '#/components/schemas/SetAutoTasks'
       - $ref: '#/components/schemas/ChooseBreakthrough'
     LocalEvent:
       type: object
