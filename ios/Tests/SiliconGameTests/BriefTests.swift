@@ -46,12 +46,16 @@ import Testing
         #expect(Brief.plan(PlanPanel(order: ["pipelining"], ceiling: nil, several: true, text: "", next: "pipelining", missing: []), [r]) == "Next · Pipelining 4")
         #expect(Brief.plan(PlanPanel(order: ["pipelining"], ceiling: nil, several: true, text: "", next: nil, missing: []), [r]).contains("price limit"))
     }
-    // @spec CLI-UI-088, CLI-UI-091
+    // @spec CLI-UI-088, CLI-UI-091, CLI-UI-093, CLI-UI-096
     @Test func aSkillSaysWhatItLocks() {
         var row = SkillRow(item: Item("twin"), name: "Twin", about: "", cost: 4, standing: .available, status: "", changes: [], forfeited: [Item("scaling")], spoken: "")
-        #expect(Brief.state(row) { $0.rawValue } == "Locks scaling")
+        #expect(Brief.state(row) { $0.rawValue } == "Instead of scaling")
         row.standing = .notChosen
         #expect(Brief.state(row) { $0.rawValue } == "Locked by scaling")
+        row.swap = Swap(replaces: Item("scaling"), name: "Scaling", skills: [], cost: 0, ready: true, next: nil)
+        #expect(Brief.state(row) { $0.rawValue } == "Replaces Scaling")
+        row.swap = Swap(replaces: Item("scaling"), name: "Scaling", skills: [], cost: 0, ready: false, next: "Server")
+        #expect(Brief.state(row) { $0.rawValue } == "Next swap at Server")
         row.standing = .missing(insights: 2)
         #expect(Brief.state(row) { $0.rawValue } == "Needs 2 Insights more")
         row.standing = .learned

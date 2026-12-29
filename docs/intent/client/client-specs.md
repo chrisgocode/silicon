@@ -268,21 +268,19 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-012**: When the player follows a missing skill or project prerequisite, Skills shall focus the predecessor or relevant Lab project under CLI-NAV-009.
 - [x] **CLI-TREE-013**: When spendable Insights change under ECO-STEP-008, Skills shall recompute node affordability and exact shortfalls from the current balance.
 - [x] **CLI-TREE-014**: When a player taps Learn for a single option or confirms a fork, the app shall submit the selected skill once at its quoted cost subject to CLI-UI-108.
-- [x] **CLI-TREE-015**: When a rebuild leaves the opportunity available under ECO-REB-004, the app shall preserve access to Rearrange skills under CLI-UI-092.
-- [x] **CLI-TREE-016**: If a rebuild becomes unavailable during editing, then the app shall prevent its submission with an explanation.
 - [x] **CLI-TREE-017**: While Skills is open, the header shall display the current spendable Insights under ECO-STEP-008.
 - [x] **CLI-TREE-018**: If no paying step remains under the selected rules, then Skills shall omit the next award goal.
-- [x] **CLI-TREE-019**: If a rebuild preview changes after a confirmation gesture begins, then Skills shall require a fresh confirmation of the revised preview before submitting any marked set.
+- [x] **CLI-TREE-019**: If the skills, values or availability of a swap change after its confirmation gesture begins, then Skills shall reject the original gesture without changing any skill.
 - [x] **CLI-TREE-020**: If a skill or fork confirmation changes its skill IDs, cost, eligibility or forfeited alternative during activation, then Skills shall reject the original gesture without spending Insights.
 - [x] **CLI-TREE-021**: When several skill states apply, Skills shall show the first applicable state in this order — learned, excluded by the chosen sibling, missing predecessor, unmet machine requirement, Insights shortfall, learnable.
 
 ## Editors and automatic orders
 
-- [x] **CLI-EDIT-001**: When a plan, rebuild, order or profile editor opens, the app shall hold only one draft bound to its owner and starting values, including the machine for gameplay edits.
+- [x] **CLI-EDIT-001**: When a plan, order or profile editor opens, the app shall hold only one draft bound to its owner and starting values, including the machine for gameplay edits.
 - [x] **CLI-EDIT-002**: If a request to leave an editor, including opening a second editor, would discard unsubmitted changes, then the app shall require a choice to keep editing or discard before proceeding.
 - [x] **CLI-EDIT-003**: When the player chooses to discard edits, the app shall continue to the requested destination without submitting the draft.
 - [x] **CLI-EDIT-004**: When the player chooses to keep editing, the app shall retain the draft and its focus.
-- [x] **CLI-EDIT-005**: The app shall commit a plan, skill rebuild or profile draft only on its explicit Save or Confirm action.
+- [x] **CLI-EDIT-005**: The app shall commit a plan or profile draft only on its explicit Save or Confirm action.
 - [x] **CLI-EDIT-006**: While a local editor submission is pending, the app shall prevent repeated confirmation or discard of the submitted draft as if still unsubmitted.
 - [x] **CLI-EDIT-007**: If a recoverable editor write fails while its owner and binding remain valid, then the app shall retain the draft for explicit retry with a visible error and the previous committed state intact.
 - [x] **CLI-EDIT-009**: When the app enters the background without terminating, the app shall retain unfinished drafts in memory subject to the order decision in CLI-UI-099.
@@ -395,16 +393,14 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-085**: While the skill tree is open, the app shall show the next paying step with its threshold if one remains, checks on learned skills and learned counts by branch in the branch list and to VoiceOver.
 - [x] **CLI-UI-086**: When the full board cannot accommodate the catalog topology, labels or touch targets, Skills shall present a branch selector with the selected branch in catalog order.
 - [x] **CLI-UI-087**: When two skills share a place, the Skills board and branch list shall present them together as a single fork, with the choice named when one of them is inspected.
-- [x] **CLI-UI-088**: When inspecting a skill, the app shall show its name, effect and exactly one of a check when learned, its cost on the Learn action, the exact Insights shortfall, the missing predecessor, the chosen sibling or another unmet prerequisite.
+- [x] **CLI-UI-088**: When inspecting a skill, the app shall show its name, effect and exactly one of a check when learned, its cost on the Learn action, the exact Insights shortfall, the missing predecessor, the chosen sibling with a swap under CLI-UI-092 or CLI-UI-096, or another unmet prerequisite.
 - [x] **CLI-UI-089**: When a skill can be learned, the app shall show each value that it changes for this machine before and after, as the engine's quote gives it, and nothing that stays the same.
 - [x] **CLI-UI-090**: When showing a skill that raises orders, autoOverclock or labs, the app shall say when the machine will act or how many projects will run at once.
 - [x] **CLI-UI-091**: When Learn is tapped at a fork, the app shall request confirmation naming the selected skill, its cost and the alternative forfeited before spending any Insights.
-- [x] **CLI-UI-092**: While a rebuild is available and a skill is learned, the skill tree shall offer Rearrange skills.
-- [x] **CLI-UI-093**: While rearranging skills, the app shall show lost skills, returned and remaining Insights, affected orders and before-and-after rates, away income, allowance and Overclock from the same engine quote under ECO-CON-025, ECO-CON-027 and ECO-REB-008 through ECO-REB-010.
-- [x] **CLI-UI-094**: While the marked skills equal the learned ones, cannot stand together or cost too much, the app shall keep the button that confirms the rebuild disabled and say why.
-- [x] **CLI-UI-095**: When the player leaves the rebuild without confirming, the app shall change nothing.
-- [x] **CLI-UI-096**: When a rebuild consumes its opportunity under ECO-REB-003, Skills shall state when another will be available under ECO-REB-002 or that none remains in this era.
-- [x] **CLI-UI-097**: When the same save changes during a rebuild, the app shall recompute the preview with still-possible marks retained and removed marks identified.
+- [x] **CLI-UI-092**: While a rebuild is available and a choice between skills is made, Skills shall offer Swap on each skill of that choice that was not chosen and that the machine can use.
+- [x] **CLI-UI-093**: When showing a skill that can be swapped in, the app shall name the skill that it replaces and show each value that the swap changes for this machine before and after, from the engine's quote under ECO-CON-027 (rebuild), and nothing that stays the same.
+- [x] **CLI-UI-094**: When Swap is tapped, the app shall request confirmation naming both skills and the stage that brings the next swap, or that this is the last one for now, before changing any skill.
+- [x] **CLI-UI-096**: While a choice is made and no rebuild is available, Skills shall keep Swap off and name the stage that brings the next one under ECO-REB-002, or show only the skill that locks the other when no stage remains.
 - [x] **CLI-UI-098**: While the player has Automatic orders, Skills shall offer a separate editor with parts, upgrades and designs switches, a reserve of 0, 10, 25, 50 or 75%, whether orders are on and, for VoiceOver, a sentence describing the result.
 - [x] **CLI-UI-099**: When the player chooses Done or Apply in the order editor or the app enters the background with a changed eligible order draft, the app shall commit that draft once before time away subject to the base check, review, retry and write failure rules in CLI-EDIT-007, CLI-EDIT-013 through CLI-EDIT-018 and CLI-EDIT-025.
 - [x] **CLI-UI-100**: When a rule 4 machine reaches one or more steps while the app is open, the app shall name the highest and the Insights paid in one line and announce it to VoiceOver, and shall add the Insights to the card of CLI-UI-028 (stages reached) if a stage was reached with them.
@@ -428,7 +424,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-118**: When showing an upgrade that compounds, the app shall show what the selected levels give together from the first one on and what is owned, both in whole percents from 10% on, as a factor with two digits after the point from twice as much on, and as a whole factor from a hundred times on.
 - [x] **CLI-UI-119**: While research plans need a skill that the player has not learned and no plan is set, Lab shall name that skill where the plan stands and offer a key that opens it in Skills.
 - [x] **CLI-UI-120**: When showing the skill that opens research plans, the app shall say that it brings automatic research.
-- [x] **CLI-UI-121**: While the marked skills of a rebuild leave out the learned skill for research plans and a plan is set, the app shall say that automatic research stops.
+- [x] **CLI-UI-122**: When a swap is confirmed, the app shall submit one rebuild that names the learned skills with only that pair exchanged, at the cost shown.
+- [x] **CLI-UI-123**: When a value shown before and after gets worse for the player, the app shall show it in another color than an improvement.
 
 ## The living machine
 

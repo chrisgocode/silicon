@@ -298,10 +298,10 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         g.openSkills()
         let row = try g.skill(item), data = everySkill.first { $0.item == item }!
         #expect(row.standing == standing && row.name == data.name && row.cost == data.cost)
-        let words = switch standing { case .learned: "Learned"; case .available: "Can be learned"; case .missing(let n): n == 1 ? "1 Insight missing" : "\(n) Insights missing"; case .needsAbove: "Needs \(Words.either(try #require(missing(before: item, learned))))"; case .notChosen: "Not chosen"; case .needsFirst(let what): what }
+        let words = switch standing { case .learned: "Learned"; case .available: "Can be learned"; case .missing(let n): n == 1 ? "1 Insight missing" : "\(n) Insights missing"; case .needsAbove: "Needs \(Words.either(try #require(missing(before: item, learned))))"; case .notChosen: "Can replace Twin machine"; case .needsFirst(let what): what }
         #expect(row.status == words)
         #expect(says(row.spoken, row.name, row.about, row.status) && says(row.spoken, "\(row.cost) Insights"))
-        #expect(row.changes.isEmpty == (standing != .available))
+        #expect(row.changes.isEmpty == (standing != .available && standing != .notChosen))
     }
     // Pins: a skill is locked while it would give nothing (economy, Skills).
     // @spec CLI-UI-088
@@ -419,110 +419,74 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
     }
 }
 
-@MainActor @Suite(.timeLimit(.minutes(1))) struct Rebuilding {
-    private static let known = knows("dense", "wide", "labs")
-    /// The workshop with three skills for 7 of its 22 Insights.
+@MainActor @Suite(.timeLimit(.minutes(1))) struct Swapping {
+    /// The first choice is made, and Faster labs is learned beside it: 18 of 22 Insights.
+    private static let known = knows("dense", "wide", "planes", "masks", "twin", "labs")
     private func open(_ change: (inout MachineState) -> Void = { _ in }, _ c: SkillsCatalog = skills) async throws -> (Phone, Game, MachineState) {
         let s = workshop { $0.skills = Self.known; change(&$0) }, (p, g) = try await Phone.learner(s, c); g.openSkills()
         return (p, g, s)
     }
-    private func draft(_ g: Game) throws -> Rearranging { try #require(try g.tree().rearranging, "the player rearranges skills") }
-    // @spec CLI-UI-092
-    @Test(arguments: [(true, true, true), (false, true, false), (true, false, false)]) func rearrangingIsOfferedWhileItIsPossible(_ rebuild: Bool, _ learned: Bool, _ offered: Bool) async throws {
-        let (_, g, _) = try await open { $0.rebuild = rebuild; if !learned { $0.skills = [] } }
-        #expect(try g.tree().canRearrange == offered)
-        g.rearrange()
-        #expect(try (g.tree().rearranging != nil) == offered)
+    /// Swaps in a skill as the screen does after the question.
+    private func confirm(_ g: Game, _ row: SkillRow) async throws -> TapOutcome {
+        let swap = try #require(row.swap)
+        return await g.tap(.swap(swap.skills, quoted: swap.cost), checking: .skill(row))
     }
-    // @spec CLI-UI-093
-    @Test func theWholeChangeIsShownBeforeAndAfter() async throws {
-        let (_, g, s) = try await open(); g.rearrange()
-        #expect(try draft(g).marked == ["dense", "wide", "labs"].map { Item($0) }.reduce(into: []) { $0.insert($1) } && draft(g).left == 15)
-        for item in ["wide", "longBurst", "hotBurst", "nightMode"] { g.mark(Item(item)) }
-        let now = try draft(g), wanted = ["dense", "longBurst", "hotBurst", "nightMode", "labs"], q = try SkillsRules.quote(s, proposal("rebuild", skills: wanted))
-        #expect(now.marked == Set(wanted.map { Item($0) }) && now.left == 22 - 12)
-        let shown = values(now.changes)
-        for v in [Change.Value.operations, .away, .awaySeconds, .overclock, .overclockSeconds] { #expect(shown[v] == [raw(v, q.present!), raw(v, q.after!)], "\(v)") }
-        #expect(now.changes.allSatisfy { !$0.text.isEmpty } && now.ready && now.why == nil)
-        #expect(g.screen.state.skills == Self.known) // Nothing has happened yet.
-    }
-    // @spec CLI-UI-094
-    @Test func theButtonSaysWhyItIsOff() async throws {
-        let (_, g, _) = try await open({ $0.insights = 16 }, paying(16)); g.rearrange()
-        #expect(try !draft(g).ready && says(draft(g).why, "nothing", "changed"))
-        g.mark(Item("dense")) // Wide memory needs it.
-        #expect(try !draft(g).ready && says(draft(g).why, "Wide memory", "Dense layout"))
-        g.mark(Item("dense")); for item in ["planes", "masks", "twin", "scaling"] { g.mark(Item(item)) }
-        g.mark(Item("labs"))
-        #expect(try !draft(g).ready && says(draft(g).why, "Twin machine", "Perfect scaling"))
-        g.mark(Item("scaling"))
-        #expect(try draft(g).ready && draft(g).why == nil && draft(g).left == 0)
-        g.mark(Item("longBurst"))
-        #expect(try !draft(g).ready && says(draft(g).why, "2 Insights"))
-        if case .refused = await g.confirmRebuild() {} else { Issue.record("An impossible rebuild was confirmed") }
-        #expect(g.screen.state.skills == Self.known)
-    }
-    // @spec CLI-UI-095
-    @Test(arguments: [false, true]) func leavingChangesNothing(_ closes: Bool) async throws {
-        let (p, g, _) = try await open(); g.rearrange(); g.mark(Item("wide"))
-        #expect(try draft(g).ready)
-        if closes { await g.closeSkills(); g.openSkills() } else { g.stopRearranging() }
-        #expect(try g.tree().rearranging == nil && g.tree().canRearrange)
-        await p.sync(g)
-        #expect(g.screen.state.skills == Self.known && g.screen.state.rebuild && p.decided.isEmpty)
-        g.rearrange(); #expect(try draft(g).marked.contains(Item("wide")))
+    /// Reaches the last stage of these rules.
+    private func last(_ s: inout MachineState) { let far = learning("supercomputer"); s.operations = far.operations; s.unlocks = far.unlocks; s.steps = far.steps; s.insights = far.insights; s.goal = far.goal; s.speed = far.speed; s.priceLevel = far.priceLevel }
+    // @spec CLI-UI-092, CLI-UI-093
+    @Test func onlyTheSkillNotChosenOffersASwap() async throws {
+        let (_, g, s) = try await open(), row = try g.skill("scaling"), rows = try g.tree().branches.flatMap(\.places).flatMap(\.skills)
+        #expect(rows.filter { $0.swap != nil }.map(\.item) == [Item("scaling")])
+        #expect(row.standing == .notChosen && row.swap?.ready == true && row.swap?.replaces == Item("twin") && row.status == "Can replace Twin machine")
+        let want = try differences(s, proposal("rebuild", skills: ["dense", "wide", "planes", "masks", "scaling", "labs"]))
+        #expect(!want.isEmpty && values(row.changes) == want)
+        #expect(Brief.state(row) { $0.rawValue } == "Replaces Twin machine")
+        #expect(g.screen.state.skills == Self.known) // Looking changes nothing.
     }
     // Pins: one rebuild for each stage (economy, Skills).
-    // Pins the retained opportunity when no learned skill was dropped (Economy, rebuilds).
-    // @spec CLI-TREE-015
-    @Test func anAdditiveRebuildLeavesRearrangeAvailable() async throws {
-        let (p, g, _) = try await open()
-        let learned = g.screen.state.skills
-        g.rearrange()
-        g.mark(Item("longBurst"))
-        #expect(try draft(g).ready)
-        #expect(await g.confirmRebuild() == .saved)
+    // @spec CLI-UI-122, CLI-UI-096, CLI-UI-092
+    @Test(arguments: [false, true]) func aSwapExchangesOnePairAndKeepsTheRest(_ end: Bool) async throws {
+        let (p, g, _) = try await open { if end { self.last(&$0) } }, row = try g.skill("scaling"), left = try g.tree().insights
+        #expect(row.swap?.next == (end ? nil : "Supercomputer"))
+        #expect(try await confirm(g, row) == .saved)
+        #expect(g.screen.state.skills == knows("dense", "wide", "planes", "masks", "scaling", "labs") && !g.screen.state.rebuild)
+        #expect(try g.skill("scaling").standing == .learned && g.tree().insights == left)
+        let other = try g.skill("twin")
+        #expect(other.standing == .notChosen && other.changes.isEmpty && other.swap?.ready == (end ? nil : false))
+        #expect(Brief.state(other) { _ in "Perfect scaling" } == (end ? "Locked by Perfect scaling" : "Next swap at Supercomputer"))
+        #expect(end ? other.status == "Not chosen" : says(other.spoken, "Next swap at Supercomputer"))
         await p.sync(g)
-        #expect(g.screen.state.skills.count == learned.count + 1)
-        #expect(learned.allSatisfy { g.screen.state.skills.contains($0) })
-        #expect(try g.tree().canRearrange)
-        g.rearrange()
-        #expect(try g.tree().rearranging != nil)
-    }
-
-    // @spec CLI-UI-096, CLI-UI-092
-    @Test(arguments: [false, true]) func aConfirmedRebuildSaysWhenTheNextOneComes(_ last: Bool) async throws {
-        let (p, g, _) = try await open { s in if last { let far = learning("supercomputer"); s.operations = far.operations; s.unlocks = far.unlocks; s.steps = far.steps; s.insights = far.insights; s.goal = far.goal; s.speed = far.speed; s.priceLevel = far.priceLevel } }
-        g.rearrange(); g.mark(Item("wide")); g.mark(Item("longBurst"))
-        #expect(await g.confirmRebuild() == .saved)
-        let tree = try g.tree()
-        #expect(tree.rearranging == nil && !tree.canRearrange && g.screen.state.skills == knows("dense", "longBurst", "labs"))
-        #expect(last ? says(tree.message, "none", "era") : says(tree.message, "next stage"))
-        await p.sync(g)
-        #expect(p.decided.count == 1 && p.decided[0]["kind"] as? String == "rebuild" && Set(p.decided[0]["skills"] as? [String] ?? []) == ["dense", "longBurst", "labs"] && p.decided[0]["quotedInsights"] as? Int == 6)
+        #expect(p.decided.count == 1 && p.decided[0]["kind"] as? String == "rebuild" && p.decided[0]["quotedInsights"] as? Int == 18)
+        #expect(Set(p.decided[0]["skills"] as? [String] ?? []) == ["dense", "wide", "planes", "masks", "scaling", "labs"])
         #expect(p.contractProblems == [] && g.screen.status == .synced)
     }
-    // @spec CLI-UI-097
-    @Test func theValuesFollowTheMachine() async throws {
-        let (p, g, _) = try await open(); g.rearrange(); g.mark(Item("wide")); g.mark(Item("longBurst"))
-        let before = try draft(g)
-        #expect(try g.tree().branches.map(before.chosen) == g.tree().branches.map { b in b.places.flatMap(\.skills).filter { before.marked.contains($0.item) }.count } && g.tree().branches.map(before.chosen).reduce(0, +) == before.marked.count)
-        let more = workshop { $0.skills = Self.known; $0.cores = 9000 }
-        p.become(more); await p.connect(g)
-        let now = try draft(g), q = try SkillsRules.quote(more, proposal("rebuild", skills: ["dense", "longBurst", "labs"]))
-        #expect(now.marked == before.marked && now.changes != before.changes && now.ready)
-        #expect(values(now.changes)[.operations] == [q.present!.rates.operationsMilli, q.after!.rates.operationsMilli])
+    // @spec CLI-UI-092
+    @Test func aSkillTheMachineCannotUseIsNotOffered() async throws {
+        // Perfect scaling needs a part that has doubled.
+        let (_, g, _) = try await open { $0.cores = 1; $0.memory = 1; $0.supplies = 1 }, row = try g.skill("scaling")
+        #expect(row.standing == .notChosen && row.swap == nil && row.changes.isEmpty)
+        #expect(Brief.state(row) { _ in "Twin machine" } == "Locked by Twin machine")
     }
-    // @spec CLI-UI-097, CLI-TREE-016
-    @Test func marksThatAreNoLongerPossibleGoAway() async throws {
-        let (p, g, _) = try await open(); g.rearrange(); g.mark(Item("notes")); g.mark(Item("refinement"))
-        #expect(try draft(g).ready)
-        p.become(workshop { $0.skills = Self.known; $0.upgrades = [] }); await p.connect(g) // Refinement has nothing to act on there.
-        #expect(try draft(g).marked == Set(["dense", "wide", "labs", "notes"].map { Item($0) }))
-        // Another device used the rebuild.
-        p.become(workshop { $0.skills = knows("dense"); $0.rebuild = false }); await p.connect(g)
-        #expect(try g.tree().rearranging == nil && !g.tree().canRearrange)
-        #expect(try g.tree().message?.isEmpty == false)
+    // @spec CLI-TREE-019
+    @Test func aSwapThatChangedMeanwhileDoesNothing() async throws {
+        let (p, g, _) = try await open(), row = try g.skill("scaling")
+        p.become(workshop { $0.skills = Self.known; $0.cores = 9000 }); await p.connect(g)
+        if case .refused = try await confirm(g, row) {} else { Issue.record("Other values were confirmed") }
+        // Another device used the swap.
+        let fresh = try g.skill("scaling")
+        p.become(workshop { $0.skills = Self.known; $0.rebuild = false }); await p.connect(g)
+        if case .refused = try await confirm(g, fresh) {} else { Issue.record("There was no swap left") }
+        #expect(g.screen.state.skills == Self.known)
+        await p.sync(g); #expect(p.decided.isEmpty)
+    }
+    // @spec CLI-UI-123
+    @Test func aLossIsToldApartFromAGain() async throws {
+        let (_, g, _) = try await open { $0.skills = knows("longBurst", "hotBurst", "nightMode", "recovery", "deepSleep") }, changes = try g.skill("redline").changes
+        #expect(changes.first { $0.value == .away }?.worse == true && changes.first { $0.value == .overclock }?.worse == false)
+        // Less time and lower prices are better.
+        let (_, h, _) = try await open { $0.skills = knows("labs", "notes", "refinement", "secondLab", "quick") }
+        #expect(try h.skill("thorough").changes.first { $0.value == .researchTime }?.worse == true)
+        #expect(try h.skill("dense").changes.allSatisfy { !$0.worse })
     }
 }
 

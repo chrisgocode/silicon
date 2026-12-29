@@ -257,6 +257,7 @@ import Observation
         case .plan(let order, let ceiling): Move(kind: "planOn", ceiling: ceiling, order: order)
         case .stopPlan: Move(kind: "planOff")
         case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
+        case .swap(let skills, let quoted): Move(kind: "rebuild", quotedInsights: quoted, skills: skills.map(\.rawValue)) // @spec CLI-UI-122
         }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
         guard origin === store else { return .refused("Machine changed.") }

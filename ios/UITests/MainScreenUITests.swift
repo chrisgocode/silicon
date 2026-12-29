@@ -160,7 +160,6 @@ import XCTest
         tap("branch.automation", in: app)
         for id in ["skill.autoclock", "skill.teamwork"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         app.go("skill.orders", "learn.orders")
-        XCTAssertFalse(bring("rearrange", in: app).label.isEmpty)
         app.go("orders.edit")
         for id in ["orders.parts", "orders.upgrades", "orders.designs", "orders.reserve"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         try audit(app, for: [.dynamicType, .textClipped])
@@ -172,24 +171,6 @@ import XCTest
         XCTAssertTrue(appears(app.descendants(matching: .any)["skill.longBurst"], within: 5))
         let ids = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'skill.'")).allElementsBoundByIndex.map(\.identifier)
         XCTAssertEqual(ids, ["longBurst", "hotBurst", "nightMode", "recovery", "deepSleep", "redline"].map { "skill.\($0)" })
-    }
-    // @spec CLI-UI-092, CLI-UI-094, CLI-UI-095
-    func testSkillsAreRearrangedOnTheSameTree() {
-        let app = openTree()
-        tap("skill.dense", in: app)
-        tap("learn.dense", in: app)
-        tap("rearrange", in: app)
-        let confirm = app.buttons["rebuild.confirm"]
-        XCTAssertTrue(appears(confirm, within: 5) && !confirm.isEnabled, "Nothing has changed yet")
-        tap("mark.dense", in: app)
-        if app.buttons["branch.efficiency"].exists { tap("branch.efficiency", in: app) }
-        tap("mark.longBurst", in: app)
-        XCTAssertTrue(confirm.isEnabled)
-        tap("rebuild.cancel", in: app)
-        tap("discard", in: app)
-        if app.buttons["branch.efficiency"].exists { tap("branch.efficiency", in: app) }
-        tap("skill.longBurst", in: app)
-        XCTAssertTrue(appears(app.buttons["learn.longBurst"], within: 5))
     }
 }
 

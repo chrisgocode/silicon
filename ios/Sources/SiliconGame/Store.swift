@@ -230,7 +230,7 @@ actor Store {
 
     // @spec CLI-SAVE-001, CLI-SAVE-002, CLI-SAVE-003, CLI-PLAY-003
     enum Preview: Sendable {
-        case project(Research), skill(SkillRow), rebuild(Rearranging), plan(MachineState.Plan?)
+        case project(Research), skill(SkillRow), plan(MachineState.Plan?)
     }
     // Recheck what the player saw after any pending sync and in the same actor turn as the write.
     // @spec CLI-LAB-007, CLI-TREE-019, CLI-TREE-020
@@ -248,16 +248,13 @@ actor Store {
             guard case .skills(let book) = rules.catalog,
                   let item = book.tree.flatMap(\.places).joined().first(where: { $0.item == offer.item.rawValue }) else { return false }
             return try Skills(s:state,c:book,rules:rules).row(item) == offer
-        case .rebuild(let plan):
-            guard case .skills(let book) = rules.catalog, state.rebuild else { return false }
-            return try Skills(s:state,c:book,rules:rules).rearranging(plan.marked,plan.refusal) == plan
         }
     }
     func tap(_ move: Move, checking preview: Preview? = nil) throws -> TapOutcome {
         if let preview, try !matches(preview) { return .refused("Offer changed. Check the new details.") }
         if record.awaiting { return .refused("Load your cloud save or start playing separately first.") }
         if !active { enterForeground() }
-        let editor = ["planOn","planOff","rebuild","setOrders"].contains(move.kind)
+        let editor = ["planOn","planOff","setOrders"].contains(move.kind)
         guard active else { if !editor { unsaved = move }; return .notSaved }
         let n = measured, was = record.state, e = Entry(eventId: newId(), deltaSeconds: n, activity: "active", action: move)
         switch try rules.run(record.state, [e]) {

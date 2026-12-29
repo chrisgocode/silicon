@@ -111,14 +111,6 @@ private let rich = String(repeating: "9", count: 60)
         let (_, old) = try await Phone.learner(learning("server")); old.openSkills()
         #expect(old.screen.tree?.branches.flatMap(\.places).flatMap(\.skills).contains { says($0.brief, "Auto research") } == false && old.screen.panel.plan?.needs == nil)
     }
-    // @spec CLI-UI-121, ECO-PLAN-016
-    @Test(arguments: [true, false]) func aRebuildSaysThatAutomaticResearchStops(_ plan: Bool) async throws {
-        let (_, g) = try await shop { $0.skills = knows("dense", "labs"); $0.rebuild = true; if plan { $0.plan = .init(order: ["parallelism"], ceiling: "5") } }; g.openSkills(); g.rearrange()
-        #expect(g.screen.tree?.rearranging?.stopsResearch == false)
-        g.mark(Item("labs"))
-        #expect(g.screen.tree?.rearranging?.stopsResearch == plan)
-        #expect(await g.confirmRebuild() == .saved && g.screen.state.plan == nil && g.screen.panel.plan?.locked == true)
-    }
     // @spec CAT-MIG-023
     @Test func theMoveSaysNothingAboutLevelsWithoutAny() async throws {
         let (p, g) = try await Phone.learner(learning("adder", 2) { $0.cores = 5 })

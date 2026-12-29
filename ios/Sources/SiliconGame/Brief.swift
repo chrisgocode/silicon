@@ -81,14 +81,14 @@ enum Brief {
         return projects.contains { p.order.contains($0.feature) && $0.price != nil } ? "Auto research · Over price limit" : "Auto research · Nothing left"
     }
     /// What keeps a skill from being learned, where the button does not say it. `names` turns an item into its name.
-    // @spec CLI-UI-088, CLI-UI-091
+    // @spec CLI-UI-088, CLI-UI-091, CLI-UI-093, CLI-UI-096
     static func state(_ row: SkillRow, _ name: (Item) -> String) -> String? {
         let others = row.forfeited.map(name)
         return switch row.standing {
         case .learned, .needsAbove: nil
-        case .available: others.isEmpty ? nil : "Locks \(Words.list(others))"
+        case .available: others.isEmpty ? nil : "Instead of \(Words.either(others))"
         case .missing(let n): "Needs \(Words.insights(n)) more"
-        case .notChosen: "Locked by \(Words.either(others))"
+        case .notChosen: row.swap.map { $0.ready ? "Replaces \($0.name)" : "Next swap at \($0.next!)" } ?? "Locked by \(Words.either(others))"
         case .needsFirst(let what): what
         }
     }
