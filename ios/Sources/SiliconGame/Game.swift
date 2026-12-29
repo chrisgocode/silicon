@@ -24,9 +24,6 @@ import Observation
     @ObservationIgnored private var dismissed: Set<Offer> = []
     @ObservationIgnored private var damaged: String?
     /// The comparison on screen, how it was shown, and the one before it.
-    @ObservationIgnored private var seen: ConflictAnswer?
-    @ObservationIgnored private var shown: Review?
-    @ObservationIgnored private var previous: Review?
     /// What the player looks at. None of it is saved or sent.
     @ObservationIgnored private var section: PartGroup?
     @ObservationIgnored private var batch = Batch.one
@@ -150,7 +147,7 @@ import Observation
         courier.life.end()
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
         profile = nil; profileSave = nil; browsingOpen = false; profileIdentity = nil; closedAccount = false
-        draftBase = nil; reviewOrders = false; orderWriteFailed = false; skippedOrders = false; batch = .one; arrived = nil; restorePreview = nil; dismissed = []; seen = nil; shown = nil; previous = nil; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
+        draftBase = nil; reviewOrders = false; orderWriteFailed = false; skippedOrders = false; batch = .one; arrived = nil; restorePreview = nil; dismissed = []; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
         treeOpen = false; view = TreeView(); seenInsights = await store.record.seenInsights ?? 0
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
@@ -332,7 +329,6 @@ import Observation
     // @spec CLI-EDIT-019
     public func enterBackground() async {
         let source = store, endpoint = courier
-        if screen.status == .review && view.orders != nil { reviewOrders = true }
         await saveOrders()
         guard source === store else { return }
         skippedOrders = view.orders != nil && reviewOrders
@@ -426,46 +422,10 @@ import Observation
         try await create(newId(), nil)
     }
 
-    // MARK: Two saves
+    // MARK: Old saves
     private var restorePreview: Courier.Preview?
     var restoreStage: String? { restorePreview?.stage }
     public private(set) var archivesUnavailable = false
-
-    /// Loads the current comparison. Fields that differ from the one shown before are named in `changed`.
-    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-007, CLI-REV-016, CLI-REV-017
-    public func openReview() async throws -> Review {
-        let source = store
-        let c = try await courier.alone { try await $0.comparison() }
-        guard source === store, !Task.isCancelled else { throw NotNow.gone }
-        if c.comparisonId != seen?.comparisonId { previous = shown }
-        let sides = [(Choice.cloud, c.cloud as BranchAnswer?), (.proposed, c.proposed), (.bounded, c.bounded)]
-        let newest = sides.compactMap { $0.1?.state.stateVersion }.max()!
-        let versions = sides.compactMap { choice, b in b.map { b in
-            SaveVersion(choice: choice, deviceName: b.deviceName, operations: b.state.operations, cycles: b.state.cycles, purchases: b.purchaseCount, jobs: b.state.running.map { "\(rules?.catalog.name($0.feature ?? "parallelism") ?? "Research") level \($0.level)" },
-                olderRules: b.state.stateVersion < newest ? "This save is on older rules. Its production and Cycles will be raised when it moves to the new ones." : nil,
-                insights: b.state.stateVersion > 3 ? b.state.insights : nil, skills: b.state.stateVersion > 3 ? b.state.skills.count : nil)
-        } }
-        let clock = c.reason == "clock"
-        var r = Review(comparisonId: c.comparisonId, versions: versions, choices: Set(c.choices.compactMap(Choice.init)), lastSharedSync: instant(c.lastSyncAt), timeAdjustment: max(0, c.claimedSeconds - (c.availableSeconds ?? c.claimedSeconds)),
-            recommended: clock ? nil : .cloud, why: clock ? "This device counted more time than has really passed. You can wait, or keep what fits." : "The cloud save is already shared with your other devices. The purchases in the two saves cannot both be kept.", changed: [])
-        if let old = previous {
-            r.compare(with:old)
-        }
-        seen = c; shown = r
-        return r
-    }
-    // @spec CLI-REV-006, CLI-REV-019, CLI-REV-021
-    public func choose(_ choice: Choice) async throws -> ChoiceOutcome {
-        guard screen.status == .review, let seen, shown?.choices.contains(choice) == true else { return .chooseAgain }
-        let source = store
-        let outcome = try await courier.alone { try await $0.choose(choice, shown: seen) }
-        guard source === store else { throw NotNow.gone }
-        if outcome != .chooseAgain { self.seen = nil; shown = nil; previous = nil }
-        try await display()
-        return outcome
-    }
-    // @spec CLI-REV-008
-    public func postponeReview() {}
 
     // @spec CLI-REV-010, CLI-REV-027, CLI-REV-036
     func deviceCopies() async throws -> (items:[RecoverableSave], ready:Bool) {
@@ -494,7 +454,7 @@ import Observation
             RecoverableSave(id:$0.archiveId, deviceName:$0.branch.deviceName, operations:$0.branch.state.operations,
                             cycles:$0.branch.state.cycles, expires:instant($0.expiresAt), onThisDevice:false)
         }
-        return (entries,cloud.complete ? nil : "Cloud unavailable")
+        return (entries,cloud.complete ? nil : "Can’t reach the cloud. Check your connection.")
     }
 
     public func recoverableSaves() async throws -> [RecoverableSave] {

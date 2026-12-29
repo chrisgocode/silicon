@@ -471,7 +471,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]
         var far = p.save.state; far.operations = "12000"; far.unlocks = ["parallelism", "logicGate", "register"].map { .init(feature: $0, source: $0, catalogId: "foundation.1", tick: 5) }
         p.cloud.saves[p.save.id]!.state = far; p.cloud.conflicts[id]!["cloud"] = p.cloud.branch("cloud", "Other iPad", far, purchases: 1)
-        _ = try await g.openReview(); #expect(try await g.choose(.cloud) == .accepted); await p.sync(g)
+        p.cloud.undecided = false; await p.connect(g)
         #expect(try g.picture().stage == .register && g.screen.zoomFrom == nil)
     }
     // The first launch after the update that brings the pictures.

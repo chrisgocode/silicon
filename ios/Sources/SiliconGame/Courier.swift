@@ -238,6 +238,7 @@ actor Courier {
         if await store.needsCloudSave { all = true }
         if all { try await fetch() }
         try await upload(includingTime: all)
+        try await decide()
         if let rules { try await migrate(rules) }
     }
     // @spec CAT-DIST-006, CLI-SYNC-024
@@ -271,7 +272,7 @@ actor Courier {
             case "expired": try await store.takeBack(u.id)
             case "rejected": try await store.takeBack(u.id, refused: true); return false
             case "review" where s.conflicts.contains(o.conflictId ?? ""): try await store.review(u.id, conflict: o.conflictId!)
-            case "review", "archived": try await store.adoptRestored(raw, heard: heard); return false
+            case "review", "archived": try await store.adoptRestored(raw, heard: heard, instead: true); return false
             default: pollAgain = true; return false
             }
         }
@@ -413,28 +414,25 @@ actor Courier {
         throw Stop.retry(after: nil)
     }
 
-    // MARK: Reviews
+    // MARK: Two saves
 
-    // @spec CLI-REV-004
-    func comparison() async throws -> ConflictAnswer {
-        if await store.record.conflict == nil { try await pass(everything: true) }
-        guard let id = await store.record.conflict else { throw NotNow.gone }
-        return try await authorized("GET", "/v1/conflicts/\(id)").read()
-    }
-    // @spec CLI-REV-006, CLI-REV-007, CLI-REV-009, CLI-REV-015
-    func choose(_ choice: Choice, shown: ConflictAnswer) async throws -> ChoiceOutcome {
-        if await store.decisions(unsent: true) > 0 {
-            try await pass(everything: false)
-            if try await comparison().comparisonId != shown.comparisonId { return .chooseAgain }
-        }
-        struct Body: Encodable { var choice: String, comparisonId: String, expected: Position }
-        do {
-            let r = try await change("resolve", "/v1/conflicts/\(shown.conflictId)/resolve", Data(compact(Body(choice: choice.rawValue, comparisonId: shown.comparisonId, expected: shown.expected)).utf8))
-            try await finished(r.answer); try await fetch()
-            return r.isNew ? .accepted : .alreadyResolved
-        } catch is Refused {
-            try await fetch()
-            return await store.record.conflict == nil ? .alreadyResolved : .chooseAgain
+    /// Two saves that cannot both go on. The one further along stays, and the server keeps the other for 90 days.
+    // @spec CLI-REV-003, CLI-REV-006, CLI-REV-007, CLI-REV-008, CLI-REV-009, CLI-REV-015, CLI-REV-019
+    private func decide() async throws {
+        for _ in 0..<3 {
+            // Later play goes first, so that the comparison holds everything made here.
+            if await store.record.conflict != nil, await store.decisions(unsent: true) > 0 { try await upload(includingTime: false) }
+            let r = await store.record
+            guard let id = r.conflict, r.reviewing, !r.recovering else { return }
+            let shown: ConflictAnswer
+            do { shown = try await authorized("GET", "/v1/conflicts/\(id)").read() } catch let r as Refused where r.status == 404 || r.status == 410 { return try await fetch() }
+            guard let choice = shown.further else { return }
+            struct Body: Encodable { var choice: String, comparisonId: String, expected: Position }
+            do {
+                let r = try await change("resolve", "/v1/conflicts/\(shown.conflictId)/resolve", Data(compact(Body(choice: choice.rawValue, comparisonId: shown.comparisonId, expected: shown.expected)).utf8))
+                try await finished(r.answer)
+                return try await fetch()
+            } catch let r as Refused where r.problem.code != "recoveryHold" { try await fetch() }
         }
     }
     struct ArchiveListing: Sendable {

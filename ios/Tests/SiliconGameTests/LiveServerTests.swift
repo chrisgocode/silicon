@@ -169,7 +169,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(p.state.cores == 3)
         #expect(p.line.wrong == [])
     }
-    @Test func twoSavesAreReviewedAndTheOtherStaysRecoverable() async throws {
+    @Test func theFurtherOfTwoSavesIsKeptAndTheOtherStaysRecoverable() async throws {
         let (p, q) = try await pair()
         p.line.connected = false; q.line.connected = false
         await p.play(20); await q.game.refresh()
@@ -179,22 +179,18 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         q.line.connected = true; try await q.settle()
         p.line.connected = true; try await p.settle()
         #expect(q.game.screen.status == .synced)
-        #expect(p.game.screen.status == .review)
-        let r = try await p.game.openReview()
-        #expect(r.versions.count >= 2 && r.choices.contains(.proposed))
-        #expect(try await p.game.choose(.proposed) == .accepted)
         try await p.settle(); try await q.settle()
+        let kept = p.state
         #expect(p.game.screen.status == .synced)
-        #expect((p.state.cores, p.state.memory) == (3, 1) && (q.state.cores, q.state.memory) == (3, 1))
-        let kept = try await p.game.recoverableSaves()
-        #expect(kept.contains { $0.deviceName == "iPad" })
-        let archive = try #require(kept.first { !$0.onThisDevice })
+        #expect(p.state.cores == 3 && q.state.memory == kept.memory)
+        let archive = try #require(try await p.game.recoverableSaves().first { !$0.onThisDevice })
+        #expect(archive.deviceName == (kept.memory == 1 ? "iPad" : "Phone"))
         guard case .needsConfirmation = try await p.game.restore(archive.id, confirmed: false) else {
             Issue.record("Missing restore preview"); return
         }
         #expect(try await p.game.restore(archive.id, confirmed: true) == .done)
         try await p.settle()
-        #expect(p.state.memory == 2 && p.state.cores == 3)
+        #expect(p.state.memory == 3 - kept.memory && p.state.cores == 3)
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
     @Test func aLongAbsenceAndAnExpiredSignInStillSync() async throws {
@@ -261,7 +257,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 6: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 7: x.line.connected.toggle()
             case 8: try await x.open() // The app was killed.
-            case 9: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            case 9: try await x.settle(4)
             default: try await x.settle(2)
             }
         }
@@ -277,7 +273,6 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         for x in phones where x.game.screen.offers.contains(.signInWithApple) { try await x.game.signInWithApple() }
         for x in phones { try await x.settle(6) }
         if phones.allSatisfy({ $0.game.screen.status == .synced }) { break }
-        for x in phones where x.game.screen.status == .review { if (try? await x.game.openReview()) != nil { do { let r = try await x.game.choose(.cloud); if trace { print("TRACE choose", x.name, r) } } catch { if trace { print("TRACE choose", x.name, error) } } } }
     }
     for x in phones { try await x.settle(3) }
     for x in phones { await x.game.refresh() }
@@ -361,7 +356,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
             case 10: if step > 6 { x.update() }; try await x.open() // The app was killed, perhaps by its update.
-            case 11: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            case 11: try await x.settle(4)
             default: try await x.settle(2)
             }
         }
@@ -437,7 +432,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
             case 10: if step > 6 { x.update("designs") }; try await x.open() // The app was killed, perhaps by its update.
-            case 11: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            case 11: try await x.settle(4)
             default: try await x.settle(2)
             }
         }
@@ -535,7 +530,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
             case 10: if step > 6 { x.update("skills") }; try await x.open() // The app was killed, perhaps by its update.
-            case 11: if x.game.screen.status == .review, x.line.connected, let r = try? await x.game.openReview() { _ = try? await x.game.choose(dice.pick(r.choices.sorted { $0.rawValue < $1.rawValue })) }
+            case 11: try await x.settle(4)
             case 12, 13:
                 x.game.openSkills(); let all = open(x)
                 if !all.isEmpty { let skill = dice.pick(all); _ = await x.game.tap(.learn(skill.item, quoted: skill.cost)) }

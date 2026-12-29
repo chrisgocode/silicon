@@ -181,9 +181,9 @@ extension Phone {
         #expect(g.screen.offers.contains(.retryAppCheck))
         return (p, g)
     }
-    /// A phone whose save disagrees with a purchase made on another device.
+    /// A phone whose save disagrees with a purchase made on another device. The server is still checking both.
     static func inConflict() async throws -> (Phone, Game) {
-        let (p, g) = try await synced()
+        let (p, g) = try await synced(); p.cloud.undecided = true
         p.connection = .none
         p.cloud.playElsewhere(p.save.id, [event(5, "buy", item: "memory", quoted: "30")])
         await p.play(g, 10)

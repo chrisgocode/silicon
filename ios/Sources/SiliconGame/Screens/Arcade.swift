@@ -259,7 +259,7 @@ struct Framed<Content: View, Keys: View>: View {
             }.padding(18).frame(maxWidth: 380).background(Color.deck).clipShape(Bezel())
                 .overlay { Bezel().stroke(Color.gold, lineWidth: 2).allowsHitTesting(false) }
                 .padding(.horizontal, 22).padding(.vertical, 12)
-                .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal).accessibilityAction(.escape, escape)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("window").accessibilityAddTraits(.isModal).accessibilityAction(.escape, escape)
         }.font(.pixel()).foregroundStyle(Color.ink).buttonStyle(Quiet())
     }
 }

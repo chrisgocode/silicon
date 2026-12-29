@@ -167,7 +167,7 @@ In priority order, use these to resolve decisions that the requirements leave op
 
 ### The trust boundary
 
-SILICON has a **local working copy** that the player can use immediately and a **confirmed cloud machine** that other devices can recover. The player sees “Saved on this device”, “Synced” or “Review two saves”. A pending sync never covers the play surface with a blocking login. Unsynced history can be lost if the only device storing it is erased. Explain that risk before account changes or deletion.
+SILICON has a **local working copy** that the player can use immediately and a **confirmed cloud machine** that other devices can recover. The player sees “Saved on this device”, “Synced” or “Comparing two saves”. A pending sync never covers the play surface with a blocking login. Unsynced history can be lost if the only device storing it is erased. Explain that risk before account changes or deletion.
 
 The server owns confirmation, paid entitlements, shared results and competitive time. A delayed sync, retired catalog or clock discrepancy can hold an action for review. Preserve the playable local branch until resolution. It can check that actions form a legal history under published rules. It cannot prove that an offline tap happened at a particular instant. Solo progress therefore carries no competitive score, tradeable value or evidence of a paid purchase. This separation lets offline play be generous without making rankings depend on a device clock.
 

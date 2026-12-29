@@ -88,25 +88,23 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-SYNC-032**: If a refresh returns 401, then the app shall expire only the originating credential if still current.
 - [ ] **CLI-SYNC-033**: When the originating session refresh succeeds, the app shall retry any still-current refused request once with its original request identity.
 
-## Save status and review
+## Save status and two saves
 
 - [x] **CLI-REV-001**: While a solo save has unconfirmed decisions or has never been confirmed, with neither recovery hold nor conflict, Saves & account shall show “Saved on this device”.
 - [x] **CLI-REV-002**: While a solo save has been confirmed with no pending decisions, conflict or recovery hold, Saves & account shall show “Synced” even offline.
-- [ ] **CLI-REV-003**: While a conflict is unresolved outside recovery hold, every play tab shall offer the save comparison in one tap through a warning key of fixed size, without blocking play.
-- [ ] **CLI-REV-004**: When comparing versions, the app shall name each supplied role and device, show those of Operations, Cycles, manual purchase count, running levels and rule version that differ or changed, and state the applicable time adjustment with the last shared sync if supplied.
-- [x] **CLI-REV-005**: When showing two versions with incompatible purchases, the app shall recommend the current cloud version and state why.
-- [x] **CLI-REV-006**: When selecting a version, the app shall submit the displayed conflict ID, comparison ID, expected position and selected role as one bound choice under MCH-CONF-003.
-- [x] **CLI-REV-007**: If a choice returns staleComparison or stalePosition with the conflict still open, then the app shall require a fresh choice against the replacement comparison under MCH-CONF-004 and MCH-CONF-005.
-- [x] **CLI-REV-008**: When the player postpones a save comparison, the app shall keep the local version playable.
-- [x] **CLI-REV-009**: If the player made a decision after a comparison was created, then the app shall upload the added history and refresh the comparison before replacing the local version.
+- [ ] **CLI-REV-003**: While two saves of one machine cannot both continue, the app shall keep every play tab usable without asking the player to choose.
+- [ ] **CLI-REV-004**: When the server offers a choice between two saves, the app shall choose the offered one of the later stage, then of the newer rule version, then with more Operations, and otherwise the cloud save.
+- [ ] **CLI-REV-005**: While a save is refused only because at most one day of its time has not passed for the server, the app shall leave the decision to the server's own recheck.
+- [ ] **CLI-REV-006**: When choosing a save, the app shall submit the conflict ID, comparison ID, expected position and selected role of the comparison it decided on as one bound choice under MCH-CONF-003.
+- [ ] **CLI-REV-007**: If a choice returns staleComparison or stalePosition with the conflict still open, then the app shall decide again on the replacement comparison under MCH-CONF-004 and MCH-CONF-005.
+- [ ] **CLI-REV-008**: While the server offers no choice between two saves, the app shall keep the local version playable.
+- [ ] **CLI-REV-009**: If the player made a decision after a comparison was created, then the app shall upload the added history and fetch the comparison again before replacing the local version.
 - [x] **CLI-REV-010**: When listing recoverable saves, the app shall distinguish on-device copies from remote copies with the eligibility and expiry supplied under MCH-ARCH-002.
 - [x] **CLI-REV-011**: While cloud recovery is in progress, the app shall show its status in place of any other save status.
 - [x] **CLI-REV-012**: When preparing to restore a cloud archive, the app shall obtain server confirmation of pending play for the affected machine before asking the player to approve replacement.
 - [x] **CLI-REV-013**: While an upload is rejected as illegal, the app shall offer to load the cloud save and keep the local one recoverable.
 - [x] **CLI-REV-014**: When adopting a different version selected on another device, the app shall keep each local decision recoverable on this device unless a confirmed receipt for its exact upload and prefix or an identified recoverable server copy proves its inclusion.
-- [x] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall close the comparison and show the current save.
-- [x] **CLI-REV-016**: When two versions in a comparison use different rule versions, the app shall say which one is on the older rules and that its production and Cycles will be raised when it moves.
-- [x] **CLI-REV-017**: When a comparison shows a rule 4 save, the app shall also show the Insights earned, the number of learned skills and every running project.
+- [ ] **CLI-REV-015**: If a choice returns staleComparison and the conflict is already resolved, then the app shall adopt the current save.
 
 ## Cloud recovery
 
@@ -154,7 +152,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-005**: When a new player first opens Machine, the app shall offer a direct route to the starting parts in Build.
 - [ ] **CLI-NAV-006**: When a tab is left, the app shall retain Build section, batch and filter, inspected project and selected branch and node for this session.
 - [ ] **CLI-NAV-007**: When a player reopens a task, the app shall restore its selection and list position unless a direct link supplies a different target.
-- [ ] **CLI-NAV-008**: The app shall track each task list's reading position by first visible item ID and offset independently for each Build section and Designs filter.
+- [ ] **CLI-NAV-008**: The app shall track each task list's reading position by first visible item ID and offset independently for each Build section and Designs list.
 - [ ] **CLI-NAV-009**: When a player follows a current in-game link, the app shall open and focus the named destination and item without performing its purchase or command.
 - [x] **CLI-NAV-010**: If a linked target no longer exists at activation, then the app shall explain the change at the caller without activating a replacement row.
 - [ ] **CLI-NAV-011**: When leaving a report, detail or Profile through Back, the app shall restore the caller's place and focus subject to CLI-EDIT-002.
@@ -169,15 +167,15 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-NAV-020**: If a player or machine switch fails, then the app shall resume the original session at its last valid task without restoring explicitly discarded edits.
 - [ ] **CLI-NAV-021**: When presenting live values across a window, the app shall derive both columns and all active offers from the same numbered machine snapshot independently of labeled historical comparisons.
 - [x] **CLI-NAV-022**: When a view appears, disappears or changes column, the app shall issue no gameplay decision solely because of that view event.
-- [x] **CLI-NAV-023**: When Machine is in front after at least 60 seconds away, it shall present a compact modal once per absence with signed net Cycles, Operations gained, time away, any capped time and Continue.
-- [x] **CLI-NAV-024**: When Continue, accessibility Escape or a valid work link is selected, the app shall dismiss the modal without changing earnings or dismissing urgent warnings.
-- [ ] **CLI-NAV-025**: When a return summary names newly opened work, the app shall link directly to its destination under CLI-NAV-009.
+- [ ] **CLI-NAV-023**: When the game is in front after at least 60 seconds away, it shall present a compact window once per absence over any tab with signed net Cycles, Operations gained, time away, any capped time and Continue.
+- [ ] **CLI-NAV-024**: When Continue, accessibility Escape or a valid work link is selected, the app shall dismiss the window without changing earnings or dismissing urgent warnings.
+- [ ] **CLI-NAV-025**: When a return summary names overheating, a finished project, new Insights or built designs, the app shall make that line a key to Coolers, Lab, Skills or the design under CLI-NAV-009.
 - [x] **CLI-NAV-026**: When the stage label is activated, Machine shall open goal and time-away details.
 - [x] **CLI-NAV-027**: When the terminal line is activated, Machine shall open the log under CLI-MSG-005.
-- [x] **CLI-NAV-028**: When an unresolved save warning exists, Machine shall keep it visible independently of the return summary.
+- [ ] **CLI-NAV-028**: When an unresolved save warning exists, the app shall keep it visible independently of the return summary.
 - [x] **CLI-NAV-029**: While Machine is the home view or a full tablet column, the app shall present the living picture, terminal line and progress with Overclock and the Lab shortcut when unlocked.
 - [ ] **CLI-NAV-030**: If a saved scroll anchor is gone, then the app shall use the fallback order of CLI-NAV-015 for the viewport, giving an explicit link or restored interaction focus precedence.
-- [x] **CLI-NAV-031**: When the stage clock is tapped, Machine shall reopen the same compact summary with no secondary report route.
+- [ ] **CLI-NAV-031**: When the clock on the picture is tapped, the app shall reopen the same compact summary with no secondary report route.
 
 - [ ] **CLI-NAV-032**: While playing, the bar shall show only Build, Lab and Skills and tapping the selected one shall request home through the normal departure checks.
 
@@ -216,26 +214,26 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-BUY-003**: While a Build purchase is offered, its row shall present the exact selected count, price and net effect of the whole batch under CLI-UI-002, CLI-UI-049 and CLI-UI-062.
 - [x] **CLI-BUY-004**: While Overclock is active, Build shall show the active multiplier alongside the production gain derived from current before and after quotes under CLI-PLAY-006.
 - [ ] **CLI-BUY-005**: When batch selection is unlocked for ordinary purchases, Build shall offer one shared batch control collapsed to a labeled picker in short windows.
-- [x] **CLI-BUY-006**: While Designs is selected, Build shall replace the batch control with Open, Next and Built filters without changing the stored quantity.
-- [x] **CLI-BUY-007**: When a player enters the Open filter, Designs shall list available designs in catalog order with their one-time prices.
-- [x] **CLI-BUY-008**: When displaying a closed design in Next, the app shall show its effect and the required, owned and missing quantities for each prerequisite.
-- [x] **CLI-BUY-009**: When a Designs filter has no entries, the app shall explain the empty result with a route to another relevant filter if one exists.
+- [ ] **CLI-BUY-006**: While Designs is selected, Build shall replace the batch control with To build and Built without changing the stored quantity.
+- [ ] **CLI-BUY-007**: When a player enters To build, Designs shall list available designs in catalog order with their one-time prices, followed by the closed ones of CLI-UI-054.
+- [ ] **CLI-BUY-008**: When displaying a closed design in To build, the app shall show its effect and the required, owned and missing quantities for each prerequisite.
+- [ ] **CLI-BUY-009**: When a Designs list has no entries, the app shall say so in one line.
 - [x] **CLI-BUY-010**: When a purchase press begins, the app shall bind it to the displayed machine, item, count and quote.
 - [x] **CLI-BUY-011**: If the bound target, level count, price, eligibility or promised effect differs at release or execution, then the app shall reject that press without spending and display the revised offer or reason.
 - [x] **CLI-BUY-012**: When processing repeated purchase taps, the app shall revalidate each original offer in execution order without authorizing a different price or quantity with an earlier tap.
 - [x] **CLI-BUY-013**: While a design purchase is pending, the app shall disable further submissions of that purchase.
-- [x] **CLI-BUY-014**: When an entry in the current Open list is built manually or automatically, the app shall retain it as an inert Built row until leaving that list, even if scrolled offscreen or inspecting its details.
-- [x] **CLI-BUY-015**: When designs become eligible while Open is visible, the app shall append them after existing rows until the player reenters Open.
+- [ ] **CLI-BUY-014**: When an entry in the current To build list is built manually or automatically, the app shall retain it as an inert Built row until leaving that list, even if scrolled offscreen or inspecting its details.
+- [ ] **CLI-BUY-015**: When designs become eligible while To build is visible, the app shall leave every listed design at its place and append only those that were not listed before, until the player reenters the list.
 - [ ] **CLI-BUY-016**: While a purchase is being pressed, the app shall keep notices, unlocks and purchase feedback from moving another price under the touch.
 - [x] **CLI-BUY-017**: When a purchase commits under CLI-SAVE-001, the app shall update the visible row and header without covering the balance.
 - [ ] **CLI-BUY-018**: When a player-initiated Build purchase commits, the app shall announce its item, quantity and resulting effect once to VoiceOver without announcing production ticks.
 - [ ] **CLI-BUY-019**: If a manual purchase fails, then the app shall show its reason at the original row with retry available only for a still-purchasable item.
-- [x] **CLI-BUY-020**: When the player follows a shortage in Next, the app shall focus the corresponding Build part under CLI-NAV-009.
+- [ ] **CLI-BUY-020**: When the player follows a shortage in To build, the app shall focus the corresponding Build part under CLI-NAV-009.
 - [x] **CLI-BUY-021**: While Power is locked, Build shall offer ordinary purchases only in single levels.
 - [x] **CLI-BUY-022**: When comparing purchase offers, the app shall compare the full quoted gain or resulting benefit independently of elapsed time, balance growth and display rounding, subject to CLI-BUY-011.
-- [x] **CLI-BUY-023**: If the last purchasable Open entry becomes Built during the visit, then Designs shall show the empty explanation without displacing retained rows.
+- [ ] **CLI-BUY-023**: If the last entry of To build becomes Built during the visit, then Designs shall show the empty line without displacing retained rows.
 - [x] **CLI-BUY-024**: If an unseen design is built automatically, then the app shall move its New marker to Built under CLI-UI-057.
-- [x] **CLI-BUY-025**: When the player follows a design link from a return summary, the app shall resolve its ID to Built if installed or Open if still available.
+- [ ] **CLI-BUY-025**: When the player follows a design link from a return summary, the app shall resolve its ID to Built if installed or To build if still available.
 
 ## Lab and research plans
 
@@ -261,7 +259,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-005**: When compatible rules are adopted, the app shall reevaluate the Skills tab in place from the adopted save.
 - [x] **CLI-TREE-006**: While the skill tree is locked, the app shall reveal no branch contents.
 - [ ] **CLI-TREE-007**: While all catalog nodes, paths, touch targets and the selected detail fit together at the current text size outside accessibility sizes, Skills shall show a single board with every branch connected to a processor in catalog order.
-- [ ] **CLI-TREE-008**: While displaying the board, Skills shall distinguish learned nodes by checks, selection by an outline, satisfied prerequisites by dotted paths regardless of price and blocked paths by muted tracks.
+- [ ] **CLI-TREE-008**: While displaying the board, Skills shall distinguish learned nodes by checks, learnable ones by a plus, selection by an outline, satisfied prerequisites by dotted paths regardless of price and blocked paths by muted tracks.
 - [x] **CLI-TREE-009**: While an unlocked tree is viewed at accessibility text sizes, Skills shall use the branch list of CLI-UI-086.
 - [x] **CLI-TREE-010**: When a player inspects a skill in either layout, Skills shall update the selection and detail without spending Insights.
 - [x] **CLI-TREE-011**: While comparing nodes on the board, Skills shall keep the detail area in place.
@@ -285,7 +283,6 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-EDIT-005**: The app shall commit a plan, skill rebuild or profile draft only on its explicit Save or Confirm action.
 - [x] **CLI-EDIT-006**: While a local editor submission is pending, the app shall prevent repeated confirmation or discard of the submitted draft as if still unsubmitted.
 - [x] **CLI-EDIT-007**: If a recoverable editor write fails while its owner and binding remain valid, then the app shall retain the draft for explicit retry with a visible error and the previous committed state intact.
-- [ ] **CLI-EDIT-008**: When the player postpones an urgent comparison opened over an editor, the app shall restore the draft and focus if still valid.
 - [x] **CLI-EDIT-009**: When the app enters the background without terminating, the app shall retain unfinished drafts in memory subject to the order decision in CLI-UI-099.
 - [x] **CLI-EDIT-010**: When relaunching after termination, the app shall restore only committed editor values.
 - [x] **CLI-EDIT-011**: When adopted state changes plan eligibility, the app shall refresh the plan editor against the current machine.
@@ -302,7 +299,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-EDIT-022**: When reviewing retained order changes, the app shall offer Apply against the current base or Discard.
 - [x] **CLI-EDIT-023**: If the base changes again before Apply executes, then the app shall require review against the new base under CLI-EDIT-013 without recording the prior submission.
 - [x] **CLI-EDIT-024**: When a player explicitly retries a failed editor write still valid under CLI-EDIT-007, the app shall treat the retry as a new attempt after the prior failure is known.
-- [x] **CLI-EDIT-025**: If the app backgrounds while a discard prompt or unresolved comparison covers the order editor, then the app shall withhold the changed draft from automatic submission until reviewed Apply or Discard, even after Keep editing.
+- [ ] **CLI-EDIT-025**: If the app backgrounds while a discard prompt covers the order editor, then the app shall withhold the changed draft from automatic submission until reviewed Apply or Discard, even after Keep editing.
 - [x] **CLI-EDIT-026**: When a player applies reviewed order changes against a valid base, the app shall replace the entire displayed switch and reserve configuration in one decision under CLI-UI-099.
 - [x] **CLI-EDIT-027**: While a local editor write is outstanding, the app shall defer requested navigation out of that editor until success or return control to the editable draft on failure.
 - [x] **CLI-EDIT-028**: If adopted state makes a project in an otherwise valid plan draft unavailable, then the app shall flag that entry and block Save until the player removes it or reloads the current plan.
@@ -336,7 +333,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-025**: When the player saves a research plan, the app shall record it as one decision.
 - [x] **CLI-UI-026**: While research is open, the app shall say which project automatic research starts next or why it starts none.
 - [x] **CLI-UI-027**: While a research plan is set and an open project is not in it, the app shall offer to add that project.
-- [ ] **CLI-UI-028**: When a rule 2 machine reaches one or more stages through local play, including time away, the app shall make one card available on Machine naming each stage, its production multiplier, what it opens and the joint rise in prices and saved Cycles.
+- [ ] **CLI-UI-028**: When a rule 2 machine reaches one or more stages through local play, including time away, the app shall make one card available from any tab naming each stage, its production multiplier, what it opens and the joint rise in prices and saved Cycles.
 - [ ] **CLI-UI-029**: While a stage or rules notice remains on Machine, the app shall keep play controls usable without requiring dismissal.
 - [ ] **CLI-UI-030**: When a stage or rules notice first appears on Machine, the app shall announce it once to VoiceOver without moving focus.
 - [x] **CLI-UI-031**: When the save on a device moves to another rule version, by its own request or by adopting a save that another device moved, the app shall show one card with the stages whose factor the move adds to production, the production before and after, and that nothing was taken away.
@@ -361,12 +358,12 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-050**: While a rule 2 machine is visible, the app shall name no part as a limit on production.
 - [ ] **CLI-UI-051**: While playing a rule 3 save, the app shall apply CLI-UI-015 through CLI-UI-030 and CLI-UI-033 through CLI-UI-050 as for rule 2 except CLI-UI-040 and the Designs exceptions in CLI-UI-052 through CLI-UI-057.
 - [ ] **CLI-UI-052**: While the first upgrade is open under rule 3, Build shall offer Designs after the available parts sections with the count of open designs in place of production share.
-- [ ] **CLI-UI-053**: While the first upgrade remains locked under rule 3, Build shall offer Designs alongside the starting pair with at most one closed design in Next.
-- [ ] **CLI-UI-054**: When showing Next, Designs shall list the next three or fewer closed designs from reached stages in catalog order subject to the earlier limit in CLI-UI-053.
+- [ ] **CLI-UI-053**: While the first upgrade remains locked under rule 3, Build shall offer Designs alongside the starting pair with at most one closed design.
+- [ ] **CLI-UI-054**: When showing To build, Designs shall list the next three or fewer closed designs from reached stages in catalog order subject to the earlier limit in CLI-UI-053.
 - [x] **CLI-UI-055**: While further closed designs exist beyond those of CLI-UI-053 and CLI-UI-054 (the next closed ones), the app shall neither show nor count them.
 - [ ] **CLI-UI-056**: When showing Built, Designs shall list every installed design with its current benefit.
-- [x] **CLI-UI-057**: When a design opens, the app shall retain New on the design and section until leaving the section or app after the marked entry was displayed on this device in Open or Built.
-- [x] **CLI-UI-058**: While a part of a rule 3 machine has a further milestone, its row shall show at which number it doubles and how many are missing, as text and as a bar, and shall show neither after the last milestone.
+- [ ] **CLI-UI-057**: When a design opens, the app shall retain New on the design and section until leaving the section or app after the marked entry was displayed on this device in To build or Built.
+- [ ] **CLI-UI-058**: While a part of a rule 3 machine has a further milestone, its tile shall show the way to it as a bar ending in ×2, its details shall show at which number it doubles and how many are missing, and both shall drop this after the last milestone.
 - [x] **CLI-UI-059**: While a rule 3 machine has reached the stage that opens power, the app shall also let the player choose Next, which buys the levels missing until the part's next milestone.
 - [x] **CLI-UI-060**: While Next is chosen, a tap shall buy one level of anything without milestones and as many as Max of a part that has passed its last milestone.
 - [x] **CLI-UI-061**: When a player buys a design, the app shall buy exactly one level, whatever amount is chosen.
@@ -422,6 +419,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-111**: When updating any view, the app shall reject results from another session or machine, a superseded view request or a snapshot older than the one already shown.
 - [x] **CLI-UI-112**: The app shall show every screen, system sheet, keyboard and its launch screen in dark colors, whatever appearance the device is set to.
 - [x] **CLI-UI-113**: The app shall give its own text and symbols a contrast of at least 7 to 1 on the background they stand on and at least 4.5 to 1 on filled controls.
+- [ ] **CLI-UI-114**: While a design can be bought or a Lab slot is free with an affordable level, the app shall mark Build or Lab respectively in text and shape while another tab is open.
+- [ ] **CLI-UI-115**: While a price exceeds the saved Cycles, its button shall show the time until income without Overclock covers it, rounded up to one unit, and shall drop that time beyond 99 days.
+- [ ] **CLI-UI-116**: When a purchase, project start or learned skill is saved, the app shall answer with a light knock and a burst of pixels on that tile, replaced by a short light under reduced motion.
+- [ ] **CLI-UI-117**: While Build shows the picture, the app shall offer Overclock on it with the same state and effect as on Machine.
 
 ## The living machine
 
@@ -489,7 +490,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [x] **CLI-PIC-049**: The app shall remember on the device, for each save, the stage whose picture was last shown, and shall start the zoom of CLI-PIC-020 (a new stage) there.
 - [x] **CLI-PIC-050**: If the app remembers no stage for a save, then it shall show the picture of the present stage without a zoom.
-- [ ] **CLI-PIC-051**: When a stage or rules card is pending, Machine shall retain a compact notice linking to the full card until dismissal independently of any pending zoom.
+- [ ] **CLI-PIC-051**: When a stage or rules card is pending, the app shall retain a compact notice linking to the full card until dismissal, on the picture in Machine and Build and as a key of fixed size in the header elsewhere, independently of any pending zoom.
 - [x] **CLI-PIC-052**: When the picture comes into sight, it shall show the machine and Overclock as they are at that moment, without repeating what happened out of sight, except for a waiting zoom.
 - [x] **CLI-PIC-053**: The picture shall draw the line of every part that the player owns at least 3 points wide.
 - [ ] **CLI-PIC-054**: When the window changes size during a zoom and Machine stays visible, the picture shall continue the zoom at the new size.
@@ -597,13 +598,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 - [x] **CLI-REV-018**: While no save problem requires attention, the app shall keep routine sync status in Saves & account without a persistent cloud icon on play tabs.
 - [x] **CLI-REV-019**: While recovery hold is active, the app shall suspend ordinary conflict selection and cloud archive restoration without blocking the recovery actions of CLI-REC-001 through CLI-REC-007.
-- [ ] **CLI-REV-020**: When listing version choices, the app shall head each version with its role and supplied device name, including both in the spoken label of its Keep action even when names coincide, separately from a time recheck.
-- [x] **CLI-REV-021**: When displaying a comparison, the app shall enable only the current server choices under MCH-CONF-006 through MCH-CONF-010 even during a recheck.
-- [x] **CLI-REV-022**: When explaining a save difference, the app shall limit claims to supplied comparison data without inferring individual purchases from totals.
-- [x] **CLI-REV-023**: When a refreshed comparison replaces an earlier one, the app shall mark changed values by version role including missing fields, jobs, Insights, learned skill counts, rules, timing and eligible actions.
-- [x] **CLI-REV-024**: When a replacement comparison arrives, the app shall announce the refresh with obsolete actions removed.
-- [x] **CLI-REV-025**: When a conflict is resolved elsewhere, the app shall close the comparison with an explanation of where any retained local play went.
-- [x] **CLI-REV-026**: If loading a comparison fails, then the app shall offer Retry and Decide later.
+- [ ] **CLI-REV-021**: When choosing a save, the app shall consider only the current server choices under MCH-CONF-006 through MCH-CONF-010.
+- [ ] **CLI-REV-025**: When the machine on this device gives way to a save that was further along, the app shall say so once on the terminal line and name Old saves as the place of the other one.
 - [x] **CLI-REV-027**: When loading recoverable saves, the app shall present local and remote results independently with distinct checking, populated, confirmed empty, unavailable and failed states per source.
 - [x] **CLI-REV-028**: If an archive source is unavailable, then the app shall explain the applicable connection, preference or sign-in restriction.
 - [x] **CLI-REV-029**: If fetching an archive page fails, then the app shall mark the affected list incomplete with a Retry action.

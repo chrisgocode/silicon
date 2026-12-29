@@ -10,7 +10,8 @@ import XCTest
             app.go("portrait")
             app.show("profile.edit", "messages", "account", "motion", "profile.portrait")
             app.says("profile.name", "Guest")
-            app.absent("profile.title", "cycles", "rate", "tab.build", "buy.core")
+            app.absent("profile.title")
+            app.behind("cycles", "rate", "tab.build", "buy.core")
             if tab == "machine" { try audit(app) }
             app.go("back")
             if tab == "machine" { app.show("stage") } else { XCTAssertTrue(app.buttons["tab." + tab].isSelected) }
@@ -95,8 +96,9 @@ import XCTest
         let app = scenario("adaServer")
         app.go("portrait")
         app.show("profile.name", "profile.portrait.1", "profile.title.1", "profile.stats")
-        app.absent("profile.stage", "cycles", "rate", "rank", "share", "invite", "search", "upload", "contact")
-        let spoken = app.descendants(matching: .any).allElementsBoundByIndex.map {
+        app.behind("cycles", "rate")
+        app.absent("profile.stage", "rank", "share", "invite", "search", "upload", "contact")
+        let spoken = app.element("page").descendants(matching: .any).allElementsBoundByIndex.map {
             $0.label + " " + ($0.value as? String ?? "")
         }.joined(separator: " ")
         for secret in ["Server", "owner-secret", "machine-secret", "Insights", "Cycles", "Operations", "Ada@example.org"] {

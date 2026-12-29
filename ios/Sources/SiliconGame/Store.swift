@@ -543,7 +543,12 @@ actor Store {
         let held = try JSONDecoder().decode(Delayed.self, from: r.body)
         _ = try adopt(held.raw, heard: held.heard, through: held.last, trimmed: held.trimmed, finishing: "heldCommit")
     }
-    func adoptRestored(_ raw: Data, heard: Heard) throws { _ = try adopt(raw, heard: heard, through: nil, puttingAside: decisions(unsent: true) > 0) }
+    /// `instead` says that the save played here gave way to another one.
+    // @spec CLI-REV-014, CLI-REV-025
+    func adoptRestored(_ raw: Data, heard: Heard, instead: Bool = false) throws {
+        _ = try adopt(raw, heard: heard, through: nil, puttingAside: decisions(unsent: true) > 0)
+        if instead { notices.append(.otherSaveFurther) }
+    }
 
     /// Keeps a downloaded catalog only if it is exactly the one the server named and this app can run it.
     // @spec CAT-DIST-005, CAT-DIST-006
@@ -580,6 +585,7 @@ actor Store {
     // MARK: Recoverable saves
 
     #if DEBUG && os(iOS)
+    func showOtherSave() { notices.append(.otherSaveFurther) }
     private var nextOffer: (@Sendable (inout Upgrade) -> Void)?
     func replaceNextOffer(_ adjust:@escaping @Sendable (inout Upgrade) -> Void) { nextOffer = adjust }
     func removeJourneyRegulator() throws {

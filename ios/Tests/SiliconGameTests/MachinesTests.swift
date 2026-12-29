@@ -120,24 +120,6 @@ private let rich = String(repeating: "9", count: 20)
         #expect(says(g.screen.card?.text, "automatic research", "again"))
         #expect(says(g.screen.card?.spoken, "automatic research", "again"))
     }
-    // Pins: the comparison names the rules of each side (machine, replay protocol).
-    // @spec CLI-REV-016
-    @Test(arguments: [Choice.cloud, .proposed]) func aReviewSaysWhichSaveIsOnOlderRules(_ older: Choice) async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0], old = p.save.state
-        let new = try TestEngine.run([], from: old, catalog: machines).0
-        for (name, side) in [("cloud", Choice.cloud), ("proposed", .proposed)] {
-            p.cloud.conflicts[id]![name] = p.cloud.branch(name, name, side == older ? old : new, purchases: 1, rules: side == older ? foundation : machines)
-        }
-        for v in try await g.openReview().versions {
-            #expect((v.olderRules != nil) == (v.choice == older))
-            if v.choice == older { #expect(says(v.olderRules, "older", "production", "Cycles")) }
-        }
-    }
-    // @spec CLI-REV-016
-    @Test func aReviewUnderOneSetOfRulesSaysNothingAboutThem() async throws {
-        let (_, g) = try await Phone.inConflict()
-        #expect(try await g.openReview().versions.allSatisfy { $0.olderRules == nil })
-    }
 }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct StagesOnScreen {

@@ -45,7 +45,7 @@ private struct MachineStack: Layout {
 private struct Console: View {
     let game: Game, calm: Bool
     enum Page: String, Identifiable {
-        case profile, account, messages, review, plan, stage, card
+        case profile, account, messages, plan, stage, card
         var id: Self { self }
     }
     @SwiftUI.Environment(\.dynamicTypeSize) var textSize
@@ -136,7 +136,7 @@ private struct Console: View {
         .allowsHitTesting(!covered).accessibilityHidden(covered)
         .overlay {
             if let page = sheet {
-                destination(page).background(Color.wafer.ignoresSafeArea()).accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
+                destination(page).background(Color.wafer.ignoresSafeArea()).accessibilityElement(children: .contain).accessibilityIdentifier("page").accessibilityAddTraits(.isModal)
                     .onAppear { AccessibilityNotification.ScreenChanged().post() }
             } else if let summary = welcome {
                 ReturnDialog(summary: summary, dismiss: { summaryClosed = summary }) { returnLinks(summary) }
@@ -328,18 +328,13 @@ private struct Console: View {
         }.lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
             .modifier(Said(id: id,text: spoken ?? p.spoken[id] ?? (value.exact + " " + label)))
     }
-    // @spec CLI-EDIT-008, CLI-REV-001, CLI-REV-002, CLI-REV-003, CLI-REV-011, CLI-SET-007, CLI-SET-008
+    // @spec CLI-REV-001, CLI-REV-002, CLI-REV-003, CLI-REV-011, CLI-SET-007, CLI-SET-008
     // Urgent actions occupy the counter bar. They never insert a row above play.
     @ViewBuilder var warnings: some View {
         if s.offers.contains(.retrySaving) {
             warning("Retry save", "save.warning") { Task { try? await game.accept(.retrySaving) } }
         } else if s.status == .recovering {
             warning("Recovery", "recovery") { sheet = .account }
-        } else if s.status == .review {
-            warning("Review saves", "review") {
-                if game.view.orders != nil { game.reviewOrders = true }
-                sheet = .review
-            }
         } else if !s.offers.isEmpty {
             warning("Account", "reviewAccount") { sheet = .account }
         } else if let c = s.card, tab == .lab || tab == .skills {
@@ -352,7 +347,7 @@ private struct Console: View {
         Button(action: action) {
             Sprite(art, 21).frame(width: 40, height: 40).background(Color.raised).border(Color.gold, width: 2)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
-        }.accessibilityLabel(label).accessibilityIdentifier(id).accessibilityFocused($caller, equals: id == "review" ? .review : .account)
+        }.accessibilityLabel(label).accessibilityIdentifier(id).accessibilityFocused($caller, equals: .account)
     }
 
     // @spec CLI-NAV-026, CLI-NAV-027, CLI-NAV-028, CLI-NAV-029
@@ -492,7 +487,6 @@ private struct Console: View {
     @ViewBuilder func destination(_ page: Page) -> some View {
         switch page {
         case .profile, .account: PlayerPage(game:game, system:reduced || calm, account:page == .account, close:close)
-        case .review: ReviewSheet(game:game, close:close)
         case .plan:
             PlanSheet(projects:p.projects,plan:p.plan,committed:s.state.plan,close:close) { decision, shown in
                 await game.tap(decision,checking:.plan(shown))
@@ -581,6 +575,7 @@ struct Figure: View {
 extension Notice {
     var headline: String {
         switch self {
+        case .otherSaveFurther: "Your other save was further along"
         case .timeRemoved(let seconds): span(seconds) + " removed · See log"
         case .rulesChanged: "Rules updated · See log"
         case .connectToRestoreAwayTime: "Connect to restore time away"
@@ -595,6 +590,7 @@ struct NoticeRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             switch notice {
+            case .otherSaveFurther: text("Your other save was further along", "It is open now. The one from here is in Old saves for 90 days.")
             case .timeRemoved(let s): text("\(span(s)) removed", "The server saw less time pass. All purchases are kept.")
             case .rulesChanged(let what): text("Rules updated", what.joined(separator: "\n"))
             case .connectToRestoreAwayTime: text("Time away is missing", "The clock moved back. Connect once to get it.")

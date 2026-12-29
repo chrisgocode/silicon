@@ -3,41 +3,6 @@ import Testing
 @testable import SiliconGame
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct NavigationRecovery {
-    // Pins the choices returned by Machine independently of the clock task.
-    // @spec CLI-REV-021, CLI-REV-004, CLI-REV-006
-    @Test(arguments: [true, false]) func onlyTheCurrentChoicesCanBeSubmitted(_ withdrawn: Bool) async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]
-        p.cloud.conflicts[id]!["rechecking"] = true
-        p.cloud.conflicts[id]!["lastSyncAt"] = nil
-        p.cloud.conflicts[id]!["choices"] = withdrawn ? [] : ["cloud", "recheck"]
-        let review = try await g.openReview()
-        #expect(review.lastSharedSync == nil)
-        #expect(review.choices == (withdrawn ? [] : [.cloud, .recheck]))
-        p.cloud.forget()
-        _ = try? await g.choose(withdrawn ? .cloud : .proposed)
-        #expect(p.cloud.requests("POST /v1/conflicts").isEmpty)
-        #expect(g.screen.status == .review)
-    }
-
-    // @spec CLI-REV-023, CLI-REV-007
-    @Test func aMissingLastSyncIsAChangeEvenWhenDeviceNamesAreIdentical() async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]
-        var c = try #require(p.cloud.conflicts[id])
-        var proposed = try #require(c["proposed"] as? JSON)
-        proposed["deviceName"] = (c["cloud"] as? JSON)?["deviceName"]
-        c["proposed"] = proposed
-        p.cloud.conflicts[id] = c
-        let first = try await g.openReview()
-        try #require(first.lastSharedSync != nil)
-        c.removeValue(forKey: "lastSyncAt")
-        c["comparisonId"] = "replacement"
-        p.cloud.conflicts[id] = c
-        let second = try await g.openReview()
-        #expect(second.changed.contains("lastSyncAt"))
-        #expect(second.lastSharedSync == nil && second.versions.count == 2)
-        #expect(!second.changed.contains("deviceName"))
-    }
-
     private func archive() async throws -> (Phone, Game, String) {
         let (p, g) = try await Phone.synced()
         let branch = p.cloud.branch("before", "Other iPad", p.save.state, purchases: 1)

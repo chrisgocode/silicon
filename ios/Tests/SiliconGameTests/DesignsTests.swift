@@ -437,13 +437,6 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         #expect(says(g.screen.summary?.limit, "hot", Words.span(paid)))
         #expect(says(g.screen.summary?.limit, "cooler") == (coolers == 2))
     }
-    // @spec CLI-REV-004, CLI-UI-066
-    @Test func aReviewNamesTheRunningProjectAsTheCatalogDoes() async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0], other = building("workstation") { $0.job = .init(startId: "job", feature: "cooling", level: 3, dueTick: 900, paid: "1", bonusBps: 500) }
-        p.offerDesigns(); for name in ["cloud", "proposed"] { p.cloud.conflicts[id]![name] = p.cloud.branch(name, name, other, purchases: 1, rules: designs) }
-        // This phone may still be on older rules, which have never heard of the project.
-        #expect(try await g.openReview().versions.allSatisfy { v in v.jobs.count == 1 && says(v.jobs[0], "Cooling", "3") })
-    }
     // @spec CLI-TIME-011, CLI-UI-051
     @Test func theReturnSummaryNamesProjectsByTheirCatalogName() async throws {
         let (p, g) = try await Phone.builder(building("computer") { $0.cycles = rich })

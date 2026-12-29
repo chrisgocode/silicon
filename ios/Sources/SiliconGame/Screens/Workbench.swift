@@ -31,11 +31,12 @@ struct Workbench: View {
         switch state.filter {
         case "built": return section?.built ?? []
         default:
-            let ready = section?.rows ?? []
+            // During a visit every tile keeps its place, whether it is bought, becomes available or stays closed.
+            let now = (section?.rows ?? []) + (section?.closed ?? [])
             let installed = Set((section?.built ?? []).map(\.item))
             return state.openOrder.compactMap { initial in
-                ready.first { $0.item == initial.item } ?? (installed.contains(initial.item) ? initial : nil)
-            } + ready.filter { row in !state.openOrder.contains { $0.item == row.item } } + (section?.closed ?? [])
+                now.first { $0.item == initial.item } ?? (installed.contains(initial.item) ? initial : nil)
+            } + now.filter { row in !state.openOrder.contains { $0.item == row.item } }
         }
     }
     // @spec CLI-NAV-016
@@ -101,10 +102,11 @@ struct Workbench: View {
             if new == "open" { game.browseOpen() }
             else if old == "built" || old == "open", old != new { game.finishBrowsing() }
         }
-        .onChange(of: key == "open" ? section?.rows.map(\.item) : nil, initial: true) { _, ids in
-            guard let ids else { return }
-            let prior = Set(state.openOrder.map(\.item))
-            state.openOrder += (section?.rows ?? []).filter { ids.contains($0.item) && !prior.contains($0.item) }
+        .onChange(of: key == "open" ? [section?.rows ?? [], section?.closed ?? []].map { $0.map(\.item) } : nil, initial: true) { _, ids in
+            guard ids != nil else { return }
+            for row in (section?.rows ?? []) + (section?.closed ?? []) {
+                if let i = state.openOrder.firstIndex(where: { $0.item == row.item }) { state.openOrder[i] = row } else { state.openOrder.append(row) }
+            }
         }
         .window(Binding(get:{ details != nil }, set:{ if !$0 { details = nil } })) { if let u = details { detail(u) } }
     }
@@ -141,9 +143,9 @@ struct Workbench: View {
                         if u.isNew { Spacer(minLength: 0); Sprite("star", 16) }
                     }
                     // A name with two lines grows into this gap, so the rows below stay in line with the tile beside it.
-                    Spacer(minLength: 0)
+                    if !closed { Spacer(minLength: 0) }
                     if !closed { Text(Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea) }
-                }.frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity, alignment: .topLeading).contentShape(Rectangle())
+                }.frame(maxWidth: .infinity, minHeight: closed ? 26 : 48, maxHeight: closed ? nil : .infinity, alignment: .topLeading).contentShape(Rectangle())
             }.accessibilityIdentifier((built ? "built." : coming ? "closed." : "detail.") + id)
                 .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owned) owned, \(max(0,$0.count-$0.owned)) missing" }.joined(separator:", "))
             if group != .designs {
@@ -154,7 +156,9 @@ struct Workbench: View {
             }
             if !closed { price(u, installed) }
             if closed {
-                Text(u.brief ?? Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea).accessibilityIdentifier("effect."+id)
+                Text(u.brief ?? Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("effect."+id)
+                // Beside a tile with more text the gap stands above the key and not between name and effect.
+                Spacer(minLength: 0)
                 ForEach(u.needs.filter { $0.count > $0.owned },id:\.item) { need in
                     Button {
                         let g = PartGroup.allCases.first { $0.items.contains(need.item) } ?? .compute

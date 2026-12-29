@@ -50,7 +50,7 @@ import XCTest
     func testDesignsUseTheSameTwoColumns() {
         let app = scenario("longBuild")
         app.go("tab.build", "section.designs")
-        for (filter, prefix) in [("open", "buy."), ("next", "closed."), ("built", "built.")] {
+        for (filter, prefix) in [("open", "buy."), ("open", "closed."), ("built", "built.")] {
             app.go("designs." + filter)
             let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
             XCTAssertTrue(appears(tiles.element(boundBy: 1), within: 4), filter)
@@ -58,7 +58,7 @@ import XCTest
         }
     }
 
-    // @spec CLI-LAY-019, CLI-LAY-021
+    // @spec CLI-LAY-019, CLI-LAY-021, CLI-UI-117
     func testRunningOverclockKeepsControlsStill() {
         let app = launch()
         let stage = app.buttons["stage"].frame, boost = app.buttons["overclock"]
@@ -67,6 +67,14 @@ import XCTest
         boost.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertEqual(app.buttons["stage"].frame, stage)
         app.absent("status", "refusal")
+        app.go("tab.build")
+        app.disabled("overclock")
+        app.terminate()
+        let fresh = launch()
+        fresh.go("tab.build", "overclock")
+        fresh.disabled("overclock")
+        fresh.go("tab.build")
+        fresh.disabled("overclock")
     }
 
     // @spec CLI-NAV-004, CLI-NAV-009, CLI-TREE-006, CLI-UI-082
@@ -95,7 +103,7 @@ import XCTest
         app.go("section.designs", "designs.built")
         app.absent("batch", "batch.max")
         let built = bring("built.bus", in: app).frame.minY
-        app.go("designs.next", "designs.built")
+        app.go("designs.open", "designs.built")
         XCTAssertEqual(app.element("built.bus").frame.minY, built, accuracy: 2)
         app.go("tab.lab", "tab.build")
         XCTAssertTrue(app.buttons["designs.built"].isSelected)
@@ -140,8 +148,9 @@ import XCTest
 
     // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-025, CLI-NAV-028, CLI-NAV-031, CLI-TIME-011, CLI-BUY-024, CLI-BUY-025, CLI-UI-057
     func testReturnLinksFollowAnAutomaticallyInstalledDesign() throws {
-        let app = scenario("cappedReturnWithConflictAndNewCopper")
-        app.says("return.summary", "Cycles", "Operations", "Overheated")
+        let app = scenario("cappedReturnWithNewCopper")
+        app.says("return.summary", "Cycles", "Operations")
+        app.says("return.coolers", "too hot", "Coolers")
         XCTAssertTrue(app.buttons["continue"].wait(for: \.isHittable, toEqual: true, timeout: 4))
         // The dimmed game stays visible, but only the window accepts input.
         XCTAssertEqual(app.buttons["continue"].frame.midX, app.frame.midX, accuracy: 2)
@@ -151,7 +160,7 @@ import XCTest
         app.absent("return.report", "return.active")
         app.go("continue")
         XCTAssertTrue(app.element("return.summary").waitForNonExistence(timeout: 4))
-        app.show("review", "overclock")
+        app.show("overclock")
         app.go("tab.build", "tab.build")
         app.absent("continue", "return.summary")
         app.go("return.clock")
@@ -162,16 +171,15 @@ import XCTest
         app.says("built.copper", "New")
         app.go("tab.build", "tab.build")
         XCTAssertFalse(app.element("built.copper").label.contains("New"))
-        app.show("review")
     }
 
     // @spec CLI-UI-005, CLI-NAV-023, CLI-NAV-024, CLI-NAV-031
     func testReturnDialogAtLargestTypeKeepsContinueReachable() {
-        let app = scenario("cappedReturnWithConflictAndNewCopper", largestText)
+        let app = scenario("cappedReturnWithNewCopper", largestText)
         XCTAssertTrue(app.buttons["continue"].isHittable)
         app.go("continue")
         app.absent("continue", "return.summary")
-        app.show("review", "return.clock")
+        app.show("return.clock")
     }
 
     // @spec CLI-NAV-023, CLI-NAV-024, CLI-NAV-031
@@ -184,7 +192,7 @@ import XCTest
             app.show("return.summary")
             let credits = app.element("return.summary").label
             XCTAssertTrue(credits.contains("Cycles"))
-            XCTAssertFalse(credits.contains("Overheated"))
+            app.absent("return.coolers")
             app.go("continue")
             XCTAssertTrue(app.buttons["overclock"].wait(for: \.isHittable, toEqual: true, timeout: 5))
             app.show("return.clock")
@@ -261,7 +269,7 @@ import XCTest
         let button = app.element("buy.copper"), frame = button.frame
         button.doubleTap()
         app.disabled("buy.copper")
-        app.show("installed.copper", "designs.empty")
+        app.show("installed.copper")
         XCTAssertEqual(app.element("installed.copper").frame.midY, frame.midY, accuracy: 1)
         XCTAssertEqual(app.element("installed.copper").frame.minY, frame.minY, accuracy: 1)
         app.go("detail.copper", "back")
@@ -280,8 +288,6 @@ import XCTest
     func testShortageOpensThePartWithoutBuyingIt() {
         let app = launch()
         app.go("tab.build", "section.designs", "designs.open")
-        app.show("designs.empty")
-        app.go("designs.next")
         app.says("closed.copper", "core", "4", "1", "3")
         app.show("effect.copper")
         app.go("shortage.copper.core")

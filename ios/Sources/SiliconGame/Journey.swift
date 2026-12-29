@@ -11,7 +11,7 @@ private struct StillClock: DeviceClock {
 extension Environment {
     public mutating func prepareJourney(_ name: String) throws {
         try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
-        if ["powerCatalogRevisions","cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
+        if ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
         if name.hasPrefix("changeDuringPress.") || name == "returnBoundary" { clock = StillClock() }
         if JourneyService.handles(name) {
             clock = StillClock()
@@ -29,7 +29,7 @@ extension Game {
     public func seedJourney(_ name: String) async throws {
         if name == "incompatibleBuild" { try await store.require(build:environment.build+1) }
         if case let .skills(book) = rules?.catalog {
-            let server = ["powerCatalogRevisions","cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","removeRefinementOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","twiceReplacedOrders","slowFirstOrderWriteFails"]
+            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","removeRefinementOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","twiceReplacedOrders","slowFirstOrderWriteFails"]
             if server.contains(name) || name.hasPrefix("changeDuringPress.") {
                 try await seedMachine(store,book:book,name:name)
             }
@@ -80,7 +80,7 @@ extension Game {
             afterBackground = {
                 try await source.change { $0.mark -= 60; $0.continuous -= 60 }
             }
-        case "cappedReturnWithConflictAndNewCopper","removeCopperOnReportLink":
+        case "cappedReturnWithNewCopper","removeCopperOnReportLink":
             guard case .skills(let book) = rules?.catalog, let order = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "orders" }) else { throw NotNow.gone }
             let initial = screen.state
             try await source.change { r in
@@ -92,10 +92,9 @@ extension Game {
             await source.enterBackground()
             try await source.change { $0.mark -= 86400; $0.continuous -= 86400 }
             await source.enterForeground()
-            try await source.change { r in
-                if name == "removeCopperOnReportLink" { r.state = initial }
-                else { r.reviewing = true; r.conflict = "expected" }
-            }
+            if name == "removeCopperOnReportLink" { try await source.change { $0.state = initial } }
+        case "otherSaveFurther":
+            await source.showOtherSave()
         case "twiceReplacedOrders":
             beforeOrderWrite = { [weak self] in
                 do { try await source.change { $0.state.orders.reserveBps = 1000 } }
@@ -182,9 +181,6 @@ extension Game {
                 if let profile { try saveProfile(.init(name:"Ada"),original:profile) }
                 guard await tap(.overclock) == .saved else { throw NotNow.gone }
                 await service.setUploaded(store.record.state)
-            }
-            if name == "firstComparisonUnavailable" || name == "sameDeviceNamesWithdrawThenResolve" || name == "twiceReplacedOrders" {
-                try await store.change { $0.reviewing = true; $0.conflict = "expected" }
             }
         }
         try await seedProfiles(name)
@@ -364,13 +360,13 @@ extension Game {
 /// An isolated wire peer. It never forwards requests or receives real credentials.
 actor JourneyService: Transport {
     static func handles(_ name:String) -> Bool {
-        name.hasPrefix("oldRules.") || ["twiceReplacedOrders","firstComparisonUnavailable","sameDeviceNamesWithdrawThenResolve","archivesOfflineThenPageTwoFails","slowUploadThenSlowRestore"].contains(name)
+        name.hasPrefix("oldRules.") || ["archivesOfflineThenPageTwoFails","slowUploadThenSlowRestore"].contains(name)
     }
     let name: String
     private var catalog = Data(), reference = [String:String]()
     private var current: MachineState?, earlier: MachineState?, uploaded: MachineState?
-    private var comparisons = 0, listings = 0
-    private var rechecked = false, restored = false, manual = false, committed = false
+    private var listings = 0
+    private var restored = false, manual = false, committed = false
     init(_ name: String) { self.name = name }
     func configure(_ state:MachineState, earlier: MachineState, catalog: Data, id:String) throws {
         self.current = state
@@ -398,22 +394,12 @@ actor JourneyService: Transport {
         let path = request.path
         switch path {
         case _ where path.hasPrefix("/v1/bootstrap?"):
-            guard manual || rechecked || (name == "slowUploadThenSlowRestore" && listings > 0) else { throw NotNow.offline }
+            guard manual || (name == "slowUploadThenSlowRestore" && listings > 0) else { throw NotNow.offline }
             return try reply(["active":reference,"migratesFrom":[],"minimumBuild":1])
         case _ where path.hasPrefix("/v1/catalogs/"):
             return Response(status:200,body:catalog)
         case "/v1/sync":
-            return try reply(["head":head(),"conflicts":rechecked && comparisons < 2 ? ["expected"] : []])
-        case "/v1/conflicts/expected":
-            comparisons += 1
-            if name == "firstComparisonUnavailable" && comparisons == 1 { throw NotNow.offline }
-            return try reply(["conflictId":"expected","comparisonId":"check-\(comparisons)","expected":position,
-                              "cloud":branch(current),"proposed":branch(current),"bounded":branch(current),
-                              "choices":rechecked ? [] : ["cloud","proposed","bounded","recheck"],
-                              "reason":"clock","claimedSeconds":300,"availableSeconds":120])
-        case "/v1/conflicts/expected/resolve":
-            rechecked = true
-            return try reply([:])
+            return try reply(["head":head(),"conflicts":[String]()])
         case "/v1/archives", "/v1/archives?cursor=more":
             if path == "/v1/archives" { listings += 1 }
             let more = path.hasSuffix("=more")

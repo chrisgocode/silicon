@@ -1,6 +1,6 @@
 # SILICON · UI and UX review · 29 December 2026
 
-Six independent reviewers looked at 57 pictures, two screen recordings and the code: Apple defaults, stability and motion, wrapping and alignment, words, play and feel, composition and readability. Their 84 findings overlap. This is the merged list after checking each one against code or picture. **Nothing here is changed yet.** The reviewed version is commit `4100d56`.
+Six independent reviewers looked at 57 pictures, two screen recordings and the code: Apple defaults, stability and motion, wrapping and alignment, words, play and feel, composition and readability. Their 84 findings overlap. This is the merged list after checking each one against code or picture. The reviewed version is commit `4100d56`. All findings were approved and are changed on the branch `feature/return-modal`, see the [review of the result](pixel-panels-review.md). The list keeps the state before that change.
 
 Marks: **P** seen in a picture, **C** confirmed in the code, **U** likely but not seen. The number in brackets says how many of the six reviewers found it.
 

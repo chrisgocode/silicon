@@ -47,7 +47,7 @@ import XCTest
         }
     }
 
-    // @spec CLI-NAV-018, CLI-NAV-019, CLI-NAV-020, CLI-UI-111
+    // @spec CLI-NAV-018, CLI-NAV-019, CLI-NAV-020, CLI-UI-111, CLI-SET-015
     func testSwitchDoesNotLeakOldIdentityOrResurrectDiscardedEdits() {
         let app = scenario("firstSwitchFailsThenSucceeds")
         app.go("tab.build", "section.power", "batch.max", "portrait", "profile.edit", "name.clear")
@@ -61,7 +61,8 @@ import XCTest
         XCTAssertTrue(app.buttons["section.power"].isSelected && app.buttons["batch.max"].isSelected)
         app.go("portrait", "account", "machines", "machine.2", "switch.confirm")
         app.show("switch.loading")
-        app.absent("profile.name", "rate", "cycles", "buy.supply")
+        app.absent("profile.name")
+        app.behind("rate", "cycles", "buy.supply")
         XCTAssertFalse(app.staticTexts["Ada"].exists)
         app.show("picture")
         XCTAssertTrue(app.buttons["stage"].isHittable)
@@ -93,35 +94,14 @@ import XCTest
 }
 
 @MainActor final class SaveJourneyTests: XCTestCase {
-    // @spec CLI-REV-003, CLI-REV-020, CLI-REV-022, CLI-REV-024, CLI-REV-025
-    func testDuplicateNamesAndAReplacedComparison() {
-        let app = scenario("sameDeviceNamesWithdrawThenResolve")
-        for tab in ["build", "lab", "skills", "skills"] {
-            app.go("tab." + tab)
-            app.show("review")
-        }
-        app.go("review")
-        app.says("keep.cloud", "cloud", "iPhone")
-        app.says("keep.proposed", "proposed", "iPhone")
-        app.says("keep.bounded", "adjusted", "iPhone")
-        app.show("recheck")
-        app.absent("lastSync", "purchase.details")
-        app.go("recheck")
-        app.show("comparison.changed")
-        app.absent("keep.cloud", "keep.proposed", "keep.bounded")
-        XCUIDevice.shared.press(.home)
-        app.activate()
-        app.says("resolved", "recoverable")
+    // @spec CLI-REV-003, CLI-REV-025
+    func testAFurtherSaveIsAnnouncedWithoutAQuestion() {
+        let app = scenario("otherSaveFurther")
         app.absent("review")
-    }
-
-    // @spec CLI-REV-026, CLI-SET-015
-    func testReviewFailureCanBeRetriedOrPostponed() {
-        let app = scenario("firstComparisonUnavailable")
-        app.go("review")
-        app.show("review.error", "review.retry", "decideLater")
-        app.go("decideLater", "tab.build", "review")
-        app.show("keep.cloud")
+        app.says("message", "further along")
+        XCTAssertTrue(app.buttons["overclock"].isHittable && app.buttons["tab.build"].isHittable)
+        app.go("message")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Old saves'")).firstMatch.exists)
     }
 
     // @spec CLI-REV-027, CLI-REV-028, CLI-REV-029, CLI-REV-030, CLI-REV-031, CLI-REV-032
@@ -129,7 +109,7 @@ import XCTest
         let app = scenario("archivesOfflineThenPageTwoFails")
         app.go("portrait", "account", "archives")
         app.show("local.empty")
-        app.says("remote.unavailable", "Wi-Fi")
+        app.says("remote.unavailable", "connection")
         app.absent("archives.empty")
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -148,7 +128,6 @@ import XCTest
     func testRecoveryHoldKeepsLocalCopiesInspectable() {
         let app = scenario("serverRecoveryHold")
         app.show("recovery")
-        app.absent("review")
         app.go("portrait", "account", "archives")
         app.show("local.1")
         app.disabled("local.restore.1")

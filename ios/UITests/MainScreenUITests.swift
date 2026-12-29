@@ -27,7 +27,6 @@ import XCTest
         tap("card.close", in: app)
         tap("tab.build", in: app)
         tap("section.designs", in: app)
-        tap("designs.next", in: app)
         _ = bring("closed.copper", in: app)
         sleep(1)
         try audit(app)
@@ -71,7 +70,6 @@ import XCTest
         tap("batch", in: app)
         tap("batch.next", in: app)
         tap("section.designs", in: app)
-        tap("designs.next", in: app)
         for id in ["closed.copper", "closed.bus", "designs.more"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         try audit(app, for: [.dynamicType, .textClipped])
     }
@@ -111,7 +109,6 @@ import XCTest
         let app = launch()
         tap("tab.build", in: app)
         tap("section.designs", in: app)
-        tap("designs.next", in: app)
         XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'closed.'")).count, 1)
         XCTAssertFalse(bring("closed.copper", in: app).label.isEmpty)
     }

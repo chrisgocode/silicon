@@ -781,15 +781,4 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         #expect((g.screen.state.cores, g.screen.state.skills) == (now.cores, now.skills))
         await p.sync(g); #expect(p.decided.isEmpty)
     }
-    // @spec CLI-REV-017
-    @Test func aComparisonShowsInsightsSkillsAndEveryProject() async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]; p.offerSkills()
-        let jobs = [MachineState.Job(startId: "a", feature: "parallelism", level: 5, dueTick: 900, paid: "1", bonusBps: 500), .init(startId: "b", feature: "cooling", level: 2, dueTick: 900, paid: "1", bonusBps: 500)]
-        p.cloud.conflicts[id]!["cloud"] = p.cloud.branch("cloud", "cloud", workshop { $0.skills = knows("labs", "notes", "refinement", "secondLab"); $0.jobs = jobs }, purchases: 1, rules: skills)
-        p.cloud.conflicts[id]!["proposed"] = p.cloud.branch("proposed", "proposed", building("workstation"), purchases: 1, rules: designs)
-        let r = try await g.openReview(), cloud = try #require(r.versions.first), older = try #require(r.versions.last)
-        #expect((cloud.insights, cloud.skills) == (22, 4))
-        #expect(cloud.jobs.count == 2 && says(cloud.jobs.first, "Parallelism", "5") && says(cloud.jobs.last, "Cooling", "2"))
-        #expect(older.insights == nil && older.skills == nil && older.olderRules != nil)
-    }
 }

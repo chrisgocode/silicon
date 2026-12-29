@@ -412,7 +412,7 @@ struct PlayerPage: View {
                 let remote = try? await game.cloudCopies()
                 guard current() else { return }
                 checking = false
-                guard let remote else { remoteIssue = "Cloud unavailable"; checked = true; return }
+                guard let remote else { remoteIssue = "Can’t reach the cloud. Check your connection."; checked = true; return }
                 remoteIssue = remote.issue
                 checked = true
                 if remote.issue == nil || !remote.items.isEmpty { cloudCopies = remote.items }

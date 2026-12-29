@@ -407,6 +407,7 @@ extension Game {
             } else {
                 reviewOrders = true
                 orderWriteFailed = outcome == .notSaved || outcome == nil
+                await show()
             }
         }
         savingOrders = work

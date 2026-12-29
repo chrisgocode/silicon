@@ -15,80 +15,114 @@ import Testing
         #expect(g.screen.status == .synced)
         #expect(await g.tap(memory) == .saved)
         #expect(g.screen.status == .onDevice)
-        #expect([SaveStatus.onDevice, .synced, .review, .recovering].map(\.rawValue) == ["Saved on this device", "Synced", "Review two saves", "Cloud recovery in progress"])
+        #expect([SaveStatus.onDevice, .synced, .review, .recovering].map(\.rawValue) == ["Saved on this device", "Synced", "Comparing two saves", "Cloud recovery in progress"])
+    }
+    /// Makes one side of the comparison the one with more Operations.
+    private func ahead(_ p: Phone, _ side: Choice) {
+        let id = p.save.conflicts[0]
+        for name in ["cloud", "proposed"] {
+            var b = p.cloud.conflicts[id]![name] as! JSON, s = decode(MachineState.self, b["state"]!)
+            s.operations = name == side.rawValue ? "2000" : "999"; b["state"] = json(s); p.cloud.conflicts[id]![name] = b
+        }
     }
     // @spec CLI-REV-003, CLI-REV-008
-    @Test func anUnresolvedReviewNeverBlocksPlay() async throws {
+    @Test func twoSavesNeverBlockPlayOrAskTheOwner() async throws {
         let (p, g) = try await Phone.inConflict()
         #expect(g.screen.state.cores == 3)
-        _ = try await g.openReview(); g.postponeReview()
         await p.play(g, 30)
         #expect(await g.tap(.overclock) == .saved)
-        #expect(g.screen.state.cores == 3)
+        #expect(g.screen.state.cores == 3 && g.screen.offers.isEmpty)
         #expect(g.screen.status == .review)
         #expect(try await p.launch().screen.state.cores == 3)
     }
-    // @spec CLI-REV-004, CLI-REV-005
-    @Test func theComparisonShowsBothSavesAndRecommendsTheCloud() async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]
-        p.cloud.conflicts[id]!["claimedSeconds"] = 900; p.cloud.conflicts[id]!["availableSeconds"] = 600
-        let r = try await g.openReview(), c = p.cloud.conflicts[id]!
-        #expect(r.versions.map(\.deviceName) == ["Other iPad", "Test iPhone"])
-        for (v, name) in zip(r.versions, ["cloud", "proposed"]) {
-            let b = c[name] as! JSON, s = decode(MachineState.self, b["state"]!)
-            #expect((v.operations, v.cycles, v.purchases) == (s.operations, s.cycles, b["purchaseCount"] as! Int))
-            #expect(v.jobs.isEmpty == (s.job == nil))
+    // @spec CLI-REV-004, CLI-REV-021
+    @Test func theLaterStageThenNewerRulesThenMoreOperationsWins() {
+        func side(_ stage: String, _ version: Int, _ operations: String) -> MachineState { var s = building(stage); s.stateVersion = version; s.operations = operations; return s }
+        let rising = [side("computer", 4, "9000"), side("server", 2, "99999"), side("server", 4, "999"), side("server", 4, "1000"), side("server", 4, "2000")]
+        for (i, a) in rising.enumerated() { for (j, b) in rising.enumerated() { #expect(a.isBehind(b) == (i < j)) } }
+        func answer(_ choices: [String], cloud: MachineState, proposed: MachineState, bounded: MachineState? = nil) -> Choice? {
+            let b = { BranchAnswer(deviceName: "iPhone", state: $0, purchaseCount: 1) }
+            return ConflictAnswer(conflictId: "f", comparisonId: "v", expected: Position(generation: 1, revision: 1, checkpointId: "c"), cloud: b(cloud), proposed: b(proposed), bounded: bounded.map(b), choices: choices, claimedSeconds: 0, availableSeconds: nil, lastSyncAt: nil, reason: "divergence").further
         }
-        #expect(r.lastSharedSync == date(c["lastSyncAt"]))
-        #expect(r.timeAdjustment == 300)
-        #expect(r.recommended == .cloud)
-        #expect(r.why?.isEmpty == false)
+        let all = ["cloud", "proposed", "bounded", "recheck"]
+        #expect(answer(all, cloud: rising[0], proposed: rising[1]) == .proposed)
+        #expect(answer(all, cloud: rising[1], proposed: rising[0]) == .cloud)
+        #expect(answer(all, cloud: rising[1], proposed: rising[1]) == .cloud, "Equal saves stay with the shared one")
+        #expect(answer(["cloud", "bounded"], cloud: rising[1], proposed: rising[4], bounded: rising[3]) == .bounded, "Only what the server offers")
+        #expect(answer(["cloud"], cloud: rising[0], proposed: rising[4]) == .cloud)
+        #expect(answer([], cloud: rising[0], proposed: rising[4]) == nil)
     }
-    // Pins: only the offered choices exist, and a choice names the comparison on screen (machine, divergence and archives).
-    // @spec CLI-REV-006
-    @Test(arguments: [Choice.cloud, .proposed]) func aChoiceNamesTheComparisonOnScreen(_ choice: Choice) async throws {
-        let (p, g) = try await Phone.inConflict(), r = try await g.openReview()
-        #expect(r.choices == [.cloud, .proposed])
-        #expect(try await g.choose(choice) == .accepted); await p.sync(g)
-        let sent = try #require(p.cloud.sent.last { $0.path.hasSuffix("/resolve") })
-        let conflict = try #require(p.cloud.conflicts.values.first)
-        let id = try #require(conflict["conflictId"] as? String)
-        #expect(sent.path == "/v1/conflicts/\(id)/resolve")
+    // Pins: the server confirms such time by itself once it has passed (machine, divergence and archives).
+    // @spec CLI-REV-005
+    @Test(arguments: [86_400, 86_401]) func timeThatOnlyRanAheadIsLeftToTheServer(_ early: Int) async throws {
+        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]; ahead(p, .proposed)
+        p.cloud.conflicts[id]!.merge(["reason": "clock", "choices": ["cloud", "recheck"], "claimedSeconds": early + 600, "availableSeconds": 600] as JSON) { $1 }
+        p.cloud.undecided = false; await p.connect(g)
+        #expect(p.cloud.requests("POST /v1/conflicts").count == (early > 86_400 ? 1 : 0))
+        #expect(g.screen.status == (early > 86_400 ? .synced : .review))
+        #expect(g.screen.state.cores == (early > 86_400 ? 2 : 3))
+    }
+    // Pins: a choice names the comparison it was made for (machine, divergence and archives).
+    // @spec CLI-REV-006, CLI-REV-004, CLI-REV-025
+    @Test(arguments: [Choice.cloud, .proposed]) func theFurtherSaveIsKeptByItself(_ side: Choice) async throws {
+        let (p, g) = try await Phone.inConflict(); ahead(p, side)
+        p.cloud.undecided = false; await p.connect(g)
+        let sent = try #require(p.cloud.requests("POST /v1/conflicts").last), conflict = try #require(p.cloud.conflicts.values.first)
+        #expect(sent.path == "/v1/conflicts/\(try #require(conflict["conflictId"] as? String))/resolve")
         #expect(odd(try #require(sent.body["expected"])) == odd(try #require(conflict["expected"])))
-        #expect(sent.body["comparisonId"] as? String == r.comparisonId)
-        #expect(sent.body["choice"] as? String == choice.rawValue)
-        #expect((g.screen.state.cores, g.screen.state.memory) == (choice == .cloud ? (2, 2) : (3, 1)))
+        #expect(sent.body["comparisonId"] as? String == conflict["comparisonId"] as? String)
+        #expect(sent.body["choice"] as? String == side.rawValue)
+        #expect((g.screen.state.cores, g.screen.state.memory) == (side == .cloud ? (2, 2) : (3, 1)))
         #expect(g.screen.status == .synced)
+        #expect(g.screen.notices.contains(.otherSaveFurther) == (side == .cloud), "Only told when the machine on screen changes")
     }
     // Pins: an outdated comparison is refused even when the position matches (machine, divergence and archives).
     // @spec CLI-REV-007
-    @Test(arguments: ["staleComparison", "stalePosition"]) func anOutdatedComparisonIsShownAgainAndNotChosenForThePlayer(_ code: String) async throws {
-        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0], first = try await g.openReview()
+    @Test(arguments: ["staleComparison", "stalePosition"]) func anOutdatedComparisonIsMadeAgain(_ code: String) async throws {
+        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]; ahead(p, .proposed)
+        p.cloud.undecided = false; p.cloud.hold("POST /v1/conflicts/\(id)/resolve")
         p.cloud.answer("POST /v1/conflicts", FakeCloud.problem(409, code))
-        var s = p.save.state; s.operations = "123456"
-        var next = p.cloud.conflicts[id]!; next["comparisonId"] = "comparison-new"; next["cloud"] = p.cloud.branch("cloud", "Other iPad", s, purchases: 1); p.cloud.conflicts[id] = next
-        #expect(try await g.choose(.cloud) == .chooseAgain)
-        let second = try await g.openReview()
-        #expect(second.comparisonId == "comparison-new")
-        #expect(second.comparisonId != first.comparisonId)
-        #expect(second.changed.contains("operations"))
-        #expect(second.byRole[.cloud]?.contains("operations") == true)
-        #expect(second.byRole[.proposed]?.contains("operations") == false)
-        #expect(!second.changed.contains("deviceName"))
-        await p.connect(g)
-        #expect(p.cloud.sent.filter { $0.path.hasSuffix("/resolve") }.count == 1)
-        #expect(g.screen.status == .review)
+        let syncing = Task { await p.connect(g) }
+        try await until { !p.cloud.requests("POST /v1/conflicts").isEmpty }
+        ahead(p, .cloud); p.cloud.conflicts[id]!["comparisonId"] = "comparison-new"
+        p.cloud.release("POST /v1/conflicts/\(id)/resolve"); await syncing.value; await p.sync(g)
+        let sent = p.cloud.requests("POST /v1/conflicts")
+        #expect(sent.count == 2 && sent[0].body["choice"] as? String == "proposed")
+        #expect(sent.last?.body["comparisonId"] as? String == "comparison-new" && sent.last?.body["choice"] as? String == "cloud")
+        #expect(g.screen.status == .synced)
     }
     // @spec CLI-REV-009
-    @Test func laterDecisionsAreSentBeforeTheLocalSaveIsReplaced() async throws {
-        let (p, g) = try await Phone.inConflict(); _ = try await g.openReview()
-        await p.play(g, 5); p.connection = .none; #expect(await g.tap(.overclock) == .saved); p.connection = .wifi
-        p.cloud.forget()
-        _ = try await g.choose(.cloud); await p.sync(g)
-        let routes = p.cloud.sent.filter { $0.method == "POST" }.map(\.path)
-        let upload = try #require(routes.firstIndex(of: "/v1/replays"))
-        if let choice = routes.firstIndex(where: { $0.hasSuffix("/resolve") }) { #expect(upload < choice) }
+    @Test func laterDecisionsAreSentBeforeTheSavesAreCompared() async throws {
+        let (p, g) = try await Phone.inConflict(); ahead(p, .cloud)
+        await p.play(g, 5); p.connection = .none; #expect(await g.tap(.overclock) == .saved)
+        p.cloud.forget(); p.cloud.undecided = false; await p.connect(g)
+        let routes = p.cloud.sent.map(\.path)
+        let upload = try #require(routes.firstIndex(of: "/v1/replays")), choice = try #require(routes.firstIndex { $0.hasSuffix("/resolve") })
+        #expect(upload < choice)
         #expect(p.cloud.uploadsSent.contains { $0.actions.contains { $0["kind"] as? String == "overclock" } })
+    }
+    // @spec CLI-REV-014, CLI-REV-025
+    @Test func aDecisionMadeElsewhereIsAdoptedAndUnsentPlayStaysRecoverable() async throws {
+        let (p, g) = try await Phone.inConflict()
+        p.connection = .none; #expect(await g.tap(.overclock) == .saved)
+        p.cloud.saves[p.save.id]!.conflicts = []; p.cloud.saves[p.save.id]!.generation += 1; p.cloud.saves[p.save.id]!.revision = 0
+        await p.connect(g)
+        #expect((g.screen.state.cores, g.screen.state.memory) == (2, 2))
+        #expect(g.screen.status == .synced)
+        #expect(g.screen.notices.contains(.otherSaveFurther))
+        #expect(try await g.recoverableSaves().contains { $0.onThisDevice })
+    }
+    // @spec CLI-REV-015
+    @Test func twoSavesThatAreAlreadySettledNeedNoChoice() async throws {
+        let (p, g) = try await Phone.inConflict(), id = p.save.conflicts[0]; ahead(p, .proposed)
+        p.cloud.undecided = false; p.cloud.answer("POST /v1/conflicts/\(id)/resolve", FakeCloud.problem(409, "staleComparison"))
+        p.cloud.hold("POST /v1/conflicts/\(id)/resolve"); let syncing = Task { await p.connect(g) }
+        try await until { !p.cloud.requests("POST /v1/conflicts").isEmpty }
+        p.cloud.saves[p.save.id]!.conflicts = []; p.cloud.saves[p.save.id]!.generation += 1; p.cloud.saves[p.save.id]!.revision = 0
+        p.cloud.release("POST /v1/conflicts/\(id)/resolve"); await syncing.value; await p.sync(g)
+        #expect(p.cloud.requests("POST /v1/conflicts").count == 1)
+        #expect(g.screen.status == .synced)
+        #expect(g.screen.state.memory == 2)
     }
     // @spec CLI-REV-010, CLI-REV-012, CLI-ARCH-001, CLI-ARCH-004
     @Test func restoringAnOlderSaveNeedsConfirmationAndSendsPendingPlayFirst() async throws {
@@ -116,14 +150,6 @@ import Testing
         #expect((g.screen.state.cores, g.screen.state.memory) == (2, 2))
         #expect(g.screen.status == .synced)
         #expect(try await g.recoverableSaves().contains { $0.onThisDevice })
-    }
-    // @spec CLI-REV-015
-    @Test func aReviewThatIsAlreadySettledJustCloses() async throws {
-        let (p, g) = try await Phone.inConflict(); _ = try await g.openReview()
-        p.cloud.saves[p.save.id]!.conflicts = []; p.cloud.saves[p.save.id]!.generation += 1; p.cloud.saves[p.save.id]!.revision = 0
-        #expect(try await g.choose(.proposed) == .alreadyResolved); await p.sync(g)
-        #expect(g.screen.status == .synced)
-        #expect(g.screen.state.memory == 2)
     }
 }
 

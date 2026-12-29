@@ -19,12 +19,12 @@ public enum Tap: Sendable, Equatable {
     case learn(Item, quoted: Int)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
-public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Review two saves", recovering = "Cloud recovery in progress" }
+public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
 /// Something the player can choose. Nothing here happens until `accept` is called.
 public enum Offer: String, Sendable, CaseIterable {
     case linkApple, signInWithApple, loadCloudSave, playSeparately, restoreRecovered, retrySaving, retryAppCheck, syncWithoutAppCheck, replaceDamagedSave, eraseLocalSave, confirmDeletionAgain
 }
-public enum Notice: Sendable, Equatable { case timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int)
+public enum Notice: Sendable, Equatable { case otherSaveFurther, timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int)
     /// The highest step that was just reached and the Insights of all of them.
     case stepReached(String)
 }
@@ -169,44 +169,7 @@ extension Screen {
         self.init(saveId: saveId, state: MachineState(), panel: Panel(cycles: Amount("0"), operations: Amount("0"), rate: Amount("0"), limiting: nil, limitingText: nil, limitingShape: nil, nextMilestone: nil, upgrades: [], unlocks: [], overclock: Overclock(active: false, ready: false, seconds: 0, text: ""), research: nil, spoken: [:]), status: .onDevice, summary: nil, notices: [], offers: [], recovery: nil)
     }
 }
-public enum Choice: String, Sendable { case cloud, proposed, bounded, recheck }
-public struct SaveVersion: Sendable, Equatable { public var choice: Choice, deviceName: String, operations: String, cycles: String, purchases: Int, jobs: [String]
-    /// Said when this version is on older rules than the other one.
-    public var olderRules: String?
-    /// Only for a save on rule 4: Insights earned and skills learned.
-    public var insights: Int? = nil, skills: Int? = nil
-}
-public struct Review: Sendable, Equatable {
-    public var comparisonId: String, versions: [SaveVersion], choices: Set<Choice>, lastSharedSync: Date?, timeAdjustment: Int
-    public var recommended: Choice?, why: String?
-    /// Fields that differ from the comparison the player saw before.
-    public var changed: Set<String>
-    var byRole: [Choice:Set<String>] = [:]
-    var removed: [Choice] = []
-
-    // @spec CLI-REV-023
-    mutating func compare(with old:Review) {
-        if old.lastSharedSync != lastSharedSync { changed.insert("lastSyncAt") }
-        if old.timeAdjustment != timeAdjustment { changed.insert("timeAdjustment") }
-        if old.choices != choices { changed.insert("choices") }
-        removed = old.versions.map(\.choice).filter { role in !versions.contains { $0.choice == role } }
-        for version in versions {
-            let prior = old.versions.first { $0.choice == version.choice }
-            var fields = Set<String>()
-            if prior?.deviceName != version.deviceName { fields.insert("deviceName") }
-            if prior?.operations != version.operations { fields.insert("operations") }
-            if prior?.cycles != version.cycles { fields.insert("cycles") }
-            if prior?.purchases != version.purchases { fields.insert("purchases") }
-            if prior?.jobs != version.jobs { fields.insert("jobs") }
-            if prior?.insights != version.insights { fields.insert("insights") }
-            if prior?.skills != version.skills { fields.insert("skills") }
-            if prior?.olderRules != version.olderRules { fields.insert("rules") }
-            byRole[version.choice] = fields
-            changed.formUnion(fields)
-        }
-    }
-}
-public enum ChoiceOutcome: Sendable, Equatable { case accepted, chooseAgain, alreadyResolved }
+enum Choice: String, Sendable { case cloud, proposed, bounded }
 public struct RecoveredSave: Sendable, Equatable { public var date: Date, operations: String, cycles: String, upgrades: Int, warning: String }
 public struct RecoverableSave: Sendable, Equatable { public var id: String, deviceName: String, operations: String, cycles: String, expires: Date?, onThisDevice: Bool }
 public enum Guarded: Sendable, Equatable { case done, needsConfirmation(losing: String) }

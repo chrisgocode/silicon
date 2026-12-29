@@ -41,6 +41,8 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private let lock = NSRecursiveLock()
     let clock: TestClock
     private(set) var sent: [Sent] = [], wrong: [String] = []
+    /// The server still checks both saves, so nothing can be chosen.
+    var undecided = false
     var saves: [String: Save] = [:], people: [String: String] = [:], conflicts: [String: JSON] = [:], catalogs: [String: any Published] = ["foundation.1": foundation]
     var bootstrap: JSON = [:], recovery: JSON = ["status": "none"], evidence: [JSON] = [], outcomes: [String: Data] = [:], known: Set<String> = []
     /// How long the app collects decisions. Most tests send each one alone. Nil means an older server that does not say.
@@ -211,11 +213,17 @@ final class FakeCloud: Transport, @unchecked Sendable {
             return reply(200, checkpoint(save.id, device: me.device))
         case "GET /v1/archives": return reply(200, ["items": save.archives])
         case let x where x.hasPrefix("POST /v1/archives/"): save.generation += 1; return reply(200, ["jobId": "job-archive", "status": "succeeded", "position": save.position])
-        case "GET /v1/conflicts/\(save.conflicts.first ?? "none")": return reply(200, conflicts[save.conflicts[0]]!)
+        case "GET /v1/conflicts/\(save.conflicts.first ?? "none")": return reply(200, conflicts[save.conflicts[0]]!.merging(undecided ? ["choices": [String]()] : [:]) { $1 })
         case let x where x.hasPrefix("POST /v1/conflicts/"):
             guard save.conflicts.contains(parts[2]) else { return fail(409, "staleComparison") }
-            if s.body["choice"] as? String == "proposed" { save.state = decode(MachineState.self, (conflicts[parts[2]]!["proposed"] as! JSON)["state"]!) }
-            save.conflicts = []; save.generation += 1; save.revision = 0
+            let mine = s.body["choice"] as? String != "cloud"
+            if mine { save.state = decode(MachineState.self, (conflicts[parts[2]]!["proposed"] as! JSON)["state"]!) }
+            save.conflicts = []; save.generation += 1; save.revision = 0; saves[save.id] = save
+            for (id, body) in outcomes {
+                guard var o = try? JSONSerialization.jsonObject(with: body) as? JSON, o["conflictId"] as? String == parts[2] else { continue }
+                o["status"] = mine ? "committed" : "archived"; if mine { o["head"] = checkpoint(save.id, device: me.device); o["trimmedSeconds"] = 0 }
+                outcomes[id] = Data(odd(o).utf8)
+            }
             return reply(200, ["jobId": "job-choice", "status": "succeeded", "position": save.position])
         case let x where x.hasPrefix("GET /v1/replays/"):
             guard let r = outcomes[parts[2]] else { return fail(404, "notFound") }

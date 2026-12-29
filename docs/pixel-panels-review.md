@@ -14,11 +14,28 @@ You approved the design on 29 December 2026 and asked for the remaining phases t
 | Build takes half the screen | The live machine stays above it, and the panel scrolls by itself. |
 | Two columns | Parts and Designs both use two equal columns. |
 
+## The full UI and UX pass
+
+You approved all 58 findings of the [UI and UX review](ux-review-december.md) and asked for every phase in one build.
+
+| Phase | What the app does now |
+| --- | --- |
+| No Apple look | Switches, windows, spinners, scroll bars, press effects and the name field are the game's own. |
+| Settled pages | Every page opens at once and in the same way. Profile and Preferences are one page. Questions use one dialog. Nothing on a page moves when a state changes. |
+| Fewer words | Labels are a few words long. Each thing has one name. Large numbers have a gap before the unit. |
+| Lab | Two columns of cards with effect, time and price. One tap starts a project. |
+| Knowing what to do | Prices say how long you have to wait. Build, Lab and Skills carry a mark when something can be done there. The skill board lights only what you can learn. Upcoming designs stand in the same list as the ready ones. |
+| Answers to a tap | A purchase, a started project and a learned skill knock lightly and throw pixels. |
+| Overclock | Also on the picture in Build. |
+| Coming back | The return window opens on any tab. Its lines lead to Coolers, Lab, Skills and the built designs. |
+| Two saves | The game keeps the save that is further along and never asks. The other one stays in Old saves for 90 days. |
+
 ## Exceptions
 
 - **Sign in with Apple** keeps Apple's own button and font. Apple requires it.
 - **Names typed by a player** use Apple's font for characters that the pixel font lacks.
 - **Saves & account** can still gain a block with choices, such as signing in or loading a cloud save. It is a decision and not a message. It appears when the account's state changes.
+- **The keyboard** is Apple's. iOS draws it, and an own one would not know the languages and settings of the player.
 - **Lab and Skills** still fill the area between header and tabs. The request named only Build.
 
 ## Requirements
@@ -31,5 +48,4 @@ The Linux checks passed. The simulator tests have not run on this version yet, b
 
 ## Still open
 
-- Review saves could be decided automatically: the save that is further along stays, and the other remains recoverable for 90 days. This would be a separate change to syncing.
 - A real iPhone and iPad have not been checked with VoiceOver, Switch Control or a keyboard.

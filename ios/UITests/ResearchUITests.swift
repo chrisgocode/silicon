@@ -127,14 +127,14 @@ import XCTest
         app.go("skill.dense", "learn.dense")
         app.says("insights", "1 Insight")
         app.go("branch.efficiency", "skill.longBurst")
-        app.says("skill.detail", "1 Insight more")
+        app.says("skill.detail", "1 Insight missing")
     }
 
     // @spec CLI-TREE-020, CLI-UI-091
     func testTheForfeitedSkillIsPartOfTheQuote() {
         let app = scenario("replaceSiblingDuringConfirmation")
         app.go("tab.skills", "skill.twin", "learn.twin")
-        app.says("fork.summary", "Twin machine", "Perfect scaling", "4")
+        app.says("fork.summary", "Perfect scaling", "4")
         let balance = app.element("insights").label
         app.element("fork.confirm").press(forDuration: 1)
         app.show("offer.changed")
@@ -164,30 +164,30 @@ import XCTest
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.element("keepEditing").wait(for:\.isHittable,toEqual:true,timeout:3))
+        // The return window stands in front of the tab that was left.
         app.go("keepEditing")
+        app.says("return.orders", "off")
+        app.show("return.summary", "orders.skipped")
+        app.go("continue")
         app.show("orders.parts")
         XCTAssertEqual(app.element("orders.parts").value as? String, "1")
         XCUIDevice.shared.press(.home)
         app.activate()
+        app.go("continue")
         XCTAssertTrue(app.element("tab.build").wait(for:\.isHittable,toEqual:true,timeout:3))
         app.go("tab.build", "discard")
         XCTAssertTrue(app.buttons["tab.build"].isSelected)
-        app.go("tab.build")
-        app.says("return.orders", "off")
-        app.show("return.summary", "orders.skipped")
-        app.go("continue", "tab.skills", "orders.edit")
+        app.go("tab.skills", "orders.edit")
         XCTAssertEqual(app.element("orders.parts").value as? String, "0")
     }
 
-    // @spec CLI-EDIT-008, CLI-EDIT-013, CLI-EDIT-022, CLI-EDIT-023, CLI-EDIT-026
+    // @spec CLI-EDIT-013, CLI-EDIT-022, CLI-EDIT-023, CLI-EDIT-026
     func testReviewAppliesAllFourValuesOnlyAgainstTheDisplayedBase() {
         let app = scenario("twiceReplacedOrders")
-        app.go("tab.skills", "orders.edit", "orders.parts", "orders.keep.2500", "review", "decideLater")
+        app.go("tab.skills", "orders.edit", "orders.parts", "orders.keep.2500")
         app.says("orders.reserve", "25")
-        // Postponement already puts the draft in review. The two remote
-        // changes arrive during the first and second Apply, respectively.
-        app.says("orders.current", "50")
-        app.go("orders.apply")
+        // The two remote changes arrive during Done and the first Apply, respectively.
+        app.go("orders.done")
         app.says("orders.current", "10")
         app.says("orders.proposed", "25")
         app.show("discard")

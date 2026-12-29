@@ -21,6 +21,25 @@ struct BranchAnswer: Decodable, Sendable { var deviceName: String, state: Machin
 struct ConflictAnswer: Decodable, Sendable {
     var conflictId: String, comparisonId: String, expected: Position, cloud: BranchAnswer, proposed: BranchAnswer, bounded: BranchAnswer?
     var choices: [String], claimedSeconds: Int, availableSeconds: Int?, lastSyncAt: String?, reason: String
+
+    /// The offered save that is further along. Nothing while the server is still checking,
+    /// or while time that only ran ahead will be confirmed by itself.
+    // @spec CLI-REV-004, CLI-REV-005, CLI-REV-021
+    var further: Choice? {
+        if reason == "clock", !choices.contains(Choice.proposed.rawValue), claimedSeconds - (availableSeconds ?? claimedSeconds) <= 86_400 { return nil }
+        let sides = [(Choice.cloud, cloud), (.proposed, proposed)] + (bounded.map { [(Choice.bounded, $0)] } ?? [])
+        // Of two equal saves the first one stays. That is the cloud, which the other devices have already.
+        return sides.filter { choices.contains($0.0.rawValue) }.max { $0.1.state.isBehind($1.1.state) }?.0
+    }
+}
+extension MachineState {
+    /// Operations only say something between two saves on the same rules, because newer rules raise them.
+    func isBehind(_ other: MachineState) -> Bool {
+        let (mine, theirs) = (MachineStage(of: self), MachineStage(of: other))
+        if mine != theirs { return mine < theirs }
+        if stateVersion != other.stateVersion { return stateVersion < other.stateVersion }
+        return (operations.count, operations) < (other.operations.count, other.operations)
+    }
 }
 struct ArchivesAnswer: Decodable, Sendable { struct Item: Decodable, Sendable { var archiveId: String, branch: BranchAnswer, expiresAt: String }; var items: [Item], nextCursor: String? }
 

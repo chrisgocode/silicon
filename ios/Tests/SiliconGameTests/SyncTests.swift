@@ -141,7 +141,7 @@ import Testing
     }
     // @spec CLI-SYNC-008, CLI-SYNC-020
     @Test func aTailThatNoLongerFitsIsReviewedFromItsOwnBase() async throws {
-        let (p, g) = try await Phone.synced()
+        let (p, g) = try await Phone.synced(); p.cloud.undecided = true
         await p.play(g, 5)
         p.cloud.adjust = { $0.cycles = "0" }; p.cloud.hold("POST /v1/replays")
         #expect(await g.tap(.overclock) == .saved); p.clock.advance(0.5)
@@ -154,7 +154,6 @@ import Testing
         let tail = try #require(p.cloud.uploadsSent.last)
         #expect(tail.position == 1)
         #expect(tail.actions.map { $0["kind"] as? String } == ["buy"])
-        #expect(try await g.openReview().versions.count == 2)
     }
     // @spec CLI-SYNC-009
     @Test func aLateReplyForAnotherSaveIsIgnored() async throws {
@@ -362,11 +361,12 @@ import Testing
         #expect(losing.contains("compare"))
     }
     // The server confirms such a history by itself a moment later.
-    // @spec CLI-SYNC-027
+    // @spec CLI-SYNC-027, CLI-REV-005
     @Test func aMomentsReviewOfAFirstUploadEndsByItself() async throws {
         let p = Phone(); p.store.available = false
         let g = try await p.launch(); await g.idle(); await p.play(g, 60)
         p.cloud.answer("POST /v1/replays", FakeCloud.problem(409, "downloadProofRequired", ["registeredAt": iso(TestClock.start)]), .json(200, ["uploadId": "any", "nextChunk": 1, "status": "review", "conflictId": "conflict-1"] as JSON))
+        p.cloud.answer("GET /v1/conflicts", .json(200, p.cloud.conflict(p.save.id, 1, proposed: g.screen.state, purchases: 1, more: ["reason": "clock", "choices": ["cloud", "bounded", "recheck"], "claimedSeconds": 60, "availableSeconds": 59])))
         #expect(await g.tap(core) == .saved); await p.sync(g)
         #expect(g.screen.status == .review)
         for _ in 0..<3 { p.clock.advance(61); await g.idle() }
