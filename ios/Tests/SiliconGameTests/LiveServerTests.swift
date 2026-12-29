@@ -82,7 +82,10 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     /// Changes the server's rules the way staff do: a proposal, then its confirmation.
     func staff(_ path: String, _ body: JSON) async throws {
         func post(_ path: String, _ body: JSON) async throws -> JSON {
-            let a = try await line.send(Request(method: "POST", path: "/ops/v1/\(path)", headers: ["Content-Type": "application/json", "Idempotency-Key": UUID().uuidString], body: JSONSerialization.data(withJSONObject: body)))
+            // Staff may only send so many commands in a minute, and these tests send more. They wait as staff would, on the test's clock.
+            let desk = Line(clock), send = { try await desk.send(Request(method: "POST", path: "/ops/v1/\(path)", headers: ["Content-Type": "application/json", "Idempotency-Key": UUID().uuidString], body: JSONSerialization.data(withJSONObject: body))) }
+            var a = try await send()
+            for _ in 0..<3 where a.status == 429 { clock.advance(Double(a.headers["Retry-After"] ?? "") ?? 60); a = try await send() }
             try #require(a.status < 300, "\(path) \(String(decoding: a.body, as: UTF8.self))")
             return try JSONSerialization.jsonObject(with: a.body) as! JSON
         }
@@ -480,7 +483,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         try await p.publish("machines.4", Catalog.bundled()[4]); p.update("gentle"); try await p.open()
         for x in [p, q, p, q] { try await x.settle(); await x.game.refresh() }
         #expect(p.state.unlocks.count == q.state.unlocks.count && p.game.rules?.catalog.catalogId == "machines.4")
-        q.update("gentle"); try await q.open(); try await q.settle(); await q.game.refresh()
+        q.update("gentle"); try await q.open(); try await q.settle()
+        for x in [p, q] { await x.game.refresh() } // The clock went on while the other phone was syncing.
         #expect(q.game.rules?.catalog.catalogId == "machines.4" && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
