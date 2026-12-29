@@ -67,7 +67,8 @@ Server takes five days today and Supercomputer four. The longest wait for someth
 ## Checks
 
 - The API contract is now draft 20. A running job holds its seconds, and automatic jobs are a yes or no. The draft list and a sample save fit it.
-- TESTS
+- App logic tests: all 405 pass.
+- Server and engine tests: 1,976 of 1,981 passed in the full run, which shared the computer with a heavy measurement. Five server tests failed there. The one error I saw was a time limit; I did not record the other four. All 452 tests in those five files passed when run again alone.
 - 210 requirements have no test yet, which is expected until phase 5.
 - I did this audit myself. No independent reader took part.
 
