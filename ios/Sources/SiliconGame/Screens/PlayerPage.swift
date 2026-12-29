@@ -57,11 +57,7 @@ struct PlayerPage: View {
     var body: some View {
         NavigationStack {
             VStack(spacing:0) {
-                HStack {
-                    Button("‹ Back",action:back).buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityIdentifier("back")
-                    Text(page.rawValue).font(.pixel(28)).foregroundStyle(Color.gold)
-                    Spacer()
-                }.padding(8).background(Color.deck)
+                PageBar(page.rawValue, back: back)
                 ScrollView {
                     VStack(alignment:.leading,spacing:10) {
                         if let q = question {
@@ -70,10 +66,11 @@ struct PlayerPage: View {
                                 .buttonStyle(ArcadeKey()).accessibilityIdentifier(q.id)
                             Button("Cancel") { question = nil }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("cancel")
                         } else if let busy {
-                            ProgressView("Working…").accessibilityIdentifier(busy)
+                            Working("Working…").accessibilityIdentifier(busy)
                         } else { contents }
                     }.frame(maxWidth:560,alignment:.leading).padding(14).frame(maxWidth:.infinity)
                 }.scrollDismissesKeyboard(.interactively)
+                .showsProblems()
                 .feedback(feedbackText, id: feedbackID) {
                     stored = false
                     failure = nil
@@ -89,10 +86,7 @@ struct PlayerPage: View {
             .onChange(of:game.connectivityRevision) { if page == .archives { Task { await load() } } }
             .onChange(of:scene) { if scene == .active && page == .archives { Task { await load() } } }
             .onChange(of:game.closedAccount) { if game.closedAccount { draft = Appearance(); original = nil; path = []; question = nil } }
-            .confirmationDialog("Discard your changes?",isPresented:$discarding) {
-                Button("Discard",role:.destructive) { path.removeLast() }.accessibilityIdentifier("discard")
-                Button("Keep editing",role:.cancel) {}.accessibilityIdentifier("keepEditing")
-            }
+            .ask("Discard your changes?", $discarding, [Answer("Keep editing", "keepEditing"), Answer("Discard", "discard", .danger) { path.removeLast() }])
         }
     }
     // @spec CLI-LAY-019, CLI-PROF-009
@@ -155,12 +149,9 @@ struct PlayerPage: View {
         banner(value,"profile")
         if game.closedAccount { Text("Account closed").accessibilityIdentifier("account.closed") }
         else if game.profile == nil {
-            Button("Retry") { game.reloadProfile() }.accessibilityIdentifier("profile.retry")
-            Button("Reset local profile") { resetting = true }.accessibilityIdentifier("profile.reset")
-                .confirmationDialog("Reset local profile?", isPresented: $resetting) {
-                    Button("Confirm reset", role: .destructive) { reset() }.accessibilityIdentifier("reset.confirm")
-                }
-
+            Button("Retry") { game.reloadProfile() }.buttonStyle(ArcadeKey()).accessibilityIdentifier("profile.retry")
+            Button("Reset local profile") { resetting = true }.buttonStyle(ArcadeKey(filled: false)).accessibilityIdentifier("profile.reset")
+                .ask("Reset local profile?", $resetting, [Answer("Cancel", "cancel"), Answer("Reset", "reset.confirm", .danger) { reset() }])
         }
         HStack {
             Text(stage).accessibilityIdentifier("profile.stage")
@@ -253,8 +244,6 @@ struct PlayerPage: View {
     // @spec CLI-SET-001, CLI-SET-002, CLI-SET-003, CLI-SET-016, CLI-PIC-044
     @ViewBuilder var settings: some View {
         route("Game preferences","tune","preferences",.preferences)
-        route("Machine log","book","messages",.log)
-        route("Player card","pilot","playerCard",.card)
         route("Saves & account","save","account",.account)
         if game.offersMeasuring {
             NavigationLink("Measure the picture") { MeasurePage(build:game.environment.build,measuring:$measuring).toolbar(.visible,for:.navigationBar) }
@@ -272,7 +261,7 @@ struct PlayerPage: View {
                 Text("Your device copy is safe. You can keep playing while the cloud save is checked. Sync again to check for recovery options.")
                     .accessibilityIdentifier("recovery.options")
             }
-            ActionButton("Sync now") { try await game.syncNow() }.accessibilityIdentifier("syncNow")
+            ActionButton("Sync now") { try await game.syncNow() }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("syncNow")
             OfferRows(game:game)
             if game.accountOffers.contains(.linkApple) { AppleRow { try await game.accept(.linkApple) } }
             else if game.accountOffers.contains(.signInWithApple) && !game.screen.offers.contains(.signInWithApple) { AppleRow { try await game.signInWithApple() } }
@@ -287,7 +276,7 @@ struct PlayerPage: View {
     }
     @ViewBuilder var local: some View {
         ForEach(machines) { item in
-            Button("Machine \(item.number) · \(item.stage) · last played \(item.last.formatted())") {
+            Button("Machine \(item.number) · \(item.stage) · last played \(Words.plain(item.last.formatted()))") {
                 run("preparing") {
                     await game.courier.handOver()
                     let n = await game.store.decisions()
@@ -304,18 +293,18 @@ struct PlayerPage: View {
         // Refresh and retry states follow the entries, so a failure cannot move Restore.
         copies(localCopies,device:true)
         copies(cloudCopies,device:false)
-        if readingLocal { ProgressView("Checking this device…").accessibilityIdentifier("local.checking") }
+        if readingLocal { Working("Checking this device…").accessibilityIdentifier("local.checking") }
         else if localFailure {
             Text("Couldn’t read this device’s saves.").accessibilityIdentifier("local.failed")
-            Button("Retry device check") { Task { await load() } }.accessibilityIdentifier("local.retry")
+            Button("Retry device check") { Task { await load() } }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("local.retry")
         } else if localCopies.isEmpty { Text("No device copies").accessibilityIdentifier("local.empty") }
-        if checking { ProgressView("Checking cloud saves…").accessibilityIdentifier("remote.checking") }
+        if checking { Working("Checking cloud saves…").accessibilityIdentifier("remote.checking") }
         else if let remoteIssue {
             if !cloudCopies.isEmpty {
                 Text("Cloud list incomplete. Last checked entries are read-only.").accessibilityIdentifier("remote.incomplete")
             }
             Text(remoteIssue).accessibilityIdentifier("remote.unavailable")
-            Button("Retry") { Task { await load() } }.accessibilityIdentifier("remote.retry")
+            Button("Retry") { Task { await load() } }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("remote.retry")
         } else if cloudCopies.isEmpty {
             if !readingLocal && !localFailure && localCopies.isEmpty {
                 Text("No recoverable saves").accessibilityIdentifier("archives.empty")
@@ -327,7 +316,7 @@ struct PlayerPage: View {
             let stale = device ? readingLocal || localFailure : checking || remoteIssue != nil
             Text("\(save.deviceName) · \(save.operations) Operations" + (stale ? " · last checked" : ""))
                 .accessibilityIdentifier((device ? "local." : "archive.") + String(i+1))
-            Text(save.expires.map { "Kept until \($0.formatted())" } ?? "On this device").font(.pixel(19))
+            Text(save.expires.map { "Kept until \(Words.plain($0.formatted()))" } ?? "On this device").font(.pixel(19))
             guarded("Restore",(device ? "local.restore." : "restore.") + String(i+1)) { try await game.restore(save.id,confirmed:$0) }
                 .disabled(stale || game.screen.status == .recovering || game.screen.status == .review || (device && !localReady))
         }

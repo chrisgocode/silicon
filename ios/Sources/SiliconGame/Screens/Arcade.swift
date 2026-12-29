@@ -49,20 +49,11 @@ struct ArcadeKey: ButtonStyle {
         configuration.label.font(.pixel()).padding(.horizontal, 9).padding(.vertical, 4)
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             .foregroundStyle(filled ? Color.shade : color)
-            .background(filled ? color : Color.raised)
+            .background(filled ? color : Color.raised, ignoresSafeAreaEdges: [])
             .overlay(alignment: .top) { Rectangle().fill(.white.opacity(filled ? 0.42 : 0.15)).frame(height: 3) }
             .overlay(alignment: .bottom) { Rectangle().fill(Color.shade.opacity(0.35)).frame(height: 4) }
             .border(Color.shade, width: 2).brightness(configuration.isPressed ? -0.15 : 0)
             .onChange(of:configuration.isPressed) { _, pressed in if pressed { onPress?() } }
-    }
-}
-struct Rail: View {
-    var text: String, icon: String, hue = Color.gold
-    var body: some View {
-        HStack { Sprite(icon, 28); Text(text).font(.pixel(31)).foregroundStyle(hue); Spacer() }
-            .padding(.horizontal, 12).frame(minHeight: 50).background(Color.deck)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text).accessibilityAddTraits(.isHeader)
     }
 }
 struct Meter: View {

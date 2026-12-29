@@ -27,6 +27,8 @@ enum Words {
         for (i, c) in whole.enumerated() { if i > 0, (whole.count - i) % 3 == 0 { out += "," }; out.append(c) }
         return parts.count > 1 ? out + "." + parts[1] : out
     }
+    /// Dates come with a narrow space that the pixel typeface does not have.
+    static func plain(_ date: String) -> String { date.replacing("\u{202F}", with: " ") }
     static func span(_ seconds: Int) -> String {
         let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.days, .hours, .minutes]
         return Duration.seconds(seconds).formatted(.units(allowed: units, width: .wide, maximumUnitCount: 2))
@@ -43,7 +45,7 @@ enum Words {
             ("Overclock seconds", String(a.boost.duration), String(b.boost.duration)), ("Overclock cooldown", String(a.boost.cooldown), String(b.boost.cooldown)), ("Overclock Operations", "\(a.boost.opsFactor)×", "\(b.boost.opsFactor)×"), ("Overclock Cycles", "\(a.boost.cyclesFactor)×", "\(b.boost.cyclesFactor)×"),
             ("Research price", a.research.baseCost, b.research.baseCost), ("Research seconds", String(a.research.seconds), String(b.research.seconds)), ("Research levels", String(a.research.limit), String(b.research.limit)), ("Research bonus", percent(a.research.bonusBps), percent(b.research.bonusBps)), ("\(name(a.research.feature)) unlocks at", a.research.unlock, b.research.unlock)
         ] + b.milestones.compactMap { m in a.milestones.first { $0.feature == m.feature }.map { ("\(name(m.feature)) unlocks at", $0.operations, m.operations) } }
-        return pairs.filter { $0.1 != $0.2 }.map { "\($0.0): \($0.1) → \($0.2)" }
+        return pairs.filter { $0.1 != $0.2 }.map { "\($0.0): \($0.1), now \($0.2)" }
     }
     static func percent(_ bps: Int) -> String { bps % 100 == 0 ? "\(bps / 100)%" : "\(Double(bps) / 100)%" }
 }
@@ -87,7 +89,7 @@ extension Panel {
     init(_ s: MachineState, _ rules: Rules, _ status: SaveStatus, rate now: String, limits: [Item]?, circuit: [CircuitLine], overclock: Overclock, finished: String) {
         let rate = Amount(milli: now), cycles = Amount(s.cycles), operations = Amount(s.operations)
         let goal = rules.catalog.next(s), progress = goal.map { Progress($0, s.operations) }
-        let unlocks = s.unlocks.map { UnlockRow(feature: $0.feature, source: $0.source == $0.feature ? "Reached in this machine" : "From \($0.source.split(separator: ".").joined(separator: " "))") }
+        let unlocks = s.unlocks.map { UnlockRow(feature: $0.feature, source: $0.source == $0.feature ? UnlockRow.here : "From \($0.source.split(separator: ".").joined(separator: " "))") }
         let limitingText = limits.map { Words.limit($0, balanced: $0.count == circuit.count) }
         self.init(cycles: cycles, operations: operations, rate: rate, limiting: limits?[0], limitingText: limitingText, limitingShape: limits.map { $0.count > 1 ? "equal.circle" : $0 == [.core] ? "cpu" : "memorychip" },
             nextMilestone: progress?.text, upgrades: [], unlocks: unlocks, overclock: overclock, research: nil, progress: progress, circuit: circuit, spoken: [

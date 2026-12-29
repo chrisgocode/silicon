@@ -5,8 +5,8 @@ import XCTest
     func testSystemMotionOverridePreservesMyChoices() {
         let app = launch(["-uiTestReduceMotion", "YES"])
         app.go("portrait", "settings")
-        app.show("preferences", "messages", "playerCard", "account")
-        app.absent("measure")
+        app.show("preferences", "account")
+        app.absent("measure", "messages", "playerCard")
         app.go("preferences")
         app.show("motion.system")
         XCTAssertEqual(app.element("motion").value as? String, "0")

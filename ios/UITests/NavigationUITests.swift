@@ -46,6 +46,18 @@ import XCTest
         }
     }
 
+    // @spec CLI-LAY-018
+    func testDesignsUseTheSameTwoColumns() {
+        let app = scenario("longBuild")
+        app.go("tab.build", "section.designs")
+        for (filter, prefix) in [("open", "buy."), ("next", "closed."), ("built", "built.")] {
+            app.go("designs." + filter)
+            let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+            XCTAssertTrue(appears(tiles.element(boundBy: 1), within: 4), filter)
+            XCTAssertLessThan(tiles.element(boundBy: 0).frame.maxX, tiles.element(boundBy: 1).frame.minX, filter)
+        }
+    }
+
     // @spec CLI-LAY-019, CLI-LAY-021
     func testRunningOverclockKeepsControlsStill() {
         let app = launch()
@@ -62,7 +74,7 @@ import XCTest
         let app = launch()
         for tab in ["lab", "skills"] {
             app.go("tab." + tab)
-            app.absent("tree.insights", "skill.dense", "research.lowPower", "branch.automation")
+            app.absent("tree.next", "skill.dense", "research.lowPower", "branch.automation")
             app.show("prerequisite")
             XCTAssertFalse(app.element("prerequisite").label.isEmpty)
             app.go("prerequisite")

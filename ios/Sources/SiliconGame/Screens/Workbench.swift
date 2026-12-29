@@ -72,12 +72,11 @@ struct Workbench: View {
             let source = key
             let list = ScrollView {
                 // @spec CLI-LAY-018
-                // Designs include variable-length requirements and links to missing parts.
-                let count = size.isAccessibilitySize || group == .designs ? 1 : 2
+                let count = size.isAccessibilitySize ? 1 : 2
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6, alignment: .top), count: count), spacing: 6) {
                     ForEach(rows,id:\.item) { u in row(u).id(u.item) }
-                    if group == .designs { footer }
                 }.scrollTargetLayout()
+                if group == .designs { footer }
             }.scrollBounceBehavior(.basedOnSize)
             if #available(iOS 18, *) {
                 RememberReadingPosition(content:list, name:source, state:$state).id(source)
@@ -150,17 +149,19 @@ struct Workbench: View {
                     if let d = u.doubles { Meter(share: d.share, color: .sky) }
                 }
             }
-            if !closed { price(u, installed) }
+            if !closed { Spacer(minLength: 0); price(u, installed) }
             if closed {
-                Text(u.about ?? gain(u)).font(.pixel(21)).accessibilityIdentifier("effect."+id)
+                Text(u.about ?? gain(u)).font(.pixel(19)).foregroundStyle(Color.faint).accessibilityIdentifier("effect."+id)
                 ForEach(u.needs.filter { $0.count > $0.owned },id:\.item) { need in
-                    Button("\(Words.name(need.item.rawValue))  \(need.owned)/\(need.count)  ·  Build \(need.count-need.owned) more ›") {
+                    Button {
                         let g = PartGroup.allCases.first { $0.items.contains(need.item) } ?? .compute
                         select(g); state.focus(need.item,in:key)
-                    }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
+                    } label: {
+                        HStack(spacing: 4) { Text("\(Words.name(need.item.rawValue)) \(need.owned)/\(need.count)").font(.pixel(20)); Spacer(minLength: 0); Sprite("arrow", 14) }
+                    }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityLabel("\(Words.name(need.item.rawValue)), \(need.owned) of \(need.count). Build \(need.count-need.owned) more").accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
                 }
             }
-        }.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(Color.deck).border(Color.edge,width:2)
+        }.padding(9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(Color.edge,width:2)
         .onAppear { if closed && state.filter == "built" { game.sawBuilt(u.item) } }
     }
     func gain(_ u:Upgrade) -> String {
@@ -201,16 +202,17 @@ struct Workbench: View {
             .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : "\(u.levels) × \(u.spoken)")
     }
     func detail(_ u: Upgrade) -> some View {
-        ScrollView {
+        VStack(spacing: 0) {
+          PageBar(u.name.isEmpty ? Words.name(u.item.rawValue) : u.name) { details = nil }
+          ScrollView {
             VStack(alignment:.leading,spacing:15) {
-                Button("‹ Back") { details = nil }.buttonStyle(ArcadeKey(filled:false)).accessibilityIdentifier("back")
-                Text(u.name).font(.pixel(32))
                 Text(u.spoken).accessibilityIdentifier("exact")
                 Text(u.now ?? u.rateAfter.exact + " Operations per second").accessibilityIdentifier("contribution")
                 if let d = u.doubles { Text(d.text).accessibilityIdentifier("milestone") }
                 Text(u.effect?.text(exact:true) ?? gain(u)).accessibilityIdentifier("effect")
-            }.padding()
-        }.onWafer()
+            }.padding().frame(maxWidth: .infinity, alignment: .leading)
+          }.onWafer()
+        }.font(.pixel()).foregroundStyle(Color.ink)
     }
 }
 

@@ -200,9 +200,9 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-LAY-015**: When a window expands or changes size without collapsing, the app shall retain the selected task, editor and surviving focus across the layout change.
 - [ ] **CLI-LAY-016**: When Lab is already beside Machine, the Lab shortcut shall focus that column without reopening Lab or changing its selection.
 - [x] **CLI-LAY-017**: While a full-width private presentation replaces play, the app shall keep the game header out of the presentation and its accessibility tree.
-- [ ] **CLI-LAY-018**: While Build is open on a standard portrait phone, the app shall keep the live picture above a half-height panel with two equal upgrade columns scrolling independently of the section controls.
-- [ ] **CLI-LAY-019**: When validation or a temporary failure appears, the app shall preserve the positions of unrelated controls and keep corrective actions reachable.
-- [ ] **CLI-LAY-020**: While displaying app-owned text, the app shall use the scalable pixel typeface with fallback for unsupported glyphs.
+- [ ] **CLI-LAY-018**: While Build is open on a standard portrait phone, the app shall keep the live picture above a half-height panel whose parts and designs scroll in two equal columns independently of the section controls.
+- [ ] **CLI-LAY-019**: When validation, a temporary failure, a countdown or a finished job changes what a screen says, the app shall preserve the positions of unrelated controls and keep corrective actions reachable.
+- [ ] **CLI-LAY-020**: While displaying its own text, including dialogs, page bars and signs, the app shall use the scalable pixel typeface with a fallback only for characters that a player typed.
 - [ ] **CLI-LAY-021**: While Overclock is running or cooling down, the app shall display its remaining time and prevent repeat activation without adding a message row.
 
 ## Build and purchase safety
@@ -236,15 +236,15 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## Lab and research plans
 
 - [x] **CLI-LAB-001**: While research is open, Machine shall link to Lab with available capacity and, if running, the earliest completion by project, level and remaining time, breaking ties in start order.
-- [x] **CLI-LAB-002**: While Lab is visible, the app shall show running levels, occupied and free capacity, the plan summary and eligible projects under CLI-UI-022 and CLI-UI-026.
+- [x] **CLI-LAB-002**: While Lab is visible, the app shall show one tile for each slot with its running level or as free, the plan summary and eligible projects under CLI-UI-022 and CLI-UI-026.
 - [x] **CLI-LAB-003**: When a player inspects a Lab project, the app shall open its current offer without starting work.
 - [x] **CLI-LAB-004**: When Start is activated, the app shall submit only the displayed project, next level and price once subject to current eligibility under ECO-SLOT-001 through ECO-SLOT-003 for rule 4.
 - [x] **CLI-LAB-005**: When a completion, automatic start, capacity change or adoption alters an offer, the app shall refresh Lab and any open project detail from the same snapshot.
-- [x] **CLI-LAB-006**: While Start is unavailable, the detail shall explain the reason with a busy state only when no slot is free.
+- [x] **CLI-LAB-006**: While Start is unavailable, the Start button shall name the reason with a busy state only when no slot is free.
 - [x] **CLI-LAB-007**: If the target, level, price, duration, benefit or eligibility changes between pressing Start and execution, then Lab shall require a fresh activation on the current project offer.
 - [x] **CLI-LAB-008**: When a displayed research timer reaches zero, the app shall show completion only upon the corresponding simulation update.
 - [x] **CLI-LAB-009**: When capacity falls under ECO-REB-011, Lab shall show all running levels with free slots equal to max(0, capacity − running levels) and a capacity block on Start exactly while no slot is free, subject to the other eligibility checks in CLI-LAB-004.
-- [x] **CLI-LAB-010**: When a player selects Plan, Lab shall open the applicable editor under CLI-UI-023 or CLI-UI-044 separately from Help.
+- [x] **CLI-LAB-010**: When a player selects Plan, Lab shall open the applicable editor under CLI-UI-023 or CLI-UI-044.
 - [x] **CLI-LAB-011**: When editing a multi-project plan, the app shall offer drag ordering alongside the non-drag controls of CLI-UI-024.
 - [x] **CLI-LAB-012**: When a new eligible project opens, the app shall leave the saved plan unchanged until explicitly edited.
 
@@ -266,7 +266,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-014**: When a player taps Learn for a single option or confirms a fork, the app shall submit the selected skill once at its quoted cost subject to CLI-UI-108.
 - [x] **CLI-TREE-015**: When a rebuild leaves the opportunity available under ECO-REB-004, the app shall preserve access to Rearrange skills under CLI-UI-092.
 - [x] **CLI-TREE-016**: If a rebuild becomes unavailable during editing, then the app shall prevent its submission with an explanation.
-- [x] **CLI-TREE-017**: While help is open in Skills, the app shall display the current spendable Insights under ECO-STEP-008.
+- [x] **CLI-TREE-017**: While Skills is open, the header shall display the current spendable Insights under ECO-STEP-008.
 - [x] **CLI-TREE-018**: If no paying step remains under the selected rules, then Skills shall omit the next award goal.
 - [x] **CLI-TREE-019**: If a rebuild preview changes after a confirmation gesture begins, then Skills shall require a fresh confirmation of the revised preview before submitting any marked set.
 - [x] **CLI-TREE-020**: If a skill or fork confirmation changes its skill IDs, cost, eligibility or forfeited alternative during activation, then Skills shall reject the original gesture without spending Insights.
@@ -317,7 +317,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [D] **CLI-UI-010**: While a store benefit is pending, the app shall not show it as owned.
 - [x] **CLI-UI-011**: While Low Power Mode is on or the phone reports a serious thermal state, the app shall draw the picture of the machine at most 30 times a second and without the slow brightening of its places.
 - [x] **CLI-UI-012**: While Sign in with Apple is in progress, the app shall state that it is connecting and shall not start a second attempt.
-- [ ] **CLI-UI-013**: While Machine shows a remaining goal under rules 1–3, the app shall show its name, threshold and total Operations divided by that threshold capped at 100% in text and bar form.
+- [ ] **CLI-UI-013**: While Machine shows a remaining goal under rules 1–3, the app shall show its name, threshold and total Operations divided by that threshold capped at 100% as a bar, with the percentage for VoiceOver.
 - [x] **CLI-UI-014**: When both parts of a rule 1 machine limit production equally, the app shall name each of them as limiting.
 - [x] **CLI-UI-015**: While a rule 2 machine has not reached the stage that opens a part, cooler, upgrade or project, the app shall not show it for purchase.
 - [x] **CLI-UI-016**: When showing the cooler upgrade, the app shall show the exact price of the levels a tap would buy, the paid time away they add and the total that would result.
@@ -389,7 +389,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-082**: While a rule 4 machine has earned no Insights, Skills shall offer a route to Machine progress naming the next paying step if one remains.
 - [x] **CLI-UI-083**: While at least one skill is learnable now, the Skills tab shall carry an affordability mark in text and shape.
 - [x] **CLI-UI-084**: When a step awards Insights, the Skills tab shall show New until the player views Skills for this save on this device after the award.
-- [x] **CLI-UI-085**: While the skill tree is open, the app shall show learned counts by branch and the next paying step with its threshold if one remains.
+- [x] **CLI-UI-085**: While the skill tree is open, the app shall show the next paying step with its threshold if one remains, checks on learned skills and learned counts by branch in the branch list and to VoiceOver.
 - [x] **CLI-UI-086**: When the full board cannot accommodate the catalog topology, labels or touch targets, Skills shall present a branch selector with the selected branch in catalog order.
 - [x] **CLI-UI-087**: When two skills share a place, the Skills board and branch list shall present them together as a single “Choose one” fork.
 - [x] **CLI-UI-088**: When inspecting a skill, the app shall show its name, effect, cost and one state in words identifying learned, affordable, exact Insights shortfall, missing predecessor, chosen sibling or other unmet prerequisite.
@@ -402,7 +402,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-095**: When the player leaves the rebuild without confirming, the app shall change nothing.
 - [x] **CLI-UI-096**: When a rebuild consumes its opportunity under ECO-REB-003, Skills shall state when another will be available under ECO-REB-002 or that none remains in this era.
 - [x] **CLI-UI-097**: When the same save changes during a rebuild, the app shall recompute the preview with still-possible marks retained and removed marks identified.
-- [ ] **CLI-UI-098**: While the player has Automatic orders, Skills shall offer a separate editor with parts, upgrades and designs switches, a reserve of 0, 10, 25, 50 or 75% and a sentence describing the result.
+- [ ] **CLI-UI-098**: While the player has Automatic orders, Skills shall offer a separate editor with parts, upgrades and designs switches, a reserve of 0, 10, 25, 50 or 75%, whether orders are on and, for VoiceOver, a sentence describing the result.
 - [ ] **CLI-UI-099**: When the player chooses Done or Apply in the order editor or the app enters the background with a changed eligible order draft, the app shall commit that draft once before time away subject to the base check, review, retry and write failure rules in CLI-EDIT-007, CLI-EDIT-013 through CLI-EDIT-018 and CLI-EDIT-025.
 - [x] **CLI-UI-100**: When a rule 4 machine reaches one or more steps while the app is open, the app shall name the highest and the Insights paid in one line and announce it to VoiceOver, and shall add the Insights to the card of CLI-UI-028 (stages reached) if a stage was reached with them.
 - [x] **CLI-UI-101**: When the app adopts a save whose steps were reached on another device under the same rule version, the app shall show no message for those steps.
@@ -414,7 +414,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-107**: While the skill tree is shown, the app shall keep every part of it usable at the largest text size and with VoiceOver, read the places from top to bottom with their state, and give no meaning by line or color alone.
 - [x] **CLI-UI-108**: If the cost of a skill changes or the machine can no longer learn it between showing it and the tap or the confirmation, then the app shall learn nothing and show the skill as it is now.
 - [ ] **CLI-UI-109**: If the same machine adopts changed state during an order edit, then the app shall preserve the draft only if the order skill survives, subject to CLI-EDIT-012 through CLI-EDIT-017.
-- [x] **CLI-UI-110**: If all three switches for orders are off, then the app shall say that nothing will be ordered.
+- [x] **CLI-UI-110**: If all three switches for orders are off, then the app shall show automatic orders as off and tell VoiceOver that nothing will be ordered.
 - [ ] **CLI-UI-111**: When updating any view, the app shall reject results from another session or machine, a superseded view request or a snapshot older than the one already shown.
 - [x] **CLI-UI-112**: The app shall show every screen, system sheet, keyboard and its launch screen in dark colors, whatever appearance the device is set to.
 - [x] **CLI-UI-113**: The app shall give its own text and symbols a contrast of at least 7 to 1 on the background they stand on and at least 4.5 to 1 on filled controls.
@@ -571,7 +571,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Settings and guarded actions
 
-- [x] **CLI-SET-001**: When the player opens Settings from Profile, the app shall provide separate routes for game preferences, Machine log, private card preview, Saves & account and measurement where allowed by CLI-PIC-044.
+- [x] **CLI-SET-001**: When the player opens Settings from Profile, the app shall provide separate routes for game preferences, Saves & account and measurement where allowed by CLI-PIC-044.
 - [x] **CLI-SET-002**: When a device preference changes, Settings shall remain open with the current Reduce Motion and Wi-Fi-only choices.
 - [x] **CLI-SET-003**: While either the system or app requests reduced motion, the app shall enforce CLI-UI-006 and CLI-PIC-036 without altering the stored device preference.
 - [x] **CLI-SET-004**: When opening Saves & account, the app shall identify the open machine with its sync state, manual sync, applicable account access actions and routes to local machines and recoverable saves.

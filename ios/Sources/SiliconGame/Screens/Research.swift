@@ -8,7 +8,7 @@ struct Laboratory: View {
     let focusRequest: Int
     @AccessibilityFocusState private var capacityFocused: Bool
     let moving: Bool, plan: () -> Void, tap: (Tap) -> Void
-    @State private var help = false
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
     @State private var offered: Research?
     @State private var changed = false
     @State private var starting = false
@@ -16,54 +16,67 @@ struct Laboratory: View {
     var free: Int { max(0,p.labs-p.running.count) }
     // @spec CLI-LAB-001, CLI-LAB-002, CLI-LAB-003, CLI-LAB-004, CLI-LAB-005, CLI-LAB-006, CLI-LAB-008, CLI-LAB-009, CLI-PIC-061
     var body: some View {
-        VStack(spacing:0) {
-            HStack {
-                Rail(text:"Lab",icon:"flask",hue:.sea)
-                Text("\(p.labs) slots · \(free) free").font(.pixel(20)).accessibilityIdentifier("lab.capacity").accessibilityFocused($capacityFocused)
-                Button("?") { help.toggle() }.buttonStyle(ArcadeKey(color:.sea,filled:false)).accessibilityIdentifier("lab.help")
-            }.background(Color.deck)
-            ScrollView {
-                VStack(alignment:.leading,spacing:6) {
-                    LoopArt(key:"lab",playing:moving).aspectRatio(180/46,contentMode:.fit)
-                        .accessibilityElement(children:.ignore).accessibilityLabel(moving ? "Lab" : "Lab, still").accessibilityIdentifier("lab.scene")
-                    if help { Text("Choose a project. Start spends Cycles and fills one slot.") }
-                    ForEach(p.running,id:\.spoken) { job in
-                        Text("\(job.name) \(job.level)  ·  \(fineSpan(job.seconds))").font(.pixel()).foregroundStyle(Color.sea)
-                            .accessibilityIdentifier("job.\(job.feature).\(job.level)")
-                    }
-                    if let planInfo = p.plan {
-                        HStack {
-                            Text(planInfo.text).font(.pixel(21)).accessibilityIdentifier("plan.summary")
-                            Spacer()
-                            Button("Plan") { plan() }.buttonStyle(ArcadeKey(color:.sea)).accessibilityIdentifier("plan.edit")
-                        }.padding(7).background(Color.raised)
-                    }
-                    ForEach(p.projects,id:\.feature) { project in
-                        Button { selected = project.feature; changed = false } label: {
+        ScrollView {
+            VStack(alignment:.leading,spacing:6) {
+                LoopArt(key:"lab",playing:moving).aspectRatio(180/46,contentMode:.fit)
+                    .accessibilityElement(children:.ignore).accessibilityLabel(moving ? "Lab" : "Lab, still").accessibilityIdentifier("lab.scene")
+                slots
+                if let planInfo = p.plan {
+                    HStack {
+                        Text(planInfo.order.isEmpty ? "Auto research · Off" : planInfo.text).font(.pixel(21)).accessibilityLabel(planInfo.text).accessibilityIdentifier("plan.summary")
+                        Spacer()
+                        Button("Plan") { plan() }.buttonStyle(ArcadeKey(color:.sea)).accessibilityLabel("Edit research plan").accessibilityIdentifier("plan.edit")
+                    }.padding(7).background(Color.raised)
+                }
+                ForEach(p.projects,id:\.feature) { project in
+                    let open = selected == project.feature
+                    VStack(spacing: 0) {
+                        Button { selected = open ? nil : project.feature; changed = false } label: {
                             HStack {
                                 Sprite("lab"); Text(project.name); Spacer()
                                 Text("Lv \(project.level)").foregroundStyle(Color.sea)
-                                Sprite("arrow",16)
-                            }.padding(10).frame(minHeight:54).background(Color.deck)
-                                .border(selected == project.feature ? Color.sea : Color.edge,width:2)
-                        }.font(.pixel()).accessibilityIdentifier("research."+project.feature)
-                        if selected == project.feature { detail(project) }
-                    }
-                    if let single = p.research, p.projects.isEmpty { ResearchRow(research:single,tap:tap) }
-                }.padding(9)
-            }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
-        }
+                                Sprite("arrow",16).rotationEffect(.degrees(open ? 90 : 0))
+                            }.padding(10).frame(minHeight:54).contentShape(Rectangle())
+                        }.font(.pixel()).accessibilityAddTraits(open ? .isSelected : []).accessibilityIdentifier("research."+project.feature)
+                        if open { detail(project) }
+                    }.background(Color.deck).border(open ? Color.sea : Color.edge,width:2)
+                }
+                if let single = p.research, p.projects.isEmpty { ResearchRow(research:single,tap:tap) }
+            }.padding(9)
+        }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
         .feedback(changed ? "Offer changed. Check this level." : nil, id: "offer.changed") { changed = false }
         .onChange(of:focusRequest,initial:true) { if focusRequest > 0 { capacityFocused = true } }
     }
+    /// One tile for each slot, busy or free, so a level that starts or ends moves nothing.
+    // @spec CLI-LAB-002, CLI-LAB-009, CLI-LAY-019
+    private var slots: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6), count: size.isAccessibilitySize ? 1 : min(2, max(1, p.labs, p.running.count))), spacing: 6) {
+            ForEach(Array(p.running.enumerated()),id:\.offset) { i, job in
+                tile("\(job.name) \(job.level)", fineSpan(job.seconds), .sea)
+                    .accessibilityIdentifier("job.\(job.feature).\(job.level)")
+            }
+            ForEach(0..<free,id:\.self) { i in tile("Free slot", " ", .faint).accessibilityLabel("Free slot").accessibilityIdentifier("slot.\(i + 1)") }
+        }
+        .accessibilityElement(children:.contain).accessibilityLabel("\(p.labs) slots, \(free) free").accessibilityIdentifier("lab.capacity").accessibilityFocused($capacityFocused)
+    }
+    private func tile(_ name: String, _ time: String, _ hue: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
+            Text(time).font(.pixel(19)).accessibilityHidden(time == " ")
+        }.font(.pixel(21)).foregroundStyle(hue).padding(8).frame(maxWidth: .infinity, alignment: .leading).background(Color.raised)
+            .accessibilityElement(children: .combine)
+    }
     // @spec CLI-LAB-006, CLI-LAB-007, CLI-UI-103
     func detail(_ r: Research) -> some View {
-        VStack(alignment:.leading,spacing:6) {
-            Text("\(r.name) · Level \(r.nextLevel)").font(.pixel(24)).accessibilityIdentifier("project."+r.feature)
+        let reason = free == 0 ? "Slots busy" : r.price == nil ? "Highest level" : r.available ? nil : "Need more Cycles"
+        return VStack(alignment:.leading,spacing:6) {
+            Text("Level \(r.nextLevel)").foregroundStyle(Color.sea).accessibilityLabel("\(r.name), level \(r.nextLevel)").accessibilityIdentifier("project."+r.feature)
             Text(r.effect?.text() ?? r.bonus).accessibilityIdentifier("project.effect")
-            Text((r.price?.short ?? "—") + " Cycles").accessibilityIdentifier("project.price")
-            Text(fineSpan(r.seconds ?? 0)).accessibilityIdentifier("project.duration")
-            Button("Start") {
+            HStack(spacing: 5) {
+                Sprite("coin", 18); Text(r.price?.short ?? "—").accessibilityLabel((r.price?.spoken ?? "No") + " Cycles").accessibilityIdentifier("project.price")
+                Sprite("clock", 18).padding(.leading, 12); Text(fineSpan(r.seconds ?? 0)).accessibilityIdentifier("project.duration")
+            }
+            Button {
                 defer { offered = nil }
                 let old = offered ?? r
                 guard old.price == r.price, old.seconds == r.seconds, old.effect == r.effect, old.nextLevel == r.nextLevel,
@@ -75,13 +88,10 @@ struct Laboratory: View {
                     let outcome = await game.tap(.research(r.feature,quoted:price.exact),checking:.project(old))
                     changed = outcome != .saved
                 }
-            }.buttonStyle(ArcadeKey(color:.sea,filled:r.available,onPress:{ offered = r })).disabled(starting || !r.available || free == 0)
-                .accessibilityIdentifier("project.start")
-            if free == 0 || !r.available {
-                Text(free == 0 ? "Slots busy" : r.price == nil ? "Max level" : "Need more Cycles")
-                    .foregroundStyle(Color.gold).accessibilityIdentifier("project.reason")
-            }
-        }.padding()
+            } label: { Text(reason ?? "Start").frame(maxWidth: .infinity) }
+                .buttonStyle(ArcadeKey(color:reason == nil ? .sea : .faint,filled:reason == nil,onPress:{ offered = r })).disabled(starting || reason != nil)
+                .accessibilityLabel(reason.map { "Start. " + $0 } ?? "Start").accessibilityIdentifier("project.start")
+        }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -99,7 +109,6 @@ struct Board: View {
     @Binding var offset: CGFloat
     let openProject: (String) -> Void
     @SwiftUI.Environment(\.dynamicTypeSize) var size
-    @State private var help = false
     @State private var discarding = false
     @State private var fork: SkillRow?
     @State private var pressedPlan: Rearranging?
@@ -118,20 +127,10 @@ struct Board: View {
     }
     let hues: [Color] = [.sky,.gold,.sea,.violet]
     var body: some View {
-        VStack(spacing:2) {
-            HStack {
-                if !size.isAccessibilitySize { Rail(text:"Skills",icon:"tree",hue:.violet) }
-                Text(Words.insights(tree.insights)).font(.pixel()).lineLimit(1).minimumScaleFactor(0.5).accessibilityIdentifier("tree.insights")
-                Button("?") { help.toggle() }.buttonStyle(ArcadeKey(color:.violet,filled:false)).accessibilityIdentifier("skills.help")
-            }.frame(maxWidth:.infinity).background(Color.deck)
+        VStack(spacing:0) {
             GeometryReader { area in
                 ScrollView {
                     VStack(spacing:6) {
-                        if help {
-                            // @spec CLI-TREE-017
-                            Text(Words.insights(tree.insights)).accessibilityIdentifier("help.insights")
-                            Text("Follow tracks from the processor. Inspect a node to see its cost and effect.")
-                        }
                         if editing, let orders { editor(orders) }
                         else {
                             if let next = tree.next { Text(next).font(.pixel(18)).foregroundStyle(Color.faint).accessibilityIdentifier("tree.next") }
@@ -140,22 +139,21 @@ struct Board: View {
                             } else { list }
                             if let plan = tree.rearranging { rebuild(plan) }
                             else {
-                                if let row = skills.first(where:{ $0.item == selected }) { detail(row) }
+                                // Above the detail, whose height differs from skill to skill.
                                 HStack {
                                     if tree.canRearrange { Button("Rearrange") { game.rearrange() }.accessibilityIdentifier("rearrange") }
                                     if orders != nil { Button("Auto orders") { editing = true }.accessibilityIdentifier("orders.edit") }
                                 }.buttonStyle(ArcadeKey(color:.violet,filled:false))
+                                if let row = skills.first(where:{ $0.item == selected }) { detail(row) }
                             }
                         }
-                    }.padding(.horizontal,6)
+                    }.padding(.horizontal,6).padding(.vertical,4)
                 }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
             }
         }
         .feedback(boardMessage, id: boardMessageID) { problem = nil; revision = nil }
         .onChange(of:orders == nil) { if orders == nil { editing = false } }
-        .confirmationDialog("Discard rebuild?",isPresented:$discarding) {
-            Button("Discard",role:.destructive) { game.stopRearranging() }.accessibilityIdentifier("discard")
-        }
+        .ask("Discard rebuild?", $discarding, [Answer("Keep editing", "keepEditing"), Answer("Discard", "discard", .danger) { game.stopRearranging() }])
     }
     // @spec CLI-TREE-007, CLI-TREE-008, CLI-TREE-010, CLI-TREE-011
     var graph: some View {
@@ -183,7 +181,7 @@ struct Board: View {
                 let branch = tree.branches[i]
                 VStack(spacing: 0) {
                     if i >= 2, let fork = branch.places.last?.heading { Text(fork).font(.pixel(16)) }
-                    Text("\(branch.name) · \(branch.learned) learned").font(.pixel(18))
+                    Text(branch.name).font(.pixel(18)).accessibilityLabel("\(branch.name), \(branch.learned) learned")
                         .accessibilityValue(branch.canLearn ? "You can learn a skill here" : "")
                         .accessibilityIdentifier("count." + branch.id)
                     if i < 2, let fork = branch.places.last?.heading { Text(fork).font(.pixel(16)) }
@@ -217,7 +215,7 @@ struct Board: View {
         ScrollView(.horizontal) {
             HStack {
                 ForEach(tree.branches,id:\.id) { b in
-                    Button("\(b.name) · \(b.learned) ✓") { game.show(branch:b.id) }
+                    Button { game.show(branch:b.id) } label: { HStack(spacing: 4) { Text("\(b.name) \(b.learned)"); Sprite("check", 16) } }
                         .buttonStyle(ArcadeKey(color:.violet,filled:b.id == tree.open))
                         .accessibilityLabel(b.spoken).accessibilityIdentifier("branch."+b.id)
                         .accessibilityAddTraits(b.id == tree.open ? .isSelected : [])
@@ -243,11 +241,11 @@ struct Board: View {
         } label: {
             HStack {
                 if let index { Sprite(art[index],26).opacity(row.standing == .needsAbove ? 0.52 : 1) }
-                else { Text(row.name); Spacer(); Text(marked ? "✓" : String(row.cost)) }
+                else { Text(row.name); Spacer(); if marked { Sprite("check", 20) } else { Text(String(row.cost)) } }
             }.font(.pixel()).padding(.horizontal,5).frame(minWidth:44,minHeight:44)
                 .background(marked ? hue.opacity(0.42) : Color.raised).background(Color.deck).contentShape(Rectangle())
                 .border(selected == row.item ? Color.ink : row.standing == .needsAbove ? Color.edge : hue,width:selected == row.item ? 4 : 2)
-                .overlay(alignment:.bottomTrailing) { if marked { Text("✓").font(.pixel(18)).background(Color.shade) } }
+                .overlay(alignment:.bottomTrailing) { if marked && index != nil { Sprite("check", 16).background(Color.shade) } }
         }.accessibilityIdentifier(key).accessibilityLabel(row.spoken).accessibilityAddTraits((tree.rearranging == nil ? selected == row.item : marked) ? .isSelected : [])
     }
     // @spec CLI-TREE-012, CLI-TREE-013, CLI-TREE-014, CLI-TREE-020, CLI-UI-091
@@ -277,11 +275,9 @@ struct Board: View {
                 Button("Inspect " + project.name + " in Lab") { openProject(project.feature) }
                     .buttonStyle(ArcadeKey(color:.sea)).accessibilityIdentifier("prerequisite.project")
             }
-            if let fork {
-                Text((fork.question ?? "") + " Costs " + Words.insights(fork.cost)).accessibilityIdentifier("fork.summary")
-                Button("Confirm") { learn(fork); self.fork = nil }.buttonStyle(ArcadeKey()).accessibilityIdentifier("fork.confirm")
-            }
-        }.padding(9).background(Color.raised)
+        }.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(Color.raised)
+            .ask("Learn " + row.name + "?", Binding { fork != nil } set: { if !$0 { fork = nil } }, detail: fork.map { ($0.question ?? "") + " Costs " + Words.insights($0.cost) }, detailID: "fork.summary",
+                 (fork.map { chosen in [Answer("Learn", "fork.confirm") { learn(chosen) }] } ?? []) + [Answer("Cancel", "cancel", .other)])
     }
     func learn(_ row:SkillRow) {
         guard skills.contains(row) else { problem = "The offer changed. Check again."; return }
@@ -335,19 +331,20 @@ struct Board: View {
         let retry = game.orderWriteFailed, review = game.reviewOrders
         return VStack(alignment:.leading,spacing:12) {
             OrdersView(orders:panel,change:game.change)
-            if review {
-                if let current = displayed?.settings {
-                    Text("Current · " + current.descriptionForPlayer).accessibilityIdentifier("orders.current")
-                }
-                Text("Proposed · " + panel.settings.descriptionForPlayer).accessibilityIdentifier("orders.proposed")
-                Button("Discard") { game.discardOrders(); editing = false }.accessibilityIdentifier("discard")
-            }
             Button(retry ? "Retry" : review ? "Apply" : "Done") {
                 Task {
                     if review { await game.applyOrders(against:displayed) } else { await game.saveOrders() }
                     if !game.reviewOrders { editing = false }
                 }
             }.buttonStyle(ArcadeKey(color:.violet)).accessibilityIdentifier(retry ? "orders.retry" : review ? "orders.apply" : "orders.done")
+            // Below the button, so a draft that needs review does not move it.
+            if review {
+                if let current = displayed?.settings {
+                    Text("Current · " + current.descriptionForPlayer).accessibilityIdentifier("orders.current")
+                }
+                Text("Proposed · " + panel.settings.descriptionForPlayer).accessibilityIdentifier("orders.proposed")
+                Button("Discard") { game.discardOrders(); editing = false }.buttonStyle(ArcadeKey(color:.danger,filled:false)).accessibilityIdentifier("discard")
+            }
         }.padding(10).disabled(game.savingOrders != nil)
     }
 }

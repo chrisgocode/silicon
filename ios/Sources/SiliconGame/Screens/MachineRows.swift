@@ -26,15 +26,6 @@ struct StageCard: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("card").padding(.top, 8)
     }
 }
-/// A choice among several. The chosen one is filled.
-struct Tab: ButtonStyle {
-    let layer: Layer, open: Bool
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.multilineTextAlignment(.leading).padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .foregroundStyle(open ? Color.white : Color.ink).background(open ? layer.fill : Color.clear).overlay { Rectangle().strokeBorder(layer.line, lineWidth: 1.5) }
-            .contentShape(Rectangle()).opacity(configuration.isPressed ? 0.75 : 1)
-    }
-}
 /// Automatic research with several projects. Nothing changes until it is saved.
 // @spec CLI-UI-023, CLI-UI-024, CLI-UI-025
 struct PlanSheet: View {
@@ -68,26 +59,11 @@ struct PlanSheet: View {
         return (all + (present.map { all.contains($0) ? [] : [$0] } ?? [])).sorted { !Digits.atLeast($0, $1) }
     }
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            PageBar("Research plan", leave: "Cancel", id: "plan.cancel") { if initial == draft { dismiss() } else { discarding = true } } action: {
+                Button(needsReview ? "Apply" : "Save") { submit(draft.tap) }.buttonStyle(ArcadeKey(color: .sea)).disabled(!invalid.isEmpty).accessibilityIdentifier("plan.save")
+            }
             Rows {
-                Section { Text("The lab saves Cycles for the first eligible project under your limit.") }
-                // @spec CLI-EDIT-013
-                if needsReview {
-                    Section {
-                        Text("The saved plan changed. Compare both before saving.").foregroundStyle(Color.gold)
-                        Text("Saved · " + (running ? description(current) : "Off")).accessibilityIdentifier("plan.current")
-                        Text("Proposed · " + description(draft)).accessibilityIdentifier("plan.proposed")
-                        Button("Use saved plan") { reload() }.accessibilityIdentifier("plan.useCurrent")
-                    }
-                }
-                if !invalid.isEmpty {
-                    Section {
-                        ForEach(invalid,id:\.self) { id in
-                            Text(Words.name(id) + " is unavailable. Remove it or reload.").accessibilityIdentifier("invalid."+id)
-                        }
-                        Button("Reload plan") { reload() }.accessibilityIdentifier("plan.reload")
-                    }
-                }
                 Part("Order") {
                     if draft.order.isEmpty { Text("No projects. Saving turns automatic research off.") }
                     ForEach(draft.order, id: \.self) { p in row(p) }.onMove { draft.order.move(fromOffsets: $0, toOffset: $1) }
@@ -97,7 +73,7 @@ struct PlanSheet: View {
                 Part("Highest price for one level") {
                     ForEach(choices, id: \.self) { c in
                         Button { draft.ceiling = c } label: {
-                            HStack { Text("\(Amount(c).short) Cycles").monospacedDigit(); Spacer(); if c == draft.ceiling { Image(systemName: "checkmark").fontWeight(.semibold) } }.foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
+                            HStack { Text("\(Amount(c).short) Cycles").monospacedDigit(); Spacer(); if c == draft.ceiling { Sprite("check", 20) } }.foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
                         }
                         .accessibilityLabel("\(Words.grouped(c)) Cycles").accessibilityAddTraits(c == draft.ceiling ? .isSelected : [])
                     }
@@ -105,21 +81,32 @@ struct PlanSheet: View {
                 if running { Section { Button("Turn automatic research off", role: .destructive) { submit(.stopPlan) }.foregroundStyle(Color.danger).frame(minHeight: 44) } }
             }
             .feedback(failure, id: "plan.error") { failure = nil }
-            .pixelTitle("Research plan")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if initial == draft { dismiss() } else { discarding = true } }.font(.pixel()) }
-                ToolbarItem(placement: .confirmationAction) { Button(needsReview ? "Apply" : "Save") { submit(draft.tap) }.font(.pixel()).disabled(!invalid.isEmpty).accessibilityIdentifier("plan.save") }
-            }
-        }
+            // What changed meanwhile stands under the list, so the rows stay where they are.
+            if needsReview || !invalid.isEmpty { changes }
+        }.background(Color.wafer.ignoresSafeArea())
         .onChange(of:committed) {
             if !saving && (draft == initial || draft == current) { reload() }
         }
         .disabled(saving)
         .interactiveDismissDisabled(saving || draft != initial)
-        .confirmationDialog("Discard plan changes?",isPresented:$discarding) {
-            Button("Discard",role:.destructive) { dismiss() }
-            Button("Keep editing",role:.cancel) {}
-        }
+        .ask("Discard plan changes?", $discarding, [Answer("Keep editing", "keepEditing"), Answer("Discard", "discard", .danger) { dismiss() }])
+    }
+    // @spec CLI-EDIT-011, CLI-EDIT-013, CLI-LAY-019
+    private var changes: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if needsReview {
+                    Text("The saved plan changed. Compare both before saving.").foregroundStyle(Color.gold)
+                    Text("Saved · " + (running ? description(current) : "Off")).accessibilityIdentifier("plan.current")
+                    Text("Proposed · " + description(draft)).accessibilityIdentifier("plan.proposed")
+                }
+                ForEach(invalid,id:\.self) { id in
+                    Text(Words.name(id) + " is unavailable. Remove it or reload.").accessibilityIdentifier("invalid."+id)
+                }
+                if invalid.isEmpty { Button("Use saved plan") { reload() }.buttonStyle(ArcadeKey()).accessibilityIdentifier("plan.useCurrent") }
+                else { Button("Reload plan") { reload() }.buttonStyle(ArcadeKey()).accessibilityIdentifier("plan.reload") }
+            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: 230).background(Color.deck).overlay(alignment: .top) { Color.gold.frame(height: 2) }
     }
     // @spec CLI-LAB-010, CLI-LAB-011, CLI-LAB-012, CLI-EDIT-005, CLI-EDIT-006, CLI-EDIT-007, CLI-EDIT-011, CLI-EDIT-028
     private func reload() {
@@ -132,7 +119,7 @@ struct PlanSheet: View {
     private func description(_ value:PlanDraft) -> String {
         if value.order.isEmpty { return "Off" }
         let names = value.order.map { id in projects.first { $0.feature == id }?.name ?? Words.name(id) }
-        return names.joined(separator:" → ") + " · up to " + Words.grouped(value.ceiling) + " Cycles"
+        return names.joined(separator:", then ") + " · up to " + Words.grouped(value.ceiling) + " Cycles"
     }
     private func submit(_ decision: Tap) {
         guard !saving else { return }
@@ -152,13 +139,13 @@ struct PlanSheet: View {
         return HStack(spacing: 4) {
             Text(name).accessibilityIdentifier("plan.row.\(p)")
             Spacer(minLength: 8)
-            tool("Move \(name) earlier", "chevron.up", "plan.earlier.\(p)", off: p == draft.order.first) { draft.moveUp(p) }
-            tool("Move \(name) later", "chevron.down", "plan.later.\(p)", off: p == draft.order.last) { draft.moveDown(p) }
-            tool("Remove \(name)", "minus.circle", "plan.remove.\(p)", off: false) { draft.remove(p) }
+            tool("Move \(name) earlier", 0, "plan.earlier.\(p)", off: p == draft.order.first) { draft.moveUp(p) }
+            tool("Move \(name) later", 180, "plan.later.\(p)", off: p == draft.order.last) { draft.moveDown(p) }
+            tool("Remove \(name)", nil, "plan.remove.\(p)", off: false) { draft.remove(p) }
         }
     }
-    private func tool(_ title: String, _ icon: String, _ id: String, off: Bool, _ work: @escaping () -> Void) -> some View {
-        Button { withAnimation { work() } } label: { Image(systemName: icon).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+    private func tool(_ title: String, _ turn: Double?, _ id: String, off: Bool, _ work: @escaping () -> Void) -> some View {
+        Button { withAnimation { work() } } label: { Group { if let turn { Sprite("arrow", 20).rotationEffect(.degrees(turn - 90)) } else { Sprite("cross", 20) } }.opacity(off ? 0.35 : 1).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
             .buttonStyle(.borderless).disabled(off).accessibilityLabel(title).accessibilityIdentifier(id)
     }
 }

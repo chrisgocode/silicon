@@ -16,18 +16,19 @@ struct OrdersView: View {
     @SwiftUI.Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("What the machine may buy").font(.pixel(24)).accessibilityAddTraits(.isHeader)
-            Text(orders.text).font(.pixel(20)).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("orders.text")
-            toggle("Buy parts", \.parts, "orders.parts")
-            toggle("Buy upgrades", \.upgrades, "orders.upgrades")
-            toggle("Buy designs", \.designs, "orders.designs")
+            // The switches show the same as the sentence, which VoiceOver still reads.
+            Text(orders.settings.parts || orders.settings.upgrades || orders.settings.designs ? "Auto orders · On" : "Auto orders · Off").font(.pixel(24))
+                .accessibilityLabel(orders.text).accessibilityAddTraits(.isHeader).accessibilityIdentifier("orders.text")
+            toggle("Parts", \.parts, "orders.parts")
+            toggle("Upgrades", \.upgrades, "orders.upgrades")
+            toggle("Designs", \.designs, "orders.designs")
             VStack(alignment: .leading, spacing: 8) {
                 Text("Cycles to keep").font(.pixel(20))
                 (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))) {
                     ForEach(OrdersPanel.reserves, id: \.self) { bps in
                         let chosen = bps == orders.settings.reserveBps
-                        Button { var o = orders.settings; o.reserveBps = bps; change(o) } label: { Text(Words.percent(bps)).font(.pixel(19)).lineLimit(1) }
-                            .buttonStyle(Tab(layer: .output, open: chosen)).accessibilityLabel("Keep \(Words.percent(bps)) of your Cycles").accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("orders.keep.\(bps)")
+                        Button { var o = orders.settings; o.reserveBps = bps; change(o) } label: { Text(Words.percent(bps)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity) }
+                            .buttonStyle(ArcadeKey(color: chosen ? .violet : .faint, filled: chosen)).accessibilityLabel("Keep \(Words.percent(bps)) of your Cycles").accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("orders.keep.\(bps)")
                     }
                 }
             }

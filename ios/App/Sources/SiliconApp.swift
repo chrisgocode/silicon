@@ -11,7 +11,7 @@ import SwiftUI
             Group {
                 switch opened {
                 case .success(let game): GameScreen(game: game, calm: arguments.contains("-uiTestReduceMotion") ? true : nil).task(id: phase) { await run(game) }
-                case .failure: ContentUnavailableView { Label("SILICON cannot open", systemImage: "externaldrive.badge.exclamationmark") } description: { Text("Your save was not changed. Free some space on this device and try again.") } actions: { Button("Try again") { Task { await open() } } }
+                case .failure: CannotOpen { Task { await open() } }
                 case nil: Color.clear
                 }
             }

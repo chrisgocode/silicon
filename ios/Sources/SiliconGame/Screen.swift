@@ -78,6 +78,8 @@ public enum Batch: String, Sendable, CaseIterable { case one = "1", ten = "10", 
 public struct Progress: Sendable, Equatable { public var stage: String, threshold: Amount, share: Double, text: String
     /// Under rule 4 the goal can be a further step of a stage, and it can pay Insights.
     public var step = 1, insights: Int? = nil
+    /// The text beside the bar, which already shows the share.
+    var goal: String { text.replacing(#/, \d+% reached/#, with: "") }
 }
 /// One line of the circuit. Under rule 1 the widest one is 1 and the narrowest one is the limit. Under rule 2 the width is the share of production. Only for drawing.
 public struct CircuitLine: Sendable, Equatable { public var item: Item, width: Double }
@@ -111,7 +113,12 @@ public struct Card: Sendable, Equatable {
     /// Paid by steps that were reached together with a stage.
     public var insights: Int? = nil
 }
-public struct UnlockRow: Sendable, Equatable { public var feature: String, source: String }
+public struct UnlockRow: Sendable, Equatable {
+    public var feature: String, source: String
+    static let here = "Reached in this machine"
+    /// Whether this machine reached the stage itself.
+    var here: Bool { source == Self.here }
+}
 /// What a machine of rule 3 makes during paid time away, without Overclock.
 public struct AwayLine: Sendable, Equatable { public var rate: Amount, seconds: Int, text: String }
 /// The main screen as data. SwiftUI draws it and VoiceOver reads the spoken text.

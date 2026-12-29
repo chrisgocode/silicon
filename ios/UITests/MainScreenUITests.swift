@@ -124,7 +124,7 @@ import XCTest
         tap("card", in: app)
         tap("card.close", in: app)
         tap("tab.skills", in: app)
-        XCTAssertTrue(appears(app.descendants(matching: .any)["tree.insights"], within: 5), "The tree did not open")
+        XCTAssertTrue(appears(app.descendants(matching: .any)["tree.next"], within: 5), "The tree did not open")
         return app
     }
     // @spec CLI-UI-005, CLI-UI-107

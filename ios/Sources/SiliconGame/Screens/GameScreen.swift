@@ -56,7 +56,7 @@ private struct Console: View {
     @State var sheet: Page?
     @State var refusal: String?
     @State var summaryClosed: ReturnSummary?
-    @State var missingTarget = false
+    @State var missing: Set<String> = []
     @State var live = LiveMachine()
     @State var build = BuildState()
     @State var machineOffset: CGFloat = 0
@@ -139,28 +139,17 @@ private struct Console: View {
             }
         }
         .onChange(of: s.summary) { _, summary in
-            missingTarget = false
+            missing = []
             if summary == nil { summaryClosed = nil }
         }
         .disabled(departure != nil)
         .accessibilityHidden(departure != nil)
         .overlay {
             if let target = departure {
-                ZStack {
-                    Color.black.opacity(0.7).ignoresSafeArea()
-                    VStack(spacing:12) {
-                        Text("Discard changes?").font(.pixel(28))
-                        Button("Keep editing") { departure = nil }
-                            .buttonStyle(ArcadeKey()).accessibilityIdentifier("keepEditing")
-                        Button("Discard",role:.destructive) {
-                            departure = nil
-                            game.discardOrders(); game.stopRearranging()
-                            leave(target)
-                        }.buttonStyle(ArcadeKey(color:.gold,filled:false)).accessibilityIdentifier("discard")
-                    }.padding().frame(maxWidth:340).background(Color.deck).border(Color.edge,width:2).padding()
-                        .accessibilityAddTraits(.isModal)
-                        .accessibilityAction(.escape) { departure = nil }
-                }
+                DialogCard(title: "Discard changes?", detail: nil, detailID: "", answers: [
+                    Answer("Keep editing", "keepEditing"),
+                    Answer("Discard", "discard", .danger) { game.discardOrders(); game.stopRearranging(); leave(target) }
+                ]) { departure = nil; $0.work() }.accessibilityAction(.escape) { departure = nil }
             }
         }
     }
@@ -232,7 +221,7 @@ private struct Console: View {
         VStack(spacing: 16) {
             Sprite("lock", 52)
             Text(title).font(.pixel(36))
-            Button(p.progress.map { "Next goal · " + $0.text } ?? "View machine progress") { go(.machine) }
+            Button(p.progress?.goal ?? "Show machine") { go(.machine) }
                 .buttonStyle(ArcadeKey(color: tab.color)).accessibilityIdentifier("prerequisite")
         }.padding()
     }
@@ -281,19 +270,19 @@ private struct Console: View {
                 let ready = summary?.affordable == true
                 Button { go(active ? .machine : dest) } label: {
                     VStack(spacing: 1) {
+                        let slot: CGFloat? = textSize.isAccessibilitySize ? nil : 30
                         HStack(spacing: 2) {
-                            if ready {
-                                ZStack {
+                            ZStack {
+                                if ready {
                                     Color.sea
                                     Rectangle().fill(Color.shade).frame(width: 10, height: 2)
                                     Rectangle().fill(Color.shade).frame(width: 2, height: 10)
-                                }.frame(width: 16, height: 16).accessibilityHidden(true)
-                            }
+                                }
+                            }.frame(width: 16, height: 16).accessibilityHidden(true).frame(width: slot, alignment: .trailing)
                             if !(fresh && textSize.isAccessibilitySize) { Sprite(dest.sprite, 28) }
-                            if fresh {
-                                Text("NEW").font(.pixel(15)).lineLimit(1).minimumScaleFactor(0.35)
-                                    .foregroundStyle(Color.gold)
-                            }
+                            ZStack {
+                                if fresh { Text("NEW").font(.pixel(15)).lineLimit(1).minimumScaleFactor(0.35).foregroundStyle(Color.gold) }
+                            }.frame(width: slot, alignment: .leading)
                         }.frame(height: 28)
                         Text(dest.rawValue.capitalized).font(.pixel(22)).lineLimit(1).minimumScaleFactor(0.38)
                             .foregroundStyle(active ? Color.white : Color(hex:0xe5def6))
@@ -317,14 +306,16 @@ private struct Console: View {
         HStack(spacing: 5) {
             stat("coin","Cycles",p.cycles,"cycles",.gold)
             stat("wave","Ops/s",p.rate,"rate",.sea)
-            if s.state.insights > 0 { stat("gem","Insights", Amount(String(s.state.spendable)),"insights",.violet) }
+            if s.state.insights > 0 { stat("gem","Insights", Amount(String(s.state.spendable)),"insights",.violet, spoken: Words.insights(s.state.spendable)) }
             warnings
             Button { request(.profile) } label: {
                 Sprite(portraitKey,40).frame(width: 44,height: 44).contentShape(Rectangle())
+                    // The spinner covers the portrait, so the counters do not move.
+                    .overlay { if s.held != nil { Color.shade.opacity(0.7); HeldRow().allowsHitTesting(false) } }
             }.accessibilityLabel("Player profile and settings").accessibilityIdentifier("portrait")
         }.padding(.leading, 10).padding(4).background(Color.deck)
     }
-    func stat(_ art: String, _ label: String, _ value: Amount, _ id: String, _ hue: Color) -> some View {
+    func stat(_ art: String, _ label: String, _ value: Amount, _ id: String, _ hue: Color, spoken: String? = nil) -> some View {
         HStack(spacing: 4) {
             if !textSize.isAccessibilitySize { Sprite(art, 20) }
             VStack(alignment: .leading,spacing: 0) {
@@ -332,7 +323,7 @@ private struct Console: View {
                 Text(value.short).font(.pixel(24)).foregroundStyle(hue)
             }
         }.lineLimit(1).minimumScaleFactor(0.35).frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(Said(id: id,text: p.spoken[id] ?? (value.exact + " " + label)))
+            .modifier(Said(id: id,text: spoken ?? p.spoken[id] ?? (value.exact + " " + label)))
     }
     // @spec CLI-EDIT-008, CLI-REV-001, CLI-REV-002, CLI-REV-003, CLI-REV-011, CLI-SET-007, CLI-SET-008
     // Urgent actions occupy the counter bar. They never insert a row above play.
@@ -348,8 +339,6 @@ private struct Console: View {
             }
         } else if !s.offers.isEmpty {
             warning("Account", "reviewAccount") { sheet = .account }
-        } else if s.held != nil {
-            HeldRow()
         }
     }
 
@@ -370,14 +359,14 @@ private struct Console: View {
                 stageBar
                 scene.overlay(alignment: .top) {
                     if let c = s.card {
-                        Button("★  " + (c.stages.last?.name ?? "New rules") + " reached  ›") { sheet = .card }
+                        Button { sheet = .card } label: { HStack { Sprite("star", 20); Text(c.stages.last.map { $0.name + " reached" } ?? "New rules"); Sprite("arrow", 14) } }
                             .frame(maxWidth: .infinity,minHeight: 44).background(Color.raised).foregroundStyle(Color.gold)
                             .accessibilityLabel(c.spoken).accessibilityIdentifier("card")
                     }
                 }.layoutValue(key: MachineStack.Room.self, value: true)
                 let message = s.notices.last.map { $0.headline } ?? Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state))
                 Button { sheet = .messages } label: {
-                    HStack { Text(">").foregroundStyle(Color.sea); Text(message).lineLimit(textSize.isAccessibilitySize ? nil : 2); Spacer(); Sprite("book",20) }
+                    HStack { Text(">").foregroundStyle(Color.sea); Text(message).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(textSize.isAccessibilitySize ? 1 : 0.7); Spacer(); Sprite("book",20) }
                         .font(.pixel(21)).frame(minHeight: 44).padding(.horizontal,12).background(Color.deck)
                 }.accessibilityLabel(message).accessibilityIdentifier("message")
                 VStack(spacing: 8) {
@@ -391,6 +380,7 @@ private struct Console: View {
                             HStack { Sprite("flask"); Text(labStatus); Spacer(); Sprite("arrow",18) }
                         }.buttonStyle(ArcadeKey(color:.sea,filled:false)).accessibilityIdentifier("lab.shortcut")
                     }
+                    // Only the first rules have a limit, and there the line is always present.
                     if let limit = p.limitingText { Text(limit).foregroundStyle(Color.faint) }
                 }.padding(12)
             }
@@ -407,15 +397,16 @@ private struct Console: View {
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }.accessibilityIdentifier("stage")
             if tab == .machine, lastAbsence != nil {
-                Button { missingTarget = false; summaryClosed = nil } label: {
+                Button { missing = []; summaryClosed = nil } label: {
                     Sprite("clock", 26).frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel("While away").accessibilityIdentifier("return.clock")
             }
         }.padding(.horizontal,12)
         VStack(alignment: .leading,spacing: 4) {
             Meter(share: p.progress?.share ?? 1)
-            Text(p.progress?.text ?? "Final stage").font(.pixel(19)).foregroundStyle(Color.faint)
-        }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.combine).accessibilityIdentifier("progress")
+            Text(p.progress?.goal ?? "Final stage").font(.pixel(19)).foregroundStyle(Color.faint)
+        }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.ignore).accessibilityAddTraits(.isStaticText)
+            .accessibilityLabel(p.progress?.text ?? "Final stage").accessibilityIdentifier("progress")
     }
     var labStatus: String {
         let free = max(0,p.labs - p.running.count)
@@ -473,24 +464,24 @@ private struct Console: View {
                 await game.tap(decision,checking:.plan(shown))
             }
         default:
-            NavigationStack {
+            VStack(spacing: 0) {
+                PageBar(page == .messages ? "Machine log" : page == .card ? "New stage" : stage) { sheet = nil }
                 Group {
                     if page == .messages { MessageList(messages:s.messages, notices:s.notices) }
                     else { ScrollView {
                         VStack(alignment:.leading,spacing:14) {
                             if page == .card, let card = s.card { StageCard(card:card) { game.closeCard(); sheet = nil } }
                             else {
-                                Text(stage).font(.pixel(36))
                                 Text(p.progress?.text ?? "Final stage").accessibilityIdentifier("goal")
+                                if let next = p.nextStage { Text(next) } // @spec CLI-UI-078
                                 if let away = p.away { Text(away.text).accessibilityIdentifier("away") }
                                 Text(p.operations.exact + " Operations")
-                                Text(p.overclock.text)
-                                unlocks
+                                if !p.unlocks.isEmpty { unlocks }
                             }
-                        }.padding()
+                        }.padding().frame(maxWidth: .infinity, alignment: .leading)
                     }.onWafer() }
-                }.toolbar { ToolbarItem(placement:.cancellationAction) { Button("Back") { sheet = nil }.font(.pixel()).accessibilityIdentifier("back") } }
-            }
+                }
+            }.background(Color.wafer.ignoresSafeArea())
         }
     }
     // @spec CLI-TIME-011, CLI-NAV-009, CLI-NAV-010, CLI-NAV-023, CLI-NAV-024, CLI-NAV-025, CLI-NAV-031, CLI-BUY-025
@@ -500,26 +491,27 @@ private struct Console: View {
             Text("Unconfirmed edits skipped.").foregroundStyle(Color.gold).accessibilityIdentifier("orders.skipped")
         }
         ForEach(a.designs,id:\.self) { id in
-            Button("View " + (game.rules?.catalog.name(id) ?? Words.name(id))) {
+            Button(missing.contains(id) ? "No longer available" : "View " + (game.rules?.catalog.name(id) ?? Words.name(id))) {
                 let list = p.designs ?? p.sections.first { $0.section == .designs }
                 let built = list?.built.contains { $0.item.rawValue == id } == true
-                guard built || p.openDesigns.contains(id) else { missingTarget = true; return }
+                guard built || p.openDesigns.contains(id) else { missing.insert(id); return }
                 build.earlyDesigns = true
                 build.filter = built ? "built" : "open"
                 build.focus(Item(id),in:build.filter)
                 game.selectSection(.designs)
                 go(.build)
                 summaryClosed = a
-            }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("return."+id)
+            }.buttonStyle(ArcadeKey(color: missing.contains(id) ? .faint : .sky, filled: false)).disabled(missing.contains(id))
+                .accessibilityIdentifier(missing.contains(id) ? "target.changed" : "return."+id)
         }
-        if missingTarget { Text("Design unavailable").foregroundStyle(Color.gold).accessibilityIdentifier("target.changed") }
     }
     // @spec CLI-UI-007
     private var unlocks: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Unlocked").font(.pixel(24))
+            Text("Unlocked").font(.pixel(24)).foregroundStyle(Color.gold)
+            // Only a stage that came from elsewhere needs to say so.
             ForEach(s.panel.unlocks, id: \.feature) { u in
-                VStack(alignment: .leading, spacing: 0) { Text(Words.name(u.feature)); Text(u.source).font(.pixel(20)).foregroundStyle(Color.faint) }.accessibilityElement(children: .combine)
+                Text(Words.name(u.feature) + (u.here ? "" : " · " + u.source)).accessibilityLabel(Words.name(u.feature) + ". " + u.source)
             }
         }
     }
@@ -561,6 +553,11 @@ struct Slab: ButtonStyle {
 }
 struct ResearchRow: View {
     let research: Research, tap: (Tap) -> Void
+    @State private var choosing = false
+    private func limits(_ price: Amount) -> [Answer] {
+        guard let p = Int(price.exact) else { return [] }
+        return [1, 2, 5, 10].map { times in Answer("\(Words.grouped(String(p * times))) Cycles", "repeat.\(times)") { tap(.repeatOn(ceiling: String(p * times))) } }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button { if let p = research.price { tap(.research(quoted: p.exact)) } } label: {
@@ -573,18 +570,11 @@ struct ResearchRow: View {
             }
             .buttonStyle(Slab(layer: .output, enabled: research.available)).accessibilityIdentifier("research")
             if let price = research.price {
-                Menu {
-                    ForEach([1, 2, 5, 10], id: \.self) { times in
-                        if let p = Int(price.exact) { Button("While a level costs at most \(Words.grouped(String(p * times))) Cycles") { tap(.repeatOn(ceiling: String(p * times))) } }
-                    }
-                    if research.repeating != nil { Button("Stop repeating") { tap(.repeatOff) } }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "repeat"); Text(research.repeating.map { "Repeats up to \(Words.grouped($0)) Cycles" } ?? "Repeat automatically"); Image(systemName: "chevron.up.chevron.down").imageScale(.small)
-                    }
-                    .font(.pixel(20)).foregroundStyle(Color.ink).contentShape(Rectangle())
+                Button { choosing = true } label: {
+                    HStack(spacing: 8) { Sprite("loop", 20); Text(research.repeating.map { "Repeats up to \(Words.grouped($0)) Cycles" } ?? "Repeat automatically") }
                 }
-                .frame(minHeight: 44).accessibilityIdentifier("repeat")
+                .buttonStyle(ArcadeKey(color: .ink, filled: false)).accessibilityIdentifier("repeat")
+                .ask("Repeat while a level costs at most", $choosing, limits(price) + (research.repeating == nil ? [] : [Answer("Stop repeating", "repeat.off", .danger) { tap(.repeatOff) }]) + [Answer("Cancel", "cancel", .other)])
             }
         }
     }

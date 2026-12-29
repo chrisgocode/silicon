@@ -48,7 +48,7 @@ import XCTest
         app.show("profile.portrait.2", "profile.title.1")
     }
 
-    // @spec CLI-LAY-019, CLI-PROF-009
+    // @spec CLI-LAY-019, CLI-LAY-020, CLI-PROF-009
     func testNameValidationDoesNotMovePortraitChoices() {
         let app = launch()
         app.go("portrait", "profile.edit")
@@ -57,6 +57,14 @@ import XCTest
         app.show("name.error")
         app.disabled("profile.save")
         XCTAssertEqual(app.element("portrait.0").frame, before)
+        // The question is the game's own, not Apple's sheet.
+        app.go("back")
+        app.show("keepEditing", "discard")
+        XCTAssertEqual(app.sheets.count, 0)
+        app.go("keepEditing")
+        app.disabled("profile.save")
+        app.go("back", "discard")
+        app.show("profile.edit")
     }
 
     // Seed draft text through the input binding, since the software keyboard cannot

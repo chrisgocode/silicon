@@ -15,7 +15,7 @@ import XCTest
         app.go("research.parallelism")
         app.show("project.price", "project.effect", "project.duration")
         app.disabled("project.start")
-        app.says("project.reason","busy")
+        app.says("project.start", "busy")
         XCTAssertEqual(app.element("cycles").label, balance)
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -29,7 +29,7 @@ import XCTest
         XCTAssertTrue(app.element("project.start").isEnabled)
     }
 
-    // @spec CLI-LAB-007, CLI-UI-103
+    // @spec CLI-LAB-007, CLI-UI-103, CLI-LAY-019
     func testAChangedDurationInvalidatesStartEvenAtTheSamePrice() {
         let app = scenario("durationChangesOnPress")
         app.go("tab.lab", "research.parallelism")
@@ -39,23 +39,27 @@ import XCTest
         XCTAssertEqual(app.element("project.price").label, cost)
         XCTAssertNotEqual(app.element("project.duration").label, old)
         app.absent("job.parallelism.5")
+        let row = app.element("research.lowPower"), y = settledTop(row)
         app.go("project.start")
         app.show("job.parallelism.5")
+        XCTAssertEqual(settledTop(row), y, accuracy: 1)
     }
 
     // @spec CLI-LAB-010, CLI-LAB-011, CLI-LAB-012, CLI-EDIT-011, CLI-EDIT-028, CLI-EDIT-005
     func testPlanRemainsExplicitWhenAvailableProjectsChange() {
         let app = scenario("planEligibilityChanges")
         app.go("tab.lab")
-        app.show("plan.edit", "lab.help")
+        app.show("plan.edit", "slot.1")
         app.go("plan.edit")
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
         let ids = rows.allElementsBoundByIndex.map(\.identifier)
         app.element("plan.row.lowPower").press(forDuration: 0.6, thenDragTo: app.element("plan.row.parallelism"))
         XCTAssertNotEqual(rows.allElementsBoundByIndex.map(\.identifier), ids)
+        let row = app.element("plan.row.parallelism"), y = settledTop(row)
         XCUIDevice.shared.press(.home)
         app.activate()
         app.show("invalid.lowPower")
+        XCTAssertEqual(settledTop(row), y, accuracy: 1)
         app.absent("plan.row.newProject")
         app.disabled("plan.save")
         app.go("plan.reload")
@@ -68,11 +72,11 @@ import XCTest
             let app = scenario("oldRules.\(version)")
             app.go("tab.skills")
             app.says("skills.rules", "newer game rules", "offline")
-            app.absent("tree.board", "tree.next", "tree.insights", "skill.dense", "skills.update")
+            app.absent("tree.board", "tree.next", "skill.dense", "skills.update")
             app.go("tab.build", "tab.skills")
             app.show("skills.rules")
             app.go("skills.sync")
-            app.show("tree.insights")
+            app.show("tree.board")
             XCTAssertTrue(app.buttons["tab.skills"].isSelected)
             app.absent("skills.rules")
             app.terminate()
@@ -80,7 +84,7 @@ import XCTest
         let app = scenario("incompatibleBuild")
         app.go("tab.skills")
         app.show("skills.update")
-        app.absent("skills.sync", "tree.insights")
+        app.absent("skills.sync", "tree.board")
     }
 
     // @spec CLI-UI-081, CLI-UI-083, CLI-UI-084, CLI-UI-085, CLI-UI-087
@@ -94,7 +98,7 @@ import XCTest
         app.go("tab.skills")
         XCTAssertEqual(tab.value as? String, "3 Insights. Can learn")
         app.go("tab.skills", "skill.dense", "learn.dense")
-        app.says("tree.insights", "1 Insight")
+        app.says("insights", "1 Insight")
         XCTAssertEqual(tab.value as? String, "1 Insight")
     }
 
@@ -103,7 +107,7 @@ import XCTest
         let app = scenario("boardFits")
         app.go("tab.skills")
         app.show("tree.board", "tree.processor", "skill.dense", "skill.longBurst", "skill.labs", "skill.orders")
-        let initial = app.element("tree.insights").label
+        let initial = app.element("insights").label
         app.go("skill.dense")
         let y = app.element("skill.detail").frame.minY
         app.go("skill.wide")
@@ -112,9 +116,7 @@ import XCTest
         XCTAssertTrue(app.element("skill.dense").isSelected)
         app.go("tab.lab", "tab.skills")
         XCTAssertTrue(app.element("skill.dense").isSelected)
-        XCTAssertEqual(app.element("tree.insights").label, initial)
-        app.go("skills.help")
-        XCTAssertEqual(app.element("help.insights").label, initial)
+        XCTAssertEqual(app.element("insights").label, initial)
     }
 
     // @spec CLI-TREE-009, CLI-TREE-013, CLI-TREE-014, CLI-UI-086
@@ -123,7 +125,7 @@ import XCTest
         app.go("tab.skills")
         app.absent("tree.board")
         app.go("skill.dense", "learn.dense")
-        app.says("tree.insights", "1 Insight")
+        app.says("insights", "1 Insight")
         app.go("branch.efficiency", "skill.longBurst")
         app.says("skill.detail", "1 Insight missing")
     }
@@ -133,10 +135,10 @@ import XCTest
         let app = scenario("replaceSiblingDuringConfirmation")
         app.go("tab.skills", "skill.twin", "learn.twin")
         app.says("fork.summary", "Twin machine", "Perfect scaling", "4")
-        let balance = app.element("tree.insights").label
+        let balance = app.element("insights").label
         app.element("fork.confirm").press(forDuration: 1)
         app.show("offer.changed")
-        XCTAssertEqual(app.element("tree.insights").label, balance)
+        XCTAssertEqual(app.element("insights").label, balance)
         app.absent("fork.confirm")
     }
 
