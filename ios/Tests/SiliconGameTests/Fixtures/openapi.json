@@ -2007,8 +2007,19 @@
      "description": "The step that opens the branch, such as dataCenter.2. Absent if it opens with the first Insights. Only from rule 5 on.",
      "$ref": "#/components/schemas/Id"
     },
+    "after": {
+     "description": "For each place the number of the place that opens it, counted from 1. The first is 0, and every other number is lower than that of its own place. Absent if each place opens the next one. Only from rule 5 on.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+     }
+    },
     "places": {
-     "description": "From top to bottom. A place with two skills is a choice between them.",
+     "description": "In the order of their numbers. A place with two skills is a choice between them.",
      "type": "array",
      "minItems": 1,
      "maxItems": 16,

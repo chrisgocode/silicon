@@ -483,7 +483,7 @@ A purchase of 10^20 parts costs as much work as one of ten, because the price is
 | Edge Network | 1.5 × 10^55 | 3 × 10^58 | 3.1 × 10^59 | 9.1 × 10^60 | 4.9 × 10^61 | 100 | 80 | 4 |
 | Compute Grid | 4 × 10^62 | 6.2 × 10^65 | 2 × 10^67 | 5.1 × 10^68 | 1.8 × 10^70 | 100 | 80 | 4 |
 | Quantum Computer | 2.7 × 10^71 | 3.8 × 10^77 | 8.9 × 10^79 | 2 × 10^81 | 3.9 × 10^82 | 100 | 80 | 4 |
-| Neural Network | 1.4 × 10^84 | 5.4 × 10^90 | 3.5 × 10^93 | 5 × 10^95 | 2 × 10^97 | 250 | 200 | 1 |
+| Neural Network | 1.4 × 10^84 | 5.4 × 10^90 | 3.5 × 10^93 | 5 × 10^95 | 2 × 10^98 | 250 | 200 | 1 |
 
 The stages of machines.4 keep their thresholds, steps and factors. A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
 
@@ -523,7 +523,7 @@ Upgrades compound and grow by 13 tenths, up to 1,000 levels, like those of machi
 | Entangled links | Quantum Computer | 1.8 × 10^19 links | 5.2 × 10^57 | supply and link | 30,000 each |
 | Cryostat | Quantum Computer | 10^20 supplies | 1.1 × 10^59 | overclock | 10,000 |
 | Surface code | Quantum Computer | 3 × 10^20 cores, 3.2 × 10^20 memory | 2 × 10^60 | production | 12,000 |
-| Deep layers | Neural Network | 10^21 cores | 7.3 × 10^62 | production | 14,000 |
+| Deep layers | Neural Network | 10^21 cores | 7.3 × 10^62 | production | 16,000 |
 | Synapses | Neural Network | 2.2 × 10^21 links | 3.6 × 10^63 | memory and link | 40,000 each |
 | Self-wiring | Neural Network | 2 × 10^21 cores, 3.1 × 10^21 memory, 2.2 × 10^21 supplies, 7.2 × 10^21 links | 1.3 × 10^65 | production | 20,000 |
 | Reward signals | Neural Network | 2.7 × 10^23 memory | 5.9 × 10^68 | cycles | 50,000 |
@@ -535,16 +535,36 @@ Upgrades compound and grow by 13 tenths, up to 1,000 levels, like those of machi
 
 Both stand before Distributed computing in the list, because that one never ends.
 
+### Branches that split
+
+Under rule 4 a branch is a row: every skill waits for the one before it. From rule 5 on a branch can split. Each place names the place that opens it, or none for the first. A skill needs a learned skill in the place that opens its own. A catalog that names nothing still means a row.
+
+**All five branches of networks.1 have the same shape.** The first skill opens two paths. One is two skills long. The other has one skill and ends in the choice of two. The places keep their numbers and costs, so the order in which the scripted player learns stays valid.
+
+| Branch | First | The plain path | The path to the choice |
+|---|---|---|---|
+| Architecture | Dense layout | Wide memory, Power planes | Better masks, then Twin machine or Perfect scaling |
+| Efficiency | Long burst | Hot burst, Energy recovery | Night mode, then Deep sleep or Red line |
+| Intelligence | Faster labs | Shared notes, Refinement | Second lab, then Quick studies or Thorough studies |
+| Automation | Automatic orders | Automatic Overclock, Faster rhythm | Self-tuning, then Autopilot or Working together |
+| Networking | More lanes | Second job, Good reputation | Automatic jobs, then Link bundles or Priority lanes |
+
+Every skill was behind its new opener in the old row too. So no save holds a skill without the one that opens it, and entering rule 5 changes nothing that was learned. Some skills can now be learned sooner. Leaving out a skill for a measurement hands what it opens to the place before it.
+
+In the trial no order became a trap. Up to Supercomputer V, going for the choice of one branch or of all first took between 7% less and 15% more time than one place after the other. In the Networks era any order of the Networking branch stays within 24% of learning it last.
+
 ### The Networking branch
 
-| Place, cost | Skill | Raises | Bonus |
-|---|---|---|---|
-| 1, 11 | More lanes | link, production | 20,000 and 3,000 |
-| 2, 14 | Second job | taskSlots, cycles | 1 and 3,000 |
-| 3, 18 | Good reputation | taskPay | 10,000 |
-| 4, 22 | Automatic jobs | autoTasks, away | 1 and 3,000 |
-| 5, 26 | Link bundles | link | 30,000 |
-| 5, 26 | Priority lanes | taskWork, production | 10,000 and 7,000 |
+| Place, cost | Opened by | Skill | Raises | Bonus |
+|---|---|---|---|---|
+| 1, 11 | the branch | More lanes | link, production | 20,000 and 3,000 |
+| 2, 14 | 1 | Second job | taskSlots, cycles | 1 and 3,000 |
+| 3, 18 | 2 | Good reputation | taskPay | 10,000 |
+| 4, 22 | 1 | Automatic jobs | autoTasks, away | 1 and 3,000 |
+| 5, 26 | 4 | Link bundles | link, production | 30,000 and 5,000 |
+| 5, 26 | 4 | Priority lanes | taskWork, production | 10,000 and 7,000 |
+
+Link bundles also raises production, because links are still weak when the branch opens. Without that, going straight for it cost 39% more time.
 
 A branch can name the step that opens it, here `dataCenter.2`. Until then none of its skills can be learned. The branch costs 91 and the tree 155. The steps up to Neural Network V pay 143 and the nine kinds of jobs 18, together 161. What is left waits for the next era.
 
@@ -624,7 +644,7 @@ State 5 holds the fields of state 4 with two changes: the parts are Amounts and 
 
 A version 4 state enters at zero elapsed time:
 
-1. Copy everything. Numbers of parts become Amounts and the bonus of a design becomes a list of one. There are no links, jobs, Challenge or Breakthroughs. Automatic jobs are set to medium.
+1. Copy everything, learned skills included. Numbers of parts become Amounts and the bonus of a design becomes a list of one. There are no links, jobs, Challenge or Breakthroughs. Automatic jobs are set to medium.
 2. **Keep the plan**, because every project in it has the same price and levels in networks.1. The new projects do not join by themselves.
 3. Compare goals as always. No goal of machines.4 moves, so the factor is 1. A machine that had reached Supercomputer now heads for Data Center.
 4. Unlock every stage whose threshold is met, in catalog order with all its factors, and pay the steps. The grant of links happens with Data Center, whether the stage is reached now or later.
@@ -637,9 +657,9 @@ A version 1, 2 or 3 state first enters rule 4 as described above, with the thres
 | Waited until day | Operations | Enters at | Rest of the era |
 |---|---|---|---|
 | 14 | 10^50 | Data Center I | 13 days |
-| 30 | 10^52 | Data Center II | 12 days |
+| 30 | 10^52 | Data Center II | 11 days |
 | 60 | 10^53 | Data Center IV | 9 days |
-| 120 | 10^55 | Edge Network I | 6.5 days |
+| 120 | 10^55 | Edge Network I | 6 days |
 
 ### Worked example of a job
 
@@ -703,6 +723,7 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Designs | Up to two effects | One effect with a larger bonus | With four sections one of them is rarely more than half of production, so a bonus for it alone fades. |
 | Choice of a Breakthrough | Follows from what is finished and chosen | A stored number of choices | The two can never disagree. |
 | Second lab | May work on the same project | Only on another one | Once all other projects end, a second lab without work would be a purchase for nothing. |
+| Shape of a branch from rule 5 on | One skill that opens two paths, one of them ending in the choice | A row of four with a choice at its end, a free net of skills | The player chooses a direction from the second skill on, and one line shows what opens what. Every skill keeps an old opener, so no save changes. |
 
 ## Open Questions & Future Decisions
 

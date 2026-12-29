@@ -48,10 +48,11 @@ Stable IDs retain meaning forever: the parts core, memory, supply and cooler, th
    - lab time as pay when no project has at least 1,000 levels
    - taskSlots or autoTasks on anything but a skill, and taskPay or taskWork on anything but a skill or a Breakthrough
    - a branch that opens with a step the catalog does not have
+   - a branch that names openers for only some of its places, a first place that has one, or a later place opened by itself or by one after it
    - fewer than two Breakthroughs more than there are Challenges, or a Challenge whose Breakthroughs belong to a later one
    - a first job, Challenge or Breakthrough before its stage
 
-   Refuse to activate a rule 5 catalog that lacks a job, Challenge or Breakthrough of a catalog whose saves would move to it, changes the length of a job or what a Breakthrough raises, or lowers the seconds away of a stage. An owned design may gain a second effect but never lose one. Milestones may be added above, below or between, but none may move or go. From rule 4 to rule 5 the same holds for everything that rule 4 has.
+   Refuse to activate a rule 5 catalog that lacks a job, Challenge or Breakthrough of a catalog whose saves would move to it, changes the length of a job or what a Breakthrough raises, or lowers the seconds away of a stage. An owned design may gain a second effect but never lose one. A place may be opened by an earlier place of the path that led to it before, but by no other, so that no save holds a skill without its opener. Milestones may be added above, below or between, but none may move or go. From rule 4 to rule 5 the same holds for everything that rule 4 has.
 
    Compare a rule 3, 4 or 5 catalog with every catalog whose saves can move to it, not only with the active one. After a rollback some saves are still on the catalog that was withdrawn.
 
