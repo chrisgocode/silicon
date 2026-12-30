@@ -10,11 +10,13 @@ mod model;
 mod networks;
 mod skills;
 
+use std::cell::RefCell;
+
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use model::{DesignsState, EvaluateInput, MachinesState, NetworksState, SkillsState, State};
+use model::{DesignsState, EvaluateInput, MachinesState, NetworksCatalog, NetworksMove, NetworksState, QuoteInput, SkillsState, State};
 
 pub const LIMIT_BYTES: usize = 1 << 20;
 
@@ -132,14 +134,43 @@ pub fn evaluate(input: &[u8]) -> Vec<u8> {
         Ok(_) => mismatch(input),
     }
 }
+type NetworksCall = QuoteInput<NetworksCatalog, NetworksState, NetworksMove>;
+thread_local! {
+    /// The catalog of the last quote with its bytes. A screen asks well over a hundred questions about one machine, and
+    /// reading the catalog took most of the time of each.
+    static LAST: RefCell<Option<(Vec<u8>, NetworksCatalog)>> = const { RefCell::new(None) };
+}
+/// A quote with the same catalog as the last one. The bytes around it have to be those of a canonical call, and its action
+/// and state canonical by themselves. Anything else is read in full, so an answer never depends on what was asked before.
+fn again(input: &[u8]) -> Option<Vec<u8>> {
+    const CATALOG: &[u8] = b",\"catalog\":";
+    if input.len() > LIMIT_BYTES {
+        return None;
+    }
+    let rest = input.strip_prefix(b"{\"action\":")?.strip_suffix(b"}")?;
+    let at = rest.windows(CATALOG.len()).position(|w| w == CATALOG)?;
+    let (action, rest) = (&rest[..at], &rest[at + CATALOG.len()..]);
+    LAST.with_borrow(|last| {
+        let (bytes, catalog) = last.as_ref()?;
+        let state = read::<NetworksState>(rest.strip_prefix(&bytes[..])?.strip_prefix(b",\"state\":")?).ok()?;
+        let action = read::<NetworksMove>(action).ok()?;
+        (state.state_version == catalog.rule_version).then(|| answer(networks::priced(catalog, state, &action)))
+    })
+}
 pub fn quote(input: &[u8]) -> Vec<u8> {
+    if let Some(answer) = again(input) {
+        return answer;
+    }
     match versions(input) {
         Err(fault) => fault.answer(),
         Ok((1, Some(1))) => answer(read(input).and_then(foundation::quote)),
         Ok((2, Some(2))) => answer(read(input).and_then(machines::quote)),
         Ok((3, Some(3))) => answer(read(input).and_then(designs::quote)),
         Ok((4, Some(4))) => answer(read(input).and_then(skills::quote)),
-        Ok((5, Some(5)) | (6, Some(6)) | (7, Some(7))) => answer(read(input).and_then(networks::quote)),
+        Ok((5, Some(5)) | (6, Some(6)) | (7, Some(7))) => answer(read::<NetworksCall>(input).and_then(|call| {
+            LAST.set(Some((write(&call.catalog), call.catalog.clone())));
+            networks::quote(call)
+        })),
         Ok((_, None)) => Fault::Malformed.answer(),
         Ok(_) => mismatch(input),
     }

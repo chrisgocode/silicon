@@ -199,7 +199,7 @@ extension Game {
             s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
             s.rebuild = true; s.goal = .init(feature: next.feature, operations: next.operations); s.cycles = String(repeating: "9", count: late ? 110 : 60)
             var n = s.networks ?? .init(); n.cores = parts; n.memory = parts; n.supplies = parts; n.links = parts; n.tasks.auto = true
-            if name == "hub.choice" { n.challengesDone = c.challenges.map(\.item) }
+            if name == "hub.choice" { n.challengesDone = [c.challenges[0].item] }
             else if let one = c.challenges.first(where: { s.has($0.from) }) {
                 if late { n.challengesDone = [one.item]; n.breakthroughs = c.breakthroughs.prefix(1).map { .init(item: $0.item, bonuses: $0.effects.map(\.bonus)) } } else { n.challenge = .init(item: one.item, goal: one.operations + "000", done: "0") }
             }

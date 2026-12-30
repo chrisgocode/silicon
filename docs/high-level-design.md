@@ -43,7 +43,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Planetary Network | 5.4 × 10^144 | × 10 | Its Breakthrough, and the last companion |
 | | Planetary Computer | 1.1 × 10^156 | × 10 | The largest jump, with all nine, and the end of the era |
 
-The first three eras are built. Awakening is approved and being built. Its goals were measured with a scripted player. Two more are planned after it, each with its own update: **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first four eras are built. The goals of Awakening were measured with a scripted player. Two more are planned after it, each with its own update: **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 

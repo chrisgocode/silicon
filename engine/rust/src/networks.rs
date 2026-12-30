@@ -1999,22 +1999,26 @@ pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<
 /// Prices one action without changing anything, and says what the machine does before and after it.
 // @spec ECO-CON-028, ECO-CON-029, ECO-CON-030, ECO-MATE-010, ECO-VER-035
 pub fn quote(input: QuoteInput<NetworksCatalog, NetworksState, NetworksMove>) -> Result<NetworksQuoted, Fault> {
-    let rules = Rules::new(&input.catalog)?;
-    let mut machine = Networks::new(&rules, input.state, Counted::default())?;
+    priced(&input.catalog, input.state, &input.action)
+}
+/// The same for a catalog that was read before.
+pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksMove) -> Result<NetworksQuoted, Fault> {
+    let rules = Rules::new(catalog)?;
+    let mut machine = Networks::new(&rules, state, Counted::default())?;
     machine.follow()?;
     machine.raise();
-    let action = parse(&input.action, &rules, false)?.ok_or(Fault::Malformed)?;
+    let action = parse(asked, &rules, false)?.ok_or(Fault::Malformed)?;
     let refused = machine.refusal(&action);
     if let Action::StartTask(kind, companion) | Action::NextTask(kind, companion) = action && refused.is_none_or(|reason| reason == "slotBusy") {
         let offer = machine.offer(kind)?;
         let work = Ratio::whole(machine.normal(&machine.base())).times(&machine.factor(NetworkRaises::TaskWork)).floor();
         // A machine has a core, so a second is always worth something. The first time that a kind is done it pays Insights.
         let seconds = until(&offer.size, &BigUint::ZERO, &work).map_or(offer.seconds, |s| s.min(offer.seconds));
-        let insights = if machine.finished(kind) > 0 { 0 } else { input.catalog.tasks.kinds[kind].insights };
+        let insights = if machine.finished(kind) > 0 { 0 } else { catalog.tasks.kinds[kind].insights };
         // @spec ECO-LESSON-008
         let companion = machine.trainee(kind, companion);
-        let length = input.catalog.tasks.kinds[kind].length;
-        let lessons = companion.as_ref().and_then(|_| input.catalog.tasks.lengths.iter().find(|l| l.length == length)?.lessons);
+        let length = catalog.tasks.kinds[kind].length;
+        let lessons = companion.as_ref().and_then(|_| catalog.tasks.lengths.iter().find(|l| l.length == length)?.lessons);
         return Ok(NetworksQuoted::Task { allowed: refused.is_none(), companion, insights, lessons, pay: machine.paid(kind, &offer.pay).to_string(), reason: refused, seconds, size: offer.size.to_string() });
     }
     if let Some(reason) = refused {
@@ -2030,7 +2034,7 @@ pub fn quote(input: QuoteInput<NetworksCatalog, NetworksState, NetworksMove>) ->
         }
         // As if this level alone had finished, whatever else runs.
         Action::StartResearch { project, .. } => {
-            let (rule, next) = (&input.catalog.research[project], machine.next(project));
+            let (rule, next) = (&catalog.research[project], machine.next(project));
             let done = machine.s.research.iter().find(|r| r.feature == rule.feature).map_or(0, |r| r.level);
             seconds = Some(machine.length(&next)?);
             machine.change(|m| m.study(&rule.feature, done + 1, rule.bonus_bps))?;

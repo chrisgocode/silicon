@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { createEngine } from '../src/index'
 import type { NetworksCatalog, NetworksState } from '../src/index'
 import { after, arrived, ask, at, attempt, awake, edited, join, later, mates, normal, place, play, present, price, result, rung, rungs, train } from './awakening-support'
 import * as D from './designs-support'
@@ -390,3 +391,18 @@ describe('the published list', () => {
   })
 })
 void parse
+
+// The engine keeps the catalog of the last quote, because a screen asks more than a hundred about one machine.
+// @spec ECO-CON-016, ECO-CON-017
+test.skipIf(beyondOracle)('an answer never depends on what was asked before', () => {
+  const state = at(LAST, { cycles: '9'.repeat(170), insights: 900 }), call = (action: object, more: object = {}) => canonical({ catalog: awake, state, action, ...more }), base = call({ kind: 'buy', item: 'core', levels: '1' }), warm = createEngine()
+  const next = { ...awake, startCycles: '101' }, six = F.fixed
+  const calls = [base, call({ kind: 'buy', item: 'memory', levels: '7' }), call({ kind: 'startTask', item: 'weather' }), call({ kind: 'overclock' }), call({ kind: 'buy', item: 'core', levels: '1' }, { state: { ...state, cycles: '5' } }),
+    // Another catalog, one that is broken and one of older rules.
+    call({ kind: 'overclock' }, { catalog: next }), call({ kind: 'overclock' }, { catalog: { ...awake, milestones: ['0'] } }), call({ kind: 'overclock' }, { catalog: six }), call({ kind: 'overclock' }, { catalog: six, state: F.at('server') }),
+    // Not canonical, not whole, or with something else in it.
+    ' ' + base, base + ' ', base.replace('"state":{', '"state": {'), base.replace('{"action":{', '{"action":{ '), base.slice(0, -1), base.replace(/}$/, ',"x":1}'), base.replace('"levels":"1"', '"levels":"01"'), base.replace('"item":"core"', '"item":",\\"catalog\\":"'), base.replace('"item":"core"', '"item":"core","item":"core"'),
+    call({ kind: 'overclock' }, { state: undefined }), call({ kind: 'overclock' }, { state: { ...state, stateVersion: 6 } }), call({ kind: 'overclock' }, { state: foundation }), call({ kind: 'overclock' }, { state: { ...state, extra: 1 } }), call({ kind: 'dance' }), call({ kind: 'choosePair', item: 'hotStart' })]
+  const fresh = calls.map(c => text(createEngine().quote(bytes(c)))); expect(new Set(fresh).size).toBeGreaterThan(8)
+  for (const [i, c] of calls.entries()) for (const first of [base, calls[i ? i - 1 : 0]!, c]) { warm.quote(bytes(first)); expect(text(warm.quote(bytes(c))), `call ${i}: ${c.slice(0, 80)}`).toBe(fresh[i]) }
+})

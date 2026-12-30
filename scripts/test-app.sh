@@ -25,10 +25,17 @@ find App UITests Sources Tests -name '*.swift' -print0 | xargs -0 swiftc -fronte
 limited "${BUILD_LIMIT:-900}" swift build --build-tests >.build/build.log 2>&1 || { code=$?; grep -A6 'error:' .build/build.log || tail -30 .build/build.log; echo "The build failed ($code). Everything it said: ios/.build/build.log"; exit 1; }
 echo "Built after $((SECONDS - started)) s"
 
-run() { limited "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@"; }
-code=0; run "$@" >"$log" 2>&1 || code=$?
-# Everything about the Hub, jobs and four sections once more with fixed prices.
-[ $# -gt 0 ] || SILICON_RULES=networks.2 run --filter 'HubTests|NetworksTests' >>"$log" 2>&1 || code=$?
+run() { timeout -k 5 "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@"; }
+code=0
+if [ $# -gt 0 ]; then limited "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@" >"$log" 2>&1 || code=$?; else
+  # Tests share one thread within a process, and each may take a minute at most. Two processes with half of the work each keep well below that.
+  # Everything about the Hub, jobs and four sections runs once more with fixed prices.
+  late='CompanionsTests|PictureTests' hub='HubTests|NetworksTests'
+  { one=0; run --filter "$late" || one=$?; run --filter "$hub" || one=$?; SILICON_RULES=networks.2 run --filter "$hub" || one=$?; exit $one; } >"$log.late" 2>&1 & child=$!
+  run --skip "$late|$hub" >"$log" 2>&1 || code=$?
+  wait $child || code=$?; child=
+  cat "$log.late" >>"$log"; rm -f "$log.late"
+fi
 grep -aE '^.{0,12}(✘|↳)|Fatal error|Test run with' "$log" | grep -avE 'Testing Library Version|Target Platform' | cut -c1-600 || true
 if [ $code -ge 124 ] && [ $code -ne 134 ]; then
   echo "Stopped after the time limit or by a signal ($code). Started but not finished:"

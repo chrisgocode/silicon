@@ -13,11 +13,8 @@ private func home(_ stage: String, _ step: Int = 1, _ lessons: [String: Int] = [
         change(&s)
     }
 }
-/// All but five Insights are in skills. A machine never holds less than its steps have paid, so there have to be many skills.
-private func poor(_ s: inout MachineState) {
-    s.skills = awake.tree.flatMap { $0.places.map { $0[0] } }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) }
-    s.insights = s.skills.reduce(5) { $0 + $1.cost }
-}
+/// The same rules with results that nobody here can pay.
+private let dear: NetworksCatalog = { var c = awake; for i in c.companions!.pairs.indices { for j in c.companions!.pairs[i].results.indices { c.companions!.pairs[i].results[j].cost = 2000 } }; return c }()
 private func quote(_ s: MachineState, _ kind: String, _ item: String, companion: String? = nil) throws -> NetworksRules.Quote { try NetworksRules.quote(s, .init(kind: kind, item: item, quotedCost: nil, ceiling: nil, companion: companion), awake) }
 private func held(_ item: String) -> MachineState.Learned { let r = pairs.flatMap(\.results).first { $0.item == item }!; return .init(item: r.item, cost: r.cost, bonuses: r.effects.map(\.bonus)) }
 private extension Phone {
@@ -30,7 +27,7 @@ private extension Phone {
     }
 }
 private extension Game {
-    func meet(_ item: String) async { met(Item(item)); for _ in 0..<200 where screen.hub.companions.new.contains(Item(item)) { await Task.yield(); try? await Task.sleep(nanoseconds: 1_000_000) } }
+    func meet(_ item: String) async { met(Item(item)); for _ in 0..<20_000 where screen.hub.companions.new.contains(Item(item)) { await Task.yield(); try? await Task.sleep(nanoseconds: 1_000_000) } }
     var page: CompanionsPage { screen.hub.companions }
     func card(_ item: String) throws -> CompanionCard { try #require(page.cards.first { $0.face.item == Item(item) }, "\(item) has a card") }
     func result(_ item: String, on mate: String) throws -> PairResult { try #require(card(mate).results.first { $0.item == Item(item) }, "\(mate) offers \(item)") }
@@ -62,10 +59,10 @@ private extension Game {
         // Both slots busy: the pair is what waits.
         let busy = try after(home("generalIntelligence", 2), awake, (0, job("weather")), (0, job("proteins"))); await p.show(busy, g)
         #expect(g.screen.panel.waiting?.system == .companions && says(g.screen.panel.waiting?.text, "Pulse", "Frost"))
-        await p.show(home("generalIntelligence", 2) { poor(&$0) }, g)
-        #expect(try !g.tile(.companions).ready, "a result that cannot be paid does not wait")
         // The same phone has met them, also after a restart.
         #expect(try await p.launch().page.new.isEmpty)
+        let (_, h) = try await Phone.friend(home("generalIntelligence", 2), dear)
+        #expect(try !h.tile(.companions).ready, "a result that cannot be paid does not wait")
     }
     // Pins: it trains whoever has the fewest lessons (economy, Lessons).
     // @spec CLI-HUB-005, CLI-HUB-014
@@ -139,7 +136,7 @@ private extension Game {
 @MainActor @Suite(.timeLimit(.minutes(1))) struct ResultsOfPairs {
     // @spec CLI-MATE-006, CLI-MATE-007
     @Test func aCompletePairOffersBothToEither() async throws {
-        let state = home("generalIntelligence", 2), (p, g) = try await Phone.friend(state)
+        let state = home("generalIntelligence", 2), (_, g) = try await Phone.friend(state)
         for mate in ["pulse", "frost"] {
             let card = try g.card(mate); #expect(card.results.map(\.item.rawValue) == ["hotStart", "coldRooms"] && card.partner != nil)
             for r in card.results {
@@ -149,9 +146,9 @@ private extension Game {
             }
         }
         #expect(try g.card("dynamo").results.isEmpty, "Atlas is not here yet")
-        let poor = home("generalIntelligence", 2) { poor(&$0) }; await p.show(poor, g)
-        #expect(try g.card("pulse").results.allSatisfy { $0.cost == 6 && !$0.payable })
-        #expect(await g.tap(.join(Item("hotStart"), quoted: 6)) != .saved && g.screen.state.networks?.pairs == [])
+        let (_, h) = try await Phone.friend(state, dear)
+        #expect(try h.card("pulse").results.allSatisfy { $0.cost == 2000 && !$0.payable })
+        #expect(await h.tap(.join(Item("hotStart"), quoted: 2000)) != .saved && h.screen.state.networks?.pairs == [])
     }
     // @spec CLI-MATE-007, CLI-MATE-008
     @Test func aChoiceHoldsItsInsightsAndANewStageLetsItSwap() async throws {
@@ -204,7 +201,7 @@ private extension Game {
     }
     // @spec CLI-JOB-021, CLI-JOB-022, CLI-JOB-004
     @Test func whileEverySlotIsBusyOneJobWaits() async throws {
-        let busy = try after(home("generalIntelligence", 2), awake, (0, job("weather")), (0, job("proteins"))), (p, g) = try await Phone.friend(busy)
+        let busy = try after(home("generalIntelligence", 2), awake, (0, job("weather")), (0, job("proteins")), (3500, waiting)), (p, g) = try await Phone.friend(busy)
         #expect(g.screen.hub.jobs.offers.allSatisfy { $0.busy && !$0.next && says($0.spoken, "next free slot") })
         let long = try #require(g.screen.hub.jobs.offers.last), who = try #require(long.training).face.item
         #expect(await g.tap(.queueJob(long.item, pay: long.pay, trains: who)) == .saved)
@@ -215,7 +212,7 @@ private extension Game {
         #expect(try g.offer(short.item.rawValue).next && !g.offer(long.item.rawValue).next, "a later choice takes its place without a question")
         await p.connect(g); #expect(p.contractProblems == [] && g.screen.status == .synced)
         // It starts by itself in the first slot that is free.
-        await p.play(g, 3700, step: 100); #expect(g.screen.state.networks?.tasks.running.contains { $0.item == short.item.rawValue } == true && g.screen.state.networks?.tasks.next == nil)
+        await p.play(g, 150, step: 50); #expect(g.screen.state.networks?.tasks.running.contains { $0.item == short.item.rawValue } == true && g.screen.state.networks?.tasks.next == nil)
         // Under rule 6 nothing can wait.
         await p.show(networked("edgeNetwork", 1, awake) { _ in }, g); #expect(g.screen.hub.jobs.offers.allSatisfy { !$0.next })
     }

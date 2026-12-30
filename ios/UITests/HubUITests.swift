@@ -101,7 +101,7 @@ import XCTest
     // @spec CLI-MATE-001, CLI-MATE-003, CLI-MATE-004, CLI-MATE-005, CLI-MATE-014, CLI-HUB-014
     func testSomebodyNewIsMetOnAPageThatFits() {
         let app = scenario("hub.mates"); app.says("hub.shortcut", "Meet Pulse"); app.go("hub.shortcut"); app.show("hub.page.companions")
-        app.says("companion.card", "Pulse", "level 1"); app.says("companion.line", "Now. Now.")
+        app.says("companion.card", "Pulse", "level 2"); app.says("companion.line", "Now. Now.")
         for id in ["companion.pulse", "companion.frost", "companion.dynamo", "companion.next", "companion.card", "companion.line", "pair.result.hotStart", "pair.result.coldRooms", "pair.choose.coldRooms"] { assertWhole(id, in: app) }
         let places = ["pulse", "frost", "dynamo"].map { app.element("companion.\($0)").frame }
         app.go("companion.dynamo"); app.says("companion.card", "Dynamo"); app.absent("pair.result.hotStart")

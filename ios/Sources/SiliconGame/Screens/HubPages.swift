@@ -76,11 +76,12 @@ struct HubRoom: View {
         Button(action: stages) {
             VStack(alignment: .leading, spacing: 6) {
                 Ends {
-                    Text(goal.threshold == nil ? goal.name : "Next at " + goal.name).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
+                    Text(goal.threshold == nil ? "" : "Next at " + goal.name).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
                 } end: {
                     HStack(spacing: 4) { Text("Stages"); Sprite("arrow", 16) }.font(.pixel(19)).foregroundStyle(Color.faint)
                 }
-                if !goal.brings.isEmpty { Text(goal.brings).font(.pixel(27)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6) }
+                // After the last stage the one sentence takes the large line.
+                if let text = goal.threshold == nil ? goal.name : goal.brings.isEmpty ? nil : goal.brings { Text(text).font(.pixel(27)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6) }
                 HStack(spacing: 3) {
                     let next = goal.marks.firstIndex(of: false)
                     ForEach(goal.marks.indices, id: \.self) { i in Rectangle().fill(goal.marks[i] ? Color.sky : i == next ? .gold : Color.dim).frame(height: 8) }
