@@ -1,6 +1,6 @@
 # Prices that no longer rise with a stage · Review
 
-**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000027. This is the one review at the end that you asked for.** [What was wrong, and why ten times](fixed-prices-phase-1-review.md) was approved before.
+**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000029. This is the one review at the end that you asked for.** [What was wrong, and why ten times](fixed-prices-phase-1-review.md) was approved before.
 
 ## What you get
 
@@ -42,7 +42,7 @@ Regular player, days until each point, played with the real engine:
 |---|---|
 | Engine, pace and server | 2,844 tests in one run, with 450 random games against the separate slow calculator and every daily routine. All passed but four about pictures, which are corrected below and pass now |
 | App, logic | 537 of 537 passed, twice in a row. The sync tests also passed nine times on a single slowed-down core |
-| Screens | 82 of 82 passed in Xcode Cloud. The first run failed on two tests that still expected the old list. Both are corrected |
+| Screens | 82 of 82 passed in Xcode Cloud. That was repeated after the last correction. The very first run failed on two tests that still expected the old list |
 | Real app against the real server code | Two phones moved a networks.1 save to fixed prices and stayed in step. Random play got through 11 stages |
 | Requirements | 1,482 active: 1,462 have a test, 20 need other evidence. 19 are still open, all from earlier work ([Evidence](evidence.md)) |
 
