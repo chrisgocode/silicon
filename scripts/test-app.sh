@@ -30,9 +30,10 @@ code=0
 if [ $# -gt 0 ]; then limited "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@" >"$log" 2>&1 || code=$?; else
   # Tests share one thread within a process, and each may take a minute at most. Two processes with half of the work each keep well below that.
   # Everything about the Hub, jobs and four sections runs once more with fixed prices.
-  late='CompanionsTests|PictureTests' hub='HubTests|NetworksTests'
+  late='CompanionsTests|PictureTests' far='OutpostsTests' hub='HubTests|NetworksTests'
   { one=0; run --filter "$late" || one=$?; run --filter "$hub" || one=$?; SILICON_RULES=networks.2 run --filter "$hub" || one=$?; exit $one; } >"$log.late" 2>&1 & child=$!
-  run --skip "$late|$hub" >"$log" 2>&1 || code=$?
+  run --skip "$late|$far|$hub" >"$log" 2>&1 || code=$?
+  run --filter "$far" >>"$log" 2>&1 || code=$?
   wait $child || code=$?; child=
   cat "$log.late" >>"$log"; rm -f "$log.late"
 fi

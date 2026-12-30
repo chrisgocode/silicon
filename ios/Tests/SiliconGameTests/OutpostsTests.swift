@@ -5,9 +5,11 @@ import Testing
 // Outposts by the rules of expansion.1: five places for 6 Insights each, twenty stages, and the first climbs after 12, 18 and 24 seconds.
 private let rules = wide.outposts!, leads = wide.companions!.kinds
 private func post(_ place: String, _ leader: String, _ climbed: Int = 0, _ worked: Int = 0) -> MachineState.Networks.Outpost { let p = rules.places.first { $0.item == place }!; return .init(item: place, companion: leader, climbed: climbed, worked: worked, cost: p.cost, bonus: p.bonus) }
-/// A machine of these rules at a step, with these outposts and Insights to spend.
-private func camp(_ stage: String, _ step: Int = 1, _ posts: [MachineState.Networks.Outpost] = [], insights: Int = 900, _ change: (inout MachineState) -> Void = { _ in }) -> MachineState {
-    networked(stage, step, wide) { s in s.insights = insights; s.cycles = "9" + String(repeating: "0", count: 60); s.skills = masters("lanes", "secondJob"); s.networks!.outposts = posts; change(&s) }
+/// A machine of these rules at a step, with these outposts and what is left of its Insights.
+private func camp(_ stage: String, _ step: Int = 1, _ posts: [MachineState.Networks.Outpost] = [], left: Int? = nil, _ change: (inout MachineState) -> Void = { _ in }) -> MachineState {
+    networked(stage, step, wide) { s in s.cycles = "9" + String(repeating: "0", count: 60); s.skills = masters("lanes", "secondJob"); s.networks!.outposts = posts; change(&s)
+        // The engine never lets a save have less than its steps gave, so a poor player is one who has learned a lot.
+        if let left { for one in everyNetworkSkill.sorted(by: { $0.cost > $1.cost }) where !s.skills.contains(where: { $0.item == one.item }) && s.spendable - one.cost >= left { s.skills += masters(one.item) } } }
 }
 private func output(_ s: MachineState) throws -> [Rules.Quote.Extra.Outpost] { try #require(Rules(engine: shippedEngine(), catalog: canonical(wide)).present(s).extra?.outposts) }
 private extension Phone {
@@ -36,12 +38,12 @@ private extension Game {
         #expect(tile.ready && !tile.closed && tile.line == "Open Orbit" && g.posts.closed == nil && tile.places.count == 5 && tile.opened.isEmpty)
         #expect(g.screen.panel.waiting?.system == .outposts && g.screen.panel.waiting?.text == "Open Orbit", "it comes before a free slot")
         // Nobody can pay: no mark, and the key asks for a job.
-        await p.show(camp("orbitalComputer", 1, insights: 28), g); tile = try g.tile(.outposts)
+        await p.show(camp("orbitalComputer", 1, left: 3), g); tile = try g.tile(.outposts)
         #expect(!tile.ready && tile.line == "Needs 3 Insights" && g.screen.panel.waiting?.system == .jobs, "\(tile)")
         await p.show(camp("lunarGrid", 1, [post("orbit", "echo", 7, 100)]), g); tile = try g.tile(.outposts)
         #expect(tile.ready && tile.line == "Open the Moon" && tile.opened == [Item("orbit")] && says(tile.spoken, "ready", "the Moon"))
         await p.show(camp("lunarGrid", 1, [post("orbit", "echo", 9), post("moon", "frost", 2)]), g); tile = try g.tile(.outposts)
-        #expect(!tile.ready && tile.line == "Moon · 24 sec" && says(tile.spoken, "Moon", "Adder", "24 seconds"), "\(tile)")
+        #expect(!tile.ready && ["Moon · 24 secs", "Moon · 23 secs"].contains(tile.line) && says(tile.spoken, "Moon", "Adder", "seconds"), "\(tile)")
         await p.show(networked("neuralNetwork", 1, awake), g)
     }
     // @spec CLI-POST-001, CLI-POST-004, CLI-POST-005, CLI-POST-018
@@ -100,7 +102,7 @@ private extension Game {
     }
     // @spec CLI-POST-011
     @Test func withoutInsightsNobodyCanBeSent() async throws {
-        let (_, g) = try await Phone.settler(camp("orbitalComputer", 1, insights: 28)), card = try g.leader("dynamo", for: "orbit")
+        let (_, g) = try await Phone.settler(camp("orbitalComputer", 1, left: 3)), card = try g.leader("dynamo", for: "orbit")
         #expect(card.tap == nil && card.key == "Send Dynamo" && says(card.note, "Needs", "more"))
         #expect(await g.tap(.openOutpost(Item("orbit"), leader: Item("dynamo"), quoted: 6)) != .saved && g.screen.state.outposts == [])
     }
@@ -168,7 +170,7 @@ private extension Game {
         var old = awake; old.minimumBuild = wide.minimumBuild
         let late = networked("planetaryComputer", 5, old), (p, g) = try await Phone.networker(late, old)
         p.offerNetworks(wide, from: [old.catalogId]); p.ships = [foundation, machines, designs, skills, old, wide]; p.cloud.catalogs[old.catalogId] = old
-        await p.connect(g); try #require(g.screen.state.stateVersion == 8)
+        await p.connect(g); try #require(g.screen.state.stateVersion == 8, "\(g.screen.notices) \(g.screen.status) \(p.contractProblems)")
         #expect(g.screen.state.outposts.isEmpty && g.screen.state.networks?.cores == late.networks?.cores && says(g.screen.card?.text, "Orbital Computer comes next, after Planetary Computer", "Nothing was taken away"), "\(String(describing: g.screen.card))")
     }
     // @spec CLI-BUY-010

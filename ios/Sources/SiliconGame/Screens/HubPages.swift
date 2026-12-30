@@ -2,7 +2,7 @@
 import SwiftUI
 
 extension HubSystem {
-    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember } }
+    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember; case .outposts: .pink } }
 }
 /// The page of tiles, or the page of one system.
 // @spec CLI-HUB-001, CLI-HUB-010, CLI-HUB-012
@@ -11,6 +11,8 @@ struct HubRoom: View {
     @Binding var system: HubSystem?
     let stages: () -> Void, openSkill: (Item) -> Void
     @State private var problem: String?
+    /// The place whose leader is being chosen on the page Outposts.
+    @State private var asking: Item?
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     var hub: Hub { game.screen.hub }
     var body: some View {
@@ -18,19 +20,21 @@ struct HubRoom: View {
             if let system {
                 VStack(spacing: 0) {
                     HStack(spacing: 4) {
-                        Button { self.system = nil } label: { Sprite("arrow", 21).scaleEffect(x: -1).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                            .accessibilityLabel("Back to the Hub").accessibilityIdentifier("hub.back")
+                        Button { if asking != nil { asking = nil } else { self.system = nil } } label: { Sprite("arrow", 21).scaleEffect(x: -1).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .accessibilityLabel(asking == nil ? "Back to the Hub" : "Back to the map").accessibilityIdentifier("hub.back")
                         Text(system.name).font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
                     }.padding(.horizontal, 4)
-                    ScrollView { page(system).page() }.scrollBounceBehavior(.basedOnSize)
+                    if system == .outposts {
+                        OutpostsView(page: hub.outposts, shown: game.screen.posted, saw: game.posted, asking: $asking) { await tap($0) }
+                    } else { ScrollView { page(system).page() }.scrollBounceBehavior(.basedOnSize) }
                 }
                 .id(system).accessibilityElement(children: .contain).accessibilityIdentifier("hub.page." + system.rawValue)
                 .onAppear { game.opened(system) }
                 .onChange(of: hub.breakthroughs.open.isEmpty) { game.opened(system) }
             } else { tiles }
         }.feedback(problem, id: "offer.changed") { problem = nil }
-        .onChange(of: system) { problem = nil }
+        .onChange(of: system) { problem = nil; asking = nil }
     }
     @ViewBuilder private func page(_ system: HubSystem) -> some View {
         switch system {
@@ -39,6 +43,7 @@ struct HubRoom: View {
         case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
         case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
         case .companions: CompanionsView(page: hub.companions, last: game.lastCompanion, met: game.met) { await tap($0) }
+        case .outposts: EmptyView()
         }
     }
     private var rows: [BreakthroughRow] { hub.breakthroughs.open + hub.breakthroughs.chosen + hub.breakthroughs.others }
@@ -96,7 +101,7 @@ struct HubRoom: View {
         return Button { system = t.system } label: {
             VStack(spacing: 6) {
                 title {
-                    if t.faces.isEmpty || !low { if t.faces.isEmpty { Sprite(Art.system(t.system), low ? 26 : 34, tint: t.closed ? Color.dull : hue) } }
+                    if t.faces.isEmpty, t.places.isEmpty { Sprite(Art.system(t.system), low ? 26 : 34, tint: t.closed ? Color.dull : hue) }
                     Text(t.name).font(.pixel(24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
                 }
                 // @spec CLI-HUB-007
@@ -106,12 +111,17 @@ struct HubRoom: View {
                         if let next = t.next { Sprite(Art.face(next, line: true), low ? 24 : 30).opacity(0.6) }
                     }
                 }
+                if !t.places.isEmpty {
+                    HStack(spacing: size.isAccessibilitySize ? 2 : 6) {
+                        ForEach(t.places, id: \.self) { p in let there = t.opened.contains(p); Sprite(Art.place(p), low ? 21 : 26).saturation(there ? 1 : 0).opacity(there ? 1 : 0.35) }
+                    }
+                }
                 HStack(spacing: 4) {
                     if t.closed { Sprite("lock", 16, tint: .faint) }
                     Text(t.line).font(.pixel(19)).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5).foregroundStyle(Color.faint)
                 }
                 // Its place stays, so a tile looks the same with a job and without.
-                if t.system != .companions { Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1) }
+                if t.system != .companions, t.places.isEmpty { Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1) }
             }.padding(low ? 8 : 10).frame(maxWidth: .infinity, minHeight: low ? 92 : 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
                 .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
@@ -248,7 +258,11 @@ private struct JobLine<End: View>: View {
     var body: some View {
         if let t = offer.training {
             (size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))) {
-                Sprite(Art.face(t.face.item), 40)
+                Sprite(Art.face(t.face.item), 40).overlay(alignment: .bottom) {
+                    // Below the face, in the room that the row already has.
+                    // @spec CLI-JOB-024
+                    if let there = offer.pushes { HStack(spacing: 1) { Sprite("fast", 14, tint: .sea); Sprite(Art.place(there.item, small: true), 14) }.fixedSize().offset(y: 18) }
+                }.offset(y: offer.pushes == nil ? 0 : -8)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(offer.name).font(.pixel(24)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
                     Text(span(offer.seconds) + " at most").font(.pixel(18)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)

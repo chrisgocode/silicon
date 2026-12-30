@@ -1,11 +1,12 @@
 import XCTest
 
-// The scenarios begin with a machine on the newest rules, awakening.1. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
+// The scenarios begin with a machine on the newest rules, expansion.1. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
 // Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open with 200 Insights and nothing learned.
+// `hub.outposts` stands in Lunar Grid with an outpost in Orbit and the Moon still to open, `hub.leaders` in Dyson Swarm with two outposts and a free change.
 // These tests hold on every supported phone. Run them on one with 375 by 667 points as well as on the usual one.
 
 @MainActor private extension XCTestCase {
-    static let systems = ["jobs", "challenge", "breakthroughs", "automation", "companions"]
+    static let systems = ["jobs", "challenge", "breakthroughs", "automation", "companions", "outposts"]
     /// The part of the screen between the counters and the tabs.
     func room(_ app: XCUIApplication) -> CGRect {
         let top = app.element("cycles").frame.maxY, bottom = app.buttons["tab.hub"].frame.minY
@@ -28,7 +29,7 @@ import XCTest
         let f = Self.systems.map { app.element("hub.tile.\($0)").frame }
         XCTAssertEqual(f[0].minY, f[1].minY, accuracy: 1); XCTAssertEqual(f[2].minY, f[3].minY, accuracy: 1); XCTAssertLessThan(f[0].maxY, f[2].minY)
         XCTAssertEqual(f[0].minX, f[2].minX, accuracy: 1); XCTAssertLessThan(f[0].maxX, f[1].minX); XCTAssertEqual(f[0].width, f[1].width, accuracy: 1)
-        XCTAssertLessThan(f[2].maxY, f[4].minY); XCTAssertEqual(f[4].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[4].maxX, f[1].maxX, accuracy: 1)
+        XCTAssertLessThan(f[2].maxY, f[4].minY); XCTAssertEqual(f[4].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[4].minY, f[5].minY, accuracy: 1); XCTAssertEqual(f[5].maxX, f[1].maxX, accuracy: 1)
         for s in Self.systems {
             app.go("hub.tile.\(s)"); app.show("hub.page.\(s)"); app.absent("hub.goal")
             app.go("hub.back"); app.show("hub.goal")
@@ -38,7 +39,7 @@ import XCTest
     // @spec CLI-HUB-010, CLI-HUB-003
     func testAClosedSystemSaysOnItsPageWhatOpensIt() {
         let app = scenario("hub.closed"); app.go("tab.hub")
-        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge"), ("companions", "Artificial Intelligence")] {
+        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge"), ("companions", "Artificial Intelligence"), ("outposts", "Orbital Computer")] {
             app.says("hub.tile.\(s)", opens); app.go("hub.tile.\(s)"); app.says("hub.closed", opens); app.go("hub.back")
         }
     }
@@ -137,6 +138,45 @@ import XCTest
         let app = scenario("hub.at.planetaryComputer"); for id in ["stage", "progress", "picture", "message", "overclock", "lab.shortcut", "hub.shortcut"] { assertWhole(id, in: app) }
         app.go("tab.hub", "hub.tile.companions"); for one in ["dynamo", "frost", "pulse", "hunch", "chorus", "quirk", "atlas", "echo", "void"] { assertWhole("companion.\(one)", in: app) }
         app.absent("companion.next"); assertWhole("companion.card", in: app)
+    }
+}
+
+@MainActor final class OutpostsJourneyTests: XCTestCase {
+    private static let places = ["orbit", "moon", "sun", "jupiter", "proxima"], faces = ["dynamo", "frost", "pulse", "hunch", "chorus", "quirk", "atlas", "echo", "void"]
+    // @spec CLI-POST-001, CLI-POST-003, CLI-POST-004, CLI-POST-005, CLI-POST-010, CLI-POST-011, CLI-POST-017, CLI-HUB-014
+    func testTheMoonIsOpenedWithTwoTapsOnPagesThatFit() {
+        let app = scenario("hub.outposts"); app.says("hub.shortcut", "Open the Moon"); app.go("hub.shortcut"); app.show("hub.page.outposts")
+        for p in Self.places { assertWhole("outpost.place.\(p)", in: app) }
+        assertWhole("outpost.card", in: app); assertWhole("outpost.open", in: app)
+        let map = Self.places.map { app.element("outpost.place.\($0)").frame }, card = app.element("outpost.card").frame
+        for f in map { XCTAssertGreaterThanOrEqual(min(f.width, f.height), 44) }
+        app.go("outpost.place.orbit"); app.says("outpost.now", "Orbit", "Data Center", "Echo leads it"); app.show("outpost.line"); app.absent("outpost.change")
+        app.go("outpost.place.sun"); app.absent("outpost.now", "outpost.open")
+        XCTAssertEqual(Self.places.map { app.element("outpost.place.\($0)").frame }, map); XCTAssertEqual(app.element("outpost.card").frame, card, "the card keeps its height")
+        app.go("outpost.place.moon", "outpost.open"); app.says("leader.question", "Who leads the Moon")
+        for f in Self.faces { assertWhole("leader.\(f)", in: app) }
+        assertWhole("leader.card", in: app); app.go("leader.echo"); XCTAssertFalse(app.buttons["leader.send"].exists, "Echo leads Orbit")
+        app.go("hub.back"); app.show("outpost.place.moon", "outpost.open"); app.go("outpost.open", "leader.frost"); app.says("leader.send", "Send Frost"); app.go("leader.send")
+        app.says("outpost.now", "Moon", "Frost leads it"); app.show("outpost.line"); app.absent("outpost.open", "leader.question")
+        app.go("hub.back"); app.show("hub.tile.outposts", "hub.goal"); app.go("hub.tile.jobs"); app.show("hub.page.jobs")
+    }
+    // @spec CLI-POST-012, CLI-POST-007, CLI-POST-009
+    func testTwoLeadersSwap() {
+        let app = scenario("hub.leaders"); app.go("tab.hub", "hub.tile.outposts", "outpost.place.orbit"); app.says("outpost.now", "Planetary Computer", "Complete"); app.go("outpost.change", "leader.dynamo")
+        app.says("leader.dynamo", "Orbit", "Moon"); app.says("leader.send", "Swap"); app.go("leader.send")
+        app.says("outpost.now", "Dynamo leads it"); app.absent("outpost.change"); app.go("outpost.place.moon"); app.says("outpost.now", "Echo leads it")
+    }
+    // @spec CLI-POST-017, CLI-POST-018
+    func testLargestTextMakesTheMapAList() {
+        let app = scenario("hub.outposts", largestText); bring("hub.shortcut", in: app).tap(); app.show("hub.page.outposts")
+        let f = Self.places.map { bring("outpost.place.\($0)", in: app).frame }; for one in f { XCTAssertGreaterThan(one.width, app.frame.width * 0.8) }
+        XCTAssertTrue(bring("outpost.card", in: app).exists); bring("outpost.open", in: app).tap(); app.show("leader.question"); XCTAssertTrue(bring("leader.send", in: app).exists)
+    }
+    // @spec CLI-PIC-065, CLI-PIC-076, CLI-POST-001
+    func testTheLastStageShowsEveryOutpost() {
+        let app = scenario("hub.at.interstellarNetwork"); for id in ["stage", "progress", "picture", "message", "overclock", "lab.shortcut", "hub.shortcut"] { assertWhole(id, in: app) }
+        app.says("picture", "Orbit at Data Center with Echo", "Proxima"); app.go("tab.hub", "hub.tile.outposts")
+        for p in Self.places { assertWhole("outpost.place.\(p)", in: app); app.go("outpost.place.\(p)"); app.show("outpost.now") }
     }
 }
 

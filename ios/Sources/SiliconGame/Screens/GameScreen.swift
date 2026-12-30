@@ -413,7 +413,7 @@ private struct Console: View {
             let w = g.size.width, h = g.size.height
             ZStack {
                 let fit = max(w / 192,h / 154), unit = tab == .machine ? fit : max(fit, roomUnit)
-                SceneView(live: live, present: Surroundings(of: s.state), picture: p.picture, guests: s.hub.companions.guests, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
+                SceneView(live: live, present: Surroundings(of: s.state), picture: p.picture, guests: s.hub.companions.guests, posts: s.hub.outposts.places, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
             }.frame(width:w,height:h,alignment:.top).clipped().allowsHitTesting(false)
                 .onChange(of: g.size, initial: true) { if tab == .machine { roomUnit = max(w / 192, h / 154) } }.accessibilityHidden(true)
                 .onGeometryChange(for: Double.self) { proxy in
@@ -519,6 +519,9 @@ private struct Console: View {
         // @spec CLI-MATE-012
         if let arrived = a.arrived { returnKey("mates", arrived, .ember, "return.arrived") { open(.companions); summaryClosed = a } }
         if let levels = a.levels { returnKey("mates", levels, .ember, "return.levels") { open(.companions); summaryClosed = a } }
+        // @spec CLI-POST-015
+        if let posts = a.outposts { returnKey("orbit", posts, .coral, "return.outposts") { open(.outposts); summaryClosed = a } }
+        if let done = a.complete { returnKey("check", done, .coral, "return.complete") { open(.outposts); summaryClosed = a } }
         if let jobs = a.jobs { returnKey("stack", jobs, .sea, "return.jobs") { open(.jobs); summaryClosed = a } }
         if let challenge = a.challenge { returnKey("star", challenge, .gold, "return.challenge") { open(.breakthroughs); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }

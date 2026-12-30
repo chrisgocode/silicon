@@ -175,7 +175,7 @@ private func area(_ b: Box) -> Double { b.width * b.height }
 /// Numbers from the drawings of the design: where the screen with the picture hangs in each scene. Its height follows from the shape of the picture.
 private let screens: [(Surroundings, x: Double, y: Double, width: Double)] = [(.hall, 69, 27, 54), (.road, 69, 30, 54), (.orbit, 69, 28, 54), (.cold, 46, 22, 54), (.mind, 69, 29, 54),
     (.books, 69, 30, 54), (.garden, 69, 30, 54), (.tower, 69, 29, 54), (.works, 69, 30, 54), (.sea, 69, 30, 54), (.globe, 69, 30, 54),
-    (.dock, 69, 30, 54), (.crater, 69, 31, 54), (.star, 69, 30, 54), (.shells, 69, 30, 54), (.gulf, 69, 30, 54)]
+    (.dock, 69, 30, 54), (.crater, 69, 30, 54), (.star, 69, 30, 54), (.shells, 69, 30, 54), (.gulf, 69, 30, 54)]
 
 @Suite struct ScenesAroundTheMachine {
     // Pins: one scene for each stage from Data Center on (client, Scenes).

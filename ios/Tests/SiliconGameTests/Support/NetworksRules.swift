@@ -64,7 +64,7 @@ func networked(_ stage: String, _ step: Int = 1, _ c: NetworksCatalog = networks
     s.speed = passed.reduce("1") { Digits.times($0, $1.speed) }; s.priceLevel = passed.reduce("1") { Digits.times($0, $1.prices) }
     s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
     s.rebuild = i >= 2; s.goal = .init(feature: next.feature, operations: next.operations)
-    let late = ["artificialIntelligence": 29, "generalIntelligence": 33, "superintelligence": 36, "autonomousFactory": 39, "planetaryNetwork": 43, "planetaryComputer": 46, "orbitalComputer": 50, "lunarGrid": 55, "dysonSwarm": 60, "matrioshkaBrain": 65, "interstellarNetwork": 71]
+    let late = ["artificialIntelligence": 29, "generalIntelligence": 33, "superintelligence": 36, "autonomousFactory": 39, "planetaryNetwork": 43, "planetaryComputer": 46, "orbitalComputer": 47, "lunarGrid": 52, "dysonSwarm": 57, "matrioshkaBrain": 62, "interstellarNetwork": 67]
     var parts = late[stage].map { "3" + String(repeating: "0", count: $0) } ?? ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000", "computeGrid": "5000000000000000", "quantumComputer": "3000000000000000000", "neuralNetwork": "20000000000000000000000"][stage] ?? "1000"
     // Without rising prices a player owns far more of them.
     if c.ruleVersion > 5 { parts += "0000000" }

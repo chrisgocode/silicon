@@ -66,10 +66,10 @@ import SwiftUI
     }
     private func fill(_ f: Contour, _ c: CGContext) { c.addPath(f.inner); c.fillPath() }
     private func stroke(_ f: Contour, _ width: Double, _ c: CGContext) { c.addPath(f.outline); c.setLineWidth(width); c.strokePath() }
-    private func nested(_ stage: MachineStage, _ width: Double, _ scale: Double, _ contrast: Bool) -> UIImage {
+    func nested(_ stage: MachineStage, _ width: Double, _ scale: Double, _ contrast: Bool) -> UIImage {
         let key = Key(stage: stage, pixels: Int((width * scale).rounded()), contrast: contrast)
         if let made = small[key] { return made }
-        if small.count > 40 { small = [:] } // The window has changed its size several times.
+        if small.count > 160 { small = [:] } // The window has changed its size several times.
         let made = image(.full(stage), width: width, scale: scale, contrast: contrast, inside: true)
         small[key] = made; return made
     }
@@ -85,6 +85,8 @@ import SwiftUI
     }
     private func color(_ hex: UInt32) -> CGColor { UIColor(Color(hex: hex)).cgColor }
 }
+/// The finished machine of a stage as a sharp image of this width.
+@MainActor enum Drawing { static func of(_ stage: MachineStage, width: Double, scale: Double) -> UIImage { Painter.shared.nested(stage, width, scale, PhoneState.shared.contrast) } }
 /// The outline of a place and the part of it that is filled. A box is whole, a cell half full, power two bars and a node a ring, so each can be told at four points without its color.
 // @spec CLI-PIC-069
 private struct Contour {
@@ -321,7 +323,7 @@ struct Lamps: View {
 /// The place around the machine with the machine's picture on its screen. While a zoom leads to another place, blocks close over the scene and open on the next one.
 // @spec CLI-PIC-065, CLI-PIC-066, CLI-PIC-067, CLI-PIC-068, CLI-PIC-071
 struct SceneView: View {
-    let live: LiveMachine, present: Surroundings, picture: Picture?, guests: [Item], overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
+    let live: LiveMachine, present: Surroundings, picture: Picture?, guests: [Item], posts: [OutpostPlace], overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
     /// With less motion the machine changes at once and its place fades.
     @State private var fade: (change: SceneChange, began: Double)?
     private var change: SceneChange? {
@@ -363,6 +365,10 @@ struct SceneView: View {
             // Everything starts at the corner of the scene. Without a stack of its own the overlay would center the parts on each other.
             .overlay(alignment: .topLeading) { ZStack(alignment: .topLeading) {
                 if s.seats, !guests.isEmpty { Guests(who: guests, unit: unit, playing: playing).offset(x: (box.x + 3) * unit, y: (box.y - 12) * unit) }
+                // @spec CLI-PIC-076
+                if s.outposts { ForEach(OutpostSpot.all.filter { spot in posts.contains { $0.item == spot.item } }, id: \.item) { spot in
+                    if let post = posts.first(where: { $0.item == spot.item })?.post { SmallScreen(spot: spot, post: post, unit: unit) }
+                } }
                 if let picture {
                     MachineView(live: live, picture: picture, width: box.width * unit, drawn: drawn, motion: motion)
                         .background(Color.shade)
@@ -372,6 +378,28 @@ struct SceneView: View {
                     else if !picture.marks.isEmpty { Marks(live: live, marks: picture.marks, drawn: drawn).frame(width: 42 * unit).offset(x: (box.x + 1) * unit, y: (box.y + box.height + 1) * unit) }
                 }
             } }
+    }
+}
+/// The outpost of one place in the scene, with the small face of its leader. Its frame lights up once after each new stage.
+// @spec CLI-PIC-076, CLI-PIC-077
+private struct SmallScreen: View {
+    let spot: OutpostSpot, post: Outpost, unit: Double
+    @State private var lit = false
+    /// The stage it had when the scene last looked.
+    @State private var seen: Int?
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            StageImage(stage: post.stage, width: spot.screen.width * unit)
+                .border(lit ? Color.gold : Color.edge, width: unit)
+                .offset(x: spot.screen.x * unit, y: spot.screen.y * unit)
+            Image(uiImage: Sprite.art(Art.face(post.leader.item, small: true))).resizable().interpolation(.none).frame(width: 12 * unit, height: 12 * unit).offset(x: spot.face.x * unit, y: spot.face.y * unit)
+        }.accessibilityHidden(true)
+            .task(id: post.climbed) {
+                let new = seen != nil && seen != post.climbed
+                seen = post.climbed
+                guard new else { return }
+                lit = true; try? await Task.sleep(for: .seconds(1.5)); lit = false
+            }
     }
 }
 /// Small companions on the upper edge of the screen. One after the other nods by a pixel with the loop.
