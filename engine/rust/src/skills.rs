@@ -97,12 +97,12 @@ struct Rung<'a> {
 /// The points of an upgrade after so many further levels, or nothing if they pass the largest whole number. A level that
 /// compounds multiplies the present factor and drops the fraction of a point, so it always adds at least its own points.
 // @spec ECO-COMP-001, ECO-COMP-002, ECO-COMP-003, ECO-COMP-004
-fn points(rule: &LevelledRule, from: u64, levels: u64) -> Option<u64> {
-    if rule.compounds.is_none() {
-        return rule.bonus.checked_mul(levels)?.checked_add(from).filter(|&n| n <= MAX_INTEGER);
+pub fn points(bonus: u64, compounds: bool, from: u64, levels: u64) -> Option<u64> {
+    if !compounds {
+        return bonus.checked_mul(levels)?.checked_add(from).filter(|&n| n <= MAX_INTEGER);
     }
     (0..levels).try_fold(from, |points, _| {
-        let factor = (10_000 + u128::from(points)) * (10_000 + u128::from(rule.bonus)) / 10_000;
+        let factor = (10_000 + u128::from(points)) * (10_000 + u128::from(bonus)) / 10_000;
         u64::try_from(factor - 10_000).ok().filter(|&n| n <= MAX_INTEGER)
     })
 }
@@ -214,7 +214,7 @@ impl<'a> Rules<'a> {
         }
     }
 }
-fn first_orders() -> Orders {
+pub fn first_orders() -> Orders {
     Orders { designs: true, parts: true, reserve_bps: FIRST_RESERVE, upgrades: true }
 }
 /// The stages that rule 3 had, with its goals. A stage that came later is not listed.
@@ -318,10 +318,10 @@ impl<'a> Skills<'a> {
         let (c, rules) = (self.rules.catalog, self.rules);
         for own in &mut self.s.upgrades {
             if let Some(u) = c.upgrades.iter().find(|u| u.item == own.item) {
-                let mut worth = points(u, 0, own.level.min(u.limit)).unwrap_or(MAX_INTEGER);
+                let mut worth = points(u.bonus, u.compounds.is_some(), 0, own.level.min(u.limit)).unwrap_or(MAX_INTEGER);
                 // A save that has more than its levels are worth now gets the levels that are worth it.
                 while u.compounds.is_some() && own.level < u.limit && worth < own.bonus {
-                    worth = points(u, worth, 1).unwrap_or(MAX_INTEGER);
+                    worth = points(u.bonus, true, worth, 1).unwrap_or(MAX_INTEGER);
                     own.level += 1;
                 }
                 own.bonus = own.bonus.max(worth);
@@ -723,7 +723,7 @@ impl<'a> Skills<'a> {
             } = level,
             Item::Upgrade(i) => {
                 let rule = &c.upgrades[i];
-                let after = |bonus| points(rule, bonus, levels).ok_or(Fault::NumericLimit);
+                let after = |bonus| points(rule.bonus, rule.compounds.is_some(), bonus, levels).ok_or(Fault::NumericLimit);
                 match self.s.upgrades.iter_mut().find(|u| u.item == rule.item) {
                     Some(u) => (u.level, u.bonus) = (level, after(u.bonus)?),
                     None => self.s.upgrades.push(Installed { bonus: after(0)?, item: rule.item.clone(), level }),

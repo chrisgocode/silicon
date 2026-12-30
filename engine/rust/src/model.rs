@@ -443,6 +443,227 @@ model! {
         pub skills: Option<Vec<String>>,
     }
 
+    /// A part whose number has no practical limit.
+    pub struct NetworkPartRule {
+        pub base_cost: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        pub item: NetworkPart,
+        pub limit: String,
+        pub rate: u64,
+    }
+    pub struct NetworkUpgrade {
+        pub base_cost: String,
+        pub bonus: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub compounds: Option<bool>,
+        pub from: String,
+        pub growth: u32,
+        pub item: String,
+        pub limit: u64,
+        pub name: String,
+        pub raises: NetworkRaises,
+    }
+    pub struct NetworkNeed {
+        pub count: String,
+        pub item: NetworkPart,
+    }
+    pub struct NetworkGrowth {
+        pub every: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub most: Option<u64>,
+        pub with: NetworkGrower,
+    }
+    pub struct NetworkEffect {
+        pub bonus: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub grows: Option<NetworkGrowth>,
+        pub raises: NetworkRaises,
+    }
+    pub struct NetworkDesign {
+        pub base_cost: String,
+        pub effects: Vec<NetworkEffect>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        pub item: String,
+        pub name: String,
+        pub needs: Vec<NetworkNeed>,
+    }
+    pub struct NetworkStage {
+        /// Added to the time away once the stage is reached.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub away_seconds: Option<u64>,
+        pub feature: String,
+        pub insights: u64,
+        pub operations: String,
+        pub prices: u64,
+        pub speed: u64,
+        pub steps: Vec<Step>,
+    }
+    pub struct NetworkSkill {
+        pub cost: u64,
+        pub effects: Vec<NetworkEffect>,
+        pub item: String,
+        pub name: String,
+    }
+    pub struct NetworkBranch {
+        /// For each place the number of the one that opens it, from 1, and 0 for the first. Without it each place opens the next.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub after: Option<Vec<usize>>,
+        pub branch: String,
+        /// The step that opens the branch.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        pub name: String,
+        pub places: Vec<Vec<NetworkSkill>>,
+    }
+    pub struct TaskKind {
+        pub insights: u64,
+        pub item: String,
+        pub length: TaskLength,
+        pub name: String,
+        pub pays: Pays,
+    }
+    pub struct TaskSize {
+        pub cycles_bps: u64,
+        pub lab_bps: u64,
+        pub length: TaskLength,
+        pub seconds: u64,
+    }
+    pub struct TaskRules {
+        pub from: String,
+        pub kinds: Vec<TaskKind>,
+        pub lengths: Vec<TaskSize>,
+        /// How often a second counts while Overclock runs.
+        pub overclock: u64,
+    }
+    pub struct ChallengeRule {
+        pub from: String,
+        pub item: String,
+        pub name: String,
+        pub operations: String,
+        /// The share of the goal that a finished task adds.
+        pub task_bps: u64,
+    }
+    pub struct BreakthroughRule {
+        pub effects: Vec<NetworkEffect>,
+        /// The Challenge that first offers it.
+        pub from: String,
+        pub item: String,
+        pub name: String,
+    }
+    pub struct NetworksCatalog {
+        pub away_seconds: u64,
+        pub boost: BoostRule,
+        pub breakthroughs: Vec<BreakthroughRule>,
+        pub catalog_id: String,
+        pub challenges: Vec<ChallengeRule>,
+        pub designs: Vec<NetworkDesign>,
+        pub earlier_goals: Vec<Milestone>,
+        pub milestones: Vec<String>,
+        pub minimum_build: u64,
+        pub parts: Vec<NetworkPartRule>,
+        pub plan_from: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub plan_skill: Option<String>,
+        pub research: Vec<NamedProject>,
+        pub rule_version: u64,
+        pub stages: Vec<NetworkStage>,
+        pub start_cycles: String,
+        pub state_version: u64,
+        pub tasks: TaskRules,
+        pub tree: Vec<NetworkBranch>,
+        pub upgrades: Vec<NetworkUpgrade>,
+    }
+    /// An owned design or a chosen Breakthrough with the bonus of each of its effects.
+    pub struct Banked {
+        pub bonuses: Vec<u64>,
+        pub item: String,
+    }
+    /// A running task. Size, work done and pay are in thousandths.
+    pub struct RunningTask {
+        pub done: String,
+        pub item: String,
+        pub pay: String,
+        pub seconds: u64,
+        pub size: String,
+        pub start_id: String,
+    }
+    pub struct Finished {
+        pub count: u64,
+        pub item: String,
+    }
+    pub struct Tasks {
+        pub auto: bool,
+        pub finished: Vec<Finished>,
+        pub lab_seconds: u64,
+        pub running: Vec<RunningTask>,
+    }
+    /// Goal and work done are in thousandths of an Operation.
+    pub struct RunningChallenge {
+        pub done: String,
+        pub goal: String,
+        pub item: String,
+    }
+    pub struct NetworksState {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub away: Option<Absence>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub boost: Option<RunningOverclock>,
+        pub breakthroughs: Vec<Banked>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub challenge: Option<RunningChallenge>,
+        pub challenges_done: Vec<String>,
+        pub cooldown_until: u64,
+        pub cores: String,
+        pub cycles: String,
+        pub cycles_remainder: u64,
+        pub designs: Vec<Banked>,
+        pub goal: Milestone,
+        pub insights: u64,
+        pub jobs: Vec<Project>,
+        pub links: String,
+        pub memory: String,
+        pub operations: String,
+        pub ops_remainder: u64,
+        pub orders: Orders,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub plan: Option<Plan>,
+        pub price_level: String,
+        pub rebuild: bool,
+        pub research: Vec<Studied>,
+        pub skills: Vec<Learned>,
+        pub speed: String,
+        pub state_version: u64,
+        pub steps: u64,
+        pub supplies: String,
+        pub tasks: Tasks,
+        pub tick: u64,
+        pub unlocks: Vec<Unlock>,
+        pub upgrades: Vec<Installed>,
+    }
+    pub struct NetworksMove {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub ceiling: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub item: Option<String>,
+        pub kind: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub levels: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub on: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub order: Option<Vec<String>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub orders: Option<Orders>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub quoted_cost: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub quoted_insights: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub skills: Option<Vec<String>>,
+    }
+
     // The shapes around a rule version: its catalog `C`, a state `S`, its moves `M` and the state `K` it works on.
     pub struct Event<M> {
         pub action: M,
@@ -480,17 +701,30 @@ model! {
         pub target_tick: u64,
     }
     pub struct Effect {
+        /// How many an automatic order bought under rule 5.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub bought: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub cycles_delta: Option<String>,
-        /// Paid by steps.
+        /// Paid by a task.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub cycles_milli: Option<String>,
+        /// Paid by steps, and by a kind of task that is done for the first time.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub insights: Option<u64>,
         pub kind: String,
-        pub level: u64,
+        /// Paid by a task.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub lab_seconds: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub level: Option<u64>,
         /// How many levels an automatic order bought.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub levels: Option<u64>,
         pub ordinal: u64,
+        /// How many the machine has after a purchase or a grant under rule 5.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub owned: Option<String>,
         pub source_id: String,
         pub target_id: String,
         pub tick: u64,
@@ -757,6 +991,151 @@ pub enum SkillsQuoted {
         #[serde(skip_serializing_if = "Option::is_none")]
         seconds: Option<u64>,
         shares: Vec<Share>,
+    },
+    Refused { allowed: bool, reason: &'static str },
+}
+
+/// The four sections of a rule 5 machine.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NetworkPart {
+    Core,
+    Memory,
+    Supply,
+    Link,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TaskLength {
+    Short,
+    Medium,
+    Long,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Pays {
+    Cycles,
+    LabTime,
+}
+/// What an entry of rule 5 raises: everything that a skill of rule 4 can, links, and what concerns tasks.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NetworkRaises {
+    Core,
+    Memory,
+    Supply,
+    Link,
+    Production,
+    Operations,
+    Cycles,
+    Away,
+    AwaySeconds,
+    Overclock,
+    OverclockSeconds,
+    OverclockLength,
+    PartPrices,
+    ResearchTime,
+    Levels,
+    Doublings,
+    Projects,
+    Labs,
+    Orders,
+    AutoOverclock,
+    TaskSlots,
+    TaskPay,
+    TaskWork,
+    AutoTasks,
+}
+/// Each word of rule 3 beside the same one of rule 5.
+const SAME: [(Effects, NetworkRaises); 14] = [
+    (Effects::Core, NetworkRaises::Core), (Effects::Memory, NetworkRaises::Memory), (Effects::Supply, NetworkRaises::Supply), (Effects::Production, NetworkRaises::Production),
+    (Effects::Operations, NetworkRaises::Operations), (Effects::Cycles, NetworkRaises::Cycles), (Effects::Away, NetworkRaises::Away), (Effects::AwaySeconds, NetworkRaises::AwaySeconds),
+    (Effects::Overclock, NetworkRaises::Overclock), (Effects::OverclockSeconds, NetworkRaises::OverclockSeconds), (Effects::OverclockLength, NetworkRaises::OverclockLength),
+    (Effects::PartPrices, NetworkRaises::PartPrices), (Effects::ResearchTime, NetworkRaises::ResearchTime), (Effects::Levels, NetworkRaises::Levels),
+];
+impl NetworkRaises {
+    /// The word of rule 3, if it had one.
+    pub fn older(self) -> Option<Effects> {
+        SAME.iter().find(|(_, new)| *new == self).map(|(old, _)| *old)
+    }
+    /// Whether a project of rule 3 raises this.
+    pub fn is(self, old: Effects) -> bool {
+        self.older() == Some(old)
+    }
+}
+/// What a design, skill or Breakthrough of rule 5 grows with.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NetworkGrower {
+    Core,
+    Memory,
+    Supply,
+    Link,
+    Research,
+    Designs,
+    Skills,
+}
+#[derive(Serialize)]
+pub struct NetworkShare {
+    pub bps: u64,
+    pub item: NetworkPart,
+}
+/// How many tasks can run at once, and the factors of their pay and their speed in millionths.
+#[derive(Serialize)]
+pub struct TaskOutput {
+    pub pay: u64,
+    pub slots: u64,
+    pub work: u64,
+}
+/// Everything a rule 5 machine does, as numbers a screen can show.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworksOutput {
+    pub away: AwayOutput,
+    pub growing: Vec<Banked>,
+    pub growing_skills: Vec<Banked>,
+    pub labs: u64,
+    pub overclock: Strength,
+    pub part_prices: u64,
+    pub rates: Rates,
+    pub research_time: u64,
+    pub shares: Vec<NetworkShare>,
+    pub tasks: TaskOutput,
+}
+#[derive(Serialize)]
+#[serde(untagged, rename_all_fields = "camelCase")]
+pub enum NetworksQuoted {
+    Allowed {
+        allowed: bool,
+        away: AwayOutput,
+        growing: Vec<Banked>,
+        growing_skills: Vec<Banked>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        insights: Option<u64>,
+        labs: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        most: Option<String>,
+        overclock: Strength,
+        part_prices: u64,
+        present: Box<NetworksOutput>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        price: Option<String>,
+        rates: Rates,
+        research_time: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        seconds: Option<u64>,
+        shares: Vec<NetworkShare>,
+        tasks: TaskOutput,
+    },
+    /// What a task would be. A reason says that no slot is free for it now.
+    Task {
+        allowed: bool,
+        insights: u64,
+        pay: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reason: Option<&'static str>,
+        seconds: u64,
+        size: String,
     },
     Refused { allowed: bool, reason: &'static str },
 }

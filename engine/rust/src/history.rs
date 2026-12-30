@@ -5,9 +5,6 @@ use num_bigint::BigUint;
 use crate::Fault;
 use crate::model::*;
 
-/// Effects in one answer. With IDs of at most 96 characters this stays below the 1 MiB output limit.
-const MAX_EFFECTS: usize = 3000;
-
 /// Exact milli-balances and what has happened to them.
 pub struct Books {
     pub cycles: BigUint,
@@ -33,11 +30,18 @@ impl Books {
         })
     }
     pub fn emit(&mut self, tick: u64, source: &str, kind: &str, target: &str, cost: Option<&BigUint>, level: u64) {
+        let effect = self.note(tick, source, kind, target);
+        (effect.cycles_delta, effect.level) = (cost.map(|c| format!("-{c}")), Some(level));
+    }
+    /// An effect that has no level. The caller adds what else it says.
+    pub fn note(&mut self, tick: u64, source: &str, kind: &str, target: &str) -> &mut Effect {
         self.effects.push(Effect {
-            cycles_delta: cost.map(|c| format!("-{c}")), insights: None, kind: kind.into(), level, levels: None, ordinal: self.ordinal,
+            bought: None, cycles_delta: None, cycles_milli: None, insights: None, kind: kind.into(), lab_seconds: None, level: None, levels: None, ordinal: self.ordinal, owned: None,
             source_id: source.into(), target_id: target.into(), tick,
         });
         self.ordinal += 1;
+        let last = self.effects.len() - 1;
+        &mut self.effects[last]
     }
     /// Whether the balance pays for a price in whole Cycles.
     pub fn affords(&self, price: &BigUint) -> bool {
@@ -93,6 +97,8 @@ pub fn presence(away: &mut Option<Absence>, activity: Activity, mode: Mode, allo
 
 /// One rule version's machine while it is being evaluated.
 pub trait Machine: Sized {
+    /// Effects in one answer. With IDs of at most 96 characters this stays below the 1 MiB output limit.
+    const MOST_EFFECTS: usize = 3000;
     type State;
     type Action;
     fn books(&self) -> &Books;
@@ -123,7 +129,7 @@ pub fn play<M: Machine, A>(mut machine: M, events: &[Event<A>], actions: Vec<Opt
     for (index, (event, action)) in events.iter().zip(actions).enumerate().skip(first) {
         let mut spend = |machine: &M| {
             allowance = allowance.saturating_sub(1);
-            allowance == 0 || machine.books().effects.len() >= MAX_EFFECTS
+            allowance == 0 || machine.books().effects.len() >= M::MOST_EFFECTS
         };
         let pause = |machine: M, event_index: usize, elapsed: u64| {
             let (ordinal, income_intervals) = (machine.books().ordinal, machine.books().intervals);

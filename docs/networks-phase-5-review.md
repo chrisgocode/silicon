@@ -1,6 +1,6 @@
 # Networks · Phase 5 review
 
-**Status: waiting for your approval.** Phase 5 wrote the tests for the Networks era before the era itself. They fail now, as they should. Phase 6 builds the update until they pass. Your save, the server and the released app have not changed.
+**Status: approved on 30 December 2026, including the decision below.** Phase 5 wrote the tests for the Networks era before the era itself. They fail now, as they should. Phase 6 builds the update until they pass. Your save, the server and the released app have not changed.
 
 **All 1,467 active requirements are covered:** 1,446 have a test, and 21 need a measurement on a real iPhone or a running server ([list](evidence.md)). 233 of them are new in this update.
 
