@@ -237,6 +237,8 @@ export type NetworkPart = Part | 'link'
 export type NetworkRaises = SkillRaises | 'link' | 'taskSlots' | 'taskPay' | 'taskWork' | 'autoTasks' | CompanionRaises
 /** Only for companions, pairs and Breakthroughs of rule 7. */
 export type CompanionRaises = 'overclockLabs' | 'ownTask' | 'refunds' | 'companions'
+  /** Only for Breakthroughs of rule 8: the share that a stage of an outpost adds. */
+  | 'outposts'
 export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills' | 'coolers' | 'running' | 'newDesigns' | 'newSteps'; every: number; most?: number } }
 export interface NetworkSkill extends Omit<Skill, 'effects'> { effects: NetworkEffect[] }
 export interface NetworkBranch {
@@ -269,9 +271,18 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
   /** From rule 7 on. Level L is reached at `every` × L × (L − 1) ÷ 2 lessons and adds `levelBps` to the points for each level above the first. */
   companions?: {
     every: number; levelBps: number
-    /** `from` names the step that brings a companion. */
-    kinds: { item: string; name: string; from: string; effects: NetworkEffect[] }[]
+    /** `from` names the step that brings a companion. `leads` is what it raises for each stage of the outpost that it leads, from rule 8 on. */
+    kinds: { item: string; name: string; from: string; effects: NetworkEffect[]; leads?: NetworkEffect[] }[]
     pairs: { item: string; companions: string[]; results: NetworkSkill[] }[]
+  }
+  /** From rule 8 on. */
+  outposts?: {
+    /** The stage from which Overclock counts for outposts, and the one from which they grow later layers. */
+    overclockFrom: string; layersFrom: string
+    /** The seconds of every climb of the first layer, and of a later one, which begins with a climb to its own transistor. */
+    climbs: number[]; layer: number[]
+    /** `from` names the step that opens a place. `bonus` is what each stage adds to production. */
+    places: { item: string; name: string; from: string; cost: number; bonus: number }[]
   }
 }
 export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 'supplies' | 'designs'> {
@@ -279,7 +290,7 @@ export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 's
   designs: { item: string; bonuses: number[] }[]
   tasks: {
     /** In the order in which they started. Size, work done and pay are in thousandths. */
-    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount; companion?: string }[]
+    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount; companion?: string; push?: number }[]
     finished: { item: string; count: number }[]
     labSeconds: number
     auto: boolean
@@ -294,6 +305,9 @@ export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 's
   companions?: { item: string; lessons: number }[]
   pairs?: { item: string; cost: number; bonuses: number[] }[]
   exchange?: boolean
+  /** These three are there from state 8 on and never before. An outpost has made `climbed` climbs and has grown for `worked` seconds since the last one. */
+  outposts?: { item: string; companion: string; climbed: number; worked: number; cost: number; bonus: number }[]
+  spareSeconds?: number; leaderChange?: boolean
 }
 export type NetworksAction =
   | Exclude<SkillsAction, { kind: 'buy' }>
@@ -304,6 +318,9 @@ export type NetworksAction =
   /** From rule 7 on. */
   | { kind: 'nextTask'; item: string; companion?: string }
   | { kind: 'choosePair'; item: string; quotedInsights: number }
+  /** From rule 8 on. */
+  | { kind: 'openOutpost'; item: string; companion: string; quotedInsights: number }
+  | { kind: 'leadOutpost'; item: string; companion: string }
 export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
 export type NetworksProposal =
   | Exclude<SkillsProposal, { kind: 'buy' }>
@@ -312,14 +329,17 @@ export type NetworksProposal =
   | { kind: 'chooseBreakthrough'; item: string }
   | { kind: 'nextTask'; item: string; companion?: string }
   | { kind: 'choosePair'; item: string }
+  | { kind: 'openOutpost' | 'leadOutpost'; item: string; companion: string }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
-  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged'
+  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged' | 'outpostOpened' | 'outpostStage' | 'leaderChanged'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */
   cyclesMilli?: Amount; labSeconds?: number
   /** Whom a job trained and what it learned. An arrival also says with how many lessons it starts, and a purchase what came back. */
   companion?: string; lessons?: number; cyclesBack?: Amount
+  /** Which outpost a job pushed ahead, and by how many seconds. */
+  outpost?: string; push?: number
 }
 export type NetworksResult =
   | { result: 'complete'; state: NetworksState; effects: NetworksEffect[]; incomeIntervals: number }
@@ -334,9 +354,11 @@ export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'>
   tasks: { slots: number; pay: number; work: number }
   /** The points of every companion of the catalog, also of one that is not there yet. From rule 7 on. */
   companions?: { item: string; bonuses: number[] }[]
+  /** Every open outpost: its factor for production in millionths, the points of its leader, and the longest time until it climbs. From rule 8 on. */
+  outposts?: { item: string; climbed: number; factor: number; points: number[]; seconds?: number }[]
 }
 /** Size and pay are in thousandths, the pay with every bonus in force. */
-export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number; companion?: string; lessons?: number }
+export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number; companion?: string; lessons?: number; outpost?: string }
 export type NetworksQuote =
   | ({ allowed: true; price?: Amount; insights?: number; present: NetworksOutput; most?: Amount; seconds?: number; back?: Amount } & NetworksOutput)
   | ({ allowed: true } & TaskOffer)

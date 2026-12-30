@@ -10,7 +10,7 @@ pub struct Books {
     pub cycles: BigUint,
     pub operations: BigUint,
     pub effects: Vec<Effect>,
-    /// The first milli-amount that no longer fits in 256 digits.
+    /// The first milli-amount that has too many digits.
     limit: BigUint,
     ordinal: u64,
     intervals: u64,
@@ -23,10 +23,14 @@ pub struct Counted {
 }
 impl Books {
     pub fn new(cycles: (&str, u64), operations: (&str, u64), counted: Counted) -> Result<Self, Fault> {
-        let milli = |(whole, rest): (&str, u64)| amount(whole).map(|w| w * 1000u32 + rest);
+        Books::with(DIGITS, cycles, operations, counted)
+    }
+    /// The same for balances of so many digits.
+    pub fn with(digits: usize, cycles: (&str, u64), operations: (&str, u64), counted: Counted) -> Result<Self, Fault> {
+        let milli = |(whole, rest): (&str, u64)| amount_of(whole, digits).map(|w| w * 1000u32 + rest);
         Ok(Books {
             cycles: milli(cycles)?, operations: milli(operations)?, effects: vec![],
-            limit: BigUint::from(10u32).pow(259), ordinal: counted.ordinal, intervals: counted.intervals,
+            limit: BigUint::from(10u32).pow(digits as u32 + 3), ordinal: counted.ordinal, intervals: counted.intervals,
         })
     }
     pub fn emit(&mut self, tick: u64, source: &str, kind: &str, target: &str, cost: Option<&BigUint>, level: u64) {
@@ -36,7 +40,7 @@ impl Books {
     /// An effect that has no level. The caller adds what else it says.
     pub fn note(&mut self, tick: u64, source: &str, kind: &str, target: &str) -> &mut Effect {
         self.effects.push(Effect {
-            bought: None, companion: None, cycles_back: None, cycles_delta: None, cycles_milli: None, insights: None, kind: kind.into(), lab_seconds: None, lessons: None, level: None, levels: None, ordinal: self.ordinal, owned: None,
+            bought: None, companion: None, cycles_back: None, cycles_delta: None, cycles_milli: None, insights: None, kind: kind.into(), lab_seconds: None, lessons: None, level: None, levels: None, ordinal: self.ordinal, outpost: None, owned: None, push: None,
             source_id: source.into(), target_id: target.into(), tick,
         });
         self.ordinal += 1;
@@ -97,11 +101,13 @@ pub fn presence(away: &mut Option<Absence>, activity: Activity, mode: Mode, allo
 
 /// One rule version's machine while it is being evaluated.
 pub trait Machine: Sized {
-    /// Effects in one answer. With IDs of at most 96 characters this stays below the 1 MiB output limit.
-    const MOST_EFFECTS: usize = 3000;
     type State;
     type Action;
     fn books(&self) -> &Books;
+    /// Whether an answer has as many effects as one can hold. With IDs of at most 96 characters it stays below 1 MiB.
+    fn full(&self) -> bool {
+        self.books().effects.len() >= 3000
+    }
     /// Settles up to `left` seconds, stopping at the first boundary, and returns the seconds settled.
     fn advance(&mut self, left: u64, activity: Activity, mode: Mode) -> Result<u64, Fault>;
     /// Why an action is not allowed now.
@@ -129,7 +135,7 @@ pub fn play<M: Machine, A>(mut machine: M, events: &[Event<A>], actions: Vec<Opt
     for (index, (event, action)) in events.iter().zip(actions).enumerate().skip(first) {
         let mut spend = |machine: &M| {
             allowance = allowance.saturating_sub(1);
-            allowance == 0 || machine.books().effects.len() >= M::MOST_EFFECTS
+            allowance == 0 || machine.full()
         };
         let pause = |machine: M, event_index: usize, elapsed: u64| {
             let (ordinal, income_intervals) = (machine.books().ordinal, machine.books().intervals);

@@ -1058,15 +1058,15 @@ Under rule 8 an amount can have 1,024 digits instead of 256, in the catalog, the
 
 ### Outposts
 
-A catalog of rule 8 lists the places in the order in which they open. Each has an ID, a name, the step that opens it, a cost in Insights and a share for each stage. The catalog also has the seconds of each climb of the first layer, 19 of them, those of every later layer, the stage from which Overclock counts and the stage from which there are layers.
+A catalog of rule 8 lists the places in the order in which they open. Each has an ID, a name, the step that opens it, a cost in Insights and a share for each stage. The catalog also has the seconds of each climb of the first layer, 19 of them, those of every later layer, one more because its transistor is a stage too, the stage from which Overclock counts and the stage from which there are layers.
 
 **The decision openOutpost names a place and a companion.** The place opens with its step. The companion must be there and lead nothing else. The cost is held like that of a skill, and the share is banked. The step that opens a place pays at least its cost.
 
-**An outpost counts its climbs.** At 0 it is at Transistor, at 19 at Planetary Computer. Every credited second adds a second of growth, and two while Overclock runs from Dyson Swarm on, by the same number as for jobs. When the growth reaches the seconds of the next climb, these are taken off and the climb is counted. Several can follow each other on one tick.
+**An outpost counts its climbs.** At 0 it is at Transistor, at 19 at Planetary Computer. Every credited second adds a second of growth, and two while Overclock runs from Dyson Swarm on, by the same number as for jobs. When the growth reaches the seconds of the next climb, these are taken off and the climb is counted. An outpost climbs at most once on a tick. If there is enough for another climb, that follows a second later, so the work of one call stays bounded.
 
-**After the last climb of the first layer an outpost is finished** until the machine reaches the stage that brings layers. Then it climbs again, 19 times for each layer, with the seconds of later layers. A finished outpost does not grow. What was left over when it finished is kept as spare seconds.
+**After the last climb of the first layer an outpost is finished** until the machine reaches the stage that brings layers. Then it climbs again, 20 times for each layer, with the seconds of later layers. The first of them brings the transistor of the new layer. A finished outpost does not grow. What was left over when it finished is kept as spare seconds.
 
-**What an outpost gives.** With c climbs it has reached c + 1 stages. Its factor for production is (1 + share) to the power of these stages, up to 20 of them. Every stage of a later layer adds the share once: the factor is multiplied by 1 + share × stages above 20. The share is the banked one, raised by whatever raises outposts and rounded down.
+**What an outpost gives.** With c climbs it has reached c + 1 stages. Its factor for production is (1 + share) to the power of these stages, up to 20 of them. Every stage of a later layer adds the share once: the factor is multiplied by 1 + share × stages above 20. The share is the banked one, raised by whatever raises outposts and rounded down. The factor itself is rounded down to millionths, so the machine counts with exactly what a quote shows, and the numbers stay short.
 
 **What its leader gives.** Each companion has effects for leading, which raise what its own effect raises. Their points are the bonus of the catalog × the stages reached. They are a factor of their own, and neither levels nor Joined minds change them.
 

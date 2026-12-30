@@ -567,7 +567,39 @@ model! {
         /// The step that brings it.
         pub from: String,
         pub item: String,
+        /// What it raises for each stage of the outpost that it leads, from rule 8 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub leads: Option<Vec<NetworkEffect>>,
         pub name: String,
+    }
+    /// A place where a small copy of the machine can grow. The bonus is what each of its stages adds to production.
+    pub struct PlaceRule {
+        pub bonus: u64,
+        pub cost: u64,
+        /// The step that opens it.
+        pub from: String,
+        pub item: String,
+        pub name: String,
+    }
+    pub struct OutpostRules {
+        /// The seconds of every climb of the first layer.
+        pub climbs: Vec<u64>,
+        /// The same for every later layer, which begins with a climb to its own transistor.
+        pub layer: Vec<u64>,
+        /// The stage from which outposts grow later layers, and the one from which Overclock counts for them.
+        pub layers_from: String,
+        pub overclock_from: String,
+        pub places: Vec<PlaceRule>,
+    }
+    /// A copy that grows by itself, with the companion that leads it.
+    pub struct Outpost {
+        pub bonus: u64,
+        pub climbed: u64,
+        pub companion: String,
+        pub cost: u64,
+        pub item: String,
+        /// The seconds of growth since the last climb.
+        pub worked: u64,
     }
     /// Two companions that do one of two things together. A result costs Insights as a skill does.
     pub struct PairRule {
@@ -600,6 +632,9 @@ model! {
         pub earlier_goals: Vec<Milestone>,
         pub milestones: Vec<String>,
         pub minimum_build: u64,
+        /// From rule 8 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub outposts: Option<OutpostRules>,
         pub parts: Vec<NetworkPartRule>,
         pub plan_from: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -626,6 +661,9 @@ model! {
         pub done: String,
         pub item: String,
         pub pay: String,
+        /// The seconds that it will push an outpost ahead, from rule 8 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub push: Option<u64>,
         pub seconds: u64,
         pub size: String,
         pub start_id: String,
@@ -680,11 +718,16 @@ model! {
         pub goal: Milestone,
         pub insights: u64,
         pub jobs: Vec<Project>,
+        /// This, the outposts and the seconds that none of them could use are there from state 8 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub leader_change: Option<bool>,
         pub links: String,
         pub memory: String,
         pub operations: String,
         pub ops_remainder: u64,
         pub orders: Orders,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub outposts: Option<Vec<Outpost>>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub pairs: Option<Vec<Learned>>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -693,6 +736,8 @@ model! {
         pub rebuild: bool,
         pub research: Vec<Studied>,
         pub skills: Vec<Learned>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub spare_seconds: Option<u64>,
         pub speed: String,
         pub state_version: u64,
         pub steps: u64,
@@ -792,9 +837,14 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub levels: Option<u64>,
         pub ordinal: u64,
+        /// The outpost that a task pushed ahead, and by how many seconds.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub outpost: Option<String>,
         /// How many the machine has after a purchase or a grant under rule 5.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub owned: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub push: Option<u64>,
         pub source_id: String,
         pub target_id: String,
         pub tick: u64,
@@ -1120,6 +1170,8 @@ pub enum NetworkRaises {
     OwnTask,
     Refunds,
     Companions,
+    /// Only for Breakthroughs of rule 8.
+    Outposts,
 }
 /// Each word of rule 3 beside the same one of rule 5.
 const SAME: [(Effects, NetworkRaises); 14] = [
@@ -1166,6 +1218,17 @@ pub struct TaskOutput {
     pub slots: u64,
     pub work: u64,
 }
+/// What an outpost gives: its factor for production in millionths and the points of its leader. The seconds are the most that
+/// can pass until its next climb.
+#[derive(Serialize)]
+pub struct OutpostOutput {
+    pub climbed: u64,
+    pub factor: u64,
+    pub item: String,
+    pub points: Vec<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+}
 /// Everything a rule 5 machine does, as numbers a screen can show.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1177,6 +1240,8 @@ pub struct NetworksOutput {
     pub growing: Vec<Banked>,
     pub growing_skills: Vec<Banked>,
     pub labs: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outposts: Option<Vec<OutpostOutput>>,
     pub overclock: Strength,
     pub part_prices: u64,
     pub rates: Rates,
@@ -1202,6 +1267,8 @@ pub enum NetworksQuoted {
         labs: u64,
         #[serde(skip_serializing_if = "Option::is_none")]
         most: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        outposts: Option<Vec<OutpostOutput>>,
         overclock: Strength,
         part_prices: u64,
         present: Box<NetworksOutput>,
@@ -1222,6 +1289,9 @@ pub enum NetworksQuoted {
         insights: u64,
         #[serde(skip_serializing_if = "Option::is_none")]
         lessons: Option<u64>,
+        /// The outpost that it would push ahead.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        outpost: Option<String>,
         pay: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<&'static str>,
@@ -1231,12 +1301,18 @@ pub enum NetworksQuoted {
     Refused { allowed: bool, reason: &'static str },
 }
 
+/// The most digits of an amount before rule 8.
+pub const DIGITS: usize = 256;
 /// Reads a canonical amount: digits only, no leading zero, at most 256 digits.
 pub fn amount(text: &str) -> Result<BigUint, Fault> {
+    amount_of(text, DIGITS)
+}
+/// The same with another limit.
+pub fn amount_of(text: &str, most: usize) -> Result<BigUint, Fault> {
     let digits = text.as_bytes();
     let canonical = match digits {
         [b'0'] => true,
-        [b'1'..=b'9', rest @ ..] => rest.len() < 256 && rest.iter().all(u8::is_ascii_digit),
+        [b'1'..=b'9', rest @ ..] => rest.len() < most && rest.iter().all(u8::is_ascii_digit),
         _ => false,
     };
     if !canonical {
@@ -1247,8 +1323,11 @@ pub fn amount(text: &str) -> Result<BigUint, Fault> {
 
 /// A price is stated by journal events, which carry what the player saw, and never by a proposal.
 pub fn quoted_price(cost: &Option<String>, quoted: bool) -> Result<Option<BigUint>, Fault> {
+    quoted_of(cost, quoted, DIGITS)
+}
+pub fn quoted_of(cost: &Option<String>, quoted: bool, most: usize) -> Result<Option<BigUint>, Fault> {
     match (cost, quoted) {
-        (Some(c), true) => amount(c).map(Some),
+        (Some(c), true) => amount_of(c, most).map(Some),
         (None, false) => Ok(None),
         _ => Err(Fault::Malformed),
     }

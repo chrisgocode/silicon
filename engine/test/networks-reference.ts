@@ -1,5 +1,5 @@
 /**
- * The independent oracle for rule versions 5 to 7. Like the others it advances one second at a time, straight from the economy
+ * The independent oracle for rule versions 5 to 8. Like the others it advances one second at a time, straight from the economy
  * requirements, and shares no code with the engine. Numbers of parts are big integers here.
  */
 import type { Amount, Cause, NetworkEffect, NetworkPart, NetworkRaises, NetworksAction, NetworksCatalog, NetworksEffect, NetworksEvent, NetworksOutput, NetworksProposal, NetworksQuote, NetworksState, Reason, SkillsCatalog, SkillsReason, SkillsState } from '../src/contract'
@@ -11,7 +11,7 @@ type S = NetworksState
 type A = NetworksAction | NetworksProposal
 type Part = NetworkPart
 type Ratio = [bigint, bigint]
-const big = BigInt, LIMIT = 10n ** 256n, ONE = 10_000n
+const big = BigInt, ONE = 10_000n, LIMITS = [10n ** 256n, 10n ** 1024n], limitOf = (c: C) => LIMITS[Number(c.ruleVersion > 7)]!
 const times = (a: Ratio, b: Ratio): Ratio => [a[0] * b[0], a[1] * b[1]], floor = ([n, d]: Ratio) => n / d, ceil = ([n, d]: Ratio) => (n + d - 1n) / d
 const SECONDS: NetworkRaises[] = ['awaySeconds', 'overclockSeconds'], OFF: NetworkRaises[] = ['partPrices', 'researchTime'], INTERVALS: NetworkRaises[] = ['orders', 'autoOverclock']
 const FIELD = { core: 'cores', memory: 'memory', supply: 'supplies', link: 'links' } as const
@@ -60,6 +60,33 @@ const mates = (s: S, c: C, raises: NetworkRaises): bigint[] => !c.companions || 
   ...c.companions.pairs.flatMap(p => p.results).flatMap(x => { const mine = s.pairs!.find(o => o.item === x.item); return mine ? x.effects.flatMap((e, i) => e.raises === raises ? [rising(s, c, e, big(mine.bonuses[i]!))] : []) : [] }),
   ...c.companions.kinds.flatMap(k => { const mine = s.companions!.find(o => o.item === k.item); return mine && k.effects.some(e => e.raises === raises) ? points(s, c, k.item, mine.lessons).filter((_, i) => k.effects[i]!.raises === raises) : [] })
 ]
+/** ECO-POST-010: what leaders give to one kind of bonus. */
+const leaders = (s: S, c: C, raises: NetworkRaises): bigint[] => (s.outposts ?? []).flatMap(o => c.companions!.kinds.find(k => k.item === o.companion)!.leads!.filter(e => e.raises === raises).map(e => big(e.bonus) * big(o.climbed + 1)))
+type Post = NonNullable<S['outposts']>[number]
+/** ECO-POST-009: the factor of an outpost in millionths. */
+function outward(s: S, c: C, o: Post): bigint {
+  const share = floor(times([big(o.bonus), 1n], factor(s, c, 'outposts')))
+  let all: Ratio = [1_000_000n, 1n], late = 0n
+  for (let stage = 1; stage <= o.climbed + 1; stage++) if (stage <= c.outposts!.climbs.length + 1) all = times(all, [ONE + share, ONE]); else late++
+  return floor(times(all, [ONE + share * late, ONE]))
+}
+/** The seconds until the next climb, or none for an outpost that has finished for now. */
+const due = (s: S, c: C, o: Post) => { const { climbs, layer, layersFrom } = c.outposts!; return o.climbed < climbs.length ? climbs[o.climbed] : has(s, layersFrom) ? layer[(o.climbed - climbs.length) % layer.length] : undefined }
+/** ECO-POST-013: the outpost that a job of this companion would push. */
+function pushTo(s: S, c: C, companion?: string) {
+  const all = (s.outposts ?? []).filter(o => due(s, c, o) !== undefined), least = Math.min(...all.map(o => o.climbed))
+  return all.find(o => o.companion === companion) ?? all.find(o => o.climbed === least)
+}
+/** ECO-POST-022, by trying one second after the other. */
+function soonest(s: S, c: C, o: Post) {
+  const need = due(s, c, o)
+  if (need === undefined) return undefined
+  const rate = work(s, c, false), pushes = s.tasks.running.filter(t => t.push !== undefined && pushTo(s, c, t.companion) === o).map(t => {
+    const least = ceil([big(t.size), big(t.seconds)]), left = big(t.size) - big(t.done)
+    return { end: left > 0n ? Number(ceil([left, rate > least ? rate : least])) : 1, push: t.push! }
+  })
+  for (let t = 1; ; t++) if (o.worked + t + pushes.filter(x => x.end <= t).reduce((n, x) => n + x.push, 0) >= need) return t
+}
 /** Every owned entry that raises something, with its bonus. */
 function owned(s: S, c: C, raises: NetworkRaises): Ratio[] {
   const plain = SECONDS.includes(raises) || OFF.includes(raises), refined = (): Ratio => raises === 'levels' ? [1n, 1n] : factor(s, c, 'levels'), studied = (): Ratio => raises === 'projects' ? [1n, 1n] : factor(s, c, 'projects')
@@ -67,7 +94,7 @@ function owned(s: S, c: C, raises: NetworkRaises): Ratio[] {
     ...c.upgrades.filter(u => u.raises === raises).flatMap(u => s.upgrades.filter(o => o.item === u.item)).map((o): Ratio => plain ? [big(o.bonus), 1n] : times([big(o.bonus), 1n], refined())),
     ...c.designs.flatMap(d => s.designs.filter(o => o.item === d.item).flatMap(o => d.effects.flatMap((e, i): Ratio[] => e.raises === raises ? [[grown(s, e.grows, o.bonuses[i]!), 1n]] : []))),
     ...c.research.filter(p => p.raises === raises).flatMap(p => s.research.filter(o => o.feature === p.feature)).map((o): Ratio => OFF.includes(raises) ? [big(o.bonusBps), 1n] : times([big(o.bonusBps), 1n], studied())),
-    ...[...taught(s, c, raises), ...broken(s, c, raises), ...mates(s, c, raises)].map((b): Ratio => [b, 1n])
+    ...[...taught(s, c, raises), ...broken(s, c, raises), ...mates(s, c, raises), ...leaders(s, c, raises)].map((b): Ratio => [b, 1n])
   ]
 }
 const factor = (s: S, c: C, raises: NetworkRaises): Ratio => owned(s, c, raises).reduce((all, [n, d]) => times(all, [OFF.includes(raises) ? ONE * d - n : ONE * d + n, ONE * d]), [1n, 1n] as Ratio)
@@ -82,7 +109,7 @@ const counted = (s: S, c: C) => c.parts.filter(p => has(s, p.from)).map(p => p.i
 const sum = (all: Ratio[]): Ratio => all.reduce(([a, b], [n, d]) => [a * d + n * b, b * d], [0n, 1n] as Ratio)
 function rates(s: S, c: C, away: boolean, boosted = true) {
   const base = times(sum(counted(s, c).map(p => contribution(s, c, p))), [1000n * big(s.speed), 1n]), on = boosted && s.boost && s.tick < s.boost.endTick ? s.boost : { opsBps: 10_000, cyclesBps: 10_000 }
-  const shared = times(times(base, factor(s, c, 'production')), away ? factor(s, c, 'away') : [1n, 1n]), rate = (raises: NetworkRaises, bps: number) => String(floor(times(times(shared, factor(s, c, raises)), [big(bps), ONE])))
+  const posts = (s.outposts ?? []).reduce((all, o) => times(all, [outward(s, c, o), 1_000_000n]), [1n, 1n] as Ratio), shared = times(times(times(base, factor(s, c, 'production')), posts), away ? factor(s, c, 'away') : [1n, 1n]), rate = (raises: NetworkRaises, bps: number) => String(floor(times(times(shared, factor(s, c, raises)), [big(bps), ONE])))
   return { operationsMilli: rate('operations', on.opsBps), cyclesMilli: rate('cycles', on.cyclesBps) }
 }
 const allowance = (s: S, c: C) => c.awaySeconds + Number(seconds(s, c, 'awaySeconds')) + c.stages.filter(x => has(s, x.feature)).reduce((n, x) => n + (x.awaySeconds ?? 0), 0)
@@ -115,8 +142,8 @@ const lessonsOf = (c: C, item: string) => c.tasks.lengths.find(l => l.length ===
 const pairOf = (c: C, result: string) => c.companions!.pairs.find(p => p.results.some(x => x.item === result))!
 const heldBy = (s: S, c: C, result: string) => s.pairs!.find(o => pairOf(c, result).results.some(x => x.item === o.item))
 const cost6 = (s: S, c: C, result: string) => heldBy(s, c, result) ? 0 : pairOf(c, result).results.find(x => x.item === result)!.cost
-/** Insights that pairs do not hold. */
-const unpaired = (s: S) => s.insights - (s.pairs ?? []).reduce((n, k) => n + k.cost, 0)
+/** Insights that pairs and outposts do not hold. */
+const unpaired = (s: S) => s.insights - [...s.pairs ?? [], ...s.outposts ?? []].reduce((n, k) => n + k.cost, 0)
 /** ECO-MATE-008: what comes back from the price of an upgrade. */
 const back = (s: S, c: C, item: string, price: bigint) => !c.companions || !c.upgrades.some(u => u.item === item) ? 0n : price - ceil((([n, d]: Ratio): Ratio => [price * d, n])(factor(s, c, 'refunds')))
 /** A job as it would start now, in thousandths. */
@@ -147,7 +174,8 @@ export function output(s: S, c: C): NetworksOutput {
     growing: c.designs.filter(d => d.effects.some(e => e.grows)).map(d => ({ item: d.item, bonuses: d.effects.map((e, i) => Number(grown(s, e.grows, s.designs.find(o => o.item === d.item)?.bonuses[i] ?? e.bonus))) })), labs: slots(s, c),
     growingSkills: listed(c).filter(k => k.effects.some(e => e.grows)).map(k => ({ item: k.item, bonuses: k.effects.map((e, i) => Number(grown(s, e.grows, learnt(s, k.item)?.bonuses[i] ?? e.bonus, k.item))) })),
     tasks: { slots: working(s, c), pay: millionths('taskPay'), work: millionths('taskWork') },
-    ...(c.companions ? { companions: c.companions.kinds.map(({ item }) => ({ item, bonuses: points(s, c, item, s.companions!.find(o => o.item === item)?.lessons ?? average(s)).map(Number) })) } : {})
+    ...(c.companions ? { companions: c.companions.kinds.map(({ item }) => ({ item, bonuses: points(s, c, item, s.companions!.find(o => o.item === item)?.lessons ?? average(s)).map(Number) })) } : {}),
+    ...(c.outposts ? { outposts: s.outposts!.map(o => { const seconds = soonest(s, c, o); return { item: o.item, climbed: o.climbed, factor: Number(outward(s, c, o)), points: c.companions!.kinds.find(k => k.item === o.companion)!.leads!.map(e => e.bonus * (o.climbed + 1)), ...(seconds === undefined ? {} : { seconds }) } }) } : {})
   }
 }
 
@@ -181,9 +209,9 @@ const price = (s: S, c: C, a: A) => a.kind === 'startResearch' ? project(s, c, a
 const held = (s: S, c: C, item: string) => learnt(s, item)?.cost ?? listed(c).find(k => k.item === item)!.cost
 
 export function shape(c: C, a: A | { kind: 'wait' }, fail: Fail) {
-  if ((c.ruleVersion === 7) !== (c.companions !== undefined)) fail('malformed')
+  if ((c.ruleVersion > 6) !== (c.companions !== undefined) || (c.ruleVersion > 7) !== (c.outposts !== undefined) || c.companions?.kinds.some(k => !!k.leads?.length !== c.ruleVersion > 7)) fail('malformed')
   if (c.ruleVersion > 5 && c.stages.some(x => x.prices !== 1)) fail('malformed')
-  if (a.kind === 'buy' && (![...c.parts, ...c.upgrades, ...c.designs].some(x => x.item === a.item) || typeof a.levels !== 'string' || !/^[1-9][0-9]{0,255}$/.test(a.levels))) fail('malformed')
+  if (a.kind === 'buy' && (![...c.parts, ...c.upgrades, ...c.designs].some(x => x.item === a.item) || typeof a.levels !== 'string' || !/^[1-9][0-9]*$/.test(a.levels) || a.levels.length > (c.ruleVersion > 7 ? 1024 : 256))) fail('malformed')
   if (a.kind === 'startResearch' && !c.research.some(p => p.feature === a.item)) fail('malformed')
   if (a.kind === 'planOn' && (!a.order.length || new Set(a.order).size !== a.order.length || a.order.some(f => !c.research.some(p => p.feature === f)))) fail('malformed')
   const known = (item: string) => listed(c).some(k => k.item === item)
@@ -194,9 +222,10 @@ export function shape(c: C, a: A | { kind: 'wait' }, fail: Fail) {
   if ((a.kind === 'nextTask' || a.kind === 'choosePair') && !c.companions) fail('malformed')
   if ((a.kind === 'startTask' || a.kind === 'nextTask') && (!c.tasks.kinds.some(k => k.item === a.item) || a.companion !== undefined && !c.companions?.kinds.some(k => k.item === a.companion))) fail('malformed')
   if (a.kind === 'choosePair' && !c.companions!.pairs.some(p => p.results.some(x => x.item === a.item))) fail('malformed')
+  if ((a.kind === 'openOutpost' || a.kind === 'leadOutpost') && !(c.outposts?.places.some(x => x.item === a.item) && c.companions!.kinds.some(k => k.item === a.companion))) fail('malformed')
   if (a.kind === 'chooseBreakthrough' && !c.breakthroughs.some(b => b.item === a.item)) fail('malformed')
   if (a.kind === 'setAutoTasks' && typeof a.on !== 'boolean') fail('malformed')
-  if (!['wait', 'startTask', 'setAutoTasks', 'chooseBreakthrough', 'nextTask', 'choosePair', 'buy', 'overclock', 'startResearch', 'planOn', 'planOff', 'learn', 'rebuild', 'setOrders'].includes(a.kind)) fail('malformed')
+  if (!['wait', 'startTask', 'setAutoTasks', 'chooseBreakthrough', 'nextTask', 'choosePair', 'openOutpost', 'leadOutpost', 'buy', 'overclock', 'startResearch', 'planOn', 'planOff', 'learn', 'rebuild', 'setOrders'].includes(a.kind)) fail('malformed')
 }
 /** Whether the places allow a skill next to those named, and the machine has something for it to act on. */
 function open(s: S, c: C, item: string, named: string[]) {
@@ -243,6 +272,17 @@ function refusal(s: S, c: C, a: A, checkQuote: boolean): SkillsReason | undefine
     if (mine ? !s.exchange : !pairOf(c, a.item).companions.every(id => s.companions!.some(o => o.item === id))) return 'locked'
     if (checkQuote && 'quotedInsights' in a && a.quotedInsights !== cost6(s, c, a.item)) return 'priceChanged'
     return unpaired(s) - s.skills.reduce((n, k) => n + k.cost, 0) < cost6(s, c, a.item) ? 'insufficientInsights' : undefined
+  }
+  if (a.kind === 'openOutpost') {
+    const { from, cost } = c.outposts!.places.find(x => x.item === a.item)!
+    if (s.outposts!.some(o => o.item === a.item)) return 'maxLevel'
+    if (!ladder(c).slice(0, s.steps).some(x => `${x.stage}.${x.number}` === from) || !s.companions!.some(o => o.item === a.companion) || s.outposts!.some(o => o.companion === a.companion)) return 'locked'
+    if (checkQuote && 'quotedInsights' in a && a.quotedInsights !== cost) return 'priceChanged'
+    return unpaired(s) - s.skills.reduce((n, k) => n + k.cost, 0) < cost ? 'insufficientInsights' : undefined
+  }
+  if (a.kind === 'leadOutpost') {
+    const mine = s.outposts!.find(o => o.item === a.item)
+    return mine?.companion === a.companion ? 'maxLevel' : mine && s.leaderChange && s.companions!.some(o => o.item === a.companion) ? undefined : 'locked'
   }
   if (a.kind === 'chooseBreakthrough') return s.breakthroughs.some(b => b.item === a.item) ? 'maxLevel' : s.challengesDone.length > s.breakthroughs.length && s.challengesDone.includes(c.breakthroughs.find(b => b.item === a.item)!.from) ? undefined : 'locked'
   if (a.kind === 'buy') {
@@ -298,6 +338,16 @@ function join(s: S, c: C, item: string) {
   const mine = heldBy(s, c, item), rule = pairOf(c, item).results.find(x => x.item === item)!, order = c.companions!.pairs.flatMap(p => p.results.map(x => x.item))
   s.pairs = [...s.pairs!.filter(o => o !== mine), { item, cost: mine?.cost ?? rule.cost, bonuses: rule.effects.map(e => e.bonus) }].sort((a, b) => order.indexOf(a.item) - order.indexOf(b.item))
 }
+/** ECO-POST-001 and -015. */
+function settleAt(s: S, c: C, item: string, companion: string) {
+  const { cost, bonus } = c.outposts!.places.find(x => x.item === item)!, order = c.outposts!.places.map(x => x.item)
+  s.outposts = [...s.outposts!, { item, companion, climbed: 0, worked: 0, cost, bonus }].sort((a, b) => order.indexOf(a.item) - order.indexOf(b.item))
+}
+function handOver(s: S, item: string, companion: string) {
+  const mine = s.outposts!.find(o => o.item === item)!, other = s.outposts!.find(o => o.companion === companion)
+  if (other) other.companion = mine.companion
+  mine.companion = companion; s.leaderChange = false
+}
 /** Whatever changes the machine acts at once on a running Overclock and on running projects, and never against them. */
 function change(s: S, c: C, apply: () => void) {
   const old = overclock(s, c), before = factor(s, c, 'researchTime')
@@ -326,6 +376,7 @@ function raise(s: S, c: C) {
     const rule = pairOf(c, o.item).results.find(x => x.item === o.item)!
     o.cost = Math.min(o.cost, rule.cost); o.bonuses = o.bonuses.map((b, i) => Math.max(b, rule.effects[i]!.bonus))
   }
+  for (const o of s.outposts ?? []) { const x = c.outposts!.places.find(x => x.item === o.item)!; o.cost = Math.min(o.cost, x.cost); o.bonus = Math.max(o.bonus, x.bonus) }
   for (const o of s.research) { const p = c.research.find(p => p.feature === o.feature)!; o.bonusBps = Math.max(o.bonusBps, Math.min(o.level, p.limit) * p.bonusBps) }
   for (const j of s.jobs) { const p = c.research.find(p => p.feature === j.feature)!; if (j.level <= p.limit) j.bonusBps = Math.max(j.bonusBps, p.bonusBps) }
   for (const o of s.skills) {
@@ -348,13 +399,13 @@ function moveGoal(s: S, c: C, fail: Fail) {
   if (c.ruleVersion > 5) {
     // Only the share of the way stays.
     const milli = ceil([(big(s.operations) * 1000n + big(s.opsRemainder)) * next, kept])
-    if (milli / 1000n >= LIMIT) fail('numericLimit')
+    if (milli / 1000n >= limitOf(c)) fail('numericLimit')
     s.operations = String(milli / 1000n); s.opsRemainder = Number(milli % 1000n)
     return 1
   }
   for (const [whole, rest] of [['operations', 'opsRemainder'], ['cycles', 'cyclesRemainder']] as const) {
     const milli = (big(s[whole]) * 1000n + big(s[rest])) * by
-    if (milli / 1000n >= LIMIT) fail('numericLimit')
+    if (milli / 1000n >= limitOf(c)) fail('numericLimit')
     s[whole] = String(milli / 1000n); s[rest] = Number(milli % 1000n)
   }
   s.speed = String(big(s.speed) * by); s.priceLevel = String(big(s.priceLevel) * by)
@@ -374,7 +425,7 @@ function settleDown(s: S, c: C, fail: Fail) {
   let goal = passed < all.length ? big(all[passed]!.operations) * 1000n : milli * big(threshold(c, feature)) / big(s.goal.operations)
   if (passed === all.length && goal < last) goal = last
   const operations = goal > milli ? goal : milli, cycles = big(s.cycles) * 1000n + big(s.cyclesRemainder), richer = cycles > operations ? cycles : operations
-  if (operations / 1000n >= LIMIT || richer / 1000n >= LIMIT) fail('numericLimit')
+  if (operations / 1000n >= limitOf(c) || richer / 1000n >= limitOf(c)) fail('numericLimit')
   s.operations = String(operations / 1000n); s.opsRemainder = Number(operations % 1000n)
   s.cycles = String(richer / 1000n); s.cyclesRemainder = Number(richer % 1000n)
   if (s.plan && big(s.plan.ceiling) < big(s.cycles)) s.plan = { ...s.plan, ceiling: s.cycles }
@@ -396,7 +447,7 @@ function convert({ cores, memory, supplies, designs, ...kept }: SkillsState): S 
 }
 const genesis = (c: C): S => ({
   stateVersion: c.stateVersion, tick: 0, cycles: c.startCycles, operations: '0', cyclesRemainder: 0, opsRemainder: 0, speed: '1', priceLevel: '1', cores: '1', memory: '1', supplies: '0', links: '0', upgrades: [], designs: [], cooldownUntil: 0, research: [], unlocks: [],
-  jobs: [], steps: 0, insights: 0, skills: [], rebuild: false, ...(c.ruleVersion === 7 ? { companions: [], pairs: [], exchange: false } : {}), orders: FIRST(), goal: { feature: c.stages[0]!.feature, operations: c.stages[0]!.operations },
+  jobs: [], steps: 0, insights: 0, skills: [], rebuild: false, ...(c.ruleVersion > 6 ? { companions: [], pairs: [], exchange: false } : {}), ...(c.ruleVersion > 7 ? { outposts: [], spareSeconds: 0, leaderChange: false } : {}), orders: FIRST(), goal: { feature: c.stages[0]!.feature, operations: c.stages[0]!.operations },
   tasks: { running: [], finished: [], labSeconds: 0, auto: true }, challengesDone: [], breakthroughs: []
 })
 
@@ -407,7 +458,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   // Everything that changes a rate also has an effect, so rates are worked out again only then.
   const emit = (e: Omit<NetworksEffect, 'tick' | 'ordinal'>) => { now = {}; pace = rules = undefined; effects.push({ ...e, tick: s.tick, ordinal: effects.length }) }
   const balance = (whole: 'cycles' | 'operations', rest: 'cyclesRemainder' | 'opsRemainder', milli: bigint) => {
-    if (milli / 1000n >= LIMIT) fail('numericLimit')
+    if (milli / 1000n >= limitOf(c)) fail('numericLimit')
     s[whole] = String(milli / 1000n); s[rest] = Number(milli % 1000n)
   }
   const supply = c.parts.find(p => p.item === 'supply')!.from
@@ -427,6 +478,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       // Rebuilds come with the stage that opens power and every later one: "from Adder on".
       if (index >= c.stages.findIndex(x => x.feature === supply)) s.rebuild = true
       if (c.companions) s.exchange = true
+      if (c.outposts) s.leaderChange = true
     }
     s.goal = goalOf(heading(s, c))
     // One at a time, in catalog order. After one has ended the next waits for the following tick.
@@ -457,7 +509,9 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   if (s.stateVersion > 5 && s.priceLevel !== '1') fail('invalidState')
   const settles = c.ruleVersion > 5 && s.stateVersion === 5
   if (settles) { settleDown(s, c, fail); emit({ sourceId: s.goal.feature, kind: 'fixedPrices', targetId: s.goal.feature }) }
-  if (s.stateVersion < c.stateVersion) { s.stateVersion = c.stateVersion; if (c.companions) { s.companions = []; s.pairs = []; s.exchange = false } }
+  if (s.stateVersion < 7 && c.companions) { s.companions = []; s.pairs = []; s.exchange = false }
+  if (s.stateVersion < 8 && c.outposts) { s.outposts = []; s.spareSeconds = 0; s.leaderChange = false }
+  s.stateVersion = c.stateVersion
   const by = settles ? 1 : moveGoal(s, c, fail)
   if (by > 1) emit({ sourceId: s.goal.feature, kind: 'goal', targetId: s.goal.feature, level: by })
   raise(s, c)
@@ -501,7 +555,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   }
   const start = (item: string, startId: string, companion?: string) => {
     const { seconds, size, pay } = task(s, c, item), whom = companion ? { companion } : {}
-    s.tasks.running.push({ item, startId, seconds, size: String(size), done: '0', pay: String(pay), ...whom })
+    s.tasks.running.push({ item, startId, seconds, size: String(size), done: '0', pay: String(pay), ...whom, ...(s.outposts?.length ? { push: Math.min(seconds, Number(ceil([size, work(s, c, false)]))) } : {}) })
     emit({ sourceId: startId, kind: 'taskStarted', targetId: item, ...whom })
   }
   /** Pays jobs whose work is done, first started first. True if a Challenge ended. */
@@ -512,7 +566,9 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       s.tasks.running.splice(s.tasks.running.indexOf(t), 1)
       if (kind.pays === 'cycles') balance('cycles', 'cyclesRemainder', big(s.cycles) * 1000n + big(s.cyclesRemainder) + pay)
       else s.tasks.labSeconds += Number(pay / 1000n)
-      emit({ sourceId: t.startId, kind: 'taskFinished', targetId: t.item, ...(kind.pays === 'cycles' ? { cyclesMilli: String(pay) } : { labSeconds: Number(pay / 1000n) }), ...(t.companion ? { companion: t.companion, ...(lessonsOf(c, t.item) === undefined ? {} : { lessons: lessonsOf(c, t.item)! }) } : {}) })
+      const to = t.push === undefined ? undefined : pushTo(s, c, t.companion)
+      if (to) to.worked += t.push!; else if (t.push !== undefined) s.spareSeconds! += t.push
+      emit({ sourceId: t.startId, kind: 'taskFinished', targetId: t.item, ...(kind.pays === 'cycles' ? { cyclesMilli: String(pay) } : { labSeconds: Number(pay / 1000n) }), ...(t.companion ? { companion: t.companion, ...(lessonsOf(c, t.item) === undefined ? {} : { lessons: lessonsOf(c, t.item)! }) } : {}), ...(t.push === undefined ? {} : { push: t.push }), ...(to ? { outpost: to.item } : {}) })
       const learner = s.companions?.find(o => o.item === t.companion), more = lessonsOf(c, t.item)
       if (learner && more) {
         const old = rank(c, learner.lessons)
@@ -547,6 +603,8 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       paid = s.away.used < s.away.allowance
       if (paid) s.away.used++
     }
+    const grows = paid && solo ? (s.outposts ?? []).filter(o => due(s, c, o) !== undefined) : [], twice8 = grows.length && has(s, c.outposts!.overclockFrom) ? Number(burning(s, c)) : 1
+    for (const o of grows) o.worked += twice8
     if (paid) {
       const { operationsMilli, cyclesMilli } = now[activity] ??= rates(s, c, activity === 'away' && solo)
       balance('operations', 'opsRemainder', big(s.operations) * 1000n + big(s.opsRemainder) + big(operationsMilli))
@@ -565,6 +623,18 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       emit({ sourceId: startId, kind: 'jobFinished', targetId: feature, level })
     }
     const ended = settle()
+    if (paid && solo && s.outposts) {
+      // ECO-POST-014, then ECO-POST-006 and -007.
+      const next = s.spareSeconds ? pushTo(s, c) : undefined
+      if (next) { next.worked += s.spareSeconds!; s.spareSeconds = 0 }
+      for (const o of s.outposts) {
+        const need = due(s, c, o)
+        if (need === undefined || o.worked < need) continue
+        change(s, c, () => { o.worked -= need; o.climbed++ })
+        emit({ sourceId: o.item, kind: 'outpostStage', targetId: o.item, level: o.climbed + 1 })
+        if (due(s, c, o) === undefined) { s.spareSeconds! += o.worked; o.worked = 0 }
+      }
+    }
     reach(false, !ended)
     shorten()
     // What learned skills allow by themselves changes only with an effect.
@@ -628,6 +698,10 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       if (other) s.exchange = false
       emit({ sourceId: e.eventId, kind: other ? 'pairExchanged' : 'pairChosen', targetId: a.item })
     }
+    else if (a.kind === 'openOutpost' || a.kind === 'leadOutpost') {
+      change(s, c, () => a.kind === 'openOutpost' ? settleAt(s, c, a.item, a.companion) : handOver(s, a.item, a.companion))
+      emit({ sourceId: e.eventId, kind: a.kind === 'openOutpost' ? 'outpostOpened' : 'leaderChanged', targetId: a.item, companion: a.companion })
+    }
     else if (a.kind === 'setAutoTasks') s.tasks.auto = a.on
     else if (a.kind === 'chooseBreakthrough') {
       change(s, c, () => choose(s, c, a.item))
@@ -647,7 +721,7 @@ export function quote(given: S, c: C, a: NetworksProposal, fail: Fail): Networks
   raise(s, c)
   const reason = refusal(s, c, a, false)
   if ((a.kind === 'startTask' || a.kind === 'nextTask') && (!reason || reason === 'slotBusy')) {
-    const whom = a.companion ?? faceOf(s, c, a.item), { kind, seconds, size, pay } = task(s, c, a.item), offer = { size: String(size), pay: String(paid(s, c, kind, pay)), seconds: Math.min(seconds, Number(ceil([size, work(s, c, false)]))), insights: doneTimes(s, a.item) ? 0 : kind.insights, ...(whom ? { companion: whom, ...(lessonsOf(c, a.item) === undefined ? {} : { lessons: lessonsOf(c, a.item)! }) } : {}) }
+    const whom = a.companion ?? faceOf(s, c, a.item), { kind, seconds, size, pay } = task(s, c, a.item), offer = { size: String(size), pay: String(paid(s, c, kind, pay)), seconds: Math.min(seconds, Number(ceil([size, work(s, c, false)]))), insights: doneTimes(s, a.item) ? 0 : kind.insights, ...(whom ? { companion: whom, ...(lessonsOf(c, a.item) === undefined ? {} : { lessons: lessonsOf(c, a.item)! }) } : {}), ...(s.outposts && pushTo(s, c, whom) ? { outpost: pushTo(s, c, whom)!.item } : {}) }
     return reason ? { allowed: false, reason, ...offer } : { allowed: true, ...offer }
   }
   if (reason) return { allowed: false, reason }
@@ -667,6 +741,8 @@ export function quote(given: S, c: C, a: NetworksProposal, fail: Fail): Networks
   }
   if (a.kind === 'chooseBreakthrough') { change(next, c, () => choose(next, c, a.item)); return { allowed: true, present, ...output(next, c) } }
   if (a.kind === 'choosePair') { const insights = cost6(s, c, a.item); change(next, c, () => join(next, c, a.item)); return { allowed: true, insights, present, ...output(next, c) } }
+  if (a.kind === 'openOutpost') { change(next, c, () => settleAt(next, c, a.item, a.companion)); return { allowed: true, insights: c.outposts!.places.find(x => x.item === a.item)!.cost, present, ...output(next, c) } }
+  if (a.kind === 'leadOutpost') { change(next, c, () => handOver(next, a.item, a.companion)); return { allowed: true, present, ...output(next, c) } }
   if (a.kind !== 'buy') return { allowed: true, price: charge, present, ...output(next, c) }
   change(next, c, () => install(next, c, a.item, big(a.levels)))
   const again = back(s, c, a.item, big(charge))

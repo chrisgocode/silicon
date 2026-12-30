@@ -11,7 +11,7 @@ import { bytes, text } from './support'
 
 class Fault extends Error { constructor(readonly why: Cause) { super(why) } }
 const big = BigInt, LIMIT = 10n ** 256n
-const amount = /^(0|[1-9][0-9]{0,255})$/
+const amount = /^(0|[1-9][0-9]*)$/
 
 function decode<T>(input: Uint8Array, valid: (v: any) => void): T {
   if (input.length > 1 << 20) throw new Fault('exhaustedMemory')
@@ -25,11 +25,11 @@ function decode<T>(input: Uint8Array, valid: (v: any) => void): T {
 }
 function check(catalog: Catalog, state?: State, moves = false) {
   if (!catalog || typeof catalog !== 'object') throw new Fault('malformed')
-  if (![1, 2, 3, 4, 5, 6, 7].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
+  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
   if (!state) return
   // Only `evaluate` moves an older state to newer rules.
   if (state.stateVersion !== catalog.stateVersion && !(moves && state.stateVersion < catalog.stateVersion)) throw new Fault('versionMismatch')
-  if (!amount.test(state.cycles) || !amount.test(state.operations)) throw new Fault('malformed')
+  if ([state.cycles, state.operations].some(n => !amount.test(n) || n.length > (state.stateVersion > 7 ? 1024 : 256))) throw new Fault('malformed')
   if (state.cyclesRemainder > 999 || state.opsRemainder > 999 || Number(state.cores) < 1 || Number(state.memory) < 1) throw new Fault('invalidState')
   if (state.stateVersion >= 2 && ['speed', 'priceLevel'].some(k => !/^[1-9]\d*$/.test((state as any)[k]))) throw new Fault('invalidState')
 }
