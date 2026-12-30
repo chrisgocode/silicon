@@ -194,11 +194,14 @@ struct OutpostsView: View {
                 }
             }.frame(maxWidth: .infinity, minHeight: 54 * max(1, grown / 100), alignment: .leading)
             // Its place stays, so nothing moves from one face to the next.
-            Button { send(c) } label: {
-                HStack(spacing: 6) { Text(c.key ?? "Send").lineLimit(1).minimumScaleFactor(0.6); if let cost = c.cost { Text("\(cost)"); Sprite("gem", 16) } }
-            }.buttonStyle(ArcadeKey(wide: true)).disabled(c.tap == nil || sending).opacity(c.key == nil ? 0 : 1).accessibilityHidden(c.key == nil)
-                .accessibilityLabel((c.key ?? "") + (c.cost.map { " for " + Words.insights($0) } ?? "")).accessibilityIdentifier("leader.send")
+            if c.key == nil { key(c).hidden() } else { key(c) }
         }.card(.mate(c.face.item)).accessibilityElement(children: .contain).accessibilityIdentifier("leader.card")
+    }
+    private func key(_ c: LeaderCard) -> some View {
+        Button { send(c) } label: {
+            HStack(spacing: 6) { Text(c.key ?? "Send").lineLimit(1).minimumScaleFactor(0.6); if let cost = c.cost { Text("\(cost)"); Sprite("gem", 16) } }
+        }.buttonStyle(ArcadeKey(wide: true)).disabled(c.tap == nil || sending)
+            .accessibilityLabel((c.key ?? "") + (c.cost.map { " for " + Words.insights($0) } ?? "")).accessibilityIdentifier("leader.send")
     }
     private func send(_ c: LeaderCard) {
         guard let t = c.tap, !sending else { return }
