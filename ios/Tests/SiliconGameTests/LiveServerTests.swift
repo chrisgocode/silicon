@@ -279,6 +279,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     }
     for x in phones { try await x.settle(3) }
     for x in phones { await x.game.refresh() }
+    // One phone can send its last seconds right after the other looked. The other then hears of them the next time.
+    for _ in 0..<3 where !same(p, q) { for x in phones { try await x.settle(3) }; for x in phones { await x.game.refresh() } }
     #expect(phones.map(\.game.screen.status) == [.synced, .synced], "seed \(seed)")
     #expect(same(p, q), "seed \(seed): \(p.state) \(q.state)")
     #expect(p.state.tick <= Int(p.clock.truth.timeIntervalSince(TestClock.start)), "time is never invented, seed \(seed)")
@@ -590,6 +592,11 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(q.state.stateVersion == 5 && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
+    /// Buys as many as the key says now.
+    private func grab(_ item: Item, _ x: Handset) async {
+        let panel = x.game.screen.panel
+        if let u = (panel.sections.flatMap(\.rows) + (panel.designs?.rows ?? [])).first(where: { $0.item == item && $0.available }) { _ = await x.game.tap(.take(item, count: u.count ?? String(u.levels), quoted: u.price?.exact ?? "0")) }
+    }
     /// Two new players' phones on networks.2: networks.1 with so many Cycles at the start that every stage comes within a few purchases.
     private func rich(_ owner: Handset) async throws -> (Handset, Handset) {
         var object = try JSONSerialization.jsonObject(with: Catalog.bundled()[5]) as! JSON
@@ -597,7 +604,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         let bytes = try canonical(JSONDecoder().decode(NetworksCatalog.self, from: JSONSerialization.data(withJSONObject: object)))
         if !Handset.published("networks.1") { try await owner.publish("networks.1", Catalog.bundled()[5]) }
         try await owner.publish("networks.2", bytes)
-        let p = Handset("Phone"); p.update("networks"); p.ships.append(bytes); try await p.open(); await p.play(5); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+        let p = Handset("Phone"); p.update("networks"); p.ships.append(bytes); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
         let q = Handset("iPad", person: p.person, clock: p.clock); q.update("networks"); q.ships.append(bytes); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
         try #require([p, q].map(\.game.screen.status) == [.synced, .synced])
         try #require(p.game.rules?.catalog.catalogId == "networks.2" && q.game.rules?.catalog.catalogId == "networks.2")
@@ -608,6 +615,14 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         var dice = Dice(seed)
         let owner = Handset("Owner"); try await history(owner)
         let (p, q) = try await rich(owner), phones = [p, q]
+        // Doubling everything again and again leads to the first links and jobs. The second phone then takes over that save.
+        p.game.buy(.next)
+        for _ in 0..<80 where !p.state.has("dataCenter") {
+            await p.play(60)
+            for row in p.game.screen.panel.sections.flatMap(\.rows).filter(\.available) { await grab(row.item, p) }
+        }
+        try #require(p.state.has("dataCenter"), "\(p.state.unlocks.last?.feature ?? "")")
+        try await p.settle(); try await q.settle()
         for x in phones { x.line.loss = 15 }
         var jobs = 0
         for _ in 0..<60 {
@@ -617,7 +632,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
                 await x.play(dice.pick([3, 40, 600, 3000])); x.game.buy(dice.pick(Batch.allCases))
                 for _ in 0..<4 {
                     let rows = (x.game.screen.panel.sections.flatMap(\.rows) + (x.game.screen.panel.designs?.rows ?? [])).filter(\.available)
-                    if !rows.isEmpty { _ = try await x.game.take(dice.pick(rows).item) }
+                    if !rows.isEmpty { await grab(dice.pick(rows).item, x) }
                 }
             case 7: _ = await x.game.tap(.overclock)
             case 8: if !panel.projects.isEmpty { let project = dice.pick(panel.projects); if let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) } }
