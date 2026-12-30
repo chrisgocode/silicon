@@ -137,11 +137,18 @@ describe('rule version 5', () => {
       expect(shared(five.state)).toEqual(four.state)
       const number = (effects: { kind: string; level?: number; levels?: number; owned?: string; bought?: string }[]) => effects.map(({ owned, bought, ...x }) => ({ ...x, ...(owned ? { level: Number(owned) } : {}), ...(bought ? { levels: Number(bought) } : {}) }))
       expect(number(five.effects)).toEqual(four.effects)
+      const { growing: _, growingSkills: __, shares: ___, tasks: ____, ...worth } = present(upgraded, same)
+      expect(K.present(old, { ...gentle, catalogId: 'networks.1' })).toMatchObject(worth)
     }
     both('register', { cycles: rich, cores: 30, memory: 24 }, [K.take('memory', 1, '138240'), wait(40), boost(), K.take('trench', 1, '400000', 5), wait(200), gone(9000), wait(3)])
     both('register', { cycles: '9', cores: 50, memory: 30, operations: before(goalOf('adder').operations) }, [wait(30), K.take('supply', 1, '48000000', 9)])
     both('workstation', { cycles: '9'.repeat(40), ...much, cores: 200_000, memory: 200_000, supplies: 200_000, skills: K.knows('orders', 'autoclock', 'labs').map(s => ({ ...s })) }, [planOn(['lowPower', 'lithography', 'parallelism'], rich), gone(9000), wait(400), K.learn('dense'), boost(), gone(20_000)])
     both('server', { cycles: rich, ...much, cores: 500_000, memory: 9, supplies: 9, upgrades: [own('capacitor', 20), own('cooler', 5)], skills: K.knows('labs', 'notes', 'refinement', 'secondLab', 'dense') }, [boost(), begin('parallelism', String(200n * BigInt(at('server').priceLevel))), gone(5000), boost(200), K.rebuild(['dense', 'labs']), gone(20_000)])
+    // Every skill of both sides, and everything that skills act on: designs that grow, upgrades and projects of every kind.
+    const price = BigInt(gentle.research[0]!.baseCost) * 3n ** BigInt(gentle.research[0]!.costPower) * BigInt(at('server').priceLevel)
+    const full = { cycles: String(price * 2n), speed: '1', ...much, cores: 50_000, memory: 40_000, supplies: 30_000, upgrades: K.skills.upgrades.map(u => own(u.item, 3)), designs: gentle.designs.map(d => ({ item: d.item, bonus: d.bonus })), research: gentle.research.map(p => ({ feature: p.feature, level: 2, bonusBps: 2 * p.bonusBps })) }
+    const all = gentle.tree.flatMap(b => b.places.flatMap(p => p.map(s => s.item))), first = gentle.tree.map(b => b.places.at(-1)![0]!.item), second = gentle.tree.map(b => b.places.at(-1)![1]!.item)
+    for (const [mine, learnt] of [[first, first[2]!], [second, second[3]!]] as const) both('server', { ...full, skills: K.knows(...all.filter(x => x !== learnt && !(mine === first ? second : first).includes(x))) }, [boost(), begin('parallelism', String(price)), K.learn(learnt, 30), wait(500), gone(9000), gone(20_000)])
   })
 })
 
@@ -174,6 +181,13 @@ describe('numbers of parts', () => {
     // The closed formula on numbers of thirty digits: n(n+1)(2n+1)/6.
     const f = (n: bigint) => (n - 1n) * n * (2n * n - 1n) / 6n, own_ = BigInt(large().links), more = BigInt(e(5, 20))
     expect(buying(large(), 'link', String(more)).price).toBe(String(30n * (f(own_ + more) - f(own_)) * BigInt(large().priceLevel)))
+  })
+  // @spec ECO-COUNT-002
+  test('a price with points off is rounded up once, at the end', () => {
+    // 40 for the first level and 160 for the second, at 95% times 45%.
+    const s = at('dataCenter', { priceLevel: '1', cores: '1', research: [done('lithography', 1)], designs: built('leasing') }), off = 9500n * BigInt(10_000 - built('leasing')[0]!.bonuses[0]!), up = (n: bigint) => String((n * off + 10n ** 8n - 1n) / 10n ** 8n)
+    expect(40n * off % 10n ** 8n).not.toBe(0n)
+    expect([1, 2, 7].map(n => buying(s, 'core', n).price)).toEqual([up(40n), up(200n), up(40n * 140n)])
   })
   // @spec ECO-COUNT-002
   test('the limit of a part is the last one that can be bought', () => {
@@ -213,6 +227,13 @@ describe('numbers of parts', () => {
     const grows = (links: string) => { const o = present(at('dataCenter', { links, ...much }), c); return [o.growing.find(g => g.item === 'grid')!.bonuses, o.growingSkills.find(g => g.item === 'dense')!.bonuses] }
     expect(grows('9999999')).toEqual([[0], [0]]); expect(grows('10000000')).toEqual([[150], [0]]); expect(grows('1339999999')).toEqual([[133 * 150], [0]])
     expect(grows('1340000000')).toEqual([[20_000], [0]]); expect(grows(e(1, 13))).toEqual([[20_000], [5000]]); expect(grows('123456789012345678')).toEqual([[20_000], [12_345_678 * 5]])
+  })
+  // @spec ECO-GAIN-006, ECO-SKILL-008, ECO-SKILL-009, ECO-SKILL-010
+  test('what grows with research or designs counts one more than there are, and what grows with skills counts itself once', () => {
+    const grows = (changes: Partial<NetworksState>) => { const o = present(busy(changes)), of = (all: typeof o.growing, item: string) => all.find(g => g.item === item)!.bonuses[0]!; return [of(o.growing, 'knowledge'), ...['notes', 'tuning', 'teamwork'].map(item => of(o.growingSkills, item))] }
+    expect(grows({ designs: [], research: [] })).toEqual([100, 200, 200, 500])
+    expect(grows({ designs: built('copper', 'refresh'), research: [done('parallelism', 3), done('lithography', 1)], skills: knows('twin', 'notes') })).toEqual([500, 1000, 600, 1500])
+    expect(grows({ designs: built('copper', 'refresh', 'knowledge'), skills: knows('twin', 'notes', 'teamwork') })).toEqual([400, 800, 800, 1500])
   })
 })
 
