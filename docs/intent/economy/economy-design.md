@@ -494,7 +494,7 @@ The stages of machines.4 keep their factors, and those up to Workstation also th
 
 A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
 
-Server and Supercomputer pay 5 Insights for each step instead of 4. A save that has passed them gets the difference with the move. The steps up to Supercomputer V then pay 68, enough for the whole of the first four branches, so nobody has to choose between finishing them and starting Networking. In the trial a player who put Networking first needed a third longer before. Now the order makes no difference. The first two stages of the era pay the most, so the Networking branch fills while links are new. Neural Network pays only one Insight for each step. The next era brings the next branch, and until then more of them would have nothing to buy.
+Server and Supercomputer pay 5 Insights for each step instead of 4. A save that has passed them gets the difference with the move. The steps up to Supercomputer V then pay 68, enough for the whole of the first four branches, so nobody has to choose between finishing them and starting Networking. In the trial a player who put Networking first needed a third longer before. Now the order makes no difference. The first two stages of the era pay the most, so the Networking branch fills while links are new. Neural Network pays only one Insight for each step. The last era brings the next branch, and until the Awakening era more of them would have nothing to buy.
 
 ### Upgrades, designs and projects
 
@@ -852,6 +852,117 @@ A machine at Processor has speed 1,000 and price level 640 before Processor and 
 - The next step is Processor II. The machine has 4 × 10^11 Operations and at least as many Cycles.
 - A level of Clock speed costs 12,000 at first and 1,500 × 51,200 = 76,800,000 before the move.
 
+## Awakening rules
+
+Catalog awakening.1 uses rule 7 and state 7. It keeps everything in the Networks rules and in Fixed prices that this section does not change. No price, goal, strength or limit of networks.2 changes.
+
+### Companions
+
+A catalog of rule 7 lists the companions in the order in which they arrive. Each has an ID, a name, the step that brings it and its effects.
+
+| Companion | Arrives with | Raises | Grows with |
+|---|---|---|---|
+| Dynamo | Artificial Intelligence I | production | |
+| Frost | Artificial Intelligence III | production | coolers |
+| Pulse | General Intelligence I | overclockLabs | |
+| Hunch | General Intelligence III | cycles | running |
+| Chorus | Superintelligence I | ownTask | |
+| Quirk | Superintelligence III | production | newDesigns |
+| Atlas | Autonomous Factory I | refunds | |
+| Echo | Autonomous Factory III | taskPay | |
+| Void | Planetary Network III | production | newSteps |
+
+**A companion arrives when its step is recorded.** It gets as many lessons as the others have on average, rounded down. Several that arrive on one tick get the same number. From then on each of its effects is a factor of its own, like that of a design. Nothing takes a companion away.
+
+The vocabulary grows by four words for what is raised and four for what something grows with. Only companions, pairs and Breakthroughs of rule 7 may use them.
+
+| Raises | Effect |
+|---|---|
+| overclockLabs | Every second that a new Overclock adds gives this share of a second as lab time |
+| ownTask | The machine does the job of this companion, which pays more by these points |
+| refunds | A bought upgrade gives Cycles back |
+| companions | Multiplies the points of every companion |
+
+| Grows with | Counts |
+|---|---|
+| coolers | The levels of all upgrades that raise awaySeconds, and one more |
+| running | The projects that run, and one more |
+| newDesigns | The owned designs that open with the first stage that brings a companion or later, and one more |
+| newSteps | The steps reached from that stage on |
+
+One more is always counted, so a companion helps from its first second, also a player who owns no cooler.
+
+**Pulse gives lab time when Overclock starts.** Speeding up every project for as long as Overclock lasts would need a stop on every second. Instead the start counts the seconds by which the end of Overclock moves. A second Overclock started while one runs only adds what is new. Lab time then works as [for jobs](#jobs): it shortens the project that ends first, and what is left over is kept. An Overclock that a purchase or skill makes longer gives none.
+
+**Hunch raises the Cycle rate while projects run.** The rate only counts in paid time, so a month away brings nothing extra although projects go on.
+
+**Atlas gives back a part of what an upgrade costs.** With p points and a price of c Cycles that is c less c × 10,000 ÷ (10,000 + p), rounded down. The price stays as it is, and the player needs the whole of it. So two devices never disagree on a price, and no number of points makes an upgrade free. Orders get the same.
+
+### Lessons and levels
+
+A finished job gives lessons to one companion: 2 for a short job, 5 for a medium one, 10 for a long one. A short job gives more for each hour, because a machine under constant Overclock would otherwise always learn most from long ones.
+
+A companion with level L needs L × `every` more lessons for the next one. So level L is reached at every × L × (L − 1) ÷ 2 lessons. The points of its effects are those of the catalog, more by `levelBps` for each level above the first, rounded down, then multiplied by every bonus that raises companions, rounded down. Only the number of lessons is kept in the state. The release service makes sure that a later catalog makes no companion weaker.
+
+### Whom a job trains
+
+**Every offer has the face of one companion.** Number the kinds of jobs and the companions that are there from 0 in catalog order. The face of an offer is the one whose number is the kind's number plus the number of times that kind was done, modulo the number of companions. If a shorter offer has that face already, the next one follows, as long as there is one that is free. So the face of an offer changes only when a job of that kind is done, not while the player looks at it, and within twelve jobs every companion has its turn.
+
+The decision to start a job names the companion. A decision without one, as an older app wrote it, trains the face. The engine accepts any companion that is there: two devices can show other faces after a sync, and a job that the player started must not get lost for that.
+
+### The next job
+
+By this era a free slot is rare, because jobs start by themselves. A new decision, **nextTask**, names a kind on offer and a companion, and works while every slot is busy. The machine keeps one such choice. A later one replaces it. While it waits its kind is no longer on offer for automatic jobs. As soon as a slot is free, the chosen job starts at the end of the next paid second, before any automatic one, also while the app is open.
+
+**Automatic jobs stay with the companion that the player chose last.** Among the offers they take the one with its face. If there is none, or the player never chose, they take the kind done least often, as before.
+
+### The job of a companion
+
+Chorus has a kind of job of its own, Harmony, with the length and pay of a medium job. It is never on offer and uses no slot. Whenever it does not run, it starts at the end of the next paid second, also while the app is open. It trains the companion with the fewest lessons, the first in catalog order on equal numbers. Its pay grows by the points of ownTask, on top of everything else that raises the pay of jobs. It counts for the Challenge like any other job.
+
+A kind that is on offer would have been simpler to explain. But it would take an offer away while the player looks at it, and three short jobs at once would leave none.
+
+### Pairs
+
+| Pair | Result | Raises |
+|---|---|---|
+| Pulse and Frost | Overclock is stronger | overclock |
+| | Coolers count double | production, with coolers |
+| Hunch and Quirk | Research is faster | researchTime |
+| | New designs add more | production, with newDesigns |
+| Dynamo and Atlas | Parts cost less | partPrices |
+| | Everything runs faster | production |
+| Echo and Chorus | Jobs are faster | taskWork |
+| | Jobs pay more | taskPay |
+
+When both companions are there, the decision **choosePair** takes one of the two results. It costs Insights, which the state holds like those of a skill. The bonuses are banked like those of a skill. Every new stage allows one free exchange of one result for the other of the same pair. It costs nothing, keeps what was paid and uses up the exchange. Rebuilding the skill tree neither returns nor uses the Insights of pairs, so what can be spent there is what was earned less what the pairs hold.
+
+Each step of the era pays 1 Insight and a result costs 6. A player who has bought the whole tree and never did a job enters the era with 3. General Intelligence I, the first complete pair, is the sixth step.
+
+### Stages, upgrades, designs and projects
+
+<!-- awakening-tables -->
+
+### The second Grand Challenge
+
+The First Choice starts with Autonomous Factory. It brings the Breakthrough **Joined minds**, which makes every companion stronger, beside the two that were not chosen the first time.
+
+### The order on one tick
+
+Boosts end, projects finish, jobs finish with their lessons and the Challenge counts, stages, steps with the companions they bring, lab time, the job of a companion, the chosen next job, automatic jobs, plan, automatic Overclock, orders.
+
+The new effects are companionArrived, companionLevel with the new level, pairChosen and pairExchanged. taskFinished also names the companion and the lessons, boostStarted the lab time, and a purchase the Cycles that came back.
+
+### What state 7 keeps
+
+State 7 holds the fields of state 6 and adds the companions with their lessons, the chosen results of pairs with their cost and bonuses, whether an exchange is free, the chosen next job, the companion chosen last, and for each running job the companion it trains. State 5 and 6 never hold any of these.
+
+### Entering rule 7
+
+A state of version 6 enters at zero elapsed time. Everything stays as it is. It then reaches the stages and steps it has earned, in catalog order with all their factors and Insights, and meets their companions. A plan stays set. Decisions that a device made before the move keep their form and stay valid, because no price, discount or number of parts changes.
+
+A state of version 1 to 5 first moves to [fixed prices](#entering-rule-6) with the stages of awakening.1, in the same evaluation. No state returns to an earlier rule version.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
@@ -908,6 +1019,13 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Choice of a Breakthrough | Follows from what is finished and chosen | A stored number of choices | The two can never disagree. |
 | Second lab | May work on the same project | Only on another one | Once all other projects end, a second lab without work would be a purchase for nothing. |
 | Shape of a branch from rule 5 on | One skill that opens two paths, one of them ending in the choice | A row of four with a choice at its end, a free net of skills | The player chooses a direction from the second skill on, and one line shows what opens what. Every skill keeps an old opener, so no save changes. |
+| Effects of companions | Always, from the arrival on | A team with places | A newcomer would sit on a bench and give nothing, and swapping before every absence would be the best way to play. |
+| Training | Lessons from finished jobs | Time, Cycles, or work with a bar of its own | Choosing a job is one tap that exists already. Time would let an absence of a month finish many levels. |
+| Face of an offer | Follows from finished jobs, and the decision names the companion | The three with the fewest lessons, or a free choice of nine | The first would hide a favorite for days. The second adds a second choice to every job. |
+| Choosing a job while all slots are busy | One choice waits | A list, or cancelling a running job | One is enough until the next visit. A list would be one more thing to look after. |
+| Results of a pair | One of two, with a free exchange at each stage | One result, so that a pair is only a payment | The four pairs are the decisions that give a machine its character. |
+| Lab time of Pulse | At the start of Overclock | While Overclock runs | A rate for projects would need a stop on every second of an absence. |
+| Cheaper upgrades by Atlas | Cycles back | Lower prices | A purchase carries its exact price. Two devices with different levels would refuse each other's purchases. |
 
 ## Open Questions & Future Decisions
 

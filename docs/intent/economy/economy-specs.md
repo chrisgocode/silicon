@@ -143,6 +143,12 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-028**: When given any published case of a catalog of rule 1 to 5, an engine that supports rule 6 shall return the same bytes as the engine that supported only rules 1 to 5.
 - [x] **ECO-VER-029**: If a version 6 state is evaluated with a catalog of rule 1 to 5, or a host calls quote for a state of version 1 to 5 with a rule 6 catalog, then the engine shall return a versionMismatch fault.
 - [x] **ECO-VER-030**: The engine shall meet for rule 6 every requirement that names rule 5, except where one that names rule 6 says otherwise.
+- [ ] **ECO-VER-031**: The engine shall evaluate a rule 7 catalog with a version 7 state, and one of version 1 to 6 that it moves first, by the rules of fixed prices and those of this version.
+- [ ] **ECO-VER-032**: If a rule 7 catalog has no companions, a rule 5 or 6 catalog has any, or a version 7 state names a companion or a result that the catalog does not have, then the engine shall return a malformed fault for the catalog and an invalidState fault for the state.
+- [ ] **ECO-VER-033**: The awakening.1 catalog shall contain the companions, pairs, goals, prices, needs and strengths given in the economy design under Awakening rules and, for everything else, the values of networks.2.
+- [ ] **ECO-VER-034**: When given any published case of a catalog of rule 1 to 6, an engine that supports rule 7 shall return the same bytes as the engine that supported only rules 1 to 6.
+- [ ] **ECO-VER-035**: If a version 7 state is evaluated with a catalog of rule 1 to 6, or a host calls quote for a state of version 1 to 6 with a rule 7 catalog, then the engine shall return a versionMismatch fault.
+- [ ] **ECO-VER-036**: When creating a machine from awakening.1, the engine shall start it as ECO-VER-026 (start of networks.2) states, without companions, results or a next job.
 
 ## Stages under rule 2
 
@@ -522,10 +528,60 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-BREAK-005**: When a player chooses a Breakthrough while Overclock, a project or a job runs, the engine shall meet ECO-SKILL-014 (effects on what runs) as for a skill.
 - [x] **ECO-BREAK-006**: The engine shall accept no decision that takes a chosen Breakthrough back.
 
+## Companions
+
+- [ ] **ECO-MATE-001**: When a rule 7 machine records the step that a companion names, the engine shall add that companion with the average number of lessons of the companions that were there before the tick, rounded down, or none if there were none, and shall emit an effect of kind companionArrived that names it.
+- [ ] **ECO-MATE-002**: When several companions arrive on one tick, the engine shall add them in catalog order, all with the same number of lessons.
+- [ ] **ECO-MATE-003**: While a companion is there, the engine shall apply each of its effects as a factor of its own under ECO-GAIN-004 (one factor for each entry), from the tick on which it arrived.
+- [ ] **ECO-MATE-004**: The engine shall accept no decision that takes a companion or its lessons away.
+- [ ] **ECO-MATE-005**: While an effect of a companion, pair or Breakthrough grows with coolers, running, newDesigns or newSteps, the engine shall multiply its bonus by one more than the levels of the upgrades that raise awaySeconds, the running projects, the owned designs that open with the first stage that brings a companion or later, or, for newSteps, by the number of steps reached from that stage on and at least one.
+- [ ] **ECO-MATE-006**: When Overclock starts while companions or pairs raise overclockLabs, the engine shall add to the lab time that is left over, for each second by which the end of Overclock moves, their points divided by 10,000, rounded down once, and shall state these seconds in the effect.
+- [ ] **ECO-MATE-007**: When something other than a start makes a running Overclock longer, the engine shall add no lab time.
+- [ ] **ECO-MATE-008**: When a player or an order buys levels of an upgrade while companions or pairs raise refunds, the engine shall require and take the full price, then give back the price less the price × 10,000 ÷ (10,000 + points), rounded down, and shall state what came back in the effect.
+- [ ] **ECO-MATE-009**: While something raises companions, the engine shall multiply the points of every companion by each of these factors and round down once.
+- [ ] **ECO-MATE-010**: When a host calls quote for an allowed action under rule 7, the engine shall return everything that ECO-CON-028 (values under rule 5) names, and also the present points of every effect of each companion that is there or that the catalog names, before and after the action, and what a bought upgrade gives back.
+
+## Lessons
+
+- [ ] **ECO-LESSON-001**: When a job finishes that trains a companion, the engine shall add the lessons that the catalog gives for its length to that companion and state both in the effect.
+- [ ] **ECO-LESSON-002**: The engine shall take as the level of a companion the largest L for which every × L × (L − 1) ÷ 2 is at most its lessons, and as the points of each of its effects those of the catalog × (10,000 + levelBps × (L − 1)) ÷ 10,000, rounded down.
+- [ ] **ECO-LESSON-003**: When lessons bring a companion to a higher level, the engine shall emit one effect of kind companionLevel with the new level.
+- [ ] **ECO-LESSON-004**: The engine shall give each job on offer the companion whose number, counted from 0 among those that are there, is the number of its kind in the catalog plus the number of times that kind was finished, modulo their number, and shall take the next one instead while a shorter offer has it and another is free.
+- [ ] **ECO-LESSON-005**: When a player starts a job with a companion that is there, the engine shall train that companion, also if the offer had another one.
+- [ ] **ECO-LESSON-006**: When a decision to start a job names no companion, the engine shall train the one that ECO-LESSON-004 gives the offer, or none if no companion is there.
+- [ ] **ECO-LESSON-007**: If a decision names a companion that is not there, then the engine shall reject it with locked, and if it names one that the catalog does not have, then the engine shall return a malformed fault.
+- [ ] **ECO-LESSON-008**: When a host calls quote for a job on offer under rule 7, the engine shall return the values of ECO-CON-029 (a job on offer) and the companion and the lessons.
+
+## The next job
+
+- [ ] **ECO-QUEUE-001**: When a player chooses the next job, the engine shall keep its kind and companion with the ID of the decision, in place of any earlier choice, also while every slot is busy.
+- [ ] **ECO-QUEUE-002**: If the kind named as the next job would not be on offer without an earlier choice, then the engine shall reject the decision with locked.
+- [ ] **ECO-QUEUE-003**: While a next job is chosen, a slot is free and paid time is left, the engine shall start it at the end of the next credited second, with the ID of the decision as its start ID and before any automatic job, whether the machine is active or away, and shall then hold no next job.
+- [ ] **ECO-QUEUE-004**: While a next job is chosen, the engine shall not take its kind for an automatic job.
+- [ ] **ECO-QUEUE-005**: When a player starts the kind that is the next job, the engine shall start it once and hold no next job.
+- [ ] **ECO-QUEUE-006**: While the player has chosen a companion for a job before, the engine shall take for an automatic job the offer with the companion that was chosen last, or the one of ECO-NEXT-001 (done least often) if no offer has it.
+- [ ] **ECO-QUEUE-007**: While a companion that raises ownTask is there and its kind of job does not run, the engine shall start that kind at the end of the next credited second in solo mode while paid time is left, whether the machine is active or away, with own.task followed by a period and the tick as its start ID, training the companion with the fewest lessons, the first in catalog order on equal numbers.
+- [ ] **ECO-QUEUE-008**: The engine shall never offer a kind of job that belongs to a companion, shall not count it as using a slot, and shall reject a decision that names it with locked.
+- [ ] **ECO-QUEUE-009**: When a job that belongs to a companion finishes, the engine shall multiply its pay by the points of ownTask on top of ECO-TASK-008 (bonuses of the pay).
+- [ ] **ECO-QUEUE-010**: When an absence or a visit is evaluated in any number of pieces, the engine shall start the same jobs on the same ticks with the same companions as in one piece.
+
+## Pairs
+
+- [ ] **ECO-PAIR-001**: When a player chooses a result of a pair whose two companions are there and that has none yet, the engine shall hold its cost in Insights, keep the bonus of each of its effects, apply each as a factor of its own and emit an effect of kind pairChosen.
+- [ ] **ECO-PAIR-002**: If a companion of the pair is missing, then the engine shall reject the choice with locked.
+- [ ] **ECO-PAIR-003**: If the pair has that result already, then the engine shall reject the choice with maxLevel.
+- [ ] **ECO-PAIR-004**: When a player chooses the other result of a pair while an exchange is free, the engine shall replace the result and its bonuses, keep the cost that is held, ask for 0 Insights, use up the exchange and emit an effect of kind pairExchanged.
+- [ ] **ECO-PAIR-005**: If a player chooses the other result of a pair while no exchange is free, then the engine shall reject it with locked.
+- [ ] **ECO-PAIR-006**: When a rule 7 machine reaches a stage, the engine shall make one exchange free, and never more than one.
+- [ ] **ECO-PAIR-007**: The engine shall take as Insights to spend, and as Insights that a rebuild can use, those earned less what the results of pairs hold, and for spending also less the kept cost of every skill.
+- [ ] **ECO-PAIR-008**: If the quoted Insights differ from the cost, or fewer are left than it costs, then the engine shall reject the choice with priceChanged or insufficientInsights.
+- [ ] **ECO-PAIR-009**: When a player chooses a result while Overclock, a project or a job runs, the engine shall meet ECO-SKILL-014 (effects on what runs) as for a skill.
+
 ## Order on one tick under rule 5
 
 - [x] **ECO-ORDER-001**: When several changes fall on one tick under rule 5, the engine shall end boosts, finish projects, finish jobs and count the Challenge, apply stages, record steps, use lab time, start a job by itself, start projects of the plan, start Overclock by itself, place orders and then apply decisions of the player, in that order.
 - [x] **ECO-ORDER-002**: When a job finishes on the tick on which a stage is reached, the engine shall pay it before the stage multiplies the balance.
+- [ ] **ECO-ORDER-003**: When several things are due on one tick of a rule 7 machine, the engine shall apply them in this order: Overclock ends, projects end, jobs end with their lessons, stages, steps with the companions they bring, lab time, the job of a companion, the chosen next job, an automatic job, the plan, automatic Overclock, orders.
 
 ## Moving a save to rule 5
 
@@ -548,6 +604,12 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-MOVE-041**: When a state of version 1 to 4 is evaluated with a rule 6 catalog, the engine shall convert it to the shape of version 5 without ECO-GOAL-002 (a higher threshold) and then to version 6, in the same evaluation.
 - [x] **ECO-MOVE-042**: When a state has moved to rule 6, the engine shall emit one effect of kind fixedPrices that names the stage it is heading for, before the effects of stages and steps that the move reaches.
 - [x] **ECO-MOVE-043**: When the worked example of the move in the economy design is evaluated, the engine shall return every number that the example states.
+
+## Moving a save to rule 7
+
+- [ ] **ECO-MOVE-044**: When a version 6 state is evaluated with a rule 7 catalog, the engine shall keep every field, add no companion that its steps have not brought, and then reach the stages and steps that its Operations meet, with their factors, Insights and companions.
+- [ ] **ECO-MOVE-045**: When a state of version 1 to 5 is evaluated with a rule 7 catalog, the engine shall meet ECO-MOVE-037 to ECO-MOVE-042 (moving to fixed prices) with the stages of that catalog and then ECO-MOVE-044, in the same evaluation.
+- [ ] **ECO-MOVE-046**: When a decision was made under rule 6 and is evaluated after the move to awakening.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
 
 ## Pace
 
@@ -582,6 +644,19 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-029**: When the balance simulator moves a machine of networks.1 to networks.2 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
 - [x] **ECO-PACE-030**: When the balance simulator plays networks.2 with the keen player, who looks every 15 seconds, that player shall never wait longer than 20 minutes from any moment of the first hour for something never had before or a step.
 - [x] **ECO-PACE-031**: When the balance simulator plays networks.2, the regular player shall buy at least 500 times, by hand or by order, within 24 hours after each stage from Computer on.
+- [ ] **ECO-PACE-032**: When the balance simulator plays a rule 7 catalog that is ready for publication, the regular player shall go from the last step of Neural Network to the last step of Planetary Computer in 10 to 14 days, which is called the time for the Awakening era below.
+- [ ] **ECO-PACE-033**: When the balance simulator plays a rule 7 catalog that is ready for publication, the regular player shall buy at least ten different parts, upgrades and designs on every day of the Awakening era, and shall never wait longer than 24 hours for something never had before, nor longer than 12 for a stage, a step or something never had before. Companions and results of pairs count as something new, new kinds of jobs do not.
+- [ ] **ECO-PACE-034**: When the balance simulator plays a rule 7 catalog that is ready for publication and leaves out any one upgrade, design or project of the Awakening era, the regular player shall need at least 10% longer for that era.
+- [ ] **ECO-PACE-035**: When the balance simulator plays a rule 7 catalog that is ready for publication in which one companion never arrives, with its lessons going to the others and its pair without a result, the regular player shall need at least 10% longer for the Awakening era, for every companion.
+- [ ] **ECO-PACE-036**: When the balance simulator plays a rule 7 catalog that is ready for publication with a player who takes no result for one pair, that player shall need at least 10% longer for the Awakening era than one who takes a result, for each pair and each of its two results.
+- [ ] **ECO-PACE-037**: When the balance simulator plays a rule 7 catalog that is ready for publication, taking the other result of any one pair shall change the time for the Awakening era by at most 10%.
+- [ ] **ECO-PACE-038**: When the balance simulator plays a rule 7 catalog that is ready for publication in which no job gives a lesson, the regular player shall need at least 10% longer for the Awakening era.
+- [ ] **ECO-PACE-039**: When the balance simulator plays a rule 7 catalog that is ready for publication with players who always prefer another companion, their times for the Awakening era shall differ by at most 10%.
+- [ ] **ECO-PACE-040**: When the balance simulator plays a rule 7 catalog that is ready for publication in which no companion arrives, the regular player shall need at most three times as long for the Awakening era.
+- [ ] **ECO-PACE-041**: When the balance simulator plays a rule 7 catalog that is ready for publication, a player who chooses no Breakthrough at the second Challenge shall need at least 10% longer for the Awakening era, and players who choose different ones shall need times that differ by at most 10%.
+- [ ] **ECO-PACE-042**: When the balance simulator moves a machine of networks.2 to awakening.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
+- [ ] **ECO-PACE-043**: When the balance simulator moves a machine that has waited after the last step of Neural Network to awakening.1, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and shall still have at least three days of the Awakening era before it.
+- [ ] **ECO-PACE-044**: When the balance simulator plays awakening.1 up to the last step of Neural Network, every player of ECO-PACE-028 (no step later than before) shall reach every step on the same tick as with networks.2.
 
 ## Engine selection
 
