@@ -87,6 +87,8 @@ describe('starting a job', () => {
     const good = small({ boost: { startId: 'b', endTick: 9, cyclesBps: 20_000, opsBps: 20_000 }, skills: [{ item: 'reputation', cost: 18, bonuses: [10_000] }], breakthroughs: broke('errorFree') })
     expect(job(good, 'weather', flat)).toEqual({ size: milli(3_600_000), pay: milli(540_000 * 2 * 25 / 10), seconds: 1800, insights: 0 })
     expect(job(good, 'proteins', flat)).toEqual({ size: milli(10_800_000), pay: milli(8640 * 5), seconds: 5400, insights: 0 })
+    // Lab time comes in whole seconds: 17,280.864 here.
+    expect(job(small({ skills: [{ item: 'reputation', cost: 18, bonuses: [10_001] }] }), 'proteins', flat).pay).toBe(milli(17_280))
     const third = changed(c => { skillOf('reputation', c).effects = [{ raises: 'taskWork', bonus: 5000 }] })
     expect(job(small({ skills: [{ item: 'reputation', cost: 18, bonuses: [5000] }] }), 'primes', third).seconds).toBe(19_200)
     expect(job(small({ skills: [{ item: 'reputation', cost: 18, bonuses: [5001] }] }), 'primes', third).seconds).toBe(19_199) // 19,198.7 rounded up

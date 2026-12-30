@@ -152,6 +152,38 @@ describe('rule version 5', () => {
   })
 })
 
+describe('what earlier rules say and still holds', () => {
+  const job = (feature: string, level: number, dueTick: number) => ({ startId: 'j', feature, level, dueTick, paid: '1', bonusBps: 500 })
+  // @spec ECO-LAB-009, ECO-SLOT-006
+  test('a dropped skill never makes a running project longer', () => {
+    const s = busy({ skills: knows(...path('quick')), jobs: [job('cooling', 1, 601)] }), kept = path('quick').slice(0, -1)
+    const r = after([act({ kind: 'rebuild', skills: kept, quotedInsights: kept.reduce((n, item) => n + skillOf(item).cost, 0) })], { state: s })
+    expect(r.skills.map(k => k.item)).not.toContain('quick'); expect(r.jobs[0]!.dueTick).toBe(601)
+    expect(after([learn('quick')], { state: { ...s, skills: knows(...kept) } }).jobs[0]!.dueTick).toBe(151)
+  })
+  // @spec ECO-LAB-001, ECO-LAB-008
+  test('two levels of one project run side by side and end in order', () => {
+    const s = busy({ skills: knows(...path('secondLab')), jobs: [job('parallelism', 4, 100_000)] }), price = String(200n * 5n * BigInt(s.priceLevel))
+    const r = after([begin('parallelism', price)], { state: s })
+    expect(r.jobs).toMatchObject([{ level: 4, dueTick: 100_000 }, { level: 5, dueTick: 100_000, paid: price }])
+    // On its own it takes its usual time.
+    expect(after([begin('parallelism', price)], { state: { ...s, jobs: [job('parallelism', 4, 5)] } }).jobs[1]!.dueTick).toBe(180 * 5 / 2)
+  })
+  // @spec ECO-SKILL-003
+  test('a skill that only helps links waits for links', () => {
+    const c = edited(c => { c.catalogId = 'networks.9'; skillOf('dense', c).effects = [{ raises: 'link', bonus: 5000 }] }), can = (stage: string) => ask(at(stage, much), { kind: 'learn', item: 'dense' }, c)
+    expect(can('supercomputer')).toEqual(no('locked')); expect(can('dataCenter')).toMatchObject({ allowed: true })
+  })
+  // @spec ECO-AUTO-007
+  test('orders keep the reserve to the last Cycle', () => {
+    const design = networks.designs.find(d => d.item === 'copper')!, price = BigInt(design.baseCost)
+    const s = at('register', { priceLevel: '1', cores: '4', orders: { parts: false, upgrades: false, designs: true, reserveBps: 5000 }, ...much, skills: knows('orders'), away: { used: 3599, allowance: 28_800 } })
+    // What it has at the moment of the order, after the last second of income.
+    const left = (cycles: bigint) => { const milli = cycles * 1000n - BigInt(present(s).away.rates.cyclesMilli); return after([gone(1)], { state: { ...s, cycles: String(milli / 1000n), cyclesRemainder: Number(milli % 1000n) } }) }
+    expect(left(2n * price).designs.map(d => d.item)).toEqual(['copper']); expect(left(2n * price - 1n)).toMatchObject({ designs: [], cycles: String(2n * price - 1n) })
+  })
+})
+
 describe('numbers of parts', () => {
   const large = (changes: Partial<NetworksState> = {}) => at('neuralNetwork', { cycles: '9'.repeat(200), cores: e(12, 30), memory: e(3, 25), supplies: e(1, 16), links: e(7, 40), ...changes })
   // @spec ECO-COUNT-001, ECO-NUM-003
@@ -485,6 +517,9 @@ describe('moving a save to rule 5', () => {
     // A quote already counts with them.
     expect(present(s, later)).toEqual(present(r, later))
     expect(after([], { state: s, catalog: weak })).toMatchObject({ designs: s.designs, breakthroughs: s.breakthroughs, skills: s.skills })
+    // Fewer seconds between orders are better.
+    const every = (seconds: number) => after([], { state: busy({ skills: [{ item: 'orders', cost: 2, bonuses: [seconds, 2500] }] }) }).skills[0]!.bonuses[0]
+    expect([every(1800), every(3600), every(7200)]).toEqual([1800, 3600, 3600])
   })
   // @spec ECO-MOVE-035
   test('an owned design gets an effect that a later list adds', () => {
