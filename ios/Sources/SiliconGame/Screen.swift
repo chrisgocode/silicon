@@ -141,6 +141,8 @@ public struct Card: Sendable, Equatable {
     public var insights: Int? = nil
     /// From rule 5 on: the pages that something new leads to, and the new longest time away.
     public var links: [HubSystem] = [], branches: [String] = [], away: String? = nil
+    /// What the stages did to prices.
+    public var prices = ""
 }
 public struct UnlockRow: Sendable, Equatable {
     public var feature: String, source: String

@@ -66,8 +66,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     var game: Game!
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
-    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices or the one with the Hub.
-    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024][n]! }
+    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub or the one with fixed prices.
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
@@ -592,22 +592,42 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(q.state.stateVersion == 5 && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
+    // @spec CLI-UI-135, CAT-MIG-015, CAT-MIG-034
+    @Test func fixedPricesReachBothPhones() async throws {
+        let owner = Handset("Owner"); try await history(owner); try await owner.publish("networks.1", Catalog.bundled()[5])
+        let p = Handset("Phone"); p.update("networks"); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+        let q = Handset("iPad", person: p.person, clock: p.clock); q.update("networks"); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+        await p.play(3000); #expect(try await p.game.take(.core) == .saved); try await p.settle(); try await q.settle()
+        try await p.publish("networks.2", Catalog.bundled()[6]); try await p.settle()
+        #expect(p.state.stateVersion == 5 && p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
+        await p.play(30); #expect(try await p.game.take(.memory) == .saved); try await p.settle()
+        let before = p.state, rate = p.game.screen.panel.rate
+        p.update("fixed"); try await p.open()
+        for x in [p, q, p, q] { try await x.settle(); await x.game.refresh() }
+        #expect(p.state.stateVersion == 6 && q.state.stateVersion == 5 && p.game.screen.status == .synced)
+        #expect(p.game.screen.card.map { $0.kind == .newRules && $0.text.contains("no longer raises prices") } == true)
+        #expect(p.state.priceLevel == "1" && Digits.atLeast(p.state.networks!.cores, Digits.times(before.networks!.cores, 20)) && Digits.atLeast(p.game.screen.panel.rate.exact, rate.exact))
+        q.update("fixed"); try await q.open(); try await q.settle()
+        for x in [p, q] { await x.game.refresh() }
+        #expect(q.state.stateVersion == 6 && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
+        #expect(p.line.wrong == [] && q.line.wrong == [])
+    }
     /// Buys as many as the key says now.
     private func grab(_ item: Item, _ x: Handset) async {
         let panel = x.game.screen.panel
         if let u = (panel.sections.flatMap(\.rows) + (panel.designs?.rows ?? [])).first(where: { $0.item == item && $0.available }) { _ = await x.game.tap(.take(item, count: u.count ?? String(u.levels), quoted: u.price?.exact ?? "0")) }
     }
-    /// Two new players' phones on networks.2: networks.1 with so many Cycles at the start that every stage comes within a few purchases.
+    /// Two new players' phones on networks.3: networks.2 with so many Cycles at the start that every stage comes within a few purchases.
     private func rich(_ owner: Handset) async throws -> (Handset, Handset) {
-        var object = try JSONSerialization.jsonObject(with: Catalog.bundled()[5]) as! JSON
-        object["catalogId"] = "networks.2"; object["startCycles"] = "1" + String(repeating: "0", count: 98)
+        var object = try JSONSerialization.jsonObject(with: Catalog.bundled()[6]) as! JSON
+        object["catalogId"] = "networks.3"; object["startCycles"] = "1" + String(repeating: "0", count: 98)
         let bytes = try canonical(JSONDecoder().decode(NetworksCatalog.self, from: JSONSerialization.data(withJSONObject: object)))
-        if !Handset.published("networks.1") { try await owner.publish("networks.1", Catalog.bundled()[5]) }
-        try await owner.publish("networks.2", bytes)
-        let p = Handset("Phone"); p.update("networks"); p.ships.append(bytes); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
-        let q = Handset("iPad", person: p.person, clock: p.clock); q.update("networks"); q.ships.append(bytes); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+        for (i, id) in ["networks.1", "networks.2"].enumerated() where !Handset.published(id) { try await owner.publish(id, Catalog.bundled()[i + 5]) }
+        try await owner.publish("networks.3", bytes)
+        let p = Handset("Phone"); p.update("fixed"); p.ships.append(bytes); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+        let q = Handset("iPad", person: p.person, clock: p.clock); q.update("fixed"); q.ships.append(bytes); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
         try #require([p, q].map(\.game.screen.status) == [.synced, .synced])
-        try #require(p.game.rules?.catalog.catalogId == "networks.2" && q.game.rules?.catalog.catalogId == "networks.2")
+        try #require(p.game.rules?.catalog.catalogId == "networks.3" && q.game.rules?.catalog.catalogId == "networks.3")
         return (p, q)
     }
     /// Like the random play on the rules with skills, with huge numbers, links, jobs and Breakthroughs.
@@ -651,7 +671,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             }
         }
         try await agree(p, q, seed)
-        #expect(p.state.stateVersion == 5 && p.state.has("dataCenter"), "seed \(seed)")
+        #expect(p.state.stateVersion == 6 && p.state.has("dataCenter"), "seed \(seed)")
         if trace { print("seed", seed, "jobs", jobs, "stages", p.state.unlocks.count, "skills", p.state.skills.count) }
     }
 }

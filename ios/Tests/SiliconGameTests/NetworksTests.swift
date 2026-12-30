@@ -13,11 +13,12 @@ private func fifth(_ s: MachineState) -> MachineState {
 @MainActor private func told(_ g: Game) -> [String] { g.screen.notices.compactMap { if case .rulesChanged(let what) = $0 { what.joined(separator: "\n") } else { nil } } }
 @MainActor private func mustUpdate(_ g: Game) -> Bool { g.screen.notices.contains { if case .updateRequired = $0 { true } else { false } } }
 
-@MainActor @Suite(.timeLimit(.minutes(1))) struct RulesWithNetworks {
+// The move to rule 5. FixedTests has the one to rule 6.
+@MainActor @Suite(.enabled(if: !playsFixed), .timeLimit(.minutes(1))) struct RulesWithNetworks {
     // @spec CAT-DIST-007
     @Test func theAppShipsTheRulesWithNetworksAsPublished() throws {
         let published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/networks.1.json"))
-        #expect(try digest(Catalog.bundled().last!) == digest(published))
+        #expect(try digest(Catalog.bundled()[5]) == digest(published))
         #expect(try digest(canonical(JSONDecoder().decode(NetworksCatalog.self, from: published))) == digest(published), "reading and writing it changes nothing")
     }
     // @spec CLI-PLAY-001, CLI-UI-124
@@ -94,7 +95,7 @@ private func fifth(_ s: MachineState) -> MachineState {
     private func plain(_ s: SectionPanel) -> SectionPanel { var s = s; s.rows = s.rows.map(plain); s.closed = s.closed.map(plain); s.built = s.built.map(plain); return s }
     // Pins: up to Supercomputer networks.1 keeps every price, rate and design (economy, What state 5 keeps).
     // @spec CLI-UI-124
-    @Test(arguments: ["logicGate", "register", "adder", "processor", "computer", "workstation"]) func theMainScreenIsTheSameAsUnderTheEarlierRules(_ stage: String) async throws {
+    @Test(.enabled(if: !playsFixed), arguments: ["logicGate", "register", "adder", "processor", "computer", "workstation"]) func theMainScreenIsTheSameAsUnderTheEarlierRules(_ stage: String) async throws {
         let own = { (s: inout MachineState) in
             s.cores = 120; s.memory = 60; s.cycles = "123456789012" + (["computer", "workstation"].contains(stage) ? "000000000000" : ""); s.designs = built("copper")
             if stage != "logicGate" { s.upgrades = [bought("clock", 3)] }
@@ -119,7 +120,7 @@ private func fifth(_ s: MachineState) -> MachineState {
         await p.show(networked("dataCenter") { $0.cycles = String(repeating: "9", count: 60) }, g)
         #expect(g.screen.panel.sections.map(\.section) == [.compute, .memory, .power] + [network].compactMap { $0 } + [.designs])
         let row = try #require(g.screen.panel.sections.first { $0.section == network }?.rows.first), q = try NetworksRules.quote(g.screen.state, move("link", "1"))
-        #expect(row.item == .link && row.price?.exact == q.price && row.owned?.exact == "2000000000000")
+        #expect(row.item == .link && row.price?.exact == q.price && row.owned?.exact == g.screen.state.networks?.links)
         let shares = try #require(q.present).shares
         #expect(g.screen.panel.sections.first { $0.section == network }?.share == shares.filter { ["link"].contains($0.item) }.reduce(0) { $0 + $1.bps } / 100)
     }
@@ -145,12 +146,12 @@ private func fifth(_ s: MachineState) -> MachineState {
         let row = try #require(((g.designs?.rows ?? []) + (g.designs?.closed ?? [])).first { $0.item == Item("backbone") }), need = try #require(row.needs.first)
         #expect(need.item == .link && need.wanted?.exact == wanted && need.has?.exact == Digits.subtract(wanted, "1") && need.wanted?.short != need.has?.short, "one link is missing and the row shows it")
     }
-    // Pins: Blade servers make cores and memory 4 times as strong (economy, Designs).
+    // Pins: Blade servers make cores and memory 4 times as strong, and 5 times under fixed prices (economy, Designs).
     // @spec CLI-UI-129
     @Test func aDesignWithTwoEffectsNamesBothInOneLine() async throws {
         let (_, g) = try await Phone.networker(networked("dataCenter") { $0.cycles = String(repeating: "9", count: 60) })
         let row = try #require(g.designs?.rows.first { $0.item == Item("blades") }), q = try NetworksRules.quote(g.screen.state, move("blades", "1"))
-        for text in [row.about, row.brief] { #expect(says(text, "core", "memory", "4") && text?.contains("\n") == false, "\(text ?? "nothing")") }
+        for text in [row.about, row.brief] { #expect(says(text, "core", "memory", playsFixed ? "5" : "4") && text?.contains("\n") == false, "\(text ?? "nothing")") }
         let gain = Digits.subtract(try #require(q.after).rates.operationsMilli, try #require(q.present).rates.operationsMilli)
         #expect(row.change == Amount(milli: gain) && row.effect == nil)
     }
@@ -166,7 +167,7 @@ private func fifth(_ s: MachineState) -> MachineState {
     private func reach(_ stage: String, from: String, _ step: Int) async throws -> (Phone, Game, Card) {
         let goal = rungs().first { $0.stage == stage && $0.number == 1 }!.operations, (p, g) = try await Phone.networker(networked(from, step) {
             // Steps in between are passed in the same second only by a very fast machine.
-            if step == 1, stage == "edgeNetwork" { $0.networks!.links = "2" + String(repeating: "0", count: 32) } else { $0.operations = Digits.subtract(goal, "1") }
+            if step == 1, stage == "edgeNetwork" { $0.networks!.links = "2" + String(repeating: "0", count: playsFixed ? 42 : 32) } else { $0.operations = Digits.subtract(goal, "1") }
         })
         await p.play(g, 3, step: 1)
         try #require(g.screen.state.has(stage))
@@ -214,7 +215,7 @@ private func fifth(_ s: MachineState) -> MachineState {
     }
 }
 
-@MainActor @Suite(.timeLimit(.minutes(1))) struct NetworksOnTwoDevices {
+@MainActor @Suite(.enabled(if: !playsFixed), .timeLimit(.minutes(1))) struct NetworksOnTwoDevices {
     // @spec CLI-SYNC-034
     @Test func everySyncNamesTheBuild() async throws {
         let p = Phone(); let g = try await p.launch(build: 77); await g.idle(); await p.play(g, 5)

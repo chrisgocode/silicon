@@ -16,7 +16,7 @@ private func thinking(_ c: NetworksCatalog = networks, _ change: (inout MachineS
 private func halfway(_ share: Double = 0.5, _ change: (inout MachineState) -> Void = { _ in }) -> MachineState {
     let goal = networks.challenges[0].operations + "000"
     // Links that finish it within a day, as a player's would.
-    return networked("quantumComputer", 1) { $0.networks!.links = "1" + String(repeating: "0", count: 40); $0.networks!.challenge = .init(item: "firstThought", goal: goal, done: Digits.times(String(goal.dropLast(3)), Int(share * 1000))); change(&$0) }
+    return networked("quantumComputer", 1) { $0.networks!.links = "1" + String(repeating: "0", count: playsFixed ? 54 : 40); $0.networks!.challenge = .init(item: "firstThought", goal: goal, done: Digits.times(String(goal.dropLast(3)), Int(share * 1000))); change(&$0) }
 }
 private func seconds(_ work: String, at rate: String) -> Int { Int((Double(work)! / Double(rate)!).rounded(.up)) }
 /// Seconds that the last thing on offer takes, as the page of jobs would show it.
@@ -42,8 +42,8 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         for tile in tiles.prefix(3) { #expect(tile.closed && says(tile.line, "next sync"), "\(tile)") }
         #expect(tiles.last.map { !$0.closed && $0.line == "On" } == true)
         // The active rules need a newer app.
-        p.cloud.catalogs["networks.1"] = reworked { $0.minimumBuild = 900 }
-        p.cloud.bootstrap = ["active": p.cloud.reference(p.cloud.catalogs["networks.1"]!), "migratesFrom": ["machines.3"], "minimumBuild": 1]
+        p.cloud.catalogs[networks.catalogId] = reworked { $0.minimumBuild = 900 }
+        p.cloud.bootstrap = ["active": p.cloud.reference(p.cloud.catalogs[networks.catalogId]!), "migratesFrom": ["machines.3"], "minimumBuild": 1]
         await p.connect(g)
         try #require(g.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
         for tile in g.screen.hub.tiles.prefix(3) { #expect(says(tile.line, "update") && !says(tile.line, "sync"), "\(tile)") }
@@ -150,7 +150,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         }
         let p = Phone(online: false); p.engine.ignores = ["markets"]; p.ships = [Later(networks)]
         let g = try await p.launch(), tiles = g.screen.hub.tiles
-        try #require(g.screen.state.stateVersion == 5)
+        try #require(g.screen.state.stateVersion == networks.ruleVersion)
         #expect(tiles.map(\.system) == HubSystem.allCases && tiles.allSatisfy { !$0.name.isEmpty && !$0.line.isEmpty })
     }
 }
@@ -195,7 +195,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         await p.show(try busy(), g); slots = g.screen.hub.jobs.slots; try #require(slots.count == 2)
         #expect(slots.map(\.name) == ["Proteins", "Weather"], "in the order of their start")
         let pay = try #require(g.screen.state.networks?.tasks.running.last?.pay)
-        #expect(slots[1].pays.map { !$0.isEmpty } == true && slots[1].pays?.contains(Amount(milli: Digits.times(pay, 2)).short) == true, "the pay with the skill that doubles it")
+        #expect(slots[1].pays.map { !$0.isEmpty } == true && slots[1].pays?.contains(Amount(milli: String(Digits.times(pay, 10_000 + everyNetworkSkill.first { $0.item == "reputation" }!.effects[0].bonus).dropLast(4))).short) == true, "the pay with the skill that raises it")
         await p.show(networked("dataCenter"), g); #expect(g.screen.hub.jobs.slots.isEmpty && g.screen.hub.jobs.offers.isEmpty)
     }
     // Pins: the offers of a machine that has done nothing yet are the first kinds of each length (economy, Jobs).
@@ -362,7 +362,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         let c = further ? longer : networks, (p, g) = try await Phone.networker(thinking(c), c), row = try #require(g.screen.hub.breakthroughs.open.first)
         #expect(says(row.question, "for good", further ? "next Challenge" : "later update") && !says(row.question, further ? "later update" : "next Challenge"))
         #expect(await g.tap(.breakthrough(row.item, offered: g.screen.hub.breakthroughs.open.map(\.item))) == .saved)
-        #expect(g.screen.state.networks?.breakthroughs == [.init(item: "photonic", bonuses: [60_000])])
+        #expect(g.screen.state.networks?.breakthroughs == [.init(item: "photonic", bonuses: c.breakthroughs[0].effects.map(\.bonus))])
         await p.sync(g)
         #expect(p.decided.count == 1 && p.decided.first?["kind"] as? String == "chooseBreakthrough" && p.decided.first?["item"] as? String == "photonic")
     }

@@ -97,7 +97,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -171,6 +171,9 @@ enum Rulebook: Decodable, Sendable, Equatable {
     var catalogId: String { switch self { case .foundation(let c): c.catalogId; case .machines(let c): c.catalogId; case .designs(let c): c.catalogId; case .skills(let c): c.catalogId; case .networks(let c): c.catalogId } }
     var minimumBuild: Int { switch self { case .foundation(let c): c.minimumBuild; case .machines(let c): c.minimumBuild; case .designs(let c): c.minimumBuild; case .skills(let c): c.minimumBuild; case .networks(let c): c.minimumBuild } }
     var ruleVersion: Int { switch self { case .foundation(let c): c.ruleVersion; case .machines(let c): c.ruleVersion; case .designs(let c): c.ruleVersion; case .skills(let c): c.ruleVersion; case .networks(let c): c.ruleVersion } }
+    /// Whether prices and saved Cycles rise with a stage, as under rules 2 to 5.
+    // @spec CLI-UI-134, CLI-UI-135
+    var risingPrices: Bool { ruleVersion < 6 }
     /// Parts, upgrades, designs and projects, which all rules from 3 on list in the same way.
     var goods: Goods? { switch self { case .foundation, .machines: nil; case .designs(let c): Goods(c); case .skills(let c): Goods(c); case .networks(let c): Goods(c) } }
     /// Steps and skills, which rules 4 and 5 share.

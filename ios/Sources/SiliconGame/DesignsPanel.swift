@@ -2,12 +2,12 @@ import Foundation
 
 // The main screen under rule version 3, and all of it that rule 4 shares. Names come from the catalog and every number from the engine.
 extension Panel {
-    // @spec CLI-UI-051, CLI-UI-052, CLI-UI-053, CLI-UI-059, CLI-UI-065, CLI-UI-067
+    // @spec CLI-UI-051, CLI-UI-052, CLI-UI-053, CLI-UI-059, CLI-UI-065, CLI-UI-067, CLI-UI-137
     init(_ s: MachineState, _ c: Goods, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
         let shop = try Shop(s, c, rules, batch), now = shop.output, extra = shop.extra, boost = extra.overclock, power = s.has(c.opening(.supply))
         self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) },
             overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), boost.seconds), finished: "Every stage is reached")
-        batches = power ? Batch.allCases : []
+        batches = power || !rules.catalog.risingPrices ? Batch.allCases : []
         // Overclock lasts seconds. With it, every waiting time would jump twice.
         income = (Double(now.rates.cyclesMilli) ?? 0) / 1000 / (overclock.active ? Double(boost.cyclesBps) / 10_000 : 1)
         let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
@@ -95,7 +95,7 @@ private struct Shop {
     init(_ s: MachineState, _ c: Goods, _ rules: Rules, _ batch: Batch) throws {
         let present = try rules.present(s)
         guard let extra = present.extra else { throw EngineFailure(cause: "no present effects") }
-        self.s = s; self.c = c; self.batch = s.has(c.opening(.supply)) ? batch : .one; self.extra = extra; output = present.output; machine = try rules.asking(s)
+        self.s = s; self.c = c; self.batch = s.has(c.opening(.supply)) || !rules.catalog.risingPrices ? batch : .one; self.extra = extra; output = present.output; machine = try rules.asking(s)
     }
     /// One thing alone, as its row shows it. Nil if it is not for sale.
     func offer(_ item: Item) throws -> Upgrade? {

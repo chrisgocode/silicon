@@ -94,12 +94,12 @@ extension Rulebook {
 }
 extension Card {
     /// `s` is on the rules in `c`. `before` and `after` are rates in thousandths and only belong to a change of rules.
-    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105, CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-025
+    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105, CLI-UI-125, CLI-UI-131, CLI-UI-132, CLI-UI-134, CLI-UI-135, CAT-MIG-025
     init(_ told: Record.Told, _ c: Rulebook, away limit: Int?) {
         let stages = c.stages.filter { told.stages.contains($0.feature) }.map { Stage(feature: $0.feature, name: Words.name($0.feature), speed: $0.speed, opens: c.opens($0.feature)) }
         let each = stages.map { "\($0.name) reached." + ($0.speed > 1 ? " Production is \($0.speed) times faster." : "") + ($0.opens.isEmpty ? "" : " It opens \(Words.list($0.opens)).") }
         let new = c.networks.map { News(told, $0, limit) }
-        let grew = "Prices and saved Cycles grew together, so your Cycles buy as much as before."
+        let grew = c.risingPrices ? "Prices and saved Cycles grew together, so your Cycles buy as much as before." : "Prices stay the same."
         if let before = told.before, let after = told.after {
             let from = Amount(milli: before), to = Amount(milli: after), skill = c.growth?.plans?.name
             let again = told.plan ? " Automatic research was turned off, because prices changed. " + (skill.map { "It now needs the skill \($0)." } ?? "Set it again if you want it.") : ""
@@ -113,6 +113,7 @@ extension Card {
             let text = ([grew + (told.insights.map { " You also received \(Words.insights($0))." } ?? "")] + (new?.lines ?? [])).joined(separator: " ")
             self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
         }
+        if kind == .stages { prices = c.risingPrices ? "Prices and your Cycles grew together." : "Prices stay the same." }
         if let new { links = new.links; branches = new.branches; away = new.away }
     }
 }
@@ -120,10 +121,11 @@ extension Card {
 // @spec CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-031
 private struct News {
     var links: [HubSystem] = [], branches: [String] = [], away: String?, lines: [String] = []
-    private let next: String?
+    private let next: String?, fixed: Bool
     init(_ told: Record.Told, _ c: NetworksCatalog, _ limit: Int?) {
         let new = { told.stages.contains($0) }
-        next = c.stages.contains { $0.feature == "dataCenter" } ? Words.name("dataCenter") : nil
+        fixed = c.ruleVersion > 5
+        next = told.from ?? 0 < 5 && c.stages.contains { $0.feature == "dataCenter" } ? Words.name("dataCenter") : nil
         if c.parts.contains(where: { $0.item == "link" && $0.from.map(new) == true }) { lines.append("Links are a new part. They raise production too.") }
         if new(c.tasks.from) { links.append(.jobs); lines.append("Jobs are open in the Hub.") }
         for one in c.challenges where new(one.from) { links.append(.challenge); lines.append("The Challenge \(one.name) has started.") }
@@ -136,8 +138,10 @@ private struct News {
     }
     func move(from: String, to: String, _ names: [String], _ told: Record.Told, _ grew: String, _ larger: String, _ further: String, _ tree: String) -> String {
         var all = ["Production went from \(from) to \(to) Operations per second."]
+        // The rule that people notice first, so it stands before what the move brought.
+        if fixed { all.append("A new stage no longer raises prices, and you received many more parts.") }
         if names.isEmpty { if let next { all.append("\(next) comes next, after Supercomputer.") } }
-        else { all += ["You reached \(Words.list(names)). \(grew)"] + lines }
+        else { all += ["You reached \(Words.list(names))." + (fixed ? "" : " " + grew)] + lines }
         if tree.isEmpty, let paid = told.insights, paid > 0 { all.append("You have \(Words.insights(paid)).") }
         if let better = told.stronger, !better.isEmpty { all.append("\(Words.list(better)) became stronger.") }
         return all.joined(separator: " ") + " Nothing was taken away." + larger + tree + further

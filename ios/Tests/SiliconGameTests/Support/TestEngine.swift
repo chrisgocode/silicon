@@ -24,7 +24,7 @@ struct TestEngine: SimulationEngine {
     struct Rates: Codable { var operationsMilli: String, cyclesMilli: String }
     struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [String]? = nil }
 
-    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4,5],"stateVersions":[1,2,3,4,5]}"#.utf8) }
+    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4,5,6],"stateVersions":[1,2,3,4,5]}"#.utf8) }
     private struct Which: Decodable { struct Rules: Decodable { var ruleVersion: Int }; var catalog: Rules }
     private struct Machines: Decodable { var catalog: MachinesCatalog, state: MachineState?, events: [Event]?, action: Move? }
     private struct Failed: Codable { var result = "fault"; var cause: String }

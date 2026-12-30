@@ -52,9 +52,9 @@ enum Words {
 }
 
 extension Amount {
-    private static let units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"]
+    private static let units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", "Uvg", "Dvg", "Tvg", "Qav", "Qiv", "Sxv", "Spv", "Ovg", "Nvg", "Tg", "Utg", "Dtg", "Ttg", "Qat", "Qit", "Sxt", "Spt", "Otg", "Ntg", "Qag"]
     /// Three digits and a unit, rounded down, so a price never looks affordable when it is not.
-    // @spec CLI-UI-003, CLI-UI-068
+    // @spec CLI-UI-003, CLI-UI-068, CLI-UI-138
     init(_ exact: String) {
         let whole = exact.split(separator: ".")[0]
         guard whole.count > 3 else { self.init(short: exact, exact: exact); return }

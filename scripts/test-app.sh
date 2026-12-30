@@ -25,7 +25,10 @@ find App UITests Sources Tests -name '*.swift' -print0 | xargs -0 swiftc -fronte
 limited "${BUILD_LIMIT:-900}" swift build --build-tests >.build/build.log 2>&1 || { code=$?; grep -A6 'error:' .build/build.log || tail -30 .build/build.log; echo "The build failed ($code). Everything it said: ios/.build/build.log"; exit 1; }
 echo "Built after $((SECONDS - started)) s"
 
-code=0; limited "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@" >"$log" 2>&1 || code=$?
+run() { limited "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@"; }
+code=0; run "$@" >"$log" 2>&1 || code=$?
+# Everything about the Hub, jobs and four sections once more with fixed prices.
+[ $# -gt 0 ] || SILICON_RULES=networks.2 run --filter 'HubTests|NetworksTests' >>"$log" 2>&1 || code=$?
 grep -aE '^.{0,12}(✘|↳)|Fatal error|Test run with' "$log" | grep -avE 'Testing Library Version|Target Platform' | cut -c1-600 || true
 if [ $code -ge 124 ] && [ $code -ne 134 ]; then
   echo "Stopped after the time limit or by a signal ($code). Started but not finished:"

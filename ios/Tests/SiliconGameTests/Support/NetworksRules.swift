@@ -41,21 +41,28 @@ enum NetworksRules {
     }
 }
 
-let networkCorpus: [CorpusCase] = try! JSONDecoder().decode([CorpusCase].self, from: Data(contentsOf: repository.appendingPathComponent("engine/corpus/networks-1.json")))
-/// networks.1, taken from the shared corpus.
-let networks: NetworksCatalog = { struct Input: Decodable { var catalog: NetworksCatalog }; return try! JSONDecoder().decode(Input.self, from: Data(networkCorpus[0].input.utf8)).catalog }()
+private func shared(_ name: String) -> [CorpusCase] { try! JSONDecoder().decode([CorpusCase].self, from: Data(contentsOf: repository.appendingPathComponent("engine/corpus/\(name).json"))) }
+private func rules(_ from: [CorpusCase]) -> NetworksCatalog { struct Input: Decodable { var catalog: NetworksCatalog }; return try! JSONDecoder().decode(Input.self, from: Data(from[0].input.utf8)).catalog }
+let networkCorpus = shared("networks-1"), fixedCorpus = shared("networks-2")
+/// networks.1 and networks.2, taken from the shared corpus. A test app may use both.
+let rising = rules(networkCorpus), steady: NetworksCatalog = { var c = rules(fixedCorpus); c.minimumBuild = rising.minimumBuild; return c }()
+/// The rules that the tests of the Hub, jobs and four sections play by. `scripts/test-app.sh` runs them a second time with fixed prices.
+let playsFixed = ProcessInfo.processInfo.environment["SILICON_RULES"] == "networks.2"
+let networks = playsFixed ? steady : rising
 func reworked(_ change: (inout NetworksCatalog) -> Void) -> NetworksCatalog { var c = networks; change(&c); return c }
 func rungs(_ c: NetworksCatalog = networks) -> [StepOf] { c.stages.flatMap { s in [StepOf(stage: s.feature, number: 1, operations: s.operations, insights: s.insights)] + s.steps.enumerated().map { StepOf(stage: s.feature, number: $0 + 2, operations: $1.operations, insights: $1.insights) } } }
 let everyNetworkSkill = networks.tree.flatMap { $0.places.flatMap { $0 } }
 
-/// A machine of rule 5 that has just reached this step and everything before it, with about as many parts as a player has there.
+/// A machine of these rules that has just reached this step and everything before it, with about as many parts as a player has there.
 func networked(_ stage: String, _ step: Int = 1, _ c: NetworksCatalog = networks, _ change: (inout MachineState) -> Void = { _ in }) -> MachineState {
     var s = MachineState(); let all = rungs(c), count = all.firstIndex { $0.stage == stage && $0.number == step }! + 1, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)]
-    s.stateVersion = 5; s.operations = all[count - 1].operations; s.steps = count; s.insights = all.prefix(count).reduce(0) { $0 + $1.insights }
+    s.stateVersion = c.ruleVersion; s.operations = all[count - 1].operations; s.steps = count; s.insights = all.prefix(count).reduce(0) { $0 + $1.insights }
     s.speed = passed.reduce("1") { Digits.times($0, $1.speed) }; s.priceLevel = passed.reduce("1") { Digits.times($0, $1.prices) }
     s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
     s.rebuild = i >= 2; s.goal = .init(feature: next.feature, operations: next.operations)
-    let parts = ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000", "computeGrid": "5000000000000000", "quantumComputer": "3000000000000000000", "neuralNetwork": "20000000000000000000000"][stage] ?? "1000"
+    var parts = ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000", "computeGrid": "5000000000000000", "quantumComputer": "3000000000000000000", "neuralNetwork": "20000000000000000000000"][stage] ?? "1000"
+    // Without rising prices a player owns far more of them.
+    if c.ruleVersion > 5 { parts += "0000000" }
     var n = MachineState.Networks(); n.cores = parts; n.memory = parts; n.supplies = i >= 2 ? parts : "0"; n.links = s.has("dataCenter") ? parts : "0"; n.tasks.auto = true
     s.networks = n
     // The first Challenge runs from its stage on.
@@ -77,13 +84,13 @@ func job(_ item: String) -> TestEngine.Move { .init(kind: "startTask", item: ite
 func thought(_ item: String) -> TestEngine.Move { .init(kind: "chooseBreakthrough", item: item, quotedCost: nil, ceiling: nil) }
 
 extension Phone {
-    /// A phone with an app that knows all five rule versions, and a synced machine with jobs in this state.
+    /// A phone with an app that knows every rule version, and a synced machine with jobs in this state.
     static func networker(_ state: MachineState, _ catalog: NetworksCatalog = networks) async throws -> (Phone, Game) {
         let p = Phone(); p.offerNetworks(catalog)
         let g = try await p.launch(); await g.idle()
         p.cloud.saves[p.save.id]!.catalog = catalog; p.become(state)
         await p.connect(g)
-        try #require(g.screen.state.stateVersion == 5, "the app reads a save on the rules with jobs")
+        try #require(g.screen.state.stateVersion == catalog.ruleVersion, "the app reads a save on the rules with jobs")
         try #require(g.screen.status == .synced)
         p.cloud.forget()
         return (p, g)

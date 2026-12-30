@@ -1,6 +1,6 @@
 import XCTest
 
-// The scenarios begin with a machine on networks.1. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
+// The scenarios begin with a machine on the newest rules, networks.2. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
 // Data Center, `hub.choice` can choose its first Breakthrough, and `hub.skills` has every branch open with 200 Insights and nothing learned.
 // These tests hold on every supported phone. Run them on one with 375 by 667 points as well as on the usual one.
 

@@ -351,11 +351,11 @@ actor Store {
         if rules.catalog.ruleVersion > self.rules.catalog.ruleVersion {
             // From rule 2 on the factors of earlier stages are already in production, so only new ones are news.
             let new = rules.catalog.stages(next).filter { old.stateVersion < 2 || !old.has($0) }
-            // A machine that came from rule 3 moved with its goal, so the higher number is not a longer way.
-            let from = self.rules.catalog.ruleVersion, further = from == 3 && rules.catalog.ruleVersion > 3 ? nil : rules.catalog.further(next, than: self.rules.catalog)?.feature
+            // A machine that came from rule 3 moved with its goal, so the higher number is not a longer way. Entering fixed prices brings the next step at once.
+            let from = self.rules.catalog.ruleVersion, further = from == 3 && rules.catalog.ruleVersion > 3 || !rules.catalog.risingPrices ? nil : rules.catalog.further(next, than: self.rules.catalog)?.feature
             return .init(stages: new, before: try self.rules.rate(old), after: try rules.rate(next), plan: old.repeatCeiling != nil || old.plan != nil, further: further,
                 insights: next.insights > 0 ? next.insights : nil, from: from, factor: try rules.growth(old),
-                branches: rules.catalog.networks == nil ? nil : opened(nil, next, rules), stronger: self.rules.catalog.growth.flatMap { a in rules.catalog.growth.map { Words.stronger(a, old, $0, next) } })
+                branches: rules.catalog.networks == nil ? nil : opened(from < 5 ? nil : old, next, rules), stronger: self.rules.catalog.growth.flatMap { a in rules.catalog.growth.map { Words.stronger(a, old, $0, next) } })
         }
         guard !rules.catalog.stages.isEmpty else { return nil }
         var t = record.told ?? .init(stages: [])

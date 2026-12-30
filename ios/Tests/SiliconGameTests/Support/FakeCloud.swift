@@ -221,9 +221,9 @@ final class FakeCloud: Transport, @unchecked Sendable {
         case "POST /v1/migrations":
             save.history[save.revision] = save.state; save.rules[save.revision] = save.catalog
             let before = save.catalog; save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil
-            // Up to rule 4 a plan needs every project to stay the same, and from rule 5 on only its own.
+            // Up to rule 4 a plan needs every project to stay the same, and from rule 5 on only its own. The move to fixed prices keeps it.
             let projects = { (c: any Published) -> [[String]]? in ((c as? NetworksCatalog)?.research ?? (c as? SkillsCatalog)?.research)?.map { [$0.feature, $0.baseCost, "\($0.costPower) \($0.limit)"] } }, own = save.state.plan?.order ?? []
-            let same = if let a = projects(before), let b = projects(save.catalog) { save.catalog is NetworksCatalog ? a.filter { own.contains($0[0]) } == b.filter { own.contains($0[0]) } : a == b } else { false }
+            let same = if (before is SkillsCatalog || (before as? NetworksCatalog).map { $0.ruleVersion < 6 } == true) && (save.catalog as? NetworksCatalog).map({ $0.ruleVersion > 5 }) == true { true } else if let a = projects(before), let b = projects(save.catalog) { save.catalog is NetworksCatalog ? a.filter { own.contains($0[0]) } == b.filter { own.contains($0[0]) } : a == b } else { false }
             if !same { save.state.plan = nil }
             guard let moved = try? TestEngine.run([], from: save.state, catalog: save.catalog).0 else { return fail(409, "unsupportedVersion") }
             save.state = moved; save.revision += 1; saves[save.id] = save

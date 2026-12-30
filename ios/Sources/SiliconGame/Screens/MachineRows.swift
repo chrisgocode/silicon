@@ -48,7 +48,7 @@ struct StageLadder: View {
     }
 }
 /// Stages that were reached, or a move to new rules. Opened from the stage notice on Machine.
-// @spec CLI-UI-028, CLI-UI-029, CLI-UI-031, CLI-UI-032
+// @spec CLI-UI-028, CLI-UI-029, CLI-UI-031, CLI-UI-032, CLI-UI-134
 struct StageCard: View {
     let card: Card, open: (HubSystem) -> Void, tree: () -> Void, close: () -> Void
     var body: some View {
@@ -70,7 +70,7 @@ struct StageCard: View {
             if card.kind == .newRules { Text(card.text).font(.pixel(21)) }
             else {
                 if let paid = card.insights { line("gem", "+" + Words.insights(paid), "You received " + Words.insights(paid)) }
-                Text("Prices and your Cycles grew together.").font(.pixel(21)).foregroundStyle(Color.faint)
+                Text(card.prices).font(.pixel(21)).foregroundStyle(Color.faint)
             }
             Button("Continue", action: close).buttonStyle(ArcadeKey(color: .sea, wide: true)).accessibilityIdentifier("card.close")
         }.accessibilityElement(children: .contain).accessibilityIdentifier("card.details")

@@ -496,7 +496,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-UI-135**: When a save moves to rule 6, the card of CLI-UI-031 (new rule version) shall say that a stage no longer raises prices and that the machine received more parts, and shall list no prices.
 - [ ] **CLI-UI-136**: While playing a rule 6 save, the app shall apply the requirements that name a rule 5 save, except where one that names rule 6 says otherwise.
 - [ ] **CLI-UI-137**: While Build shows a machine under rule 6, the app shall offer every purchase quantity, the largest affordable one included, from the first purchase on.
-- [ ] **CLI-UI-138**: When showing an amount of up to 10^120, the app shall use a unit of its own instead of an exponent.
+- [ ] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^126, the app shall use a unit of its own of at most three letters for every step of 1,000.
 
 ## The living machine
 
