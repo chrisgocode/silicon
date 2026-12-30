@@ -359,6 +359,17 @@ describe('two devices under rule 5', () => {
     combined(later, base, [3, job('weather')], [12, know('longBurst')], [2488, know('dense')], [112, job('traffic')], [4])
     expect(await receipt(ipad, own.events[0]!)).toMatchObject({ status: 'accepted' })
   })
+  // Pins: a device that adopted the combined save does not build on the left-out decision any more.
+  // @spec MCH-UP-020
+  test('a device that adopted the combination goes on without the job that was left out', async () => {
+    const { base, first, phone, ipad } = await diverge([[3, job('weather')], [2500, know('dense')]], [[5, job('proteins')], [10, know('longBurst')]], network)
+    const seen = ipad.head, step = (from: NetworksState, ...steps: Step[]) => tell(from, ...steps).events
+    // The phone has not heard of the combination and is confirmed first, so the iPad's save is no longer part of the confirmed line.
+    combined(await phone.upload(step(first.head.state, [40, know('wide')]), { base: first.head.position, catalogId: 'networks.1' }), base, [3, job('weather')], [12, know('longBurst')], [2488, know('dense')], [40, know('wide')])
+    // Had the Proteins job run, it would hold the only slot here.
+    const later = await ipad.upload(step(seen.state, [50, job('traffic')], [2]), { base: seen.position, catalogId: 'networks.1' })
+    combined(later, base, [3, job('weather')], [12, know('longBurst')], [2488, know('dense')], [40, know('wide')], [10, job('traffic')], [2])
+  })
 })
 
 describe('two devices on different catalogs', () => {
@@ -409,6 +420,19 @@ describe('two devices on different catalogs', () => {
     expect(outcome.status).toBe('committed')
     expect((await ipad.sync()).head).toMatchObject({ position: cloud.position, state: cloud.state })
     expect((await ipad.sync()).conflicts).toEqual([])
+  })
+  // The phone moved first and plays on without a connection, while the iPad's older decisions are confirmed behind its move.
+  // @spec MCH-MERGE-005, MCH-MERGE-030
+  test.each([['a decision', true], ['only time', false]] as const)('a device that moved by itself and brings %s after the other device was confirmed', async (_, decided) => {
+    const { phone, ipad, cloud, outcome } = await apart([], [[5, know('lanes')], [4]]), mine = story<NetworksState>(c, cloud.state, decided ? [7, know('dense')] : [7])
+    expect(outcome.status).toBe('committed')
+    const o = await phone.upload(mine.events, { base: cloud.position, catalogId: 'networks.2' })
+    if (!decided) { expect(o.status).toBe('committed'); return void expect((await phone.sync()).head).toMatchObject({ position: outcome.head.position, state: outcome.head.state }) }
+    expect(o.status).toBe('review')
+    const shown = await phone.conflict(o.conflictId)
+    expect(shown).toMatchObject({ reason: 'migration', cloud: { catalog: { catalogId: 'networks.2' }, state: outcome.head.state, purchaseCount: 0 }, proposed: { catalog: { catalogId: 'networks.2' }, state: mine.state, purchaseCount: 0 } })
+    expect(await phone.finish(await phone.resolve(shown, 'proposed'))).toMatchObject({ status: 'succeeded' })
+    expect((await ipad.sync()).head).toMatchObject({ catalog: { catalogId: 'networks.2' }, state: mine.state })
   })
   // @spec MCH-CONF-018
   test.each(['proposed', 'cloud'] as const)('with decisions on both sides the comparison speaks the later rules, and %s can be kept', async choice => {

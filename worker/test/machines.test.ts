@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import type { MachinesCatalog } from '../../engine/src/contract'
-import { Device, active, api, away, boost as overclock, buy, canonical, clock, event, foundation, got, machines, migrate, moved, pair, planOn, repeatOn, research, staff, take, uid, wait, worth, type Event } from './support/world'
+import { Device, active, api, away, boost as overclock, buy, canonical, clock, event, expected, foundation, got, machines, migrate, moved, pair, planOn, repeatOn, research, staff, take, uid, wait, worth, type Event } from './support/world'
 
 const current = async () => got(await api('GET', '/v1/bootstrap?build=1'), 200)
 const offer = async (catalog: object) => staff.call('POST', '/ops/v1/catalogs', undefined, { raw: JSON.stringify({ catalog, digest: await staff.digest(catalog), reason: 'Published in a test' }) })
@@ -262,17 +262,18 @@ describe('two devices under rule 2', () => {
     expect(o.status).toBe('review')
     expect((await d.conflict(o.conflictId)).reason).toBe('clock')
   })
-  // @spec MCH-CONF-017
-  test('a comparison across rules names the rules of each side, and the older one can still be chosen and moved', async () => {
+  // @spec MCH-CONF-017, MCH-CONF-018
+  test('a comparison across rules names the rules of each side, and the older one can be chosen in its moved form', async () => {
     const { phone, ipad } = await pair()
     await staff.publish(machines)
     await migrate(phone, 'machines.1')
     clock.advance(20)
+    await phone.upload([overclock(1)])
     const o = await ipad.upload([buy('core', '40', 10)]), c = await ipad.conflict(o.conflictId)
-    expect(c).toMatchObject({ reason: 'migration', cloud: { catalog: { catalogId: 'machines.1', digest: await staff.digest(machines) } }, proposed: { catalog: { catalogId: 'foundation.1', digest: await staff.digest(foundation) } } })
+    expect(c).toMatchObject({ reason: 'migration', cloud: { catalog: { catalogId: 'machines.1', digest: await staff.digest(machines) } }, proposed: { catalog: { catalogId: 'machines.1', digest: await staff.digest(machines) } } })
     expect(await ipad.finish(await ipad.resolve(c, 'proposed'))).toMatchObject({ status: 'succeeded' })
     const chosen = (await ipad.sync()).head
-    expect(chosen).toMatchObject({ catalog: { catalogId: 'foundation.1' }, state: { cores: 2 } })
-    expect((await migrate(ipad, 'machines.1')).state).toEqual(worth([], chosen.state))
+    expect(chosen).toMatchObject({ catalog: { catalogId: 'machines.1' }, state: { cores: 2 } })
+    expect(chosen.state).toEqual(worth([], expected([active(10), buy('core', '40', 10)])))
   })
 })

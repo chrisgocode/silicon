@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { Device, active, api, away, bindings, buy, canonical, clock, eventually, event, expected, foundation, got, migrate, moved, outage, pair, repeatOff, repeatOn, research, second, staff, uid } from './support/world'
+import { Device, active, api, away, bindings, buy, canonical, clock, eventually, event, expected, foundation, got, migrate, moved, outage, overclock, pair, repeatOff, repeatOn, research, second, staff, uid } from './support/world'
 
 const bootstrap = async () => got(await api('GET', '/v1/bootstrap?build=1'), 200)
 const reject = async (path: string, body: unknown, code: number) => { const r = await staff.call('POST', path, body); if (r.status === 201) { const c = await staff.confirm(r.body); expect(c.status).toBe(code) } else expect(r.status).toBe(code) }
@@ -223,16 +223,17 @@ describe('moving a save to new rules', () => {
     expect((await d.sync()).head.catalog.catalogId).toBe('foundation.1')
   })
   // Pins: history keeps the rules it was made with (content, migration and rollback).
-  // @spec CAT-MIG-007, MCH-MIG-004, MCH-MERGE-005
+  // @spec CAT-MIG-007, MCH-MIG-004, MCH-MERGE-005, MCH-CONF-018
   test('late history on the old rules is judged by the old rules, then compared', async () => {
     const { phone, ipad } = await pair()
     await staff.publish(second())
     await migrate(phone)
     clock.advance(20)
+    await phone.upload([overclock(1)])
     const o = await ipad.upload([buy('core', '40', 10)])
     expect(o.status).toBe('review')
     const c = await ipad.conflict(o.conflictId)
-    expect(c).toMatchObject({ reason: 'migration', proposed: { catalog: { catalogId: 'foundation.1' }, state: expected([active(10), buy('core', '40', 10)]) }, cloud: { catalog: { catalogId: 'foundation.2' } } })
+    expect(c).toMatchObject({ reason: 'migration', proposed: { catalog: { catalogId: 'foundation.2' }, state: expected([active(10), buy('core', '40', 10)]) }, cloud: { catalog: { catalogId: 'foundation.2' } } })
   })
   // @spec CAT-MIG-003, MCH-CONF-010
   test('an open conflict does not block the move', async () => {
