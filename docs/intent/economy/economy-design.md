@@ -1114,7 +1114,7 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Amounts have at most 256 digits. How numbers go on after that is decided before the Expansion era is designed. Eras after Awakening require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Amounts have at most 256 digits. The rules of the [Expansion era](../../high-level-design.md#the-expansion-era) raise this to 1,024. Eras after Awakening require new data and approval before their mechanics become active.
 
 ## Relies on
 

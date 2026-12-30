@@ -19,7 +19,7 @@ Today's nine stages keep their names and places, so no save is set back. 21 new 
 | **2 · Machines** (live) | Adder, Processor, Computer, Workstation, Server, Supercomputer | Power, heat, research plans | 1 week |
 | **3 · Networks** | Data Center, Edge Network, Compute Grid, Quantum Computer, Neural Network | A fourth section, Network, and **workloads** | 2 weeks more |
 | **4 · Awakening** | Artificial Intelligence, General Intelligence, Superintelligence, Autonomous Factory, Planetary Network, Planetary Computer | **AI companions** | About 12 days more |
-| **5 · Expansion** | Orbital Computer, Lunar Grid, Dyson Swarm, Matrioshka Brain, Interstellar Network | **Sites** that run on their own and send back what they make | 4 weeks more |
+| **5 · Expansion** | Orbital Computer, Lunar Grid, Dyson Swarm, Matrioshka Brain, Interstellar Network | **Sites** that run on their own and send back what they make | About 12 days more |
 | **6 · Infinite** | Galactic Intelligence, Black Hole Computer, Reality Simulator, Universe Engine, Digital Singularity | **Simulated universes** | No end |
 
 From the Networks era on, every era has a **Grand Challenge**.
@@ -68,6 +68,10 @@ A workload is a job for your machine, such as predicting the weather. You choose
 **This was the first draft.** The [phase 1 review](awakening-phase-1-review.md) has the present version, without places and with four other names.
 
 Nova, Frost, Echo, Atlas, Oracle, Pulse, Swarm, Muse and Void. You start with one place and get more later. They learn by training, and certain pairs strengthen each other. **Every one of them is found by playing**, never by chance and never for money.
+
+### Era 5: Expansion
+
+The [phase 1 review](expansion-phase-1-review.md) has the present version.
 
 ### Grand Challenges and Breakthroughs
 

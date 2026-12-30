@@ -43,7 +43,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Planetary Network | 5.4 × 10^144 | × 10 | Its Breakthrough, and the last companion |
 | | Planetary Computer | 1.1 × 10^156 | × 10 | The largest jump, with all nine, and the end of the era |
 
-The first four eras are built. The goals of Awakening were measured with a scripted player. Two more are planned after it, each with its own update: **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first four eras are built. The goals of Awakening were measured with a scripted player. Two more follow, each with its own update: [Expansion](#the-expansion-era) with sites that run on their own is designed, and **Infinite** with simulated universes is planned. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
@@ -146,9 +146,48 @@ It starts right after Neural Network V. **The goal is ten to fourteen days** for
 
 **A machine that is ahead receives what it has earned at once.** It passes those stages and meets their companions together. All of them work from the first moment.
 
-**The numbers have a budget.** The era ends below 10^170 Operations, and an amount can have 256 digits. How numbers go on after that is decided before the design of the Expansion era.
+**The numbers have a budget.** The era ends below 10^170 Operations, and an amount can have 256 digits. The [Expansion era](#the-expansion-era) brings more room.
 
 **Why no team with places.** The first plan had one place at first and more later. Then a new companion would sit on a bench and give nothing, a stronger one would push out a favorite, and swapping before every absence would be the best way to play. A page with a training key of its own would be one more thing to visit every day.
+
+### The Expansion era
+
+This era is designed and not built. It starts right after Planetary Computer V. **The goal is ten to fourteen days** for a regular player, with something new at least once a day.
+
+**A site is a small copy of the machine in another place. It starts as one transistor and passes through every stage the player knows, by itself.** There are 20 of them, from Transistor to Planetary Computer. The first take minutes, the last take hours. What took the player weeks happens again in days, and the player watches it.
+
+| Stage | Place | What it adds |
+|---|---|---|
+| Orbital Computer | **Orbit** | The first site |
+| Lunar Grid | **Moon** | **Twenty-four hours alone** instead of twelve, free with the stage |
+| Dyson Swarm | **Sun** | Overclock also speeds up every site |
+| Matrioshka Brain | **Jupiter** | A finished site grows a **second layer**. The third Grand Challenge |
+| Interstellar Network | **Proxima** | Its Breakthrough, and the largest jump |
+
+- **A site gives from its first second, and more with every stage it reaches.** It makes the whole machine faster, and it makes its leader's one effect stronger. Nothing has to be collected.
+- **A site grows with the time in which the machine runs,** also while the player is away, within the time alone. It grows by hours and not by Operations, so a machine that is far ahead does not finish it in a minute.
+- **A site cannot fail, stop, shrink or be lost.** It has no price list, no Cycles of its own and no timer that asks for attention.
+- **Opening a place is one tap and costs Insights.** The steps of the era pay enough for every place as soon as it opens, also for a player who has spent everything before.
+
+**A companion leads each site.** The player chooses who goes. Whoever leaves keeps helping at home exactly as before, so sending somebody never takes anything away. The site makes that companion's effect stronger, and that is what gives each machine its character: Frost in orbit is a different machine from Pulse in orbit. Five of nine lead in the end. As with pairs, each new stage allows one free change. The site keeps its stage, and the new leader receives all of its strength.
+
+**A finished job pushes a site ahead** by as many hours as the job is long. It is the site that the job's companion leads, or else the one that is furthest behind. Every job therefore pushes some site, and choosing a job stays the same single tap. Overclock counts twice for a site from Dyson Swarm on, as it does for a job.
+
+**A finished site grows a new layer around itself.** From Matrioshka Brain on it begins again with a transistor, on top of everything it has earned. Layers have no end, so a site never stops giving something new. The first site should finish shortly before that stage.
+
+**The Long Call is the Grand Challenge of the era.** The machine sends a question to Proxima. The Challenge starts with Matrioshka Brain and ends early in Interstellar Network, so its Breakthrough helps through the last stage. The two that are still open come back beside a new one.
+
+**Everything familiar goes on,** as in Awakening: new upgrades, designs, research and kinds of jobs, spread so that no stage is empty. The skill tree gets no new branch before the last era.
+
+**The 10% rule holds for every site** as a whole, as it does for a companion: without it the era takes at least 10% longer. Who leads which site must hardly change the length of the era, so no choice is wrong.
+
+**The story is about distance.** From the Moon an answer takes three seconds, from the Sun seventeen minutes, from Proxima eight and a half years. The copies call the machine "home", and one of them asks which of them came first. At the end the answer to the Long Call arrives before it could have come. Nobody explains it. It is the way into the last era.
+
+**Numbers get more room.** At the pace of the last era Operations pass 10^250, too close to the 256 digits that an amount can have. From this rule version on it can have 1,024. Amounts stay exact. Names go on to 10^303, and powers of ten follow. Simulated universes will count their own Operations from the start, so the last era does not have to fit into these digits.
+
+**The work stays small.** A site is one stage, one amount of progress and one leader, never a second machine with parts. An absence holds a known, small number of stages for all sites together. This is also the first form of what a universe will be: a bounded summary that returns a result.
+
+**Why no planet with its own money.** Other games start again on each planet with new shops. That doubles the number of places to visit, the first machine becomes unimportant, and a slow planet feels like a punishment. A fifth section in Build would only be more parts. Ships to load and send would be jobs under another name, and probes that get lost would take away what the player has. The [study](ideas/sites-study.md) has the sources, and the [pictures](ideas/sites.html) show the pages.
 
 ### The living picture
 
@@ -205,7 +244,7 @@ Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, La
 - **A tile says how things stand**, so that opening it is only needed to decide something: time left, what can be chosen, on or off.
 - **Every tile of the installed rules is there from the first day.** A closed one is grey and names the stage or step that opens it. Systems that a later update brings are not announced.
 - **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine.
-- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
+- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions, and Expansion a sixth, Sites.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
 - **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
 - **Something that waits is two taps away.** Machine shows one key for it beside the Lab shortcut, and the return summary has the same link. Neither moves the layout.
 - **The Hub tab always opens the page of tiles.** Tapped again it shows Machine, as every tab does. A system's page has a key back to the tiles.
