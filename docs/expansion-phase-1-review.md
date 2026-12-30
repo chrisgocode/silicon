@@ -1,6 +1,6 @@
 # Expansion · Phase 1 review
 
-**Status: waiting for your approval.** This phase changes the [high-level design](high-level-design.md#the-expansion-era) only. No requirement, rule, server or app code has changed. The [pictures](ideas/sites.html) show the pages, and the [study](ideas/sites-study.md) has the research.
+**Status: approved on 30 December 2026, with all four recommendations, and with an audit of the pages by several agents before phase 2.** This phase changes the [high-level design](high-level-design.md#the-expansion-era) only. No requirement, rule, server or app code has changed. The [pictures](ideas/sites.html) show the pages, and the [study](ideas/sites-study.md) has the research.
 
 ## The idea
 
@@ -30,7 +30,7 @@ There is nothing to collect, no second shop and no new currency. A site cannot f
 - **The greatest risk is the choice of a leader.** Nine companions have to be about equally good at it. If one is clearly best, the choice is false. Four of them have limits today that a site must not break.
 - **The last stages of a site are too long in the small model:** up to 29 hours without a new one. They have to become shorter.
 
-## Your decisions
+## Decided on 30 December 2026
 
 1. **Is the idea right: copies that grow by themselves, each led by a companion?** Recommended: yes. Separate planets with their own money would be five more shops to visit.
 2. **About twelve days instead of four weeks?** Recommended: yes. You prefer the faster option, and Awakening showed that ten days can be full.
