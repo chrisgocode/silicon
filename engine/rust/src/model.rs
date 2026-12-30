@@ -518,6 +518,9 @@ model! {
         pub places: Vec<Vec<NetworkSkill>>,
     }
     pub struct TaskKind {
+        /// The companion whose own task this is. It is never on offer.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub by: Option<String>,
         pub insights: u64,
         pub item: String,
         pub length: TaskLength,
@@ -528,6 +531,9 @@ model! {
         pub cycles_bps: u64,
         pub lab_bps: u64,
         pub length: TaskLength,
+        /// What a companion learns from it, from rule 7 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub lessons: Option<u64>,
         pub seconds: u64,
     }
     pub struct TaskRules {
@@ -552,12 +558,41 @@ model! {
         pub item: String,
         pub name: String,
     }
+    /// Somebody who lives in the machine from a step on and always helps.
+    pub struct CompanionRule {
+        pub effects: Vec<NetworkEffect>,
+        /// The step that brings it.
+        pub from: String,
+        pub item: String,
+        pub name: String,
+    }
+    /// Two companions that do one of two things together. A result costs Insights as a skill does.
+    pub struct PairRule {
+        pub companions: Vec<String>,
+        pub item: String,
+        pub results: Vec<NetworkSkill>,
+    }
+    pub struct CompanionRules {
+        /// Level `n` needs so many lessons times `n` for the next one.
+        pub every: u64,
+        pub kinds: Vec<CompanionRule>,
+        /// What each level above the first adds to the points of the first.
+        pub level_bps: u64,
+        pub pairs: Vec<PairRule>,
+    }
+    pub struct Companion {
+        pub item: String,
+        pub lessons: u64,
+    }
     pub struct NetworksCatalog {
         pub away_seconds: u64,
         pub boost: BoostRule,
         pub breakthroughs: Vec<BreakthroughRule>,
         pub catalog_id: String,
         pub challenges: Vec<ChallengeRule>,
+        /// From rule 7 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub companions: Option<CompanionRules>,
         pub designs: Vec<NetworkDesign>,
         pub earlier_goals: Vec<Milestone>,
         pub milestones: Vec<String>,
@@ -582,6 +617,9 @@ model! {
     }
     /// A running task. Size, work done and pay are in thousandths.
     pub struct RunningTask {
+        /// Whom it trains, from rule 7 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub companion: Option<String>,
         pub done: String,
         pub item: String,
         pub pay: String,
@@ -593,10 +631,22 @@ model! {
         pub count: u64,
         pub item: String,
     }
+    /// The task that the player chose to start in the next free slot.
+    pub struct NextTask {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub companion: Option<String>,
+        pub item: String,
+        pub start_id: String,
+    }
     pub struct Tasks {
         pub auto: bool,
+        /// The companion that the player chose last.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub favorite: Option<String>,
         pub finished: Vec<Finished>,
         pub lab_seconds: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub next: Option<NextTask>,
         pub running: Vec<RunningTask>,
     }
     /// Goal and work done are in thousandths of an Operation.
@@ -614,11 +664,16 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub challenge: Option<RunningChallenge>,
         pub challenges_done: Vec<String>,
+        /// This, the results of pairs and whether one can be exchanged are there from state 7 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub companions: Option<Vec<Companion>>,
         pub cooldown_until: u64,
         pub cores: String,
         pub cycles: String,
         pub cycles_remainder: u64,
         pub designs: Vec<Banked>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub exchange: Option<bool>,
         pub goal: Milestone,
         pub insights: u64,
         pub jobs: Vec<Project>,
@@ -627,6 +682,8 @@ model! {
         pub operations: String,
         pub ops_remainder: u64,
         pub orders: Orders,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub pairs: Option<Vec<Learned>>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub plan: Option<Plan>,
         pub price_level: String,
@@ -645,6 +702,8 @@ model! {
     pub struct NetworksMove {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub ceiling: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub companion: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub item: Option<String>,
         pub kind: String,
@@ -704,6 +763,12 @@ model! {
         /// How many an automatic order bought under rule 5.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub bought: Option<String>,
+        /// Whom a task trained.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub companion: Option<String>,
+        /// What came back from a purchase.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub cycles_back: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub cycles_delta: Option<String>,
         /// Paid by a task.
@@ -716,6 +781,8 @@ model! {
         /// Paid by a task.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub lab_seconds: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub lessons: Option<u64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub level: Option<u64>,
         /// How many levels an automatic order bought.
@@ -1045,6 +1112,11 @@ pub enum NetworkRaises {
     TaskPay,
     TaskWork,
     AutoTasks,
+    /// What follows is only for companions, pairs and Breakthroughs of rule 7.
+    OverclockLabs,
+    OwnTask,
+    Refunds,
+    Companions,
 }
 /// Each word of rule 3 beside the same one of rule 5.
 const SAME: [(Effects, NetworkRaises); 14] = [
@@ -1074,6 +1146,10 @@ pub enum NetworkGrower {
     Research,
     Designs,
     Skills,
+    Coolers,
+    Running,
+    NewDesigns,
+    NewSteps,
 }
 #[derive(Serialize)]
 pub struct NetworkShare {
@@ -1092,6 +1168,9 @@ pub struct TaskOutput {
 #[serde(rename_all = "camelCase")]
 pub struct NetworksOutput {
     pub away: AwayOutput,
+    /// The points that each companion of the catalog gives now, or would give on arrival.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub companions: Option<Vec<Banked>>,
     pub growing: Vec<Banked>,
     pub growing_skills: Vec<Banked>,
     pub labs: u64,
@@ -1108,6 +1187,11 @@ pub enum NetworksQuoted {
     Allowed {
         allowed: bool,
         away: AwayOutput,
+        /// What comes back from the price.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        back: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        companions: Option<Vec<Banked>>,
         growing: Vec<Banked>,
         growing_skills: Vec<Banked>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1130,7 +1214,11 @@ pub enum NetworksQuoted {
     /// What a task would be. A reason says that no slot is free for it now.
     Task {
         allowed: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        companion: Option<String>,
         insights: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        lessons: Option<u64>,
         pay: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         reason: Option<&'static str>,
