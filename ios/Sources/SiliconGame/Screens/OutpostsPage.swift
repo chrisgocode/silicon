@@ -141,6 +141,8 @@ struct OutpostsView: View {
     }
     private func beside<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))) { content() }
+            // Text that may shrink would do so for a height that is not asked of it.
+            .fixedSize(horizontal: false, vertical: true)
     }
     private func ask(_ p: OutpostPlace) { leader = page.leaders(for: p.item)?.first; asking = p.item }
 

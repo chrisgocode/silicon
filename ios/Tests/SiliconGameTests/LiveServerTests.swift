@@ -66,8 +66,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     var game: Game!
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
-    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices or the one with companions.
-    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031][n]! }
+    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices, the one with companions or the one with outposts.
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
@@ -677,43 +677,46 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         if trace { print("seed", seed, "jobs", jobs, "stages", p.state.unlocks.count, "skills", p.state.skills.count) }
     }
 }
-/// The same with the rules that have companions and pairs.
-@Suite(.enabled(if: server != nil && era == "awakening"), .serialized) @MainActor struct LiveAwakeningTests {
+/// The same with the rules that have companions and pairs, and with those that have outposts.
+@Suite(.enabled(if: server != nil && (era == "awakening" || era == "expansion")), .serialized) @MainActor struct LiveAwakeningTests {
+    private static let far = era == "expansion", old = far ? "awakening" : "fixed", new = far ? "expansion" : "awakening", version = far ? 8 : 7
+    private func catalog() throws -> Data { try Catalog.bundled()[Self.version] }
     private func history(_ owner: Handset) async throws {
         for (i, id) in ["machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2"].enumerated() where !Handset.published(id) { try await owner.publish(id, Catalog.bundled()[i + 1]) }
         try await owner.publish("networks.2", Catalog.bundled()[6])
+        if Self.far { try await owner.publish("awakening.1", Catalog.bundled()[7]) }
     }
     // @spec CLI-UI-135, CAT-MIG-015, CAT-MIG-035
-    @Test func companionsReachBothPhones() async throws {
+    @Test func theNewRulesReachBothPhones() async throws {
         let owner = Handset("Owner"); try await history(owner)
-        let p = Handset("Phone"); p.update("fixed"); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
-        let q = Handset("iPad", person: p.person, clock: p.clock); q.update("fixed"); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+        let p = Handset("Phone"); p.update(Self.old); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+        let q = Handset("iPad", person: p.person, clock: p.clock); q.update(Self.old); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
         await p.play(3000); #expect(try await p.game.take(.core) == .saved); try await p.settle(); try await q.settle()
-        try await p.publish("awakening.1", Catalog.bundled()[7]); try await p.settle()
+        try await p.publish(Self.new + ".1", catalog()); try await p.settle()
         // The app of before plays on and asks for the update.
-        #expect(p.state.stateVersion == 6 && p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
+        #expect(p.state.stateVersion == Self.version - 1 && p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
         await p.play(30); #expect(try await p.game.take(.memory) == .saved); try await p.settle()
         let before = p.state, rate = p.game.screen.panel.rate
-        p.update("awakening"); try await p.open()
+        p.update(Self.new); try await p.open()
         for x in [p, q, p, q] { try await x.settle(); await x.game.refresh() }
-        #expect(p.state.stateVersion == 7 && q.state.stateVersion == 6 && p.game.screen.status == .synced)
+        #expect(p.state.stateVersion == Self.version && q.state.stateVersion == Self.version - 1 && p.game.screen.status == .synced)
         #expect([Item.core, .memory].allSatisfy { p.state.level($0) == before.level($0) } && p.state.steps >= before.steps && Digits.atLeast(p.game.screen.panel.rate.exact, rate.exact))
-        q.update("awakening"); try await q.open(); try await q.settle()
+        q.update(Self.new); try await q.open(); try await q.settle()
         for x in [p, q] { await x.game.refresh() }
-        #expect(q.state.stateVersion == 7 && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
+        #expect(q.state.stateVersion == Self.version && q.game.screen.status == .synced && same(p, q), "\(p.state) \(q.state)")
         #expect(p.line.wrong == [] && q.line.wrong == [])
     }
-    /// Two new players' phones on awakening.2: awakening.1 with so many Cycles at the start that companions come within a few purchases.
+    /// Two new players' phones on a second catalog with so many Cycles at the start that companions, or outposts, come within a few purchases.
     private func rich(_ owner: Handset) async throws -> (Handset, Handset) {
-        var object = try JSONSerialization.jsonObject(with: Catalog.bundled()[7]) as! JSON
-        object["catalogId"] = "awakening.2"; object["startCycles"] = "1" + String(repeating: "0", count: 170)
+        var object = try JSONSerialization.jsonObject(with: catalog()) as! JSON
+        object["catalogId"] = Self.new + ".2"; object["startCycles"] = "1" + String(repeating: "0", count: Self.far ? 240 : 170)
         let bytes = try canonical(JSONDecoder().decode(NetworksCatalog.self, from: JSONSerialization.data(withJSONObject: object)))
-        if !Handset.published("awakening.1") { try await owner.publish("awakening.1", Catalog.bundled()[7]) }
-        try await owner.publish("awakening.2", bytes)
-        let p = Handset("Phone"); p.update("awakening"); p.ships.append(bytes); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
-        let q = Handset("iPad", person: p.person, clock: p.clock); q.update("awakening"); q.ships.append(bytes); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
+        if !Handset.published(Self.new + ".1") { try await owner.publish(Self.new + ".1", catalog()) }
+        try await owner.publish(Self.new + ".2", bytes)
+        let p = Handset("Phone"); p.update(Self.new); p.ships.append(bytes); try await p.open(); await p.play(5); #expect(try await p.game.take(.core) == .saved); try await p.settle(3); try await p.game.signInWithApple(); try await p.settle()
+        let q = Handset("iPad", person: p.person, clock: p.clock); q.update(Self.new); q.ships.append(bytes); try await q.open(); try await q.game.signInWithApple(); try await q.settle()
         try #require([p, q].map(\.game.screen.status) == [.synced, .synced])
-        try #require(p.game.rules?.catalog.catalogId == "awakening.2" && q.game.rules?.catalog.catalogId == "awakening.2")
+        try #require(p.game.rules?.catalog.catalogId == Self.new + ".2" && q.game.rules?.catalog.catalogId == Self.new + ".2")
         return (p, q)
     }
     private func shop(_ x: Handset) async {
@@ -731,13 +734,18 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         var dice = Dice(seed)
         let owner = Handset("Owner"); try await history(owner)
         let (p, q) = try await rich(owner), phones = [p, q]
-        for _ in 0..<200 where p.state.companions.count < 2 { await p.play(60); await shop(p) }
+        for _ in 0..<200 where Self.far ? p.game.screen.hub.outposts.ready == nil : p.state.companions.count < 2 { await p.play(60); await shop(p) }
+        if Self.far {
+            let place = try #require(p.game.screen.hub.outposts.ready, "\(p.state.unlocks.last?.feature ?? "")"); #expect(await p.game.tap(.openOutpost(place.item, leader: Item("echo"), quoted: place.cost)) == .saved)
+        }
         try #require(p.state.companions.count >= 2, "\(p.state.unlocks.last?.feature ?? "")")
         try await p.settle(); try await q.settle()
         for x in phones { x.line.loss = 15 }
-        var jobs = 0, waiting = 0, joined = 0
+        var jobs = 0, waiting = 0, joined = 0, led = 0
         for _ in 0..<60 {
             let x = dice.pick(phones), hub = x.game.screen.hub
+            // The first of these that can be led, with whoever the page would send.
+            if Self.far, dice.chance(25), let place = hub.outposts.places.first(where: { hub.outposts.leaders(for: $0.item) != nil }), let move = hub.outposts.leaders(for: place.item)?.cards.compactMap(\.tap).first { if await x.game.tap(move) == .saved { led += 1 } }
             switch dice.below(20) {
             case 0...3: await x.play(dice.pick([3, 40, 600, 3000])); await shop(x)
             case 4: _ = await x.game.tap(.overclock)
@@ -760,8 +768,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             }
         }
         try await agree(p, q, seed)
-        #expect(p.state.stateVersion == 7 && jobs > 0, "seed \(seed)")
-        print("seed", seed, "jobs", jobs, "waiting", waiting, "pairs", joined, "companions", p.state.companions.count, "stages", p.state.unlocks.count)
+        #expect(p.state.stateVersion == Self.version && jobs > 0, "seed \(seed)")
+        print("seed", seed, "jobs", jobs, "waiting", waiting, "pairs", joined, "companions", p.state.companions.count, "stages", p.state.unlocks.count, "outposts", p.state.outposts.map(\.climbed), "led", led)
     }
 }
 private extension String { var item: Item { Item(self) } }
