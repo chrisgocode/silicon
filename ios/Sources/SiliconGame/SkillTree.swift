@@ -10,7 +10,10 @@ public struct SkillsRow: Sendable, Equatable { public var insights: Int, afforda
 /// One value that learning or swapping changes. `before` and `after` are exactly what the engine's quote says.
 public struct Change: Sendable, Equatable {
     /// Rates are in thousandths, times in seconds, strength in basis points, and prices and research time in millionths of what is left.
-    public enum Value: String, Sendable, CaseIterable { case operations, cycles, away, awaySeconds, overclock, overclockSeconds, partPrices, researchTime }
+    public enum Value: String, Sendable, CaseIterable { case operations, cycles, away, awaySeconds, overclock, overclockSeconds, partPrices, researchTime
+        /// From rule 5 on: how many jobs run at once, and the factors of their pay and their speed in millionths.
+        case taskSlots, taskPay, taskWork
+    }
     public var value: Value, before: String, after: String, text: String
     /// The same in three pieces, for a line that shows the two values beside each other.
     public var name: String, was: String, now: String
@@ -46,6 +49,10 @@ public struct SkillRow: Sendable, Equatable {
     public var spoken: String
     /// What it does, for the screen.
     public var brief = ""
+    /// Under rule 5: every skill still missing on the way to this one, with it, what they cost together, and what it opens. `ends` says that the path ends here.
+    public var way: [Item] = [], wayCost = 0, opens: [String] = [], ends = false
+    /// What the key says while another skill comes first, and the page of the Hub that a learned skill leads to.
+    public var toward: String? = nil, leads: HubSystem? = nil
 }
 /// One place of a branch. `heading` is there when it holds a choice.
 public struct SkillPlace: Sendable, Equatable { public var skills: [SkillRow], heading: String? }
@@ -57,6 +64,8 @@ public struct OrdersPanel: Sendable, Equatable {
     public var place: Int
 }
 public struct SkillBranch: Sendable, Equatable { public var id: String, name: String, learned: Int, skills: Int, spoken: String, places: [SkillPlace], orders: OrdersPanel?
+    /// The step that opens the branch, while it is closed.
+    public var closed: String? = nil
     public var canLearn: Bool { places.contains { $0.skills.contains { $0.standing == .available } } }
 }
 public struct SkillTree: Sendable, Equatable {
@@ -66,6 +75,8 @@ public struct SkillTree: Sendable, Equatable {
     public var message: String?
     /// The next step that pays, for the screen, and how many Insights it pays.
     public var nextBrief = "", nextInsights = 0
+    /// Whether a branch of these rules splits into two paths. The board then grows out of the processor.
+    public var splits = false
 }
 /// The stage a machine is in, with its step where it has several.
 public struct StageLine: Sendable, Equatable { public var text: String, spoken: String }
@@ -207,11 +218,12 @@ extension Change {
         case .awaySeconds, .overclockSeconds: { Words.fine(Int($0)!) }
         case .overclock: { Words.factor(Int($0)!) + "×" }
         case .partPrices, .researchTime: { Words.left(Int($0)!) }
+        case .taskSlots, .taskPay, .taskWork: { $0 }
         }
-        let name = switch v { case .operations: "Operations"; case .cycles: "Cycles"; case .away: "Operations while away"; case .awaySeconds: "Paid time away"; case .overclock: "Strength of Overclock"; case .overclockSeconds: "Length of Overclock"; case .partPrices: "Part prices"; case .researchTime: "Research time" }
+        let name = switch v { case .operations: "Operations"; case .cycles: "Cycles"; case .away: "Operations while away"; case .awaySeconds: "Paid time away"; case .overclock: "Strength of Overclock"; case .overclockSeconds: "Length of Overclock"; case .partPrices: "Part prices"; case .researchTime: "Research time"; case .taskSlots: "Jobs at once"; case .taskPay: "Pay of jobs"; case .taskWork: "Speed of jobs" }
         let text = a == b ? "\(name): still \(show(a))" : "\(name): \(show(b)) instead of \(show(a))", rate = [.operations, .cycles, .away].contains(v)
         let short = { (x: String) in rate ? Amount(milli: x).short : [.awaySeconds, .overclockSeconds].contains(v) ? fineSpan(Int(x)!) : v == .overclock ? "×" + Words.factor(Int(x)!) : show(x) }
-        return Change(value: v, before: a, after: b, text: text, name: [.operations: "Ops/s", .cycles: "Cycles/s", .away: "Away Ops/s", .awaySeconds: "Paid time away", .overclock: "Overclock", .overclockSeconds: "Overclock time", .partPrices: "Part prices", .researchTime: "Lab time"][v]!, was: short(a), now: short(b))
+        return Change(value: v, before: a, after: b, text: text, name: [.operations: "Ops/s", .cycles: "Cycles/s", .away: "Away Ops/s", .awaySeconds: "Paid time away", .overclock: "Overclock", .overclockSeconds: "Overclock time", .partPrices: "Part prices", .researchTime: "Lab time", .taskSlots: "Jobs at once", .taskPay: "Job pay", .taskWork: "Job speed"][v]!, was: short(a), now: short(b))
     }
 }
 extension Panel {

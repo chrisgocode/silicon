@@ -11,7 +11,10 @@ extension MachinesCatalog: Published {}
 struct TestEngine: SimulationEngine {
     struct Refused: Error { let index: Int, reason: String }
     struct Event: Codable, Sendable { var eventId: String, deltaSeconds: Int, activity: String, action: Move }
-    struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String?, levels: Int? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil }
+    struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String?, levels: Int? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil, on: Bool? = nil
+        /// From rule 5 on levels are text, because they pass what an Int holds.
+        var count: String? = nil
+    }
     struct Context: Codable { var mode = "solo", initialTick = 0, targetTick = 0, eventAllowance = 1_000_000 }
     struct Input: Codable { var context = Context(); var catalog: Catalog, state: MachineState?, events: [Event] }
     struct QuoteInput: Codable { var catalog: Catalog, state: MachineState, action: Move }
@@ -21,7 +24,7 @@ struct TestEngine: SimulationEngine {
     struct Rates: Codable { var operationsMilli: String, cyclesMilli: String }
     struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [String]? = nil }
 
-    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4],"stateVersions":[1,2,3,4]}"#.utf8) }
+    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4,5],"stateVersions":[1,2,3,4,5]}"#.utf8) }
     private struct Which: Decodable { struct Rules: Decodable { var ruleVersion: Int }; var catalog: Rules }
     private struct Machines: Decodable { var catalog: MachinesCatalog, state: MachineState?, events: [Event]?, action: Move? }
     private struct Failed: Codable { var result = "fault"; var cause: String }
@@ -34,6 +37,7 @@ struct TestEngine: SimulationEngine {
     }
     private static func version(_ input: Data) throws -> Int { try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion }
     static func run(_ events: [Event], from start: MachineState?, catalog: any Published) throws -> (MachineState, [Effect]) {
+        if let n = catalog as? NetworksCatalog { return try NetworksRules.run(events, from: start, catalog: n, effects: Effect.self) }
         if let s = catalog as? SkillsCatalog { return try SkillsRules.run(events, from: start, catalog: s, effects: Effect.self) }
         if let d = catalog as? DesignsCatalog { return try DesignsRules.run(events, from: start, catalog: d) }
         if let m = catalog as? MachinesCatalog { return try MachinesEngine.run(events, from: start, catalog: m) }
@@ -41,6 +45,7 @@ struct TestEngine: SimulationEngine {
     }
     func evaluate(_ input: Data) throws -> Data {
         let version = try Self.version(input)
+        if version > 4 { return try NetworksRules.engine().evaluate(input) }
         if version > 2 { return try shippedEngine().evaluate(input) }
         if version == 2 { return try Self.machines(input) }
         let i = try JSONDecoder().decode(Input.self, from: input)
@@ -49,6 +54,7 @@ struct TestEngine: SimulationEngine {
     }
     func quote(_ input: Data) throws -> Data {
         let version = try Self.version(input)
+        if version > 4 { return try NetworksRules.engine().quote(input) }
         if version > 2 { return try shippedEngine().quote(input) }
         if version == 2 { return try Self.machines(input) }
         let i = try JSONDecoder().decode(QuoteInput.self, from: input), c = i.catalog
@@ -146,6 +152,22 @@ struct TestEngine: SimulationEngine {
         }
         store()
         return (s, effects)
+    }
+}
+
+extension TestEngine.Move {
+    private enum Key: String, CodingKey { case kind, item, quotedCost, ceiling, levels, order, quotedInsights, skills, orders, on }
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self), whole = try? c.decodeIfPresent(Int.self, forKey: .levels)
+        self.init(kind: try c.decode(String.self, forKey: .kind), item: try c.decodeIfPresent(String.self, forKey: .item), quotedCost: try c.decodeIfPresent(String.self, forKey: .quotedCost), ceiling: try c.decodeIfPresent(String.self, forKey: .ceiling),
+            levels: whole, order: try c.decodeIfPresent([String].self, forKey: .order), quotedInsights: try c.decodeIfPresent(Int.self, forKey: .quotedInsights), skills: try c.decodeIfPresent([String].self, forKey: .skills),
+            orders: try c.decodeIfPresent(OrderSettings.self, forKey: .orders), on: try c.decodeIfPresent(Bool.self, forKey: .on), count: whole == nil ? try c.decodeIfPresent(String.self, forKey: .levels) : nil)
+    }
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: Key.self)
+        try c.encode(kind, forKey: .kind); try c.encodeIfPresent(item, forKey: .item); try c.encodeIfPresent(quotedCost, forKey: .quotedCost); try c.encodeIfPresent(ceiling, forKey: .ceiling)
+        if let count { try c.encode(count, forKey: .levels) } else { try c.encodeIfPresent(levels, forKey: .levels) }
+        try c.encodeIfPresent(order, forKey: .order); try c.encodeIfPresent(quotedInsights, forKey: .quotedInsights); try c.encodeIfPresent(skills, forKey: .skills); try c.encodeIfPresent(orders, forKey: .orders); try c.encodeIfPresent(on, forKey: .on)
     }
 }
 

@@ -36,6 +36,8 @@ public struct MachineState: Codable, Sendable, Equatable {
     public var designs: [Built] = []
     /// From version 4 on. `jobs` takes the place of `job`, and `insights` counts all that were ever earned.
     public var jobs: [Job] = [], steps = 0, insights = 0, skills: [Learned] = [], rebuild = false, orders = OrderSettings(), goal: Goal?
+    /// From version 5 on.
+    public var networks: Networks?
     public init() {}
 
     private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal }

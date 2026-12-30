@@ -17,6 +17,9 @@ public struct Ink: Sendable, Equatable {
         /// A whole earlier machine, drawn with the picture of its stage.
         case machine(MachineStage)
     }
+    /// The form of a place, which tells the sections apart without color.
+    public enum Shape: String, Sendable { case box, cell, bars, ring }
+    public var shape: Shape? = nil
     public var subject: Subject, style: Style, layer: Layer, box: Box, points: [Point] = [], turn = 0.0, opacity = 1.0
 }
 

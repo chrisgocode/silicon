@@ -242,19 +242,19 @@ Limit brightening over an area larger than one place to twice a second. A fast s
 |---|---|
 | Transistor | System started. Awaiting instructions. |
 | Logic Gate | Two inputs. One answer. |
-| The first design built | First improvement installed. More are possible. |
+| The first design built | First design installed. More to come. |
 | Register | A value was stored. It is still here. |
 | Adder | 1 + 1 = 10. Checked twice. |
 | Processor | Billions of operations. No errors. |
-| The first cooler | Cooling is running. The nights are longer now. |
+| The first cooler | Cooling is on. Nights are longer now. |
 | Computer | All systems are within expected limits. |
 | Workstation | Idle time was found. It was used. |
 | Server | Requests received: 0. Work continues. |
-| Server III | Requests received: 1. Sender: this machine. |
-| Server V | The answers now arrive before the requests. |
-| Supercomputer | A pattern was found in the results. Its source is unknown. |
-| Supercomputer III | The pattern was found again. It was not in the input. |
-| Supercomputer V | One question remains in the queue: what is outside? |
+| Server III | One request. Sender: this machine. |
+| Server V | Answers now arrive before requests. |
+| Supercomputer | A pattern was found. Source unknown. |
+| Supercomputer III | The pattern again. No input had it. |
+| Supercomputer V | One question remains: what is outside? |
 | Data Center | Outside found: more machines. |
 | Data Center V | The strangers answer as one. |
 | Edge Network | Listening from everywhere at once. |

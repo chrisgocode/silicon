@@ -22,6 +22,7 @@ private func raw(_ v: Change.Value, _ o: SkillsRules.Quote.Output) -> String {
     case .overclockSeconds: String(o.overclock.seconds)
     case .partPrices: String(o.partPrices)
     case .researchTime: String(o.researchTime)
+    case .taskSlots, .taskPay, .taskWork: "" // Only from rule 5 on.
     }
 }
 private func values(_ all: [Change]) -> [Change.Value: [String]] { Dictionary(uniqueKeysWithValues: all.map { ($0.value, [$0.before, $0.after]) }) }

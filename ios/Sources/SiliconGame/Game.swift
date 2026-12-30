@@ -248,7 +248,7 @@ import Observation
     func tap(_ tap: Tap, checking preview: Store.Preview?) async -> TapOutcome {
         let origin = store
         guard damaged == nil else { return .refused("This save is damaged. Choose what to do with it first.") }
-        let move: Move = switch tap {
+        let decision: Move? = switch tap {
         case .buy(let item, let levels, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: screen.state.stateVersion > 1 ? levels : nil)
         case .overclock: Move(kind: "overclock")
         case .research(let project, let quoted): Move(kind: "startResearch", item: project, quotedCost: quoted)
@@ -258,7 +258,9 @@ import Observation
         case .stopPlan: Move(kind: "planOff")
         case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
         case .swap(let skills, let quoted): Move(kind: "rebuild", quotedInsights: quoted, skills: skills.map(\.rawValue)) // @spec CLI-UI-122
+        case .take, .startJob, .nextJob, .breakthrough, .orders: nil
         }
+        guard let move = decision else { return .notSaved }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
         guard origin === store else { return .refused("Machine changed.") }
         let outcome = await decide(move, checking:preview)
@@ -309,6 +311,8 @@ import Observation
     }
     /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
     // @spec CLI-UI-038, CLI-UI-039
+    /// The player looks at a page of the Hub.
+    public func opened(_ system: HubSystem) {}
     func selectSection(_ section: PartGroup) { self.section = section; screen.section = section }
     public func show(_ section: PartGroup) {
         if section != .designs { finishBrowsing() }

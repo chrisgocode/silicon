@@ -3,7 +3,7 @@ import Testing
 @testable import SiliconGame
 
 /// The published rules with levels that compound.
-private let gentle: SkillsCatalog = { var c = try! JSONDecoder().decode(SkillsCatalog.self, from: Catalog.bundled().last!); c.minimumBuild = skills.minimumBuild; return c }()
+private let gentle: SkillsCatalog = { var c = try! JSONDecoder().decode(SkillsCatalog.self, from: Catalog.bundled()[4]); c.minimumBuild = skills.minimumBuild; return c }()
 private let rich = String(repeating: "9", count: 60)
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct GentlePrices {
@@ -16,7 +16,7 @@ private let rich = String(repeating: "9", count: 60)
     // @spec CAT-DIST-007
     @Test func theAppShipsTheGentlerPricesAsPublished() throws {
         let shipped = try Catalog.bundled(), published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/machines.4.json"))
-        #expect(digest(shipped.last!) == digest(published))
+        #expect(digest(shipped[4]) == digest(published))
         #expect(gentle.catalogId == "machines.4" && gentle.upgrades.filter { $0.compounds == true }.count == 10)
         // Reading and writing it changes nothing, or a save could not be checked against it.
         #expect(try digest(canonical(JSONDecoder().decode(SkillsCatalog.self, from: published))) == digest(published))

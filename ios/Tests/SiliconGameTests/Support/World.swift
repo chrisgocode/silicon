@@ -69,20 +69,26 @@ final class Apple: AppleAuthorizer, @unchecked Sendable {
 }
 /// Passes calls to the test engine and can change its answers, so a test can see that the app shows the engine's values.
 final class ScriptedEngine: SimulationEngine, @unchecked Sendable {
+    /// Fields of a catalog that the engine shall not see, for rules with something that no engine knows yet.
+    var ignores: Set<String> = []
     let inner = TestEngine(); var changeQuote: ((inout JSON) -> Void)?, yields = 0; private(set) var continued = 0
     /// How many questions the app asked, for tests of its speed.
     var asked: Int { get { lock.withLock { count } } set { lock.withLock { count = newValue } } }
     private let lock = NSLock(); private var count = 0
+    private func hide(_ v: inout JSON) { guard !ignores.isEmpty, var c = v["catalog"] as? JSON else { return }; for f in ignores { c[f] = nil }; v["catalog"] = c }
     func describe() throws -> Data { try inner.describe() }
     func evaluate(_ input: Data) throws -> Data {
         var v = try JSONSerialization.jsonObject(with: input) as! JSON
+        hide(&v)
         if let c = v.removeValue(forKey: "continuation") as? JSON { #expect(c["ticket"] as? String == "keep-me"); continued += 1 }
         if yields > 0 { yields -= 1; return Data(#"{"continuation":{"ticket":"keep-me"},"effects":[],"result":"yield"}"#.utf8) }
         return try inner.evaluate(JSONSerialization.data(withJSONObject: v, options: [.sortedKeys, .withoutEscapingSlashes]))
     }
     func quote(_ input: Data) throws -> Data {
         lock.withLock { count += 1 }
-        var q = try JSONSerialization.jsonObject(with: inner.quote(input)) as! JSON
+        var asked = input
+        if !ignores.isEmpty { var v = try JSONSerialization.jsonObject(with: input) as! JSON; hide(&v); asked = try JSONSerialization.data(withJSONObject: v, options: [.sortedKeys, .withoutEscapingSlashes]) }
+        var q = try JSONSerialization.jsonObject(with: inner.quote(asked)) as! JSON
         changeQuote?(&q)
         return try JSONSerialization.data(withJSONObject: q, options: [.sortedKeys])
     }

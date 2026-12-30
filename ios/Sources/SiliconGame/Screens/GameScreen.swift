@@ -584,7 +584,7 @@ extension Notice {
         case .rulesChanged: "Rules updated · See log"
         case .connectToRestoreAwayTime: "Connect to restore time away"
         case .cannotSync: "This save can’t sync"
-        case .stepReached(let text): text
+        case .stepReached(let text), .jobsFinished(let text), .challengeFinished(let text): text
         case .updateRequired: "Update to sync"
         }
     }
@@ -599,7 +599,7 @@ struct NoticeRow: View {
             case .rulesChanged(let what): text("Rules updated", what.joined(separator: "\n"))
             case .connectToRestoreAwayTime: text("Time away is missing", "The clock moved back. Connect once to get it.")
             case .cannotSync: text("This save can’t sync", "You can keep playing it here.")
-            case .stepReached(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
+            case .stepReached(let what), .jobsFinished(let what), .challengeFinished(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
             case .updateRequired: text("Update to sync", "You can keep playing until then.")
             }
         }

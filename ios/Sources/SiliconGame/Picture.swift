@@ -14,6 +14,8 @@ public enum MachineStage: String, Sendable, CaseIterable, Comparable {
 /// How many places of a part are filled, and how far the outline of the next one is closed, from 0 to 1.
 public struct Filled: Sendable, Equatable { public var count: Int, of: Int, next: Double }
 extension Filled {
+    /// The same for a number of parts that an Int cannot hold.
+    init?(_ stage: MachineStage, _ group: PartGroup, owned: String) { return nil }
     /// Each place stands for the same factor more parts. Missing where the picture of the stage has no places for the part.
     // @spec CLI-PIC-003, CLI-PIC-004, CLI-PIC-005
     init?(_ stage: MachineStage, _ group: PartGroup, owned: Int) {

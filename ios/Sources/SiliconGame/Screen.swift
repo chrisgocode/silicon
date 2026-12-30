@@ -6,7 +6,7 @@ public struct Item: RawRepresentable, Hashable, Codable, Sendable, CustomStringC
     public init(rawValue: String) { self.rawValue = rawValue }
     public init(_ id: String) { rawValue = id }
     public var description: String { rawValue }
-    public static let core = Item("core"), clock = Item("clock"), vector = Item("vector"), memory = Item("memory"), bandwidth = Item("bandwidth"), cache = Item("cache"), supply = Item("supply"), regulator = Item("regulator"), cooler = Item("cooler"), capacitor = Item("capacitor")
+    public static let link = Item("link"), core = Item("core"), clock = Item("clock"), vector = Item("vector"), memory = Item("memory"), bandwidth = Item("bandwidth"), cache = Item("cache"), supply = Item("supply"), regulator = Item("regulator"), cooler = Item("cooler"), capacitor = Item("capacitor")
     /// Everything that rules 1 and 2 sell.
     static let fixed: [Item] = [.core, .clock, .vector, .memory, .bandwidth, .cache, .supply, .regulator, .cooler, .capacitor]
 }
@@ -19,6 +19,8 @@ public enum Tap: Sendable, Equatable {
     case learn(Item, quoted: Int)
     /// Every skill to have after exchanging one of a choice, and what they cost together.
     case swap([Item], quoted: Int)
+    /// From rule 5 on. `pay` is what the offer on screen promised, and `offered` are the Breakthroughs the player chose from.
+    case take(Item, count: String, quoted: String), startJob(Item, pay: String), nextJob(Bool), breakthrough(Item, offered: [Item]), orders(OrderChange)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -29,6 +31,8 @@ public enum Offer: String, Sendable, CaseIterable {
 public enum Notice: Sendable, Equatable { case otherSaveFurther, timeRemoved(seconds: Int), rulesChanged([String]), connectToRestoreAwayTime, cannotSync, updateRequired(build: Int)
     /// The highest step that was just reached and the Insights of all of them.
     case stepReached(String)
+    /// Jobs with what they paid, and a Challenge.
+    case jobsFinished(String), challengeFinished(String)
 }
 public struct ReturnSummary: Sendable, Equatable {
     public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
@@ -40,6 +44,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var netCycles = "0", designs: [String] = []
     /// From rule 4 on: what orders bought, how often Overclock started by itself, and the steps reached.
     public var orders: [String] = [], overclocks: String? = nil, steps: String? = nil
+    /// From rule 5 on.
+    public var jobs: String? = nil, challenge: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -55,7 +61,10 @@ public enum Effect: Sendable, Equatable {
 /// The next number at which a part doubles.
 public struct Doubling: Sendable, Equatable { public var at: Int, missing: Int, share: Double, text: String }
 /// A part that a design needs.
-public struct Need: Sendable, Equatable { public var item: Item, count: Int, owned: Int }
+public struct Need: Sendable, Equatable { public var item: Item, count: Int, owned: Int
+    /// The same without a limit, from rule 5 on.
+    public var wanted: Amount? = nil, has: Amount? = nil
+}
 /// A design that grows: its bonus now and its highest one in basis points, and what it grows with.
 public struct Growing: Sendable, Equatable { public var now: Int, most: Int?, with: String }
 /// One row. `price` pays for `levels` and is missing at the last level. `now` is the share that the bought levels of an upgrade add.
@@ -68,6 +77,8 @@ public struct Upgrade: Sendable, Equatable {
     public var name = "", effect: Effect? = nil, doubles: Doubling? = nil, strengthens: String? = nil, about: String? = nil, needs: [Need] = [], growing: Growing? = nil, isNew = false
     /// What it does, for the screen, and what it raises, for its symbol.
     public var brief: String? = nil, raises = ""
+    /// From rule 5 on, where a count passes what an Int holds: how many the machine has and how many one tap buys.
+    public var owned: Amount? = nil, count: String? = nil
 }
 public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power, designs }
 /// One group of rows. `share` is what its parts make of production, in whole percent rounded down.
@@ -125,6 +136,8 @@ public struct Card: Sendable, Equatable {
     public var kind: Kind, stages: [Stage], before: Amount?, after: Amount?, text: String, spoken: String
     /// Paid by steps that were reached together with a stage.
     public var insights: Int? = nil
+    /// From rule 5 on: the pages that something new leads to, and the new longest time away.
+    public var links: [HubSystem] = [], branches: [String] = [], away: String? = nil
 }
 public struct UnlockRow: Sendable, Equatable {
     public var feature: String, source: String
@@ -157,6 +170,8 @@ public struct Panel: Sendable, Equatable {
     public var stage: StageLine? = nil, nextStage: String? = nil, skills: SkillsRow? = nil, firstAward: Progress? = nil, running: [RunningProject] = []
     /// What the picture of the machine shows.
     public var picture: Picture? = nil
+    /// Only under rule 5: what waits in the Hub, and lab time that no project has used yet.
+    public var waiting: WaitingKey? = nil, labTime: String? = nil
     /// One spoken description for every control and status on the main screen.
     public var spoken: [String: String]
 }
@@ -166,7 +181,7 @@ public struct Screen: Sendable, Equatable {
     public var notices: [Notice], offers: Set<Offer>, recovery: RecoveredSave?
     public var card: Card? = nil, section: PartGroup? = nil, batch = Batch.one
     /// The skill tree while it is open, and a decision that waits for the first answer of the server.
-    public var tree: SkillTree? = nil, held: Tap? = nil
+    public var hub = Hub(), tree: SkillTree? = nil, held: Tap? = nil
     /// The stage whose picture was last shown here, if the present one has still to zoom out of it. The messages reached stand in the order of the game.
     public var zoomFrom: MachineStage? = nil, messages: [Message] = []
 }

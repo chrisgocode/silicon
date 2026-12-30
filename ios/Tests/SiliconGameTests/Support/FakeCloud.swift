@@ -17,6 +17,8 @@ func digest(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%0
 
 struct Sent: @unchecked Sendable {
     let method: String, path: String, key: String?, token: String?, bytes: Data?, at: Double
+    /// The build that the app names for itself.
+    var build: String?
     var route: String { "\(method) \(path)" }
     var body: JSON { bytes.flatMap { try? JSONSerialization.jsonObject(with: $0) as? JSON } ?? [:] }
     var events: [JSON] { body["events"] as? [JSON] ?? [] }
@@ -32,7 +34,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
         var id: String, state: MachineState, linked: String?
         var registered = Date.distantPast, generation = 1, revision = 0, anchor: Date? = nil, catalog: any Published = foundation
         var next: [String: Int] = [:], conflicts: [String] = [], recoveredFrom: JSON? = nil
-        var history: [Int: MachineState] = [:], log: [(revision: Int, device: String, event: TestEngine.Event)] = [], archives: [JSON] = []
+        var history: [Int: MachineState] = [:], rules: [Int: any Published] = [:], log: [(revision: Int, device: String, event: TestEngine.Event)] = [], archives: [JSON] = []
         var checkpointId: String { "cp-\(id)-\(generation)-\(revision)" }
         var position: JSON { ["generation": generation, "revision": revision, "checkpointId": checkpointId] }
     }
@@ -81,7 +83,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
     func send(_ r: Request) async throws -> Response {
         let route = "\(r.method) \(r.path)"
         let header = { (n: String) in r.headers.first { $0.key.lowercased() == n.lowercased() }?.value }
-        let s = Sent(method: r.method, path: r.path, key: header("Idempotency-Key"), token: header("Authorization").map { String($0.dropFirst(7)) }, bytes: r.body, at: clock.continuous)
+        let s = Sent(method: r.method, path: r.path, key: header("Idempotency-Key"), token: header("Authorization").map { String($0.dropFirst(7)) }, bytes: r.body, at: clock.continuous, build: header("Silicon-Build"))
         let answer: Answer = locked {
             sent.append(s)
             let before = wrong.count; inspect(s)
@@ -147,6 +149,14 @@ final class FakeCloud: Transport, @unchecked Sendable {
             s.revision += 1; s.anchor = min(now, (s.anchor ?? now) + Double(events.map(\.deltaSeconds).reduce(0, +))); saves[id] = s
         }
     }
+    /// Another device moves the save to other rules.
+    func moveElsewhere(_ id: String, to c: any Published) throws {
+        try locked {
+            var s = saves[id]!; s.history[s.revision] = s.state; s.rules[s.revision] = s.catalog
+            s.state = try TestEngine.run([], from: s.state, catalog: c).0; s.catalog = c; catalogs[c.catalogId] = c
+            s.revision += 1; saves[id] = s
+        }
+    }
     func branch(_ id: String, _ device: String, _ state: MachineState, purchases: Int, rules: any Published = foundation) -> JSON {
         ["branchId": id, "deviceName": device, "state": json(state), "catalog": reference(rules), "purchaseCount": purchases, "eligible": true]
     }
@@ -194,6 +204,9 @@ final class FakeCloud: Transport, @unchecked Sendable {
         case "POST /v1/apple/reauthenticate": return reply(200, ["deletionProof": fresh("proof"), "expiresAt": iso(now + 300)])
         case "POST /v1/account/deletion": outcomes[s.key!] = s.bytes; revoke(save.id); return reply(202, ["deletionId": "deletion-1", "acceptedAt": iso(now)])
         case "GET /v1/sync" where onHold: return fail(409, "recoveryHold")
+        // Like the server, a save of rule 5 goes only to a build that can read it.
+        case "GET /v1/sync" where save.state.stateVersion > 4 && (s.build.flatMap { Int($0) } ?? 0) < save.catalog.minimumBuild:
+            return fail(409, "unsupportedVersion", ["requiredBuild": save.catalog.minimumBuild])
         case "GET /v1/sync":
             var r: JSON = ["head": checkpoint(save.id, device: me.device), "serverTime": iso(now), "benefits": [Any](), "conflicts": save.conflicts, "uploads": [String]()]
             if let f = save.recoveredFrom { r["recoveredFrom"] = f }
@@ -206,9 +219,11 @@ final class FakeCloud: Transport, @unchecked Sendable {
             save.state = decode(MachineState.self, c["state"]!); save.revision = 1; save.anchor = date(c["anchor"]); saves[save.id] = save
             return reply(200, checkpoint(save.id, device: me.device))
         case "POST /v1/migrations":
-            save.history[save.revision] = save.state
+            save.history[save.revision] = save.state; save.rules[save.revision] = save.catalog
             let before = save.catalog; save.catalog = catalogs[(s.body["target"] as! JSON)["catalogId"] as! String]!; save.state.repeatCeiling = nil
-            let same = if let a = before as? SkillsCatalog, let b = save.catalog as? SkillsCatalog { a.research.map { [$0.feature, $0.baseCost, "\($0.costPower) \($0.limit)"] } == b.research.map { [$0.feature, $0.baseCost, "\($0.costPower) \($0.limit)"] } } else { false }
+            // Up to rule 4 a plan needs every project to stay the same, and from rule 5 on only its own.
+            let projects = { (c: any Published) -> [[String]]? in ((c as? NetworksCatalog)?.research ?? (c as? SkillsCatalog)?.research)?.map { [$0.feature, $0.baseCost, "\($0.costPower) \($0.limit)"] } }, own = save.state.plan?.order ?? []
+            let same = if let a = projects(before), let b = projects(save.catalog) { save.catalog is NetworksCatalog ? a.filter { own.contains($0[0]) } == b.filter { own.contains($0[0]) } : a == b } else { false }
             if !same { save.state.plan = nil }
             guard let moved = try? TestEngine.run([], from: save.state, catalog: save.catalog).0 else { return fail(409, "unsupportedVersion") }
             save.state = moved; save.revision += 1; saves[save.id] = save
@@ -252,15 +267,19 @@ final class FakeCloud: Transport, @unchecked Sendable {
         var expected = save.next[device] ?? 1
         for e in raw { if e["sequence"] as! Int != expected { return fail(409, "gap", ["expectedSequence": expected]) }; expected += 1 }
         // Like the server, time without a decision joins whatever another device confirmed meanwhile.
-        let current = base["revision"] as! Int == save.revision || events.allSatisfy { $0.action.kind == "wait" }
-        let from = current ? save.state : save.history[base["revision"] as! Int]
+        let position = base["revision"] as! Int, current = position == save.revision || events.allSatisfy { $0.action.kind == "wait" }
+        let from = current ? save.state : save.history[position]
+        // Play on earlier rules is confirmed with them and moves afterwards, if nothing but the move has happened meanwhile.
+        let before = current ? nil : save.rules[position], moved = before != nil && position + 1 == save.revision, rules = before ?? save.catalog
+        if !current, b["catalogId"] as? String != rules.catalogId { return fail(422, "illegalAction", ["eventIndex": 0, "uploadId": id]) }
         guard base["generation"] as! Int == save.generation, let from else { return reply(200, ["uploadId": id, "nextChunk": chunks.count, "status": "held", "retryReason": "unknownBase"]) }
         // From an older base, this device's own confirmed events since then come first.
         let earlier = current ? [] : save.log.filter { $0.device == device && $0.revision > base["revision"] as! Int }.map(\.event)
-        guard let after = try? TestEngine.run(earlier + events, from: from, catalog: save.catalog).0 else { return fail(422, "illegalAction", ["eventIndex": 0, "uploadId": id]) }
+        guard var after = try? TestEngine.run(earlier + events, from: from, catalog: rules).0 else { return fail(422, "illegalAction", ["eventIndex": 0, "uploadId": id]) }
+        if before != nil { after = try! TestEngine.run([], from: after, catalog: save.catalog).0 }
         save.next[device] = expected
         let result: JSON
-        if current {
+        if current || moved {
             save.history[save.revision] = save.state
             save.state = after; adjust?(&save.state); adjust = nil; save.revision += 1; save.anchor = (save.anchor ?? date(b["startedAt"]) ?? now) + Double(events.map(\.deltaSeconds).reduce(0, +) - removed); save.log += events.map { (save.revision, device, $0) }; saves[save.id] = save
             known.formUnion(events.map(\.eventId))

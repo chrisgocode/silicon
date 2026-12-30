@@ -15,6 +15,8 @@ private let table: [(stage: MachineStage, parts: [PartGroup: (places: Int, first
     (.server, [.compute: (8, 2.5e6, 4.6e9), .memory: (24, 2.8e6, 5.2e9), .power: (12, 2.5e6, 5.4e9)]),
     (.supercomputer, [.compute: (12, 4.7e9, 38e9), .memory: (24, 5.4e9, 44e9), .power: (12, 5.5e9, 45e9)])
 ]
+/// The nine stages up to Supercomputer. NetworkPictureTests has the later ones.
+private let early = table.map(\.stage)
 /// How many of the places are earlier machines, with everything filled.
 private let machinesInside: [MachineStage: Int] = [.transistor: 0, .logicGate: 4, .register: 8, .adder: 2, .processor: 9, .computer: 1, .workstation: 2, .server: 8, .supercomputer: 12]
 private func filled(_ stage: MachineStage, _ group: PartGroup, _ owned: Int) throws -> Filled { try #require(Filled(stage, group, owned: owned), "\(group) has places in \(stage)") }
@@ -80,7 +82,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     }
     // Pins: Transistor has no threshold of its own, and each further stage is unlocked in order (economy, Skills rules).
     // @spec CLI-PIC-001, CLI-PIC-003
-    @Test(arguments: MachineStage.allCases) func thePictureShowsTheStageAndThePartsOfThisMachine(_ stage: MachineStage) async throws {
+    @Test(arguments: early) func thePictureShowsTheStageAndThePartsOfThisMachine(_ stage: MachineStage) async throws {
         let parts = table.first { $0.stage == stage }!.parts, cores = Int((parts[.compute]!.full * 0.7).rounded(.up)), memory = Int((parts[.memory]!.full * 0.5).rounded(.up)), supplies = parts[.power].map { Int($0.full * 0.6) } ?? 0
         let state = stage == .transistor ? nil : learning(stage.rawValue) { $0.cores = cores; $0.memory = memory; $0.supplies = supplies }
         let (_, g) = try await Phone.learner(state ?? { var s = learning("logicGate"); s.unlocks = []; s.steps = 0; s.operations = "5"; s.goal = .init(feature: "logicGate", operations: "1000"); s.cores = cores; s.memory = memory; s.insights = 0; return s }())
@@ -187,7 +189,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         #expect(!ink(0).isEmpty && ink(0).allSatisfy { if case .dashed = $0.style { true } else { false } })
         let (one, half, full) = try (#require(width(ink(1.0 / 24))), #require(width(ink(0.5))), #require(width(ink(1))))
         #expect(one > 0 && one < half && half < full && ink(1).allSatisfy { $0.layer == .cool })
-        for stage in MachineStage.allCases where stage >= .processor { #expect(drawing(stage).still().contains { $0.subject == .coolers }, "\(stage)") }
+        for stage in early where stage >= .processor { #expect(drawing(stage).still().contains { $0.subject == .coolers }, "\(stage)") }
     }
     // Pins: research opens with Logic Gate, and Second lab runs two projects (economy, Skills rules).
     // @spec CLI-PIC-010
@@ -203,7 +205,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         let price = try #require(g.screen.panel.projects.first { $0.feature == "lithography" }?.price)
         #expect(await g.tap(.research("lithography", quoted: price.exact)) == .saved)
         #expect(try g.picture().labs == [true, false])
-        for stage in MachineStage.allCases where stage > .transistor {
+        for stage in early where stage > .transistor {
             let ink = drawing(stage) { $0.labs = [true, false] }.still(), first = ink.filter { $0.subject == .lab(0) }, second = ink.filter { $0.subject == .lab(1) }
             #expect(!first.isEmpty && first.allSatisfy { if case .dashed = $0.style { false } else { $0.layer == .output } }, "\(stage)")
             #expect(!second.isEmpty && second.allSatisfy { if case .dashed = $0.style { true } else { false } }, "\(stage)")
@@ -225,7 +227,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         #expect(await g.tap(.overclock) == .saved)
         #expect(try g.picture().overclock && !g.picture().glowing.isEmpty)
         await p.play(g, 600); #expect(try !g.picture().overclock)
-        for stage in MachineStage.allCases {
+        for stage in early {
             let lit = drawing(stage, share: 0.5) { $0.overclock = true; $0.labs = $0.labs.isEmpty ? [] : [true, false] }, glowing = lit.glowing
             for l in lit.lines { #expect(glowing.contains(.line(l.item)), "\(stage)") }
             #expect(glowing.contains(.output))
@@ -252,7 +254,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
 
 @Suite struct DrawingSteps {
     // @spec CLI-PIC-001, CLI-PIC-002, CLI-PIC-004
-    @Test(arguments: MachineStage.allCases, [0.0, 0.5, 1]) func everyPlaceIsDrawnOnceAndTheFirstIsTheEarlierMachine(_ stage: MachineStage, _ share: Double) throws {
+    @Test(arguments: early, [0.0, 0.5, 1]) func everyPlaceIsDrawnOnceAndTheFirstIsTheEarlierMachine(_ stage: MachineStage, _ share: Double) throws {
         let picture = drawing(stage, share: share), ink = picture.still()
         var boxes: [Box] = [], inside = 0
         for (group, f) in picture.places {
@@ -277,7 +279,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     }
     // Upright places must not cover each other. Those in the ring of the supercomputer are turned.
     // @spec CLI-PIC-001
-    @Test(arguments: MachineStage.allCases) func placesDoNotCoverEachOther(_ stage: MachineStage) {
+    @Test(arguments: early) func placesDoNotCoverEachOther(_ stage: MachineStage) {
         let ink = drawing(stage).still(), all = [PartGroup.compute, .memory, .power].flatMap { g in Dictionary(grouping: ink.places(g), by: \.index).values.map { $0[0].ink } }.filter { $0.turn == 0 }.map(\.box)
         #expect(!all.isEmpty)
         for i in all.indices { for j in all.indices where j > i {
@@ -286,14 +288,14 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         } }
     }
     // @spec CLI-UI-048
-    @Test(arguments: MachineStage.allCases) func theMainLinesHaveTheWidthOfTheMachine(_ stage: MachineStage) {
+    @Test(arguments: early) func theMainLinesHaveTheWidthOfTheMachine(_ stage: MachineStage) {
         let picture = drawing(stage) { p in for i in p.lines.indices { p.lines[i].width = 4 + Double(i) * 3; p.lines[i].used = p.lines[i].width }; p.output = p.lines.reduce(0) { $0 + $1.width } }, ink = picture.still()
         func widths(_ s: Ink.Subject) -> [Double] { ink.filter { $0.subject == s }.compactMap { if case .line(let w) = $0.style, $0.points.count > 1 { w } else { nil } } }
         for l in picture.lines { #expect(widths(.line(l.item)) == [l.width], "\(stage) \(l.item)") }
         #expect(widths(.output) == [picture.output])
     }
     // @spec CLI-PIC-037
-    @Test(arguments: MachineStage.allCases) func moreContrastMeansFullColor(_ stage: MachineStage) {
+    @Test(arguments: early) func moreContrastMeansFullColor(_ stage: MachineStage) {
         func edges(_ contrast: Bool) -> [Double] { drawing(stage, share: 0.5).still(contrast: contrast).filter { switch $0.style { case .dashed, .line: true; default: false } }.map(\.opacity) }
         #expect(!edges(true).isEmpty && edges(true).allSatisfy { $0 == 1 })
         #expect(edges(false).contains { $0 < 1 }, "otherwise the pulses would not stand out")
@@ -657,7 +659,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         "One request. Sender: this machine.", "Answers now arrive before requests.", "A pattern was found. Source unknown.", "The pattern again. No input had it.", "One question remains: what is outside?"]
     // @spec CLI-MSG-001, CLI-MSG-006
     @Test func theMessagesAreThoseOfTheDesign() {
-        #expect(Message.all.map(\.text) == Self.order)
+        #expect(Message.all.prefix(Self.order.count).map(\.text) == Self.order)
         #expect(Message.all.allSatisfy { $0.text.count <= 40 }, "one line on the smallest phone")
         #expect(zip(Message.all, Message.all.dropFirst()).allSatisfy { $0.stage <= $1.stage })
         for m in Message.all { #expect(m.text.range(of: #"\b(I|I'm|I’m|me|my)\b"#, options: .regularExpression) == nil, "\(m.text)") }
