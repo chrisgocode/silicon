@@ -31,11 +31,11 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Workstation | 27 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
 | | Server | 430 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
 | | Supercomputer | 1.2 quattuordecillion | × 100 | The end of the era |
-| **Networks** | Data Center | about 10^49 | × 100 | **Network**, a fourth section made of links |
-| | Edge Network | about 10^55 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
-| | Compute Grid | about 10^62 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
+| **Networks** | Data Center | about 10^50 | × 100 | **Network**, a fourth section made of links |
+| | Edge Network | about 10^57 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
+| | Compute Grid | about 10^64 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
 | | Quantum Computer | about 10^71 | × 100 | **The first Grand Challenge**, whose reward is a Breakthrough |
-| | Neural Network | about 10^84 | × 250 | The largest jump and the end of the era |
+| | Neural Network | about 10^83 | × 250 | The largest jump and the end of the era |
 
 The Networks era is designed and not built yet. Phase 5 sets its exact goals. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
@@ -96,7 +96,7 @@ It starts right after Supercomputer V and takes a regular player about ten days,
 
 **Part counts need more room.** A machine of the Networks era owns a quadrillion of a part by its third stage, which is the most that the rules allow today. The new rule version keeps these counts the way it keeps Cycles, without a limit in practice.
 
-**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: after a wait of 50 days nine days of it are left, after 110 days more than six.
+**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: after a wait of 60 days almost seven days of it are left, after 120 days more than five.
 
 ### The living picture
 

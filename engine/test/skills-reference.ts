@@ -254,6 +254,15 @@ const genesis = (c: C): S => ({
   jobs: [], steps: 0, insights: 0, skills: [], rebuild: false, orders: FIRST(), goal: { feature: c.stages[0]!.feature, operations: c.stages[0]!.operations }
 })
 
+/** Brings any older save to the shape of rule 4 at the same tick, before goals and bonuses are compared. */
+export function enter(state: S | { stateVersion: number }, c: C, context: { mode: string; initialTick: number }, fail: Fail): { state: S; effects: SkillsEffect[] } {
+  if (state.stateVersion === 4) return { state: structuredClone(state as S), effects: [] }
+  if (state.stateVersion === 3) return { state: convert(structuredClone(state) as DesignsState, c), effects: [] }
+  // The older calculator moves it to rule 3 with the goals of that rule.
+  const moved = evaluateDesigns({ catalog: { ...c, ruleVersion: 3, stateVersion: 3, stages: earlier(c) }, context: { ...context, targetTick: context.initialTick }, state: structuredClone(state) as State, events: [] }, fail)
+  if (moved.result !== 'complete') throw new Error('a history without decisions is never refused')
+  return { state: convert(moved.state, c), effects: moved.effects }
+}
 export interface Run { context: { mode: string; initialTick: number; targetTick: number }; catalog: C; state?: S | DesignsState | MachinesState | State; events: SkillsEvent[] }
 export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail) {
   let effects: SkillsEffect[] = [], s: S, now: Record<string, ReturnType<typeof rates>> = {}
@@ -286,17 +295,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   }
   const goalOf = (feature: string) => ({ feature, operations: threshold(c, feature) })
   if (!state) s = genesis(c)
-  else if (state.stateVersion === 4) s = structuredClone(state as S)
-  else {
-    let old = structuredClone(state) as DesignsState
-    if (state.stateVersion < 3) {
-      // The older calculator moves it to rule 3 with the goals of that rule.
-      const moved = evaluateDesigns({ catalog: { ...c, ruleVersion: 3, stateVersion: 3, stages: earlier(c) }, context: { ...context, targetTick: context.initialTick }, state: state as State, events: [] }, fail)
-      if (moved.result !== 'complete') throw new Error('a history without decisions is never refused')
-      old = moved.state; effects = moved.effects
-    }
-    s = convert(old, c)
-  }
+  else { const entered = enter(state, c, context, fail); s = entered.state; effects = entered.effects }
   if (context.initialTick !== s.tick) fail('invalidState')
   const by = moveGoal(s, c, fail)
   if (by > 1) emit({ sourceId: s.goal.feature, kind: 'goal', targetId: s.goal.feature, level: by })

@@ -231,3 +231,89 @@ export type SkillsQuote =
   | ({ allowed: true; price?: Amount; insights?: number; present: SkillsOutput; most?: number; seconds?: number } & SkillsOutput)
   | { allowed: false; reason: SkillsReason }
   | { result: 'fault'; cause: Cause }
+
+// Rule version 5, networks. Same calls, three more actions, other shapes. See "Networks rules" in the economy design. The API and the app's players say task and job.
+export type NetworkPart = Part | 'link'
+export type NetworkRaises = SkillRaises | 'link' | 'taskSlots' | 'taskPay' | 'taskWork' | 'autoTasks'
+export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills'; every: number; most?: number } }
+export interface NetworkSkill extends Omit<Skill, 'effects'> { effects: NetworkEffect[] }
+export interface NetworkBranch {
+  branch: string; name: string
+  /** The step that opens the branch, such as dataCenter.2. */
+  from?: string
+  /** For each place the number of the place that opens it, counted from 1, and 0 for the first. Left out if each place opens the next. */
+  after?: number[]
+  places: NetworkSkill[][]
+}
+export type TaskLength = 'short' | 'medium' | 'long'
+export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'milestones' | 'upgrades' | 'designs' | 'stages' | 'tree'> {
+  parts: { item: NetworkPart; baseCost: Amount; rate: number; limit: Amount; from?: string }[]
+  milestones: Amount[]
+  upgrades: (Omit<SkillsCatalog['upgrades'][number], 'raises'> & { raises: Raises | 'link' })[]
+  designs: { item: string; name: string; from?: string; needs: { item: NetworkPart; count: Amount }[]; baseCost: Amount; effects: NetworkEffect[] }[]
+  /** `awaySeconds` is added to the time away once the stage is reached. */
+  stages: (SkillsCatalog['stages'][number] & { awaySeconds?: number })[]
+  tree: NetworkBranch[]
+  tasks: {
+    from: string; overclock: number
+    lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number }[]
+    kinds: { item: string; name: string; length: TaskLength; pays: 'cycles' | 'labTime'; insights: number }[]
+  }
+  /** In the order in which they run, one at a time. */
+  challenges: { item: string; name: string; from: string; operations: Amount; taskBps: number }[]
+  /** `from` names the Challenge that first offers it. */
+  breakthroughs: { item: string; name: string; from: string; effects: NetworkEffect[] }[]
+}
+export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 'supplies' | 'designs'> {
+  cores: Amount; memory: Amount; supplies: Amount; links: Amount
+  designs: { item: string; bonuses: number[] }[]
+  tasks: {
+    /** In the order in which they started. Size, work done and pay are in thousandths. */
+    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount }[]
+    finished: { item: string; count: number }[]
+    labSeconds: number
+    auto: boolean
+  }
+  /** Goal and work done are in thousandths of an Operation. */
+  challenge?: { item: string; goal: Amount; done: Amount }
+  challengesDone: string[]
+  breakthroughs: { item: string; bonuses: number[] }[]
+}
+export type NetworksAction =
+  | Exclude<SkillsAction, { kind: 'buy' }>
+  | { kind: 'buy'; item: string; levels: Amount; quotedCost: Amount }
+  | { kind: 'startTask'; item: string }
+  | { kind: 'setAutoTasks'; on: boolean }
+  | { kind: 'chooseBreakthrough'; item: string }
+export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
+export type NetworksProposal =
+  | Exclude<SkillsProposal, { kind: 'buy' }>
+  | { kind: 'buy'; item: string; levels: Amount }
+  | { kind: 'startTask'; item: string }
+  | { kind: 'chooseBreakthrough'; item: string }
+export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
+  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen'
+  /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
+  owned?: Amount; bought?: Amount
+  /** What a job paid: thousandths of a Cycle, or whole seconds. */
+  cyclesMilli?: Amount; labSeconds?: number
+}
+export type NetworksResult =
+  | { result: 'complete'; state: NetworksState; effects: NetworksEffect[]; incomeIntervals: number }
+  | { result: 'yield'; continuation: unknown; effects: NetworksEffect[] }
+  | { result: 'reject'; index: number; reason: SkillsReason }
+  | { result: 'fault'; cause: Cause }
+export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'> {
+  shares: { item: NetworkPart; bps: number }[]
+  /** Every design of the catalog that grows, owned or not, with the bonus of each of its effects. */
+  growing: { item: string; bonuses: number[] }[]
+  /** How many jobs can run at once, and the factors of their pay and their speed in millionths, rounded down. */
+  tasks: { slots: number; pay: number; work: number }
+}
+/** Size and pay are in thousandths, the pay with every bonus in force. */
+export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number }
+export type NetworksQuote =
+  | ({ allowed: true; price?: Amount; insights?: number; present: NetworksOutput; most?: Amount; seconds?: number } & NetworksOutput)
+  | ({ allowed: true } & TaskOffer)
+  | ({ allowed: false; reason: SkillsReason } & Partial<TaskOffer>)
+  | { result: 'fault'; cause: Cause }

@@ -23,11 +23,15 @@ export interface Setup {
   without?: string
   /** Rule 4: the branch that this player completes before going on as usual, the ID of a skill to prefer at a choice, and a later catalog that the machine moves to at a second of the game. */
   first?: string; prefer?: string; move?: { at: number; to: Uint8Array }
+  /** Keeps the machine as it is after the first visit that ends at or after each of these seconds, and plays on after the last stage until the last day. */
+  moments?: number[]
+  /** Seconds between two looks at the machine during a visit. */
+  reaction?: number
 }
 /** The second at which the machine reached each stage. A stage it did not reach is absent. */
 export type Reached = Partial<Record<string, number>>
 
-const big = BigInt, REACTION = 5, NO_LIMIT = '9'.repeat(60)
+const big = BigInt, NO_LIMIT = '9'.repeat(60)
 const FIELD = { core: 'cores', memory: 'memory', supply: 'supplies', cooler: 'coolers' } as const
 /** What so many levels of an upgrade give, on top of the points that it has. */
 const points = (u: { bonus: number; compounds?: true }, levels: number, from = 0) => u.compounds ? (10_000 + from) * (1 + u.bonus / 10_000) ** levels - 10_000 : from + levels * u.bonus
@@ -237,13 +241,15 @@ export interface Journey {
   bought: Record<string, number[]>
   /** Rule 4: when each step was reached and each skill learned, and for every visit whether something was affordable on arrival. */
   steps: Record<string, number>; learned: Record<string, number>; visits: { at: number; affordable: boolean }[]
+  /** The machine at each of the moments asked for. */
+  states: AnyState[]
 }
 type AnyCatalog = MachinesCatalog | DesignsCatalog | SkillsCatalog
 type AnyState = MachinesState | DesignsState | SkillsState
 /** Plays a catalog through the engine with a scripted player who buys what adds the most for its price. Stops at the last stage. */
 // @spec ECO-PACE-001, ECO-PACE-003, ECO-PACE-004, ECO-PACE-005, ECO-PACE-007, ECO-PACE-008, ECO-PACE-009, ECO-PACE-010, ECO-PACE-011, ECO-PACE-012, ECO-PACE-013
-export function journey({ engine, catalog, player, days, without, first, prefer, move }: Setup): Journey {
-  const end = days * 86_400, bought: Journey['bought'] = {}, seen: Journey['steps'] = {}, learned: Journey['learned'] = {}, visits: Journey['visits'] = []
+export function journey({ engine, catalog, player, days, without, first, prefer, move, moments, reaction = 5 }: Setup): Journey {
+  const end = days * 86_400, bought: Journey['bought'] = {}, seen: Journey['steps'] = {}, learned: Journey['learned'] = {}, visits: Journey['visits'] = [], states: AnyState[] = []
   let published = '', c!: AnyCatalog, state: AnyState | undefined, count = 0, wanted: Skill[] = [], left: string[] = [], unspent = 0, noPlans = false
   function follow(bytes: Uint8Array) {
     published = new TextDecoder().decode(bytes); c = JSON.parse(published) as AnyCatalog
@@ -279,7 +285,7 @@ export function journey({ engine, catalog, player, days, without, first, prefer,
       else if (e.sourceId.startsWith('auto.orders.')) (bought[e.targetId] ??= []).push(e.tick)
     }
   }
-  const over = () => now() >= end || state!.unlocks.some(u => u.feature === c.stages.at(-1)!.feature)
+  const over = () => now() >= end || !moments && state!.unlocks.some(u => u.feature === c.stages.at(-1)!.feature)
   /** Skills first, one after the other. Insights kept for a skill that is left out are never spent. */
   function learn(s: SkillsState) {
     const events: SkillsEvent[] = [], own = s.skills.reduce((sum, k) => sum + k.cost, 0)
@@ -329,9 +335,9 @@ export function journey({ engine, catalog, player, days, without, first, prefer,
   function visit(seconds: number) {
     const mind = look(state!)
     if (mind instanceof SkillsMind) visits.push({ at: now(), affordable: mind.affords() })
-    for (let left = Math.min(seconds, end - now()); left > 0 && !over(); left -= REACTION) {
+    for (let left = Math.min(seconds, end - now()); left > 0 && !over(); left -= reaction) {
       const events = [...turn(), ...overclock()]
-      if (move && now() + REACTION >= move.at) { if (events.length) send(events); pass(Math.min(REACTION, left), 'active') } else send([...events, wait(Math.min(REACTION, left))])
+      if (move && now() + reaction >= move.at) { if (events.length) send(events); pass(Math.min(reaction, left), 'active') } else send([...events, wait(Math.min(reaction, left))])
     }
     if (over()) return
     send([...turn(), wait(0)])
@@ -346,8 +352,9 @@ export function journey({ engine, catalog, player, days, without, first, prefer,
     if (at <= now() || over()) continue
     pass(at - now(), 'away')
     visit(seconds)
+    while (moments && states.length < moments.length && now() >= moments[states.length]!) states.push(structuredClone(state!))
   }
-  return { reached: Object.fromEntries(state!.unlocks.map(u => [u.feature, u.tick])), bought, steps: seen, learned, visits }
+  return { reached: Object.fromEntries(state!.unlocks.map(u => [u.feature, u.tick])), bought, steps: seen, learned, visits, states }
 }
 /** The second at which a game reached each stage. */
 export const simulate = (setup: Setup): Reached => journey(setup).reached

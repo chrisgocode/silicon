@@ -461,7 +461,7 @@ On the wire a job is called **task**, because `job` already names a running rese
 
 ### Parts without a limit
 
-The numbers of cores, memory, supplies and links are Amounts, exact decimal strings like Cycles. So are the levels of a purchase, the needs of a design, the milestones and the levels of a part in an effect. Levels of upgrades and projects stay integers. A regular machine owns 10^12 of each part when the era begins and about 10^24 at its end. The catalog limits a part at 10^60.
+The numbers of cores, memory, supplies and links are Amounts, exact decimal strings like Cycles. So are the levels of a purchase, the needs of a design, the milestones and the levels of a part in an effect. Levels of upgrades and projects stay integers. A regular machine owns 10^12 of each part when the era begins and a few times 10^24 at its end. The catalog limits a part at 10^60.
 
 A purchase of 10^20 parts costs as much work as one of ten, because the price is a closed formula and the largest affordable number is found by doubling and then halving the range. A design or skill that grows with a part must name a highest value.
 
@@ -479,15 +479,15 @@ A purchase of 10^20 parts costs as much work as one of ten, because the price is
 
 | Stage | Threshold, step I | Step II | Step III | Step IV | Step V | Speed × | Prices × | Insights for each step |
 |---|---|---|---|---|---|---|---|---|
-| Data Center | 4.3 × 10^49 | 8.7 × 10^51 | 10^53 | 6.7 × 10^53 | 2.3 × 10^54 | 100 | 80 | 6 |
-| Edge Network | 2.9 × 10^55 | 2.6 × 10^58 | 1.5 × 10^59 | 4 × 10^60 | 2.3 × 10^61 | 100 | 80 | 5 |
-| Compute Grid | 2 × 10^62 | 5.7 × 10^65 | 1.7 × 10^67 | 8.3 × 10^68 | 8.4 × 10^69 | 100 | 80 | 4 |
-| Quantum Computer | 1.3 × 10^71 | 3 × 10^75 | 1.6 × 10^78 | 1.6 × 10^80 | 6.4 × 10^81 | 100 | 80 | 4 |
-| Neural Network | 6.2 × 10^83 | 1.1 × 10^89 | 7.3 × 10^92 | 6 × 10^95 | 3 × 10^97 | 250 | 200 | 1 |
+| Data Center | 9.7 × 10^49 | 5.1 × 10^52 | 9.8 × 10^53 | 1.3 × 10^55 | 7.6 × 10^55 | 100 | 80 | 6 |
+| Edge Network | 7.1 × 10^56 | 9 × 10^59 | 7.4 × 10^60 | 1.3 × 10^62 | 1.2 × 10^63 | 100 | 80 | 5 |
+| Compute Grid | 10^64 | 3.6 × 10^67 | 4.5 × 10^68 | 3.4 × 10^69 | 2.8 × 10^70 | 100 | 80 | 4 |
+| Quantum Computer | 2.1 × 10^71 | 2.3 × 10^75 | 1.5 × 10^78 | 3 × 10^80 | 7.6 × 10^81 | 100 | 80 | 2 |
+| Neural Network | 2.9 × 10^83 | 2.5 × 10^88 | 4 × 10^90 | 10^95 | 4.8 × 10^96 | 250 | 200 | 1 |
 
 The stages of machines.4 keep their thresholds, steps and factors. A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
 
-The first two stages pay the most, so the Networking branch fills while links are new. Neural Network pays only one Insight for each step. The next era brings the next branch, and until then more of them would have nothing to buy.
+Server and Supercomputer pay 5 Insights for each step instead of 4. A save that has passed them gets the difference with the move. The steps up to Supercomputer V then pay 68, enough for the whole of the first four branches, so nobody has to choose between finishing them and starting Networking. In the trial a player who put Networking first needed a third longer before. Now the order makes no difference. The first two stages of the era pay the most, so the Networking branch fills while links are new. Neural Network pays only one Insight for each step. The next era brings the next branch, and until then more of them would have nothing to buy.
 
 ### Upgrades, designs and projects
 
@@ -495,38 +495,38 @@ Upgrades compound and grow by 13 tenths, up to 1,000 levels, like those of machi
 
 | Section | Upgrade | From | Base | Raises | Each level |
 |---|---|---|---|---|---|
-| Network | Fiber optics | Data Center | 4.4 × 10^34 | link | 200 |
-| Compute | Virtualization | Data Center | 4.4 × 10^34 | operations | 150 |
-| Network | Smart routing | Edge Network | 1.3 × 10^39 | link | 200 |
-| Memory | Edge cache | Edge Network | 1.3 × 10^39 | cycles | 100 |
-| Network | Smart grid | Compute Grid | 2.1 × 10^44 | production | 100 |
-| Network | Faster decoding | Quantum Computer | 5.1 × 10^50 | production | 150 |
-| Network | Learning rate | Neural Network | 6 × 10^60 | production | 200 |
+| Network | Fiber optics | Data Center | 1.9 × 10^35 | link | 200 |
+| Compute | Virtualization | Data Center | 1.9 × 10^35 | operations | 150 |
+| Network | Smart routing | Edge Network | 2.6 × 10^40 | link | 200 |
+| Memory | Edge cache | Edge Network | 2.6 × 10^40 | cycles | 100 |
+| Network | Smart grid | Compute Grid | 2 × 10^47 | production | 100 |
+| Network | Faster decoding | Quantum Computer | 5.3 × 10^50 | production | 150 |
+| Network | Learning rate | Neural Network | 2.4 × 10^60 | production | 200 |
 
 **A design can have two effects**, as a skill can. With four sections a design for one part alone matters by only 5 to 9%. Most of those for parts therefore strengthen two sections at once.
 
 | Design | From | Needs | Base | Raises | Bonus |
 |---|---|---|---|---|---|
-| Backbone | Data Center | 6.9 × 10^11 links | 1.9 × 10^34 | link | 35,000 |
-| Blade servers | Data Center | 1.1 × 10^12 cores, 1.1 × 10^12 memory | 6.8 × 10^36 | core and memory | 30,000 each |
-| Cold aisles | Data Center | 2.4 × 10^12 supplies | 6.5 × 10^37 | core and supply | 30,000 each |
-| Cloud region | Data Center | 9.8 × 10^12 cores, 4.7 × 10^12 memory, 4.1 × 10^12 supplies, 4.9 × 10^12 links | 1.8 × 10^39 | production | 4,000 |
-| Edge nodes | Edge Network | 1.9 × 10^13 links | 2.9 × 10^40 | memory and link | 30,000 each |
-| Battery banks | Edge Network | 4.1 × 10^13 supplies | 1.7 × 10^41 | memory and supply | 30,000 each |
-| Content delivery | Edge Network | 1.3 × 10^14 links, 2.9 × 10^14 memory | 10^43 | cycles | 10,000 |
-| Equipment leasing | Edge Network | 2.9 × 10^14 cores, 3.2 × 10^14 supplies | 1.1 × 10^44 | partPrices | 5,500 |
-| Accelerator cards | Compute Grid | 1.1 × 10^15 cores | 4.3 × 10^45 | core and supply | 40,000 each |
-| Shared grid | Compute Grid | 4.5 × 10^15 links | 7.1 × 10^46 | production | 5,000 |
-| Volunteer computing | Compute Grid | 3.2 × 10^16 cores, 2.1 × 10^16 links | 2 × 10^49 | away | 6,000 |
-| Distributed storage | Compute Grid | 7.5 × 10^16 memory | 2 × 10^50 | cycles | 10,000 |
-| Qubit array | Quantum Computer | 3.6 × 10^17 cores | 2.8 × 10^52 | core and memory | 60,000 each |
-| Entangled links | Quantum Computer | 2.5 × 10^18 links | 1.1 × 10^56 | supply and link | 30,000 each |
-| Cryostat | Quantum Computer | 2.5 × 10^19 supplies | 1.3 × 10^58 | overclock | 10,000 |
-| Surface code | Quantum Computer | 7.2 × 10^19 cores, 7.8 × 10^19 memory | 3.4 × 10^59 | production | 12,000 |
-| Deep layers | Neural Network | 6.1 × 10^20 cores | 7.3 × 10^62 | production | 16,000 |
-| Synapses | Neural Network | 1.3 × 10^21 links | 2.9 × 10^63 | memory and link | 40,000 each |
-| Self-wiring | Neural Network | 1.2 × 10^21 cores, 1.3 × 10^21 memory, 1.3 × 10^21 supplies, 1.6 × 10^21 links | 3.7 × 10^64 | production | 20,000 |
-| Reward signals | Neural Network | 7.4 × 10^22 memory | 1.6 × 10^69 | cycles | 70,000 |
+| Backbone | Data Center | 8.1 × 10^11 links | 8.3 × 10^34 | link | 35,000 |
+| Blade servers | Data Center | 1.9 × 10^12 cores, 2.3 × 10^12 memory | 9.2 × 10^37 | core and memory | 30,000 each |
+| Cold aisles | Data Center | 6.4 × 10^12 supplies | 2.1 × 10^39 | core and supply | 30,000 each |
+| Cloud region | Data Center | 3.1 × 10^13 cores, 1.8 × 10^13 memory, 1.8 × 10^13 supplies, 1.5 × 10^13 links | 5.4 × 10^40 | production | 4,000 |
+| Edge nodes | Edge Network | 4.2 × 10^13 links | 10^42 | memory and link | 30,000 each |
+| Battery banks | Edge Network | 1.2 × 10^14 supplies | 7.2 × 10^42 | memory and supply | 30,000 each |
+| Content delivery | Edge Network | 3.2 × 10^14 links, 9.7 × 10^14 memory | 4.2 × 10^44 | cycles | 10,000 |
+| Equipment leasing | Edge Network | 9.8 × 10^14 cores, 10^15 supplies | 6.7 × 10^45 | partPrices | 5,500 |
+| Accelerator cards | Compute Grid | 3.1 × 10^15 cores | 1.9 × 10^47 | core and supply | 40,000 each |
+| Shared grid | Compute Grid | 1.6 × 10^16 links | 3.8 × 10^48 | production | 5,000 |
+| Volunteer computing | Compute Grid | 5.2 × 10^16 cores, 3.9 × 10^16 links | 5 × 10^49 | away | 6,000 |
+| Distributed storage | Compute Grid | 1.1 × 10^17 memory | 6 × 10^50 | cycles | 10,000 |
+| Qubit array | Quantum Computer | 3.9 × 10^17 cores | 3.7 × 10^52 | core and memory | 60,000 each |
+| Entangled links | Quantum Computer | 2.1 × 10^18 links | 9.8 × 10^55 | supply and link | 30,000 each |
+| Cryostat | Quantum Computer | 2.4 × 10^19 supplies | 1.8 × 10^58 | overclock | 10,000 |
+| Surface code | Quantum Computer | 8.4 × 10^19 cores, 9.2 × 10^19 memory | 6.6 × 10^59 | production | 12,000 |
+| Deep layers | Neural Network | 5.3 × 10^20 cores | 2.5 × 10^62 | production | 16,000 |
+| Synapses | Neural Network | 10^21 links | 3.2 × 10^62 | memory and link | 40,000 each |
+| Self-wiring | Neural Network | 8 × 10^20 cores, 8.7 × 10^20 memory, 8.5 × 10^20 supplies, 1.1 × 10^21 links | 8.2 × 10^63 | production | 20,000 |
+| Reward signals | Neural Network | 4.3 × 10^22 memory | 2.5 × 10^68 | cycles | 70,000 |
 
 | Project | From | Level n costs, before the price level | Level n takes | Raises | Each level | Levels |
 |---|---|---|---|---|---|---|
@@ -551,7 +551,7 @@ Under rule 4 a branch is a row: every skill waits for the one before it. From ru
 
 Every skill was behind its new opener in the old row too. So no save holds a skill without the one that opens it, and entering rule 5 changes nothing that was learned. Some skills can now be learned sooner. Leaving out a skill for a measurement hands what it opens to the place before it.
 
-In the trial no order became a trap. Up to Supercomputer V, going for the choice of one branch or of all first took between 7% less and 15% more time than one place after the other. In the Networks era any order of the Networking branch stays within 21% of learning it last.
+In the trial no order became a trap. Up to Supercomputer V, going for the choice of one branch or of all first took between 7% less and 15% more time than one place after the other. In the Networks era the order of the branches and of the paths of Networking changes the length by at most 1%.
 
 ### The Networking branch
 
@@ -589,7 +589,7 @@ Three of the older choices were uneven: with the same strengths as before, one s
 | Autopilot | production | 5,000 | 12,000 |
 | Quick studies | researchTime | 5,000 | 7,500 |
 
-No skill becomes weaker. A player who learned one of the three gets the new strength when the save moves to networks.1. With these numbers, taking the other side of any one choice, or of all of them, changes the length of the era by less than 10%.
+No skill becomes weaker. A player who learned one of the three gets the new strength when the save moves to networks.1. With these numbers, taking the other side of any one choice, or of all of them, changes the length of the era by at most 7%.
 
 ### Jobs
 
@@ -619,7 +619,7 @@ A finished job leaves the list, pays at that tick and raises the count of its ki
 
 ### The Grand Challenge
 
-The First Thought starts by itself with Quantum Computer. Its goal is 1.4 × 10^79 of normal production, counted as for a job with Overclock twice, but without taskWork. Every job that finishes meanwhile adds 0.5% of the goal. It counts only in paid time and never loses anything. The state copies the goal at the start, so a later catalog cannot move it away. Only the factor of a moving goal multiplies both the goal and the work done.
+The First Thought starts by itself with Quantum Computer. Its goal is 1.5 × 10^79 of normal production, counted as for a job with Overclock twice, but without taskWork. Every job that finishes meanwhile adds 0.5% of the goal. It counts only in paid time and never loses anything. The state copies the goal at the start, so a later catalog cannot move it away. Only the factor of a moving goal multiplies both the goal and the work done.
 
 Challenges run one at a time in catalog order. If a later one opens while the one before still runs, it starts on the tick after that one is done. For a regular player The First Thought takes just under two days and ends about half a day before Neural Network.
 
@@ -639,7 +639,7 @@ A Breakthrough acts at once, like a skill. Its bonuses are banked and only rise 
 
 Boosts end, projects finish, jobs finish and the Challenge counts, stages, steps, lab time, automatic jobs, plan, automatic Overclock, orders. A job that finishes on the tick of a stage is therefore paid before the stage multiplies the balance, and it is multiplied with it.
 
-Job, Challenge and choice add these effects: taskStarted, taskFinished with the Cycles or seconds paid, insights with the kind for a first time, challengeStarted, challengeFinished and breakthroughChosen. A quote for a job returns its size, its pay with every bonus in force, the seconds it takes at the present work rate without Overclock, at most its length, and its Insights. While no slot is free it returns the same values together with slotBusy, so the player can compare the offers before one ends. The describe operation names the new state format and rule.
+A purchase and a grant say how many the machine owns afterwards, and an order how many it bought, as Amounts. Job, Challenge and choice add these effects: taskStarted, taskFinished with the Cycles or seconds paid, insights with the kind for a first time, challengeStarted, challengeFinished and breakthroughChosen. A quote for a job returns its size, its pay with every bonus in force, the seconds it takes at the present work rate without Overclock, at most its length, and its Insights. While no slot is free it returns the same values together with slotBusy, so the player can compare the offers before one ends. Every other quote also returns how many jobs can run at once and the factors of taskPay and taskWork, before and after. A skill or Breakthrough that only helps jobs shows its gain there. The describe operation names the new state format and rule.
 
 ### What state 5 keeps
 
@@ -668,10 +668,10 @@ A version 1, 2 or 3 state first enters rule 4 as described above, with the thres
 
 | Waited until day | Operations | Enters at | Rest of the era |
 |---|---|---|---|
-| 14 | 10^50 | Data Center I | 8.5 days |
-| 30 | 10^52 | Data Center III | 6.5 days |
-| 60 | 10^53 | Data Center V | 5 days |
-| 120 | 10^55 | Edge Network I | 3.8 days |
+| 14 | 10^50 | Data Center I | 9.2 days |
+| 30 | 10^52 | Data Center I | 9.2 days |
+| 60 | 10^53 | Data Center III | 6.9 days |
+| 120 | 10^55 | Data Center IV | 5.4 days |
 
 ### Worked example of a job
 
@@ -686,7 +686,7 @@ A machine makes 1,000 Operations and 800 Cycles a second in normal production. W
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
 
-**From rule 5 on one run is not enough.** A stage reached a few seconds after a visit instead of before it delays the next purchase by hours, and over the era that grows to a day. In the trial rounding the prices alone moved the end by a day. Every question is therefore asked on four calendars, with all visits 18 and 6 minutes earlier and later. The mean of the four differences counts. The scripted player takes the longest job that ends before the next visit, or the shortest, and the Breakthrough that comes first in the catalog. Leaving out a skill keeps its Insights unspent from the moment it would have been learned.
+**From rule 5 on one run is not enough.** A stage reached a few seconds after a visit instead of before it delays the next purchase by hours, and over the era that grows to a day. In the trial rounding the prices alone moved the end by a day. Every question is therefore asked on four calendars, with all visits 18 and 6 minutes earlier and later. The mean of the four differences counts. In these comparisons the player looks at the machine once a minute during a visit. The scripted player takes the longest job that ends before the next visit, or the shortest, and the Breakthrough that comes first in the catalog. Leaving out a skill keeps its Insights unspent from the moment it would have been learned.
 
 ## Extension boundaries
 

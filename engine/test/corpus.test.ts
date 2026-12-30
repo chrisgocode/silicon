@@ -7,6 +7,7 @@ import * as D from './designs-support'
 import { gentle } from './gentle-support'
 import * as M from './machines-support'
 import * as K from './skills-support'
+import * as N from './networks-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 import { referenceEngine } from './reference'
 
@@ -192,11 +193,51 @@ collect('machines-4', put => {
   ask('beyond the last level', { ...large, upgrades: [{ item: 'clock', level: 1000, bonus: 3_900_000_000_000 }] }, { kind: 'buy', item: 'clock', levels: 1 })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4'])('pinned corpus %s', name => {
+collect('networks-1', put => {
+  const { act, at, auto, boost, broke, built, choose, done, edited, finished, gone, idle, knows, learn, networks, own, rebuild, rich, start, take, wait } = N
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = networks) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `n${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown, catalog = networks) => put(`quote: ${name}`, 'quote', { catalog, state, action })
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), next = (stage: string) => String(BigInt(N.goalOf(stage).operations) - 1n)
+  /** A machine as large as the design expects at a stage. */
+  const large = (stage: string, zeros: number, changes: Partial<ReturnType<typeof at>> = {}) => at(stage, { insights: 1000, cycles: rich, cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), upgrades: [own('clock', 40), own('branch', 30), own('cooler', 24), own('voltage', 20), own('hypervisor', 9)], designs: built('copper', 'grid', 'contract', 'sleep', 'backbone', 'blades'), research: [done('parallelism', 10), done('networkTheory', 3)], ...changes })
+  const buy = (state: ReturnType<typeof at>, item: string, levels: string, after = 0) => take(item, levels, N.buying(state, item, levels).price, after), way = (item: string) => knows(...N.path(item))
+  const everything = networks.tree.flatMap(b => b.places.map(p => p[0]!.item)), quantum = large('quantumComputer', 16), grid = large('computeGrid', 14), edge = large('edgeNetwork', 12), wealthy = { cycles: '9'.repeat(230) }
+  history('new machine', [])
+  history('Data Center brings links', [wait(1), wait(100)], large('supercomputer', 11, { links: '0', operations: next('dataCenter'), designs: [], upgrades: [] }))
+  history('parts by the hundred quintillion', [buy({ ...quantum, ...wealthy }, 'core', '123456789012345678901', 3), buy({ ...quantum, ...wealthy }, 'link', n('5', 20)), wait(50)], { ...quantum, ...wealthy })
+  history('designs with two effects', [buy({ ...edge, ...wealthy, cores: n('9', 14), supplies: n('9', 16), links: n('9', 14) }, 'aisles', '1'), buy({ ...edge, ...wealthy, cores: n('9', 14), supplies: n('9', 16), links: n('9', 14) }, 'edgeNodes', '1', 5), wait(9)], { ...edge, ...wealthy, cores: n('9', 14), supplies: n('9', 16), links: n('9', 14) })
+  history('one job of each length', [start('weather'), wait(3000), boost(), wait(700), start('proteins'), gone(20_000), start('primes'), wait(29_000)], { ...edge, cycles: '7', jobs: [{ startId: 'j', feature: 'cooling', level: 9, dueTick: 90_000, paid: '1', bonusBps: 500 }] })
+  history('twelve hours with everything automatic', [gone(50_000), wait(3)], { ...grid, cycles: n('9', 40), skills: knows(...everything) })
+  history('automatic jobs off', [auto(false), gone(4000), auto(true), gone(4000)], { ...grid, cycles: '5', skills: way('autoJobs') })
+  history('both paths of a branch', [learn('lanes'), learn('autoJobs', 5), learn('secondJob', 5), learn('priority', 5), start('weather'), start('traffic', 5), wait(4000)], grid)
+  history('a rebuild while two jobs run', [rebuild(['lanes', 'autoJobs', 'bundles'], 60), gone(9000)], { ...grid, cycles: '5', skills: knows('lanes', 'secondJob', 'reputation'), tasks: { ...idle, running: [{ item: 'crash', startId: 'a', seconds: 10_800, size: n('4', 60), done: n('1', 60), pay: '5555' }, { item: 'search', startId: 'b', seconds: 3600, size: n('4', 60), done: n('1', 59), pay: '2880000' }] } })
+  history('the Grand Challenge from start to choice', [wait(1), wait(60), choose('errorFree', 5), start('weather'), wait(9)], { ...grid, operations: next('quantumComputer') }, edited(c => { c.challenges[0]!.operations = n('1', 51) }))
+  history('lab time for two projects', [wait(1), wait(1), wait(1500)], { ...edge, cycles: '5', jobs: [{ startId: 'j', feature: 'cooling', level: 9, dueTick: 900, paid: '1', bonusBps: 500 }, { startId: 'k', feature: 'pipelining', level: 2, dueTick: 700, paid: '1', bonusBps: 600 }], tasks: { ...idle, labSeconds: 1000 } })
+  history('a stage while a job, a Challenge and a plan run', [wait(1), wait(100)], { ...quantum, operations: next('neuralNetwork'), plan: { order: ['quantumAlgorithms'], ceiling: rich }, challenge: { item: 'firstThought', goal: n('9', 80), done: '7' }, tasks: { ...idle, running: [{ item: 'medicine', startId: 'a', seconds: 28_800, size: n('5', 70), done: '9', pay: '23040000' }, { item: 'weather', startId: 'b', seconds: 3600, size: n('5', 70), done: '9', pay: '77' }] } })
+  for (const [name, e, s] of [
+    ['a link before Data Center', take('link', '1', '1'), large('supercomputer', 9)], ['a job before Edge Network', start('weather'), large('dataCenter', 11)], ['a job that is not on offer', start('traffic'), edge], ['no free slot', start('traffic'), { ...edge, tasks: { ...idle, running: [{ item: 'weather', startId: 'a', seconds: 3600, size: n('4', 60), done: '0', pay: '5' }] } }],
+    ['a skill on the closed path', learn('reputation'), { ...grid, skills: knows('lanes') }], ['a branch that is closed', learn('lanes'), large('dataCenter', 11)], ['a choice too early', choose('photonic'), quantum], ['a Breakthrough twice', choose('photonic'), { ...quantum, challengesDone: ['firstThought'], breakthroughs: broke('photonic') }], ['a switch without its skill', auto(false), grid]
+  ] as [string, N.NetworksEvent, ReturnType<typeof at>][]) history(`refused: ${name}`, [e], s)
+  history('a number of levels as an integer', [act({ kind: 'buy', item: 'core', levels: 1, quotedCost: '1' } as never)], edge)
+  history('entering from foundation.1', [wait(1)], machine({ tick: 50, operations: '5999000', cycles: '5000', cores: 30, memory: 20, researchLevel: 1, researchBonusBps: 500, repeatCeiling: '900', unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')].map(u => ({ ...u, catalogId: 'foundation.1' })) }))
+  history('entering from machines.2', [wait(1), gone(9000)], D.at('computer', { tick: 50, cycles: '777', operations: `3${'0'.repeat(19)}`, cores: 9000, memory: 8000, supplies: 9500, upgrades: [own('clock', 9), own('cooler', 3)], designs: D.built('copper', 'sleep') }))
+  history('entering from machines.4 after a long wait', [wait(1), gone(9000)], { ...K.at('supercomputer', { tick: 50, cycles: '777', cores: 9_000_000, memory: 8_000_000, supplies: 9_500_000, designs: D.built('copper', 'sleep'), skills: K.knows('dense', 'masks', 'twin', 'labs'), plan: { order: ['cooling', 'parallelism'], ceiling: '9' } }), operations: N.goalOf('quantumComputer').operations, goal: { feature: 'supercomputer', operations: gentle.stages[7]!.operations } })
+  history('a later list with better and further values', [wait(1)], { ...quantum, cycles: '5', breakthroughs: broke('errorFree'), challengesDone: ['firstThought'], skills: knows('lanes') }, edited(c => { c.catalogId = 'networks.2'; c.stages[12]!.operations += '0'; c.breakthroughs[2]!.effects[1]!.bonus = 12_000; c.designs[0]!.effects.push({ raises: 'cycles', bonus: 500 }); c.tree[4]!.places[0]![0]!.effects[0]!.bonus = 22_000; c.tasks.kinds.reverse() }))
+  ask('ten links', edge, { kind: 'buy', item: 'link', levels: '10' })
+  ask('as many cores as the balance pays for', { ...quantum, ...wealthy }, { kind: 'buy', item: 'core', levels: '1' })
+  ask('a job with bonuses', { ...quantum, skills: knows('lanes', 'secondJob', 'reputation', 'autoclock'), breakthroughs: broke('errorFree'), challengesDone: ['firstThought'], tasks: { ...idle, finished: finished('weather') } }, { kind: 'startTask', item: 'traffic' })
+  ask('a job while no slot is free', { ...edge, tasks: { ...idle, running: [{ item: 'weather', startId: 'a', seconds: 3600, size: n('4', 60), done: '0', pay: '5' }] } }, { kind: 'startTask', item: 'traffic' })
+  ask('a Breakthrough', { ...quantum, challengesDone: ['firstThought'] }, { kind: 'chooseBreakthrough', item: 'stacked' })
+  ask('Second job', { ...grid, skills: knows('lanes') }, { kind: 'learn', item: 'secondJob' })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
-    expect(text(engine[c.call](bytes(c.input)))).toBe(c.output)
+    // The calculator wrote the cases of rule 5 before its engine existed, and it counts no income intervals.
+    const own = (s: string) => name === 'networks-1' ? s.replace(/"incomeIntervals":\d+/, '"incomeIntervals":0') : s
+    expect(own(text(engine[c.call](bytes(c.input))))).toBe(c.output)
   })
   // The calculator does not skip quiet time, so it cannot count income intervals. Everything else must match.
   // @spec ECO-CON-017
