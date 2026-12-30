@@ -32,20 +32,21 @@ Regular player, days until each point, played with the real engine:
 - Nothing you own is taken away. Production, Cycles and Operations are at least as high after the move.
 - **You reach your next step at once**, and you own many times more parts. A stage counts 10 instead of 100 in the new list, so the difference comes back as parts, and 20 times on top.
 - Your research plan, running projects, jobs and Challenge go on.
-- Twelve saves spread over the game were moved. None reaches a later step later than without the move.
+- Twelve saves of the present list and eight of the one before it were moved. None of the twelve reaches a later step later than without the move, and none of the eight its next stage.
+- **Your own two saves have not been opened with the Hub version yet.** They come from the lists before it and move straight to fixed prices, in one go.
 - The move is one-way. BACKUP_STATUS
 
 ## What was checked
 
 | Check | Result |
 |---|---|
-| Engine | ENGINE_RESULT, with 450 random games against the separate slow calculator |
-| Pace | PACE_RESULT |
-| Server | SERVER_RESULT |
-| App, logic | APP_RESULT. The Hub, jobs and sections run on the old and the new list |
+| Engine | 1,242 of 1,242 passed, with 450 random games against the separate slow calculator |
+| Pace | 297 of 297 passed, with the real engine and every daily routine |
+| Server | 1,303 of 1,303 passed |
+| App, logic | 533 of 533 passed. One test failed once in a full run and then passed in two more full runs and six times alone. It was late on a busy computer. The Hub, jobs and sections run on the old and the new list |
 | Screens | CLOUD_RESULT |
-| Real app against the real server code | LIVE_RESULT |
-| Requirements | TRACE_RESULT |
+| Real app against the real server code | Two phones moved a networks.1 save to fixed prices and stayed in step. Random play got through 11 stages |
+| Requirements | 1,482 active: 1,462 have a test, 20 need other evidence. 19 are still open, all from earlier work ([Evidence](evidence.md)) |
 
 ## What changed from the approved proposal
 
