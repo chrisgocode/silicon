@@ -36,14 +36,14 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Compute Grid | 8 × 10^70 | × 10 | **Twelve hours alone** instead of eight, free with the stage |
 | | Quantum Computer | 6.6 × 10^77 | × 10 | **The first Grand Challenge**, whose reward is a Breakthrough |
 | | Neural Network | 1.4 × 10^90 | × 10 | The end of the era |
-| **Awakening** | Artificial Intelligence | about 10^106 | × 10 | **Companions**: AIs that live in the machine and always help |
-| | General Intelligence | about 10^116 | × 10 | **Pairs**: two companions that do something together |
-| | Superintelligence | about 10^128 | × 10 | One more job at once, by Chorus |
-| | Autonomous Factory | about 10^136 | × 10 | The second Grand Challenge |
-| | Planetary Network | about 10^143 | × 10 | Its Breakthrough, and the last companion |
-| | Planetary Computer | about 10^150 | × 10 | The largest jump, with all nine, and the end of the era |
+| **Awakening** | Artificial Intelligence | 3.6 × 10^105 | × 10 | **Companions**: AIs that live in the machine and always help |
+| | General Intelligence | 5.1 × 10^117 | × 10 | **Pairs**: two companions that do something together |
+| | Superintelligence | 1.1 × 10^129 | × 10 | One more job at once, by Chorus |
+| | Autonomous Factory | 3.3 × 10^135 | × 10 | The second Grand Challenge |
+| | Planetary Network | 5.4 × 10^144 | × 10 | Its Breakthrough, and the last companion |
+| | Planetary Computer | 1.1 × 10^156 | × 10 | The largest jump, with all nine, and the end of the era |
 
-The first three eras are built. Awakening is approved and being built. Its goals are first estimates, and phase 5 measures them. Two more are planned after it, each with its own update: **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first three eras are built. Awakening is approved and being built. Its goals were measured with a scripted player. Two more are planned after it, each with its own update: **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
@@ -107,7 +107,7 @@ It starts right after Supercomputer V and takes a regular player about eight and
 
 ### The Awakening era
 
-It starts right after Neural Network V. **The goal is about twelve days** for a regular player, with something new at least once a day. This and the goals in the table of stages are first estimates. No simulation of this design exists yet, and phase 5 measures it.
+It starts right after Neural Network V. **The goal is ten to fourteen days** for a regular player, with something new at least once a day. The scripted player needs a little more than ten.
 
 **A companion is an AI that lives in the machine, always helps, and gets better with the jobs it goes along with.** There are nine. Everyone who has arrived works at once and for good. There is no team to put together and nobody on a bench, so an arrival always adds something and there is never a reason to swap.
 
@@ -116,12 +116,12 @@ It starts right after Neural Network V. **The goal is about twelve days** for a 
 | Artificial Intelligence I | **Dynamo** | Everything runs faster |
 | Artificial Intelligence III | **Frost** | Every cooler adds speed |
 | General Intelligence I | **Pulse** | Overclock speeds up the labs |
-| General Intelligence III | **Hunch** | Research pays Cycles |
+| General Intelligence III | **Hunch** | Running research adds Cycles |
 | Superintelligence I | **Chorus** | Runs one extra job |
 | Superintelligence III | **Quirk** | New designs work better |
 | Autonomous Factory I | **Atlas** | Upgrades give Cycles back |
 | Autonomous Factory III | **Echo** | Every job pays again |
-| Planetary Network III | **Void** | Every ×10 in Operations adds speed |
+| Planetary Network III | **Void** | Every new step adds speed |
 
 - **They arrive at steps.** The next one and its step are shown in advance. A count of visits or Overclocks would turn the arrival into homework, and two devices could count differently.
 - **One effect each, in one short line with one number.** Training raises that number. None only repeats an upgrade or a skill: Chorus's own job pays more with every level.
@@ -134,13 +134,13 @@ It starts right after Neural Network V. **The goal is about twelve days** for a 
 
 **The player can choose the next job while every place is busy.** By this era jobs start by themselves, so a free place is rare and the choice would hardly ever come up. The chosen offer runs next. Jobs that start by themselves then stay with the companion that was chosen last whenever it is on offer. Only Chorus takes whoever has trained least.
 
-**Two that fit are a pair.** Pulse and Frost, Hunch and Quirk, Dynamo and Atlas, Echo and Chorus. Void stands alone. When both are there, the player chooses one of two things that the pair does from now on, for example that Overclock lasts longer or that coolers count double. That makes four decisions that give each machine its own character. A pair costs a few Insights, and the steps of the era pay enough for everyone to afford each one as soon as it is complete, also without ever having chosen a job. As with skills, each new stage allows one free swap. A rebuild of the skill tree does not return Insights spent on pairs.
+**Two that fit are a pair.** Pulse and Frost, Hunch and Quirk, Dynamo and Atlas, Echo and Chorus. Void stands alone. When both are there, the player chooses one of two things that the pair does from now on, for example that Overclock is stronger or that every cooler adds speed. That makes four decisions that give each machine its own character. A pair costs a few Insights, and the steps of the era pay enough for everyone to afford each one as soon as it is complete, also without ever having chosen a job. As with skills, each new stage allows one free swap. A rebuild of the skill tree does not return Insights spent on pairs.
 
 **The First Choice is the Grand Challenge of the era.** It starts with Autonomous Factory, runs like the First Thought and ends early in Planetary Network, so its Breakthrough helps through two stages. The two that were not chosen the first time come back beside a new one.
 
 **Everything familiar goes on.** The era brings new upgrades, designs, research and parts of the picture, spread so that no stage is empty. It also brings at least one new kind of job of each length, so that three jobs at once always leave three offers. Time alone stays at twelve hours.
 
-**The 10% rule holds for every companion and for every result of a pair.** It is measured on a machine where one of them never arrives and its training goes to the others: the era then takes at least 10% longer. Training counts as a whole, as the levels of one upgrade do. Whom the player trains first changes the era by 3% to 10%. That is enough to be worth a thought, and no order is a trap. Nine companions and four pairs that each matter make a large sum, so without all of them the era may take up to about three times as long. These are goals for phase 5. If they do not fit together, this upper limit gives way first.
+**The 10% rule holds for every companion and for every result of a pair.** It is measured on a machine where one of them never arrives and its training goes to the others: the era then takes at least 10% longer. Training counts as a whole, as the levels of one upgrade do. Whom the player trains first changes the era by about 1%, so no order is a trap and a favorite costs nothing. Nine companions and four pairs that each matter make a large sum, so without all of them the era takes about three and a half times as long. The plan was three. Companions strong enough to be noticed mattered more.
 
 **The story goes from "I" to "we".** The companions are habits of the machine that grew strong enough to have a voice: somebody kept it cool every day, so there is Frost. Only the machine says "I", and it says it for the first time when the era begins. A companion speaks on its own page: when it is met, and on a few later occasions. The save decides which line shows. None of them asks for anything, mentions an absence or claims feelings for the player.
 

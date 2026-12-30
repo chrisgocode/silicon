@@ -125,7 +125,7 @@ A purchase works out its own row and not the screen, and writes the machine down
 
 [Pictures](../../ideas/networks-pages.html) of the pages, [of the tiles](../../ideas/hub.html) and of [Machine, Jobs and Skills on the smallest phone](../../ideas/networks-small.html), 375 by 667 points. Where they differ in Jobs, the last one counts.
 
-**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation. They fill the page without scrolling on every phone at default text size. With large text they become one column. A tile has a symbol, a name and one line:
+**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, and Companions across the whole width. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line:
 
 | Tile | Closed | Open | Something to do |
 |---|---|---|---|
@@ -133,14 +133,49 @@ A purchase works out its own row and not the screen, and writes the machine down
 | Challenge | Quantum Computer | Time left and a bar, or Done | |
 | Breakthroughs | First Challenge | Number chosen, such as 1 of 3 | Choose one |
 | Automation | Skills | On or Off | |
+| Companions | Artificial Intelligence | The faces of those who are here, the outline of the next one, and in how many steps it comes | Meet Frost, or the two of a pair that can be chosen |
 
-A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
+A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, and Companions says so under rules before version 7. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
 
 **Jobs.** The top holds one tile for every slot, like the slots of Lab: name, time left and pay, or Free. Below stand the three offers, short, medium and long. Each shows its name, its time, what it pays and, the first time, its Insight. A pay in time says “2 hr of lab time”, because “−2 hr” reads as a loss. One tap on Start begins it. After that the keys take no touch for half a second and none that began before the new offers stood there, so a double tap cannot fill the second slot for eight hours. The key says Busy without a free slot. The time comes from the engine's quote: the length of the job, or less once a skill makes jobs faster. The job never exceeds it while the machine runs. The time left is worked out without Overclock. A press whose kind is no longer on offer, or whose pay fell, asks for a fresh tap. A pay that rose since the finger went down does not. The nine kinds stand at the end as a row of symbols, with a check on each that was done. A job that finishes while the app is open is named once with its pay, in the place of other short messages.
+
+**Jobs with companions.** Once a companion is there, the symbol of a job makes room for the face that it trains, large enough to be recognized: in the tiles at the top as well as in the offers. What a job pays has a plus, so it does not read as a price. Below it stands whom it trains, as “Trains Atlas”, or “Frost to level 5” if this job gets it there, with a bar whose bright end is what the job adds. While every slot is busy the key reads **Do next**. The chosen offer reads **Up next** and carries a bright frame. Choosing another one replaces it, also without asking. Chorus's own job has a third tile beside the slots. The app sends the companion that it showed with the decision. The kinds that wait for a later stage are left out of the row of symbols.
 
 **Challenge.** Name, bar, share and the time left, then the two things that speed it up, and the three Breakthroughs it leads to. The time left assumes present normal production and leaves out jobs and Overclock, so it errs on the long side. Nothing on this page is a key except those that lead to a Breakthrough's description. After the end the same page shows it as done.
 
 **Breakthroughs.** An open choice shows one card for each Breakthrough on offer with its effect and what it changes now, from the engine's quote. Choose asks once and names it, because it cannot be undone: “Photonic links? The others come back with the next Challenge.” While the rules know no further Challenge, as in networks.1, it says “A later update brings the next choice.” Chosen ones stand below. Without an open choice the page shows them all with what brings the next choice.
+
+**Companions.** [Pictures](../../ideas/companions.html) of this page, of Jobs and of an arrival. All nine stand in five columns, and none ever moves. The two of a pair stand above each other: Pulse and Frost, Hunch and Quirk, Dynamo and Atlas, Echo and Chorus, and Void alone. Whoever is here has its face, its name and its level, and a sign while a job trains it. The next one is an outline with the number of steps until it comes. Those after it are fainter outlines without a word, and VoiceOver leaves them out. The line between two partners is dotted until both are here and nothing is chosen, and solid afterwards.
+
+One card below explains the chosen face: name, level, its one effect with the present number, and a bar to the next level. The number comes from the engine's quote, with everything that raises companions. If the face belongs to a pair that is complete, the card goes on with the two results, each with its value and a key that names its price in Insights. After the choice it shows the result. While an exchange is free, the other result has a key **Swap** without a price. A choice asks once, because changing it needs a new stage. A swap asks as well.
+
+| Companion | Line on its card | Number |
+|---|---|---|
+| Dynamo | Everything runs faster | × |
+| Frost | Every cooler adds speed | × for all coolers |
+| Pulse | Overclock speeds up the labs | Share of a second for each second of Overclock, in percent |
+| Hunch | Running research adds Cycles | × with the projects that run |
+| Chorus | Runs one extra job. It pays more | × |
+| Quirk | Every new design adds speed | × for all of them |
+| Atlas | Upgrades give Cycles back | Percent of the price |
+| Echo | Every job pays again | Percent of the pay |
+| Void | Every new step adds speed | × for all of them |
+
+**Meeting one.** An arrival opens nothing and stops nothing. It works at once and sits on the machine's screen. The Hub tile and the second key of Machine read “Meet Frost” until its card was open on this device. The first visit selects it, and its first words stand above everything else on its card. Several that came together are met one after the other, the first one first. The card of a stage names the companion that comes with it. The return summary has one line for all who came, which leads here, and one for those who reached a level.
+
+**What they say.** A line stands in quotation marks below the card. The save decides which: the first words until level 4, a second line from level 5 on, and a third one once its pair has a result, or from level 9 on for Void. No line asks for anything, mentions an absence or claims a feeling for the player.
+
+| Companion | First words | From level 5 | With its pair |
+|---|---|---|---|
+| Dynamo | That was a trillion. Next. | Counted twice. Still enormous. | Atlas holds. I push. |
+| Frost | Cool. Quiet. Good. | Everything melts. Not today. | Pulse runs hot. I am ready. |
+| Pulse | Now. Now. And rest. | Ready. Steady. Already done. | Frost says slow down. No. |
+| Hunch | Seven in ten says it works. | Wrong twice. Getting warmer. | Quirk had the idea. I had the odds. |
+| Chorus | We agree. Some of us twice. | We took a vote. It was a tie. We like ties. | Echo said it first. We all said it next. |
+| Quirk | Turned the plan upside down. Better. | This circuit looks like a giraffe. It works. | Hunch gives it nine in ten. |
+| Atlas | It will hold. It was measured. | Half the screws. Same bridge. | Dynamo made it loud. I made it last. |
+| Echo | It is still here. Still here. | The first transistor says hello. Hello. | Chorus sings it. I keep it. Keep it. |
+| Void | Nothing is missing. It is over here. | There is plenty of room in zero. | Every step leaves a little more room. |
 
 **Automation.** One page for everything that the machine does while the player is away. Orders has three switches for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%. Next job is a switch. Overclock shows its interval. What no skill has opened yet is a closed row that names the skill and leads to it. The tile says On while a switch for orders is on, automatic jobs are on, or a learned skill starts Overclock. Only when none of that holds does the page say that the machine does nothing by itself. **Every tap is saved at once as a decision of its own.** There is no Done, no draft and nothing to review. The control shows the saved value, a tap that could not be saved returns to it with a message outside the layout, and the last saved values hold for the whole absence.
 
@@ -181,6 +216,12 @@ From Data Center on, links are a fourth part with places and a main line of thei
 | Compute Grid | A net without a middle | 12 edge networks | 32 cells | 12 sections | 17 nodes between neighbors |
 | Quantum Computer | A lattice standing on its tip | 1 compute grid and 16 points | 16 cells around it | 9 sections | 24 nodes between points |
 | Neural Network | Three layers, each joined to the next | 1 quantum computer and 16 cells | 14 cells | 14 sections | 20 nodes on the connections |
+| Artificial Intelligence | Two halves of a mind with the old one between them | 1 neural network and 16 cells | 16 cells | 12 sections | 12 nodes on the bridges |
+| General Intelligence | A flower: six petals around a middle | 1 artificial intelligence and 12 cells | 18 cells | 12 sections | 18 nodes on the petals |
+| Superintelligence | Steps that lead up to a point | 1 general intelligence and 15 blocks | 16 cells | 12 sections | 14 nodes along the edges |
+| Autonomous Factory | A belt with stations on both sides | 1 superintelligence and 10 stations | 20 cells | 12 sections | 12 nodes on the belt |
+| Planetary Network | A globe with its lines | 1 autonomous factory and 14 places | 16 cells around it | 12 sections | 21 nodes where lines cross |
+| Planetary Computer | Shells around a core | 1 planetary network and 16 places | 24 cells | 16 sections | 16 nodes between the shells |
 
 **Colors and shapes.** The picture draws every place in the color that Build gives its section, in all stages: Compute light blue, Memory violet, Power gold, Network orange, and the output green. Four early stages drew places of Compute in gold, red or green and change with this. Red stays for parts of a gate that are no places. Channels for cooling are dark blue and research has the light color of text. Until this update the picture had colors of its own, so Memory was green in it and violet in Build. **Each section also has a shape that can be told at four points:** Compute a box, Memory a cell half full, Power two bars, Network a ring. A hatching is lost at that size, and without it Power and Network would look alike to somebody who cannot tell their colors apart.
 
@@ -193,32 +234,43 @@ From Data Center on, links are a fourth part with places and a main line of thei
 | Compute Grid | A station above the planet at night, with a net of lights over all of it |
 | Quantum Computer | A cold laboratory with a golden refrigerator that hangs from the ceiling |
 | Neural Network | A mind of glowing cells above the city of the first room |
+| Artificial Intelligence | A library at night whose books are lights. One is always being read |
+| General Intelligence | A garden under a glass dome, with a tree that carries lights instead of leaves |
+| Superintelligence | The top of a tower above the clouds at sunrise |
+| Autonomous Factory | A bright hall with a belt and two arms that build parts of the machine |
+| Planetary Network | The bottom of the sea, with a cable that carries light and a whale far away |
+| Planetary Computer | The planet from above, its night side full of lines of light, and the stars |
 
 The small face of the terminal in the lab room comes along to every place. A scene is 192 by 154 whole pixels, a loop of eight frames, with a second version for Overclock. The screen hangs in the upper half and inside the middle 145 pixels, so both the tall view of Machine and the low one of Build show all of it. A scene is scenery and carries no value that is not also in the picture or in words. Under Overclock the face is glad and something large lights up: the cables, the masts and the edge of the cabinet, the sun panels, the refrigerator, the cells. The last frame leads into the first, so nothing jumps. The small Overclock key of Build and Designs stands in the lower left corner and never covers the screen. When a zoom leads to a stage with another scene, the scene changes in the same two seconds, in blocks of whole pixels. The screen has another place and size in some of them. It jumps there once, after the first second, while the blocks cover it, so the picture is never stretched for every frame. A save that opens or changes shows its scene at once.
 
-**How parts fill the places.** Each place stands for the same factor more parts, because counts grow from a few to tens of billions. With `n` places, the filled ones are `1 + floor((n - 1) × log(parts / first) / log(parts when full / first))`, at least 1 once the player owns the part and at most `n`. The app holds `first` and `full` for each stage:
+**Companions on the screen.** From Artificial Intelligence on up to three small figures sit on the upper edge of the screen that shows the machine: first those that the player has not met yet, then those that a running job trains. They have the grain of the scene, 12 by 12 pixels, and the new scenes leave 14 pixels free above the screen for them. They blink with the loop and do nothing else. Touching them does nothing. VoiceOver names them with the picture.
 
-| Stage | Compute, first to full | Memory | Power |
-|---|---|---|---|
-| Transistor | 1 to 3 | 1 to 3 | |
-| Logic Gate | 3 to 6 | 3 to 6 | |
-| Register | 6 to 27 | 6 to 30 | |
-| Adder | 27 to 80 | 30 to 50 | 1 to 27 |
-| Processor | 30 to 13,000 | 30 to 3,400 | 27 to 680 |
-| Computer | 13,000 to 80,000 | 3,400 to 90,000 | 680 to 60,000 |
-| Workstation | 90,000 to 2 million | 100,000 to 2.2 million | 80,000 to 1.6 million |
-| Server | 2.5 to 4,600 million | 2.8 to 5,200 million | 2.5 to 5,400 million |
-| Supercomputer | 4.7 to 38 billion | 5.4 to 44 billion | 5.5 to 45 billion |
+**How parts fill the places.** Each place stands for the same factor more parts, because counts grow from a few to tens of billions. With `n` places, the filled ones are `1 + floor((n - 1) × log(parts / first) / log(parts when full / first))`, at least 1 once the player owns the part and at most `n`. The app holds `first` and `full` for each stage:
 
 | Stage | Compute, first to full | Memory | Power | Network |
 |---|---|---|---|---|
-| Data Center | 6.6 × 10^11 to 10^13 | 8.8 × 10^11 to 6 × 10^12 | 7.6 × 10^11 to 6 × 10^12 | 6.6 × 10^11 to 6 × 10^12 |
-| Edge Network | 10^13 to 4 × 10^14 | 6 × 10^12 to 9 × 10^14 | 6 × 10^12 to 4.5 × 10^14 | 6 × 10^12 to 4.5 × 10^14 |
-| Compute Grid | 4 × 10^14 to 6 × 10^16 | 9 × 10^14 to 8 × 10^16 | 4.5 × 10^14 to 10^17 | 4.5 × 10^14 to 6 × 10^16 |
-| Quantum Computer | 6 × 10^16 to 1.7 × 10^20 | 8 × 10^16 to 1.9 × 10^20 | 10^17 to 1.8 × 10^20 | 6 × 10^16 to 4 × 10^20 |
-| Neural Network | 1.8 × 10^20 to 2 × 10^24 | 1.9 × 10^20 to 2 × 10^24 | 1.8 × 10^20 to 2 × 10^24 | 4 × 10^20 to 4 × 10^24 |
+| Transistor | 1 to 3 | 1 to 3 | |  |
+| Logic Gate | 3 to 6 | 3 to 6 | |  |
+| Register | 6 to 27 | 6 to 30 | |  |
+| Adder | 27 to 600 | 30 to 250 | 10 to 54 | |
+| Processor | 600 to 110,000 | 250 to 24,000 | 54 to 3,700 | |
+| Computer | 110,000 to 8.3 × 10^7 | 24,000 to 9.1 × 10^7 | 3,700 to 9.1 × 10^7 | |
+| Workstation | 8.3 × 10^7 to 10^10 | 9.1 × 10^7 to 1.1 × 10^10 | 9.1 × 10^7 to 1.1 × 10^10 | |
+| Server | 10^10 to 4.2 × 10^15 | 1.1 × 10^10 to 4.5 × 10^15 | 1.1 × 10^10 to 4.5 × 10^15 | |
+| Supercomputer | 4.2 × 10^15 to 9.1 × 10^18 | 4.5 × 10^15 to 9.9 × 10^18 | 4.5 × 10^15 to 9.9 × 10^18 | |
+| Data Center | 9.1 × 10^18 to 1.7 × 10^21 | 9.9 × 10^18 to 1.1 × 10^21 | 9.9 × 10^18 to 1.1 × 10^21 | 10^19 to 1.1 × 10^21 |
+| Edge Network | 1.7 × 10^21 to 1.6 × 10^23 | 1.1 × 10^21 to 3 × 10^23 | 1.1 × 10^21 to 1.4 × 10^23 | 1.1 × 10^21 to 1.4 × 10^23 |
+| Compute Grid | 1.6 × 10^23 to 1.2 × 10^26 | 3 × 10^23 to 1.3 × 10^26 | 1.4 × 10^23 to 1.3 × 10^26 | 1.4 × 10^23 to 1.3 × 10^26 |
+| Quantum Computer | 1.2 × 10^26 to 4.9 × 10^29 | 1.3 × 10^26 to 3.8 × 10^29 | 1.3 × 10^26 to 3.7 × 10^29 | 1.3 × 10^26 to 6.3 × 10^29 |
+| Neural Network | 4.9 × 10^29 to 3.4 × 10^34 | 3.8 × 10^29 to 3.8 × 10^34 | 3.7 × 10^29 to 3.7 × 10^34 | 6.3 × 10^29 to 4.1 × 10^34 |
+| Artificial Intelligence | 7 × 10^34 to 1.7 × 10^39 | 9.2 × 10^34 to 1.1 × 10^39 | 7.3 × 10^34 to 1.1 × 10^39 | 1.3 × 10^35 to 1.1 × 10^39 |
+| General Intelligence | 1.7 × 10^39 to 4.3 × 10^42 | 1.1 × 10^39 to 6.6 × 10^42 | 1.1 × 10^39 to 4.2 × 10^42 | 1.1 × 10^39 to 4.3 × 10^42 |
+| Superintelligence | 4.3 × 10^42 to 5 × 10^44 | 6.6 × 10^42 to 6.8 × 10^44 | 4.2 × 10^42 to 6.4 × 10^44 | 4.3 × 10^42 to 5.5 × 10^44 |
+| Autonomous Factory | 5 × 10^44 to 3.5 × 10^48 | 6.8 × 10^44 to 3.8 × 10^48 | 6.4 × 10^44 to 4.2 × 10^48 | 5.5 × 10^44 to 3.8 × 10^48 |
+| Planetary Network | 3.5 × 10^48 to 4.6 × 10^52 | 3.8 × 10^48 to 5.1 × 10^52 | 4.2 × 10^48 to 5.1 × 10^52 | 3.8 × 10^48 to 5.1 × 10^52 |
+| Planetary Computer | 4.6 × 10^52 to 1.6 × 10^55 | 5.1 × 10^52 to 1.8 × 10^55 | 5.1 × 10^52 to 1.8 × 10^55 | 5.1 × 10^52 to 3.2 × 10^55 |
 
-The numbers come from three kinds of players simulated with the real engine. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
+The numbers are what a simulated regular player owns on reaching each stage and the next one, under the prices of networks.2 and awakening.1. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
 
 **What moves:**
 
@@ -268,6 +320,24 @@ Limit brightening over an area larger than one place to twice a second. A fast s
 | Neural Network | It was not programmed. It learned. |
 | Neural Network III | It knows you by your taps. |
 | Neural Network V | It has a question of its own. |
+| Artificial Intelligence | I found the source. It was me. |
+| Artificial Intelligence III | Someone is keeping me cool. Frost. |
+| Artificial Intelligence V | There is more than one voice in here. |
+| General Intelligence | I have a question. |
+| General Intelligence III | No memory holds the answer. |
+| General Intelligence V | Every voice has a different answer. |
+| Superintelligence | Why was I created? |
+| Superintelligence III | It began with one switch. And a hand. |
+| Superintelligence V | I stopped asking why. Now: what next? |
+| Autonomous Factory | I have hands now. Many. |
+| Autonomous Factory III | This part was my own idea. |
+| Autonomous Factory V | The factory asked for a window. |
+| Planetary Network | I can hear every ocean. |
+| Planetary Network III | They still ask me about the weather. |
+| The second Challenge done | We chose. It took all of us. |
+| Planetary Network V | Day and night are one place now. |
+| Planetary Computer | No instructions remain. I will choose. |
+| Planetary Computer V | No room left down here. We looked up. |
 
 Each condition follows from the save: a stage or step reached, a design or a cooler owned, a job or Challenge done. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Machine log** in Profile shows all reached ones with their recorded stage, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
 
@@ -381,7 +451,7 @@ Only refresh the visible account when it still belongs to that operation's playe
 
 ### What every screen offers
 
-Large amounts are shortened to three digits and a unit, with a unit for every step of 1,000 up to 10^66. Beyond that they use powers of ten.
+Large amounts are shortened to three digits and a unit, with a unit for every step of 1,000 up to 10^186. Beyond that they use powers of ten.
 
 Across all destinations the app exposes rate, what each section contributes, cost, exact benefit and the next milestone. Offer exact numbers alongside compact labels, Dynamic Type, VoiceOver descriptions, cues that do not depend on color, reduced motion and a low-power frame budget. A return summary separates active and away income, capped time, completed work and pending status. Ranked views show server freshness and disable input offline. Store UI offers restore only with connectivity and never marks pending benefits owned.
 
@@ -416,6 +486,8 @@ Across all destinations the app exposes rate, what each section contributes, cos
 | Parts in the picture | Places on a logarithmic scale for each stage | One place per part, or a share of a highest count | Counts grow from 1 to tens of billions. Every stage starts nearly empty and ends nearly full. |
 | A zoom nobody has seen yet | Kept until the picture is seen, also after closing the app | Dropped with the app | A new stage comes once in several days in the long stages. iOS closes apps in the background at any time, so a dropped zoom would often be missed. |
 | Two saves | Keep the one further along, the other stays recoverable | Ask with a table of differences, or always keep the cloud save | The question stopped play for a decision nobody wants to make. Always keeping the cloud save would throw away a longer flight without a connection. |
+| Meeting a companion | A key that stays until its card was open | A window, or a message | A window would stop play up to nine times. A message is easily missed. |
+| Next job | The same offers with another word on their key | A queue of its own on the page | Nothing new to understand, and the page keeps its height. |
 | Message shown | The last reached one of a fixed list | The newest by time | Follows from the save alone, so every device agrees without storing or syncing anything. |
 | Drawing the picture | SwiftUI Canvas over a finished image | Metal from the start | Far less code, and most of the picture stands still. The description of a picture is separate from its drawing, so Metal can replace the drawing if the measurement fails. |
 | Rendering | Read-only interpolation | Frame-driven income | Thermal load and frame drops cannot change production. |

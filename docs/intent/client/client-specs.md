@@ -313,27 +313,27 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## The Hub
 
 - [x] **CLI-HUB-001**: When the Hub tab is opened, the app shall show the page of tiles, also if a page of a system was open when the Hub was left.
-- [x] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs and Automation, in this order and two in a row, and shall leave each at its place whatever its state.
+- [ ] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation and Companions, in this order, the first four two in a row and the fifth as wide as the page, and shall leave each at its place whatever its state.
 - [x] **CLI-HUB-003**: While a system is closed, its tile shall be gray and name the stage, step, Challenge or tab that opens it.
-- [x] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
+- [ ] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, and while it uses rules before rule 7 the tile for Companions, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
 - [x] **CLI-HUB-005**: While jobs run, the Jobs tile shall show the time left of the one that ends first and a bar with its share done.
 - [x] **CLI-HUB-006**: While a Challenge runs, its tile shall show the time left and a bar with its share done, and shall say Done once no Challenge is left.
-- [x] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
-- [x] **CLI-HUB-008**: While a job slot is free and jobs are open, or a Breakthrough can be chosen, the tile of that system shall carry the word READY and no other tile shall.
+- [ ] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, the Companions tile the faces of those who are here with the outline of the next one and the steps until it comes, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
+- [ ] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), or a result of a pair can be chosen and paid, the tile of that system shall carry the word READY and no other tile shall.
 - [x] **CLI-HUB-009**: When the state, line or mark of a tile changes, the page shall keep the size and place of every tile.
 - [x] **CLI-HUB-010**: When a tile is tapped, the app shall open the page of that system with a key back to the tiles, and shall say on the page of a closed system in one sentence what it does and what opens it.
-- [x] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage, or an earlier step if one opens a branch, and show what it brings: the system, section or branch that it opens, or otherwise its production factor. It shall show one mark for each stage, lead to the list of stages, and say that every stage is reached once none is left.
+- [ ] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage, or an earlier step if one opens a branch, and show what it brings: the system, section or branch that it opens, otherwise the companion that comes with it, or otherwise its production factor. It shall show one mark for each stage, lead to the list of stages, and say that every stage is reached once none is left.
 - [x] **CLI-HUB-012**: While the default text size is used, the page of tiles shall fit without scrolling on every supported phone, and at accessibility sizes it shall use one column.
 - [x] **CLI-HUB-013**: While the installed rules have a system that the app does not know, the Hub shall leave it out without an empty tile.
-- [x] **CLI-HUB-014**: While jobs are open, Machine shall split the row of the Lab shortcut into two equal keys and show in the second one Breakthrough while one can be chosen that the player has not seen on its page yet, otherwise Choose a job while a slot is free, otherwise Breakthrough while one can be chosen, and otherwise the time left of the job that ends first.
+- [ ] **CLI-HUB-014**: While jobs are open, Machine shall split the row of the Lab shortcut into two equal keys and show in the second one Breakthrough while one can be chosen that the player has not seen on its page yet, otherwise Meet with the name of the first companion that has not been met, otherwise Choose a job while a slot is free, otherwise Breakthrough while one can be chosen, otherwise the names of a pair whose result can be chosen and paid, and otherwise the time left of the job that ends first.
 - [x] **CLI-HUB-015**: While a phone of 375 by 667 points is held upright at the default text size, Machine shall show its name, progress, picture, message line, Overclock with its time, the Lab shortcut and the key of CLI-HUB-014 without scrolling and without cutting a word.
 
 ## Jobs, Challenge and Breakthroughs on screen
 
-- [x] **CLI-JOB-001**: While Jobs is open, the app shall show one tile for each slot with the name, time left and pay of its job, or as free.
-- [x] **CLI-JOB-002**: While Jobs is open, the app shall show the three jobs on offer in the order short, medium, long, each with its name, the longest time it takes, what it pays with every bonus, lab time in words as lab time, and, before its kind is done, its Insights, all from the engine's quote, also while no slot is free.
+- [ ] **CLI-JOB-001**: While Jobs is open, the app shall show one tile for each slot with the name, time left and pay of its job, or as free, and one more tile for the job of a companion that has one.
+- [ ] **CLI-JOB-002**: While Jobs is open, the app shall show the three jobs on offer in the order short, medium, long, under rule 7 by the kinds whose stage is reached, each with its name, the longest time it takes, what it pays with every bonus, lab time in words as lab time, and, before its kind is done, its Insights, all from the engine's quote, also while no slot is free.
 - [x] **CLI-JOB-003**: When Start is tapped, the app shall start exactly the job shown, as one decision, without asking.
-- [x] **CLI-JOB-004**: While no slot is free, every Start key shall read Busy and start nothing.
+- [ ] **CLI-JOB-004**: While no slot is free and no companion is there, every Start key shall read Busy and start nothing.
 - [x] **CLI-JOB-005**: If the kind is no longer on offer, no slot is free or its pay has fallen between touch and execution, then the app shall start nothing and show the present offer, and it shall start the job if only its pay has risen.
 - [x] **CLI-JOB-006**: The app shall work out the time left of a job from its remaining work and the work that a second adds at present without Overclock (ECO-TASK-005), rounded up.
 - [x] **CLI-JOB-007**: While Jobs is open, the app shall show every kind as a symbol, with a check and for VoiceOver the count on each that was done.
@@ -348,7 +348,29 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-JOB-016**: When a Challenge finishes while the app is open, the app shall name it and say that a Breakthrough can be chosen in one message outside the layout, and announce it once to VoiceOver.
 - [x] **CLI-JOB-017**: When a job or Challenge finishes during a zoom, a card or another short message, the app shall show its message after that one, and shall join the messages of several jobs into one with their number and total pay.
 - [x] **CLI-JOB-018**: When a job has been started, the Start keys shall accept no touch that began before the new offers were shown or within half a second after.
+- [ ] **CLI-JOB-020**: While a companion is there, the app shall show with each job, running or on offer, the face and name of the companion that it trains, and with each offer the level that it reaches if this job brings one, with a bar of its lessons before and after.
+- [ ] **CLI-JOB-021**: While a companion is there and no slot is free, the key of an offer shall read Do next and record it as the next job with the companion shown, replacing an earlier choice without asking, and the offer chosen shall read Up next.
+- [ ] **CLI-JOB-022**: When a job is started or chosen as the next one while a companion is there, the decision shall name the companion that the app showed at the touch.
+- [ ] **CLI-JOB-023**: When a finished job brings a companion to a new level, its message shall say so.
 - [x] **CLI-JOB-019**: While lab time is left over, Lab shall show how much there is and that the next project uses it, and the message of a job that paid lab time while no project ran shall say that it is kept.
+
+## Companions on screen
+
+- [ ] **CLI-MATE-001**: While Companions is open, the app shall show the nine companions in five columns whose places never change, the two of a pair above each other, with face, name and level for each that is here and a sign while a job trains it.
+- [ ] **CLI-MATE-002**: While companions are still to come, the page shall show the next one as an outline with the number of steps until it comes, and later ones as fainter outlines that carry no word and that VoiceOver leaves out.
+- [ ] **CLI-MATE-003**: When a face is tapped, the card shall show the name, level, the one effect with its present number from the engine's quote and the share of the way to the next level of that companion, without changing the save.
+- [ ] **CLI-MATE-004**: When the card of a companion is shown for the first time on this device, the app shall remember for this save that it has been met.
+- [ ] **CLI-MATE-005**: When Companions is opened, the app shall choose the first companion that has not been met, otherwise the first of a pair whose result can be chosen, otherwise the one chosen last in this session, and otherwise the first that is here.
+- [ ] **CLI-MATE-006**: While a pair is complete and has no result, the card of either companion shall show both results, each with its effect, its value and a key with its price in Insights, and shall leave the key off while the Insights do not suffice.
+- [ ] **CLI-MATE-007**: When a result is to be chosen or exchanged, the app shall ask once, naming the result and saying that each new stage allows one exchange, before it records the choice.
+- [ ] **CLI-MATE-008**: While a pair has a result, the card shall show it with its value, and while an exchange is free it shall offer the other one without a price.
+- [ ] **CLI-MATE-009**: If the results on offer, their price or the free exchange change between touch and confirmation, then the app shall choose nothing and show the present offer.
+- [ ] **CLI-MATE-010**: While a companion is here, its card shall show the line that the design gives to its level and its pair, decided from the save alone.
+- [ ] **CLI-MATE-011**: When a companion arrives while the app is open, the app shall open no window, change no tab and disable no control.
+- [ ] **CLI-MATE-012**: When companions arrived during an absence, the return summary shall name them in one line that leads to Companions, and those that reached a level in another.
+- [ ] **CLI-MATE-013**: When a stage card belongs to a stage whose first step brings a companion, the card shall name that companion.
+- [ ] **CLI-MATE-014**: While the default text size is used, the page Companions shall fit without scrolling on every supported phone, and at accessibility sizes it shall show one column with the two of a pair together.
+- [ ] **CLI-MATE-015**: The app shall tell the nine faces apart by shape alone, at 24 and at 12 pixels, and draw them on a tile with a contrast of at least 7 to 1.
 
 ## Automation on one page
 
@@ -496,7 +518,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-135**: When a save moves to rule 6, the card of CLI-UI-031 (new rule version) shall say that a stage no longer raises prices and that the machine received more parts, and shall list no prices.
 - [x] **CLI-UI-136**: While playing a rule 6 save, the app shall apply the requirements that name a rule 5 save, except where one that names rule 6 says otherwise.
 - [x] **CLI-UI-137**: While Build shows a machine under rule 6, the app shall offer every purchase quantity, the largest affordable one included, from the first purchase on.
-- [x] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^126, the app shall use a unit of its own of at most three letters for every step of 1,000.
+- [ ] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^186, the app shall use a unit of its own of at most three letters for every step of 1,000.
 
 ## The living machine
 
@@ -518,17 +540,19 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PIC-012**: While Overclock runs, the picture shall let every line, filled place and block glow.
 - [x] **CLI-PIC-013**: The app shall not brighten any area of the picture larger than one place more than twice within a second.
 - [x] **CLI-PIC-014**: If the machine has reached a stage that the app has no picture for, then the app shall draw the last stage it knows.
-- [x] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, with places for links as well as for the other parts.
+- [ ] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1 and awakening.1, with places for links as well as for the other parts.
 - [x] **CLI-PIC-064**: While a machine has links, the picture shall draw their main line as a fourth one and describe their number and share to VoiceOver.
 - [x] **CLI-PIC-065**: While the open save has reached Data Center, Machine, Build and Designs shall show the scene that the client design gives to its highest known stage, with the machine's picture on the screen inside it, and before that the lab room.
 - [x] **CLI-PIC-066**: When a zoom leads to a stage with another scene, the app shall change the scene within the zoom in whole pixels, moving the screen to its new place and size once, at half of the zoom while the blocks cover it, and with Reduce Motion by one fade of at most half a second.
 - [x] **CLI-PIC-067**: While Machine, Build or Designs is open on a supported phone in portrait, the whole screen with the machine's picture shall lie inside the visible part of the scene, and no key or card, the Overclock key of Build and Designs included, shall cover it at the default text size except the card of a new stage.
 - [x] **CLI-PIC-068**: The app shall draw every scene in whole pixels with a loop of eight frames whose last leads into the first with no larger change than between the others, and with a second version for Overclock in which the small face is glad and at least 2% of the pixels differ, in the whole scene and in the part that Build shows, and shall let it stand still whenever the picture does.
 - [x] **CLI-PIC-069**: The picture shall draw every place of Compute, Memory, Power and Network in the color that Build gives its section, in every stage, and in a shape of its own that can be told from the others at four points: a box, a cell half full, two bars and a ring.
-- [x] **CLI-PIC-070**: The scenes shall add at most one megabyte to the app.
+- [ ] **CLI-PIC-070**: The scenes of the Networks era shall add at most one megabyte to the app, and those of the Awakening era as well.
 - [x] **CLI-PIC-071**: When a save opens, changes or moves to other rules, the app shall show the scene of its stage at once without passing through others.
-- [x] **CLI-PIC-072**: The picture of every stage of networks.1 shall give each main line a length of at least 60 of its 390 units.
+- [ ] **CLI-PIC-072**: The picture of every stage of networks.1 and awakening.1 shall give each main line a length of at least 60 of its 390 units.
 - [x] **CLI-PIC-073**: The picture shall draw research in the color of text, which no section and no output uses.
+- [ ] **CLI-PIC-074**: While companions are here, the scene shall show up to three of them on the upper edge of the screen, first those not met yet and then those that a running job trains, without covering the machine's picture and without reacting to touch, and VoiceOver shall name them with the picture.
+- [ ] **CLI-PIC-075**: When a regular player under networks.2 or awakening.1 reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
 
 ### Purchases
 
@@ -587,7 +611,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-MSG-003**: While a zoom to a new stage waits or runs, the app shall keep the earlier message, and shall show the new one when the zoom ends.
 - [x] **CLI-MSG-004**: The app shall show a message without covering a control and without asking for a tap.
 - [x] **CLI-MSG-005**: When opening Machine log from the terminal, Profile or Settings, the app shall list each reached message once in reverse design order with the stage assigned to that line in [The living machine](client-design.md#the-living-machine).
-- [x] **CLI-MSG-006**: While no stage of the machine belongs to artificial intelligence, no message shall contain the word I.
+- [ ] **CLI-MSG-006**: While no stage of the machine belongs to artificial intelligence, no message shall contain the word I, and every message of its later stages shall fit the terminal in one line at the default text size.
 
 ## Pixel art and measurement
 
