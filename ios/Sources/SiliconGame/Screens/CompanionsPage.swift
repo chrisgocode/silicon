@@ -13,13 +13,15 @@ extension Color {
 /// The nine places and one card. Nothing moves when somebody arrives.
 // @spec CLI-MATE-001, CLI-MATE-002, CLI-MATE-003, CLI-MATE-004, CLI-MATE-005, CLI-MATE-006, CLI-MATE-007, CLI-MATE-008, CLI-MATE-010, CLI-MATE-014
 struct CompanionsView: View {
-    let page: CompanionsPage, last: Item?, met: (Item) -> Void, tap: (Tap) async -> Bool
+    let page: CompanionsPage, low: Bool, last: Item?, met: (Item) -> Void, tap: (Tap) async -> Bool
     @State private var chosen: Item?
     /// Whom the player meets now. Its first words stand above everything else.
     @State private var greeting: Item?
     @State private var asked: PairResult?
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     private var large: Bool { size.isAccessibilitySize }
+    /// Where the height is short, both results of a pair still fit below the faces.
+    private var small: Bool { low && !large }
     var body: some View {
         if let closed = page.closed {
             VStack(spacing: 12) { Sprite("lock", 43); Text(closed).multilineTextAlignment(.center) }.padding(.vertical, 12).frame(maxWidth: .infinity).card()
@@ -49,7 +51,7 @@ struct CompanionsView: View {
             seat(c.top)
             if let bottom = c.bottom {
                 if !large {
-                    Line().stroke(c.joined ? Color.sea : c.open ? .gold : .edge, style: .init(lineWidth: 4, dash: c.joined ? [] : [4, 4])).frame(width: 4, height: 16).accessibilityHidden(true)
+                    Line().stroke(c.joined ? Color.sea : c.open ? .gold : .edge, style: .init(lineWidth: 4, dash: c.joined ? [] : [4, 4])).frame(width: 4, height: small ? 8 : 16).accessibilityHidden(true)
                 }
                 seat(bottom)
             }
@@ -61,10 +63,10 @@ struct CompanionsView: View {
             let mine = chosen == s.face.item
             Button { choose(s.face.item) } label: {
                 (large ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 1))) {
-                    Sprite(Art.face(s.face.item), 48)
+                    Sprite(Art.face(s.face.item), small ? 36 : 48)
                     Text(s.face.name).font(.pixel(18)).lineLimit(1).minimumScaleFactor(0.6)
                     Text("Level \(level)").font(.pixel(16)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.6)
-                }.padding(3).frame(maxWidth: .infinity, minHeight: 88, alignment: large ? .leading : .center)
+                }.padding(3).frame(maxWidth: .infinity, minHeight: small ? 76 : 88, alignment: large ? .leading : .center)
                     .background(mine ? Color.raised : .clear).border(mine ? Color.mate(s.face.item) : .clear, width: 2)
                     .overlay(alignment: .topTrailing) { if s.busy { Sprite("stack", 16, tint: .shade).padding(2).background(Color.sea) } }
                     .overlay(alignment: .topLeading) { if page.new.contains(s.face.item) { Text("NEW").tag() } }
@@ -72,9 +74,9 @@ struct CompanionsView: View {
             }.buttonStyle(Quiet()).accessibilityElement(children: .ignore).accessibilityAddTraits(mine ? [.isButton, .isSelected] : .isButton).accessibilityLabel(s.spoken).accessibilityIdentifier("companion." + s.face.item.rawValue)
         } else if !large || s.steps != nil {
             (large ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 1))) {
-                Sprite(Art.face(s.face.item, line: true), 48).opacity(s.steps == nil ? 0.18 : 0.6)
+                Sprite(Art.face(s.face.item, line: true), small ? 36 : 48).opacity(s.steps == nil ? 0.18 : 0.6)
                 if let steps = s.steps { Text(steps == 1 ? "1 step" : "\(steps) steps").font(.pixel(18)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.6) }
-            }.padding(3).frame(maxWidth: .infinity, minHeight: 88, alignment: large ? .leading : .top)
+            }.padding(3).frame(maxWidth: .infinity, minHeight: small ? 76 : 88, alignment: large ? .leading : .top)
                 .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(s.spoken).accessibilityHidden(s.steps == nil).accessibilityIdentifier("companion.next")
         }
     }
@@ -84,9 +86,9 @@ struct CompanionsView: View {
     private func detail(_ c: CompanionCard) -> some View {
         let hue = Color.mate(c.face.item), hello = greeting == c.face.item
         return VStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 7) {
-                if hello { quote(c, 24) }
-                VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: small ? 4 : 7) {
+                if hello { quote(c, small ? 20 : 24) }
+                VStack(alignment: .leading, spacing: small ? 3 : 6) {
                     Ends { Text(c.face.name).font(.pixel(28)) } end: { Text("Level \(c.level)").font(.pixel(20)).foregroundStyle(Color.faint) }
                     Ends { Text(c.about).font(.pixel(21)) } end: { Text(c.value).font(.pixel(24)).foregroundStyle(Color.sea) }
                     Meter(share: c.share, color: hue)

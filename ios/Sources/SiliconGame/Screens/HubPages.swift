@@ -27,7 +27,7 @@ struct HubRoom: View {
                     }.padding(.horizontal, 4)
                     if system == .outposts {
                         OutpostsView(page: hub.outposts, shown: game.screen.posted, saw: game.posted, asking: $asking) { await tap($0) }
-                    } else { ScrollView { page(system).page() }.scrollBounceBehavior(.basedOnSize) }
+                    } else { GeometryReader { area in ScrollView { page(system, low: area.size.height < 560).page() }.scrollBounceBehavior(.basedOnSize) } }
                 }
                 .id(system).accessibilityElement(children: .contain).accessibilityIdentifier("hub.page." + system.rawValue)
                 .onAppear { game.opened(system) }
@@ -36,13 +36,13 @@ struct HubRoom: View {
         }.feedback(problem, id: "offer.changed") { problem = nil }
         .onChange(of: system) { problem = nil; asking = nil }
     }
-    @ViewBuilder private func page(_ system: HubSystem) -> some View {
+    @ViewBuilder private func page(_ system: HubSystem, low: Bool) -> some View {
         switch system {
         case .jobs: JobsView(page: hub.jobs) { await tap($0) }
         case .challenge: ChallengeView(page: hub.challenge, name: { item in rows.first { $0.item == item }?.name ?? Words.name(item.rawValue) }) { self.system = .breakthroughs }
         case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
         case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
-        case .companions: CompanionsView(page: hub.companions, last: game.lastCompanion, met: game.met) { await tap($0) }
+        case .companions: CompanionsView(page: hub.companions, low: low, last: game.lastCompanion, met: game.met) { await tap($0) }
         case .outposts: EmptyView()
         }
     }
