@@ -1,6 +1,6 @@
 # Expansion · Phase 1 review
 
-**Status: approved on 30 December 2026, with all four recommendations, and with an audit of the pages by several agents before phase 2.** This phase changes the [high-level design](high-level-design.md#the-expansion-era) only. No requirement, rule, server or app code has changed. Since the audit the copies are called **Outposts**. This page keeps the first name, “sites”. The [pictures](ideas/sites.html) show the pages, and the [study](ideas/sites-study.md) has the research.
+**Status: approved on 30 December 2026, with all four recommendations, and with an audit of the pages by several agents before phase 2.** This phase changes the [high-level design](high-level-design.md#the-expansion-era) only. No requirement, rule, server or app code has changed. Since the audit the copies are called **Outposts**. This page keeps the first name, “sites”. The [pictures](ideas/outposts.html) show the pages, and the [study](ideas/sites-study.md) has the research.
 
 ## The idea
 

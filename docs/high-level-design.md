@@ -188,7 +188,7 @@ It starts right after Planetary Computer V. **The goal is ten to fourteen days**
 
 **The work stays small.** An outpost is one number of stages, one amount of progress and one leader, never a second machine with parts. This is also the first form of what a universe will be: a bounded summary that returns a result.
 
-**Why no planet with its own money.** Other games start again on each planet with new shops. That doubles the number of places to visit, the first machine becomes unimportant, and a slow planet feels like a punishment. A fifth section in Build would only be more parts. Ships to load and send would be jobs under another name, and probes that get lost would take away what the player has. The [study](ideas/sites-study.md) has the sources and what an audit of the first pages by seven agents changed, and the [pictures](ideas/sites.html) show the pages. Outposts were first called sites, which sounds like websites in a game with a Network section.
+**Why no planet with its own money.** Other games start again on each planet with new shops. That doubles the number of places to visit, the first machine becomes unimportant, and a slow planet feels like a punishment. A fifth section in Build would only be more parts. Ships to load and send would be jobs under another name, and probes that get lost would take away what the player has. The [study](ideas/sites-study.md) has the sources and what an audit of the first pages by seven agents changed, and the [pictures](ideas/outposts.html) show the pages. Outposts were first called sites, which sounds like websites in a game with a Network section.
 
 ### The living picture
 

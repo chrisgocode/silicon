@@ -180,7 +180,7 @@ One card below explains the chosen face: name, level, its one effect with the pr
 
 **Jobs with outposts.** Once there is an outpost, a small symbol of the place stands under the face of an offer, with two arrows before it: this job pushes that outpost ahead. It comes from the engine's quote. The row keeps its height, its line about training and its bar. VoiceOver says “pushes the Moon ahead”.
 
-**Outposts.** [Pictures](../../ideas/sites.html) of this page, of the choice of a leader and of the tile. The upper part is a map, the lower one a card for the chosen place. The map takes the height that the card leaves, and the page never scrolls at default text size.
+**Outposts.** [Pictures](../../ideas/outposts.html) of this page, of the choice of a leader and of the tile. The upper part is a map, the lower one a card for the chosen place. The map takes the height that the card leaves, and the page never scrolls at default text size.
 
 The five places stand on one route that goes up and down: Orbit, Moon, Sun, Jupiter, Proxima. The way between two of them is solid once the second has an outpost, dashed while it can be opened, and faint before that. Around each place lies **a ring of 20 marks, one for each stage**. Marks of reached stages have the color of text, the next one is gold, the others are faint. From the second layer on a second ring outside the first one shows the layer that grows now. Below stands the name with the small face of its leader, or a lock. A finished outpost has a check beside its name. The chosen place has a bright frame. A place is at least 44 points large everywhere.
 
