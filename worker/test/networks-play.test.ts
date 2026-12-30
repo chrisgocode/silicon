@@ -189,12 +189,21 @@ describe('time that has not passed under rule 5', () => {
   test.each<[string, Step[], number, Step[], (s: NetworksState) => unknown]>([
     ['the end of a job', [...grid, [0, job('weather')]], 2300, [[2500]], s => s.tasks.finished.length],
     ['an automatic start', [...grid, [0, know('lanes')], [0, know('autoJobs')], [0, job('weather')]], 2300, [[2500, undefined, 'away']], s => s.tasks.running[0]?.item],
-    ['the end of a Challenge', [...grid, [2350]], 100, [[250]], s => s.challengesDone.length]
+    ['the end of a Challenge', [...grid, [2350]], 100, [[250]], s => s.challengesDone.length],
+    // Lab time from the job ends the project a second later.
+    ['the end of a project that lab time shortens', [...grid, [0, job('weather')], [2400], [0, job('traffic')], [2400], [0, study('cooling')], [0, job('search')]], 300, [[2500]], s => s.jobs.length]
   ])('%s that needs the extra time holds nothing up', async (_name, start, available, steps, differs) => {
     const { outcome, base, all } = await claim(available, start, ...steps), short = tell(base, steps[0]![2] ? [available, undefined, 'away'] : [available])
     expect(differs(all.state)).not.toEqual(differs(short.state))
     expect(outcome).toMatchObject({ status: 'committed', trimmedSeconds: steps[0]![0] - available })
     expect(outcome.head.state).toEqual(short.state)
+  })
+  // @spec MCH-TIME-016, MCH-TIME-005
+  test('the end of a project that no lab time shortened still asks', async () => {
+    // Nothing else happens in the seconds that are taken away.
+    const { outcome, base, all } = await claim(500, [...grid, [0, study('cooling')]], [700]), short = tell(base, [500]).state
+    expect([short.jobs.length, all.state.jobs.length]).toEqual([1, 0]); expect([all.state.steps, all.state.tasks.finished]).toEqual([short.steps, []])
+    expect(outcome.status).toBe('review')
   })
   // @spec MCH-TIME-016, MCH-TIME-005
   test('a purchase that only the pay of such a job allows still asks', async () => {
@@ -280,6 +289,13 @@ describe('two devices under rule 5', () => {
     const { outcome, base, phone, mine } = await diverge([[8, job('proteins')], [9, know('dense')]], [[5, job('weather')], [2, know('longBurst')]], network)
     combined(outcome, base, [5, job('weather')], [2, know('longBurst')], [10, know('dense')])
     expect(await receipt(phone, mine[0]!)).toMatchObject({ status: 'leftOut', reason: 'slotBusy' })
+  })
+  // Pins: the server works through 128 decisions at a time, and starts again from the first after leaving one out (machine, Replay).
+  // @spec MCH-MERGE-020
+  test('a start is also left out after more than a hundred other decisions', async () => {
+    const set = (i: number): Step => [1, orders({ reserveBps: i })], buy = (i: number): Step => [1, i % 9 ? orders({ reserveBps: 100 * i }) : get('core')], ticks = Array.from({ length: 80 }, (_, i) => i)
+    const { outcome, base } = await diverge([...ticks.map(buy), [5, job('weather')], [60]], [...ticks.map(set), [8, job('weather')], [40]], [...network, [0, know('orders')]])
+    combined(outcome, base, ...ticks.flatMap(i => [buy(i), [0, set(i)[1]] as Step]), [5, job('weather')], [60])
   })
   // @spec MCH-MERGE-020
   test('two different jobs with two slots are both kept', async () => {

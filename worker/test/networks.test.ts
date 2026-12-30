@@ -107,7 +107,7 @@ describe('checking a rule 5 catalog', () => {
   ])('%s is refused', check)
   // @spec CAT-PUB-053
   test.each<Pair5>([
-    ['in another order', none, c => { c.tasks.lengths.reverse() }], ['of the same seconds', c => { length(c, 'medium').seconds = 3601 }, c => { length(c, 'medium').seconds = 3600 }], ['without a medium one', none, c => { c.tasks.lengths.splice(1, 1) }],
+    ['in another order', none, c => { c.tasks.lengths.reverse() }], ['whose names have changed places', none, c => { const [a, b] = c.tasks.lengths; [a!.length, b!.length] = [b!.length, a!.length] }], ['of the same seconds', c => { length(c, 'medium').seconds = 3601 }, c => { length(c, 'medium').seconds = 3600 }], ['without a medium one', none, c => { c.tasks.lengths.splice(1, 1) }],
     ['with one kind for two slots', c => { c.tasks.kinds = c.tasks.kinds.filter(k => !['weather'].includes(k.item)) }, c => { c.tasks.kinds = c.tasks.kinds.filter(k => !['weather', 'traffic'].includes(k.item)) }],
     ['with two kinds for three slots', none, c => { c.tree.push(optical({ from: 'edgeNetwork.1', places: [[prism({ effects: [{ raises: 'taskSlots', bonus: 1 }] })]] })); c.tasks.kinds = c.tasks.kinds.filter(k => k.item !== 'weather') }]
   ])('lengths %s are refused', check)
@@ -126,8 +126,16 @@ describe('checking a rule 5 catalog', () => {
   ])('a job that pays %s is refused', check)
   /** Jobs from the first stage, where one core and one memory of rate 1 give two Cycles a second: 7,200 in an hour. */
   const slow: Edit5 = c => { c.tasks.from = 'logicGate'; part(c, 'core').rate = 1; part(c, 'memory').rate = 1; for (const x of [...c.upgrades, ...c.designs.flatMap(d => d.effects)]) if (!('grows' in x)) x.bonus = Math.max(x.bonus, 100); for (const p of c.research) p.bonusBps = Math.max(p.bonusBps, 10); stage(c, 'logicGate').speed = 1; stage(c, 'logicGate').prices = 1 }
+  // The second lab needs such a project too (rule 4), so it makes room for another skill in both.
   // @spec CAT-PUB-056
-  test('lab time without a project that never ends is refused', () => check('', c => { for (const p of c.research) p.limit = Math.min(p.limit, 1000) }, c => { for (const p of c.research) p.limit = Math.min(p.limit, 999); c.tree.find(b => b.branch === 'intelligence')!.places.find(p => p[0]!.item === 'secondLab')![0]!.effects = [{ raises: 'researchTime', bonus: 10 }] }))
+  test('lab time without a project that never ends is refused', () => {
+    const at = (limit: number): Edit5 => c => { for (const p of c.research) p.limit = Math.min(p.limit, limit); const b = c.tree.find(b => b.branch === 'intelligence')!; b.places = b.places.map(p => p[0]!.item === 'secondLab' ? [prism()] : p) }
+    return check('', at(1000), at(999))
+  })
+  // @spec CAT-PUB-049, CAT-PUB-018
+  test.each<[string, Edit5]>([
+    ['kind of job', c => { c.tasks.kinds[0]!.name = 'Weather\u202E' }], ['Challenge', c => { c.challenges[0]!.name = 'The First\nThought' }], ['Breakthrough', c => { c.breakthroughs[0]!.name = 'Photonic\u0000links' }]
+  ])('a %s whose name has a hidden character is refused', (_name, edit) => check('', none, edit))
   // @spec CAT-PUB-057
   test.each(['taskSlots', 'autoTasks', 'taskPay', 'taskWork'] as const)('only a skill raises %s, or a Breakthrough its pay and speed', async raises => {
     const many = raises === 'taskPay' || raises === 'taskWork', skill: Edit5 = c => { c.tree.push(optical({ from: 'edgeNetwork.1', places: [[prism({ effects: [{ raises, bonus: many ? 100 : 1 }] })]] })) }
@@ -205,6 +213,13 @@ describe('replacing a catalog by one of rule 5', () => {
   test.each<[string, Edit5]>([
     ['one effect less', c => { design(c, 'chip').effects.pop() }], ['effects in another order', c => { design(c, 'chip').effects.reverse() }], ['another second effect', c => { design(c, 'chip').effects[1]!.raises = 'link' }], ['another first effect', c => { design(c, 'chip').effects[0]!.raises = 'production' }]
   ])('a design with %s cannot go live', (_name, edit) => lost(edit))
+  // @spec CAT-PUB-025, CAT-PUB-049
+  test('the second effect of a design may not grow less', async () => {
+    const twice = (every: number): Edit5 => c => { c.designs.push(chip({ effects: [{ raises: 'core', bonus: 500 }, { raises: 'memory', bonus: 50, grows: { with: 'core', every, most: 20_000 } }] })) }
+    await staff.publish(next(twice(2)))
+    await setBack('networks.1', next(twice(3), 'networks.2'))
+    got(await activate(next(twice(1), 'networks.3')), 201)
+  })
   // @spec CAT-PUB-064
   test('a design may get a second effect, also one of rule 4', async () => {
     await staff.publish(gentle)
