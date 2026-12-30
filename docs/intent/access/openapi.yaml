@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.20
+  version: 1.0.0-draft.21
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -785,12 +785,23 @@ paths:
       - MCH-PROOF-001
       - MCH-PROOF-004
       - MCH-PROOF-009
+      - MCH-POS-009
       tags:
       - Machine
       operationId: sync
       summary: Return durable position without settling elapsed time
       security:
       - Player: []
+      parameters:
+      - name: Silicon-Build
+        in: header
+        description: The build of the app. A request without it counts as a build that reads states up to version 4.
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 12
+          pattern: ^[1-9][0-9]*$
       responses:
         '200':
           description: Complete or current status
@@ -6199,6 +6210,7 @@ components:
           - rejected
           - archived
           - unavailable
+          - leftOut
         catalogId:
           $ref: '#/components/schemas/Id'
         price:

@@ -479,11 +479,11 @@ A purchase of 10^20 parts costs as much work as one of ten, because the price is
 
 | Stage | Threshold, step I | Step II | Step III | Step IV | Step V | Speed × | Prices × | Insights for each step |
 |---|---|---|---|---|---|---|---|---|
-| Data Center | 2.8 × 10^49 | 3.1 × 10^51 | 3.8 × 10^52 | 2.2 × 10^53 | 7 × 10^53 | 100 | 80 | 6 |
-| Edge Network | 4.2 × 10^54 | 5.3 × 10^57 | 3.7 × 10^58 | 7.8 × 10^59 | 5.4 × 10^60 | 100 | 80 | 5 |
-| Compute Grid | 3.1 × 10^61 | 1.1 × 10^65 | 1.6 × 10^66 | 4.5 × 10^67 | 4.6 × 10^68 | 100 | 80 | 4 |
-| Quantum Computer | 3.7 × 10^69 | 7.5 × 10^73 | 1.8 × 10^76 | 1.3 × 10^78 | 1.1 × 10^80 | 100 | 80 | 4 |
-| Neural Network | 2.5 × 10^82 | 4.6 × 10^87 | 3.9 × 10^91 | 3.8 × 10^94 | 1.9 × 10^96 | 250 | 200 | 1 |
+| Data Center | 4.3 × 10^49 | 8.7 × 10^51 | 10^53 | 6.7 × 10^53 | 2.3 × 10^54 | 100 | 80 | 6 |
+| Edge Network | 2.9 × 10^55 | 2.6 × 10^58 | 1.5 × 10^59 | 4 × 10^60 | 2.3 × 10^61 | 100 | 80 | 5 |
+| Compute Grid | 2 × 10^62 | 5.7 × 10^65 | 1.7 × 10^67 | 8.3 × 10^68 | 8.4 × 10^69 | 100 | 80 | 4 |
+| Quantum Computer | 1.3 × 10^71 | 3 × 10^75 | 1.6 × 10^78 | 1.6 × 10^80 | 6.4 × 10^81 | 100 | 80 | 4 |
+| Neural Network | 6.2 × 10^83 | 1.1 × 10^89 | 7.3 × 10^92 | 6 × 10^95 | 3 × 10^97 | 250 | 200 | 1 |
 
 The stages of machines.4 keep their thresholds, steps and factors. A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
 
@@ -495,38 +495,38 @@ Upgrades compound and grow by 13 tenths, up to 1,000 levels, like those of machi
 
 | Section | Upgrade | From | Base | Raises | Each level |
 |---|---|---|---|---|---|
-| Network | Fiber optics | Data Center | 2.1 × 10^34 | link | 200 |
-| Compute | Virtualization | Data Center | 2.1 × 10^34 | operations | 150 |
-| Network | Smart routing | Edge Network | 2.2 × 10^38 | link | 200 |
-| Memory | Edge cache | Edge Network | 2.2 × 10^38 | cycles | 100 |
-| Network | Smart grid | Compute Grid | 2.6 × 10^43 | production | 100 |
-| Network | Faster decoding | Quantum Computer | 1.7 × 10^49 | production | 150 |
-| Network | Learning rate | Neural Network | 3.6 × 10^59 | production | 200 |
+| Network | Fiber optics | Data Center | 4.4 × 10^34 | link | 200 |
+| Compute | Virtualization | Data Center | 4.4 × 10^34 | operations | 150 |
+| Network | Smart routing | Edge Network | 1.3 × 10^39 | link | 200 |
+| Memory | Edge cache | Edge Network | 1.3 × 10^39 | cycles | 100 |
+| Network | Smart grid | Compute Grid | 2.1 × 10^44 | production | 100 |
+| Network | Faster decoding | Quantum Computer | 5.1 × 10^50 | production | 150 |
+| Network | Learning rate | Neural Network | 6 × 10^60 | production | 200 |
 
 **A design can have two effects**, as a skill can. With four sections a design for one part alone matters by only 5 to 9%. Most of those for parts therefore strengthen two sections at once.
 
 | Design | From | Needs | Base | Raises | Bonus |
 |---|---|---|---|---|---|
-| Backbone | Data Center | 6.5 × 10^11 links | 9 × 10^33 | link | 35,000 |
-| Blade servers | Data Center | 8.3 × 10^11 cores, 10^12 memory | 2.5 × 10^36 | core and memory | 30,000 each |
-| Cold aisles | Data Center | 1.7 × 10^12 supplies | 2.2 × 10^37 | core and supply | 30,000 each |
-| Cloud region | Data Center | 6.3 × 10^12 cores, 3.5 × 10^12 memory, 3.4 × 10^12 supplies, 3.9 × 10^12 links | 3.1 × 10^38 | production | 4,000 |
-| Edge nodes | Edge Network | 1.2 × 10^13 links | 6.7 × 10^39 | memory and link | 30,000 each |
-| Battery banks | Edge Network | 2.4 × 10^13 supplies | 4.6 × 10^40 | memory and supply | 30,000 each |
-| Content delivery | Edge Network | 9.7 × 10^13 links, 1.6 × 10^14 memory | 2.4 × 10^42 | cycles | 10,000 |
-| Equipment leasing | Edge Network | 1.9 × 10^14 cores, 2 × 10^14 supplies | 3 × 10^43 | partPrices | 5,500 |
-| Accelerator cards | Compute Grid | 5.2 × 10^14 cores | 8 × 10^44 | core and supply | 40,000 each |
-| Shared grid | Compute Grid | 2.6 × 10^15 links | 1.6 × 10^46 | production | 5,000 |
-| Volunteer computing | Compute Grid | 1.2 × 10^16 cores, 10^16 links | 1.3 × 10^48 | away | 6,000 |
-| Distributed storage | Compute Grid | 3 × 10^16 memory | 1.2 × 10^49 | cycles | 10,000 |
-| Qubit array | Quantum Computer | 1.2 × 10^17 cores | 1.2 × 10^51 | core and memory | 60,000 each |
-| Entangled links | Quantum Computer | 6.6 × 10^17 links | 2.5 × 10^54 | supply and link | 30,000 each |
-| Cryostat | Quantum Computer | 5.1 × 10^18 supplies | 9.1 × 10^55 | overclock | 10,000 |
-| Surface code | Quantum Computer | 1.5 × 10^19 cores, 1.7 × 10^19 memory | 6.4 × 10^57 | production | 12,000 |
-| Deep layers | Neural Network | 2.2 × 10^20 cores | 4.3 × 10^61 | production | 16,000 |
-| Synapses | Neural Network | 5.2 × 10^20 links | 1.5 × 10^62 | memory and link | 40,000 each |
-| Self-wiring | Neural Network | 4.2 × 10^20 cores, 4.6 × 10^20 memory, 4.5 × 10^20 supplies, 6 × 10^20 links | 1.9 × 10^63 | production | 20,000 |
-| Reward signals | Neural Network | 2.8 × 10^22 memory | 1.1 × 10^67 | cycles | 70,000 |
+| Backbone | Data Center | 6.9 × 10^11 links | 1.9 × 10^34 | link | 35,000 |
+| Blade servers | Data Center | 1.1 × 10^12 cores, 1.1 × 10^12 memory | 6.8 × 10^36 | core and memory | 30,000 each |
+| Cold aisles | Data Center | 2.4 × 10^12 supplies | 6.5 × 10^37 | core and supply | 30,000 each |
+| Cloud region | Data Center | 9.8 × 10^12 cores, 4.7 × 10^12 memory, 4.1 × 10^12 supplies, 4.9 × 10^12 links | 1.8 × 10^39 | production | 4,000 |
+| Edge nodes | Edge Network | 1.9 × 10^13 links | 2.9 × 10^40 | memory and link | 30,000 each |
+| Battery banks | Edge Network | 4.1 × 10^13 supplies | 1.7 × 10^41 | memory and supply | 30,000 each |
+| Content delivery | Edge Network | 1.3 × 10^14 links, 2.9 × 10^14 memory | 10^43 | cycles | 10,000 |
+| Equipment leasing | Edge Network | 2.9 × 10^14 cores, 3.2 × 10^14 supplies | 1.1 × 10^44 | partPrices | 5,500 |
+| Accelerator cards | Compute Grid | 1.1 × 10^15 cores | 4.3 × 10^45 | core and supply | 40,000 each |
+| Shared grid | Compute Grid | 4.5 × 10^15 links | 7.1 × 10^46 | production | 5,000 |
+| Volunteer computing | Compute Grid | 3.2 × 10^16 cores, 2.1 × 10^16 links | 2 × 10^49 | away | 6,000 |
+| Distributed storage | Compute Grid | 7.5 × 10^16 memory | 2 × 10^50 | cycles | 10,000 |
+| Qubit array | Quantum Computer | 3.6 × 10^17 cores | 2.8 × 10^52 | core and memory | 60,000 each |
+| Entangled links | Quantum Computer | 2.5 × 10^18 links | 1.1 × 10^56 | supply and link | 30,000 each |
+| Cryostat | Quantum Computer | 2.5 × 10^19 supplies | 1.3 × 10^58 | overclock | 10,000 |
+| Surface code | Quantum Computer | 7.2 × 10^19 cores, 7.8 × 10^19 memory | 3.4 × 10^59 | production | 12,000 |
+| Deep layers | Neural Network | 6.1 × 10^20 cores | 7.3 × 10^62 | production | 16,000 |
+| Synapses | Neural Network | 1.3 × 10^21 links | 2.9 × 10^63 | memory and link | 40,000 each |
+| Self-wiring | Neural Network | 1.2 × 10^21 cores, 1.3 × 10^21 memory, 1.3 × 10^21 supplies, 1.6 × 10^21 links | 3.7 × 10^64 | production | 20,000 |
+| Reward signals | Neural Network | 7.4 × 10^22 memory | 1.6 × 10^69 | cycles | 70,000 |
 
 | Project | From | Level n costs, before the price level | Level n takes | Raises | Each level | Levels |
 |---|---|---|---|---|---|---|
@@ -566,7 +566,7 @@ In the trial no order became a trap. Up to Supercomputer V, going for the choice
 
 Link bundles also raises production, because links are still weak when the branch opens. Without that, going straight for it cost 39% more time.
 
-A branch can name the step that opens it, here `dataCenter.2`. Until then none of its skills can be learned. The branch costs 91 and the tree 155. The steps up to Neural Network V pay exactly 155, so a player who never does a job can still learn every skill. The nine kinds of jobs pay 9 more, which wait for the next era.
+A branch can name the step that opens it, here `dataCenter.2`. Until then none of its skills can be learned. The branch costs 91 and the tree 155. The steps up to Neural Network V pay 158, so a player who never does a job can still learn every skill. The nine kinds of jobs pay 9 more. The 12 that are left wait for the next era.
 
 The vocabulary grows by link and by four words for skills. A Breakthrough may use taskPay and taskWork as well.
 
@@ -578,6 +578,18 @@ The vocabulary grows by link and by four words for skills. A Breakthrough may us
 | autoTasks | 1 | The machine starts the next job by itself while the player is away |
 
 A skill with two effects can be learned as soon as one of them has something to act on. taskPay, taskWork and autoTasks have something to act on from Edge Network on, so Good reputation waits for that stage.
+
+### Skills that become stronger
+
+Three of the older choices were uneven: with the same strengths as before, one side ended the era up to three days sooner. networks.1 raises the weak sides.
+
+| Skill | Raises | Before | networks.1 |
+|---|---|---|---|
+| Twin machine | production | 10,000 | 25,000 |
+| Autopilot | production | 5,000 | 12,000 |
+| Quick studies | researchTime | 5,000 | 7,500 |
+
+No skill becomes weaker. A player who learned one of the three gets the new strength when the save moves to networks.1. With these numbers, taking the other side of any one choice, or of all of them, changes the length of the era by less than 10%.
 
 ### Jobs
 
@@ -595,11 +607,11 @@ Counting every Operation would not work. At the end of the era a machine makes a
 
 **The pay is what the machine earns alone.** Take the Cycle rate during paid time away without Overclock. If a skill starts Overclock by itself, add what this brings on average: the rate × (the Overclock factor for Cycles − 1) × the share of an interval that one Overclock lasts, at most all of it. Multiply by the seconds and the share in the table. Lab time is the seconds × its share. Size and pay are fixed when the job starts, and taskPay is applied when it finishes. Overclock finishes jobs early, so a player who always has one running earns about a quarter more Cycles than the machine makes by itself. The first design paid three times as much, and without jobs the era took three times as long.
 
-**Three offers, one for each length.** Each is the kind of that length that was done least often and is not running. On equal numbers catalog order decides. The offers follow from the count of finished jobs, so the state does not store them, nothing about them is random, and two devices show the same three. Starting a job is a decision that names its kind. It is locked before Edge Network and for a kind that is not on offer, and rejected as slotBusy without a free slot. It costs nothing. There is no way to cancel one, and no need: another job never pays more for waiting. Shrinking a running job after a swap of skills was rejected: a player could drop the strong skills, learn them again and finish an eight-hour job in minutes. The smallest amount for a second keeps the promise without that. The work of one second is rounded down once to a whole thousandth, so that a history gives the same result however it is divided.
+**Three offers, one for each length.** Each is the kind of that length that was done least often and is not running. On equal numbers catalog order decides: Weather, Traffic, Web search, Proteins, Crash test, Speech, Primes, Galaxies, Medicine. The offers follow from the count of finished jobs, so the state does not store them, nothing about them is random, and two devices show the same three. Starting a job is a decision that names its kind. It is locked before Edge Network and for a kind that is not on offer, and rejected as slotBusy without a free slot. It costs nothing. There is no way to cancel one, and no need: another job never pays more for waiting. Shrinking a running job after a swap of skills was rejected: a player could drop the strong skills, learn them again and finish an eight-hour job in minutes. The smallest amount for a second keeps the promise without that. The work of one second is rounded down once to a whole thousandth, so that a history gives the same result however it is divided.
 
 A finished job leaves the list, pays at that tick and raises the count of its kind. **The first time that a kind is done it pays 1 Insight.** If several finish on one tick, the order in which they started decides.
 
-**Lab time** shortens the running project that ends first by up to all but its last second, then the next one. What is left over is kept in the state and used as soon as a project runs. So lab time is never lost, and a project still finishes at a boundary of its own.
+**Lab time** shortens the running project that ends first by up to all but its last second, then the next one. What is left over is kept in the state and used as soon as a project runs. So lab time is never lost, and a project still finishes at a boundary of its own. A project that starts on a tick uses it from the next tick on.
 
 **Reaching a stage** multiplies the size and the work done of every running job by the price factor, and the pay of each that pays Cycles, as it does with the Cycle balance. Lab time stays as it is, because research takes no less time after a stage. The next second then counts at the new speed. A goal that moves multiplies the same values by its factor. In both cases a running job loses nothing.
 
@@ -607,7 +619,7 @@ A finished job leaves the list, pays at that tick and raises the count of its ki
 
 ### The Grand Challenge
 
-The First Thought starts by itself with Quantum Computer. Its goal is 2.7 × 10^77 of normal production, counted as for a job with Overclock twice, but without taskWork. Every job that finishes meanwhile adds 0.5% of the goal. It counts only in paid time and never loses anything. The state copies the goal at the start, so a later catalog cannot move it away. Only the factor of a moving goal multiplies both the goal and the work done.
+The First Thought starts by itself with Quantum Computer. Its goal is 1.4 × 10^79 of normal production, counted as for a job with Overclock twice, but without taskWork. Every job that finishes meanwhile adds 0.5% of the goal. It counts only in paid time and never loses anything. The state copies the goal at the start, so a later catalog cannot move it away. Only the factor of a moving goal multiplies both the goal and the work done.
 
 Challenges run one at a time in catalog order. If a later one opens while the one before still runs, it starts on the tick after that one is done. For a regular player The First Thought takes just under two days and ends about half a day before Neural Network.
 
@@ -627,7 +639,7 @@ A Breakthrough acts at once, like a skill. Its bonuses are banked and only rise 
 
 Boosts end, projects finish, jobs finish and the Challenge counts, stages, steps, lab time, automatic jobs, plan, automatic Overclock, orders. A job that finishes on the tick of a stage is therefore paid before the stage multiplies the balance, and it is multiplied with it.
 
-Job, Challenge and choice add these effects: taskStarted, taskFinished with the Cycles or seconds paid, insights for a first time, challengeStarted, challengeFinished and breakthroughChosen. A quote for a job returns its size, its pay, the seconds it takes at present normal production, and whether it pays Insights. The describe operation names the new state format and rule.
+Job, Challenge and choice add these effects: taskStarted, taskFinished with the Cycles or seconds paid, insights with the kind for a first time, challengeStarted, challengeFinished and breakthroughChosen. A quote for a job returns its size, its pay with every bonus in force, the seconds it takes at the present work rate without Overclock, at most its length, and its Insights. While no slot is free it returns the same values together with slotBusy, so the player can compare the offers before one ends. The describe operation names the new state format and rule.
 
 ### What state 5 keeps
 
@@ -650,7 +662,7 @@ A version 4 state enters at zero elapsed time:
 4. Unlock every stage whose threshold is met, in catalog order with all its factors, and pay the steps. The grant of links happens with Data Center, whether the stage is reached now or later.
 5. New milestones count from now on. They only multiply.
 
-A version 1, 2 or 3 state first enters rule 4 as described above, with the thresholds of networks.1, and then rule 5, in the same evaluation. No state returns to an earlier rule version.
+A version 1, 2 or 3 state first enters rule 4 as described above, with the thresholds of networks.1, and then rule 5, in the same evaluation. The bonuses of learned skills rise to those of networks.1 where these are higher, in the first case and in this one. No state returns to an earlier rule version.
 
 **A machine that has waited at Supercomputer keeps its lead.** It passes what it has earned at the first moment and gets the grants, multipliers and Insights of all of it. The stages lie far enough apart that a long wait does not use up the era.
 

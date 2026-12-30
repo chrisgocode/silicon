@@ -4888,7 +4888,8 @@
       "accepted",
       "rejected",
       "archived",
-      "unavailable"
+      "unavailable",
+      "leftOut"
      ]
     },
     "catalogId": {

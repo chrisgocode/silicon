@@ -53,7 +53,7 @@ The Networks era is designed and not built yet. Phase 5 sets its exact goals. Th
 | **Research** | Takes time instead of a decision during a visit. One project runs at once | Progress while away |
 | **Milestones** | A part doubles, free, when the player owns a published number of it | A reason to concentrate on one part for a while |
 | **Skills** | Bought once with Insights, which come from steps and from the first time that each job is done. Each branch of the tree is learned in order | A direction of its own for each machine |
-| **Jobs** | Chosen from three. Done when the machine has done a stated amount of work beside everything else. Pays Cycles or lab time | Something to decide at each visit, free |
+| **Jobs** | Chosen from three. Done when the machine has done a stated amount of work beside everything else. Pays Cycles or lab time | Something to decide at every visit until a skill takes it over, free |
 | **Breakthroughs** | One of three at the end of a Grand Challenge | A lasting turn for the machine, once in an era |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
@@ -154,7 +154,7 @@ Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, La
 - **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine.
 - **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
 - **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
-- **Something that waits is two taps away.** Machine shows one key for it beside Overclock, and the return summary has the same link. Neither moves the layout.
+- **Something that waits is two taps away.** Machine shows one key for it beside the Lab shortcut, and the return summary has the same link. Neither moves the layout.
 - **The Hub tab always opens the page of tiles.** Tapped again it shows Machine, as every tab does. A system's page has a key back to the tiles.
 
 The bar has room for no sixth tab. The page has room for eight tiles and a row of up to four small keys, and the planned eras use seven tiles. When more than six are open, a tile puts its icon beside its name. The [study](ideas/hub-study.md) compares this with jobs in Lab, a tab for each system and sections.
