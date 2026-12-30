@@ -1,6 +1,6 @@
 # Expansion · Review
 
-**Status: built and tested. STATUS** The [idea](expansion-phase-1-review.md) was approved before. The audit, requirements, tests and code were done in one go, as agreed.
+**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000034. Waiting for your review.** The [idea](expansion-phase-1-review.md) was approved before. The audit, requirements, tests and code were done in one go, as agreed.
 
 ## What you get
 
@@ -50,19 +50,28 @@ Regular player, days after Planetary Computer V, played with the real engine:
 
 ## Your save
 
-Everything stays as it is, prices too. What you have already earned counts at once. **The move is one-way.** BACKUP
+Everything stays as it is, prices too. What you have already earned counts at once. **The move is one-way.** Every save on staging was backed up right before the switch.
 
 ## Mistakes found on the way
 
 - **The name of an outpost's stage was printed far too small** on the card. It is readable again.
 - **The key "Send" was invisible but still there for VoiceOver** when a companion already led another place. It is gone.
 - **On the small iPhone nine faces made the Hub wider than the screen.** They stand in two rows now.
+- **On the small iPhone the second choice of a pair was cut off, also in the version you have now.** Companions fits again without scrolling.
 
 ## What was checked
 
 | Check | Result |
 |---|---|
-CHECKS
+| Rules, pace and server | 3,290 tests. One full run passed 3,289. The other one had an outdated version list. It is corrected, now follows the published rules by itself, and passed when repeated, but the full run was not repeated |
+| Random games | The engine and a separate calculator give the same result |
+| The app's logic | All tests, and the 63 most important ones again with older rules |
+| The screens | All 91 screen tests in Xcode Cloud, build 30000033. The Hub, companion and outpost tests also on a small iPhone |
+| The app with the real server code | Two phones, a bad connection and three random games with 3 or 4 outposts |
+| Staging | The new rules are active. A trial save on `machines.4` moved to them and was deleted afterwards. An app that is too old is told to update and can go on playing |
+| Backup | Taken twice. One of your saves was played between the first and the switch, so I made a second one. A new guest save made two more decisions after that |
+| Requirements | 1,659 active, none without a test or other evidence |
+| Pictures | Map, leaders, swap, jobs, Hub and all five stages looked at on two iPhone sizes |
 
 ## Not shown yet
 
