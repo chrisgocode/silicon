@@ -1,6 +1,6 @@
 # Awakening · Phase 1 review
 
-**Status: waiting for review since 30 December 2026.** This phase changes the [high-level design](high-level-design.md#the-awakening-era) only. No requirement, rule, server or app code has changed. The [pictures](ideas/companions.html) show the pages, and the [study](ideas/companions-study.md) has the research.
+**Status: approved on 30 December 2026, with all three recommendations.** This phase changes the [high-level design](high-level-design.md#the-awakening-era) only. No requirement, rule, server or app code has changed. The [pictures](ideas/companions.html) show the pages, and the [study](ideas/companions-study.md) has the research.
 
 ## The idea
 
@@ -42,7 +42,7 @@ Seven agents researched and designed: other games, Orbivore, rules, pace, screen
 
 **No simulation of this design exists.** The twelve days, the goals of the stages and all strengths are estimates. Phase 5 measures them. The greatest risk is that nine companions, four pairs and the 10% rule do not fit together at once.
 
-## Questions
+## Decided on 30 December 2026
 
 1. **Is the idea right: everyone always helps, and jobs train them?** Recommended: yes. With places, a new companion could sit on a bench and give nothing.
 2. **About twelve days instead of three weeks?** Recommended: yes. In three weeks the same new things would lie almost twice as far apart.
