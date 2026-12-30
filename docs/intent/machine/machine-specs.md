@@ -12,7 +12,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-POS-006**: When a device begins a stream in a new generation, the player object shall set that stream's next sequence to 1.
 - [x] **MCH-POS-007**: When committing a solo change, the player object shall recheck the expected position, session fence, account epoch and release policy inside the same transaction.
 - [x] **MCH-POS-008**: The player object shall make no network request inside a storage transaction.
-- [ ] **MCH-POS-009**: When a request to GET /v1/sync names a build that cannot read the version of the confirmed state, or names none while that state has version 5 or later, the player object shall return 409 unsupportedVersion with the required build and no state.
+- [x] **MCH-POS-009**: When a request to GET /v1/sync names a build that cannot read the version of the confirmed state, or names none while that state has version 5 or later, the player object shall return 409 unsupportedVersion with the required build and no state.
 
 ## Uploading history
 
@@ -35,8 +35,8 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-UP-017**: When an upload is held as a conflict, the player object shall return the review status with the conflict ID.
 - [x] **MCH-UP-018**: When comparing a resent event with a stored one, the player object shall ignore a changed sequence number.
 - [x] **MCH-UP-019**: When a device uploads later history from the base of its own unresolved conflict, the player object shall add that history to the conflict's uploaded branch.
-- [ ] **MCH-UP-020**: When rebuilding the branch of a device under MCH-UP-015 (base, own events, upload), the player object shall put back every decision of that device that a combination left out, at its place in that device's order.
-- [ ] **MCH-UP-021**: When a device repeats a decision that was sent under rules before version 5, the player object shall compare it in the form in which it was sent, with the number of levels as an integer.
+- [x] **MCH-UP-020**: When rebuilding the branch of a device under MCH-UP-015 (base, own events, upload), the player object shall put back every decision of that device that a combination left out, at its place in that device's order.
+- [x] **MCH-UP-021**: When a device repeats a decision that was sent under rules before version 5, the player object shall compare it in the form in which it was sent, with the number of levels as an integer.
 
 ## Replay and commit
 
@@ -70,7 +70,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-TIME-013**: If the first chunk of a first upload states no start time, then the player object shall return 400 and store none of the history.
 - [x] **MCH-TIME-014**: When a first upload without valid download evidence asks to be limited to the registration time, the player object shall use that time as the first-upload limit.
 - [x] **MCH-TIME-015**: When comparing a claimed with a bounded replay under MCH-TIME-004 (removed seconds), the player object shall treat a missing or different step, automatic order or automatic start of Overclock as a changed outcome.
-- [ ] **MCH-TIME-016**: When comparing a claimed with a bounded replay under MCH-TIME-004 (removed seconds), the player object shall treat jobs and Challenges as MCH-MERGE-019 (what is no difference) and MCH-MERGE-021 (automatic starts) state.
+- [x] **MCH-TIME-016**: When comparing a claimed with a bounded replay under MCH-TIME-004 (removed seconds), the player object shall treat jobs and Challenges as MCH-MERGE-019 (what is no difference) and MCH-MERGE-021 (automatic starts) state.
 
 ## Two versions of a save
 
@@ -92,18 +92,18 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-016**: When both branches changed the settings for orders, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
 - [x] **MCH-MERGE-017**: When only the tick of a step or the Insights paid on a tick differ in a combined history and the step is the same, the player object shall treat the branches as compatible.
 - [x] **MCH-MERGE-018**: When stating how many purchases a version of a save holds, the player object shall count only purchases that the player made and leave out automatic orders.
-- [ ] **MCH-MERGE-019**: When comparing two histories under MCH-MERGE-002 (every decision kept), MCH-MERGE-004 (else a conflict) or MCH-TIME-004 (removed seconds), the player object shall not count as a difference whether or when a job ends or a Challenge starts or ends, what a job is sized, has done or paid in Cycles, lab time and Insights, or the end of a project that lab time from a job shortens, as long as every other decision of the player stays lawful.
-- [ ] **MCH-MERGE-020**: If a job that the player started is not on offer or finds no free slot in the combined history, then the player object shall leave out that start as an exception to MCH-MERGE-002 and MCH-MERGE-004, and shall combine the branches if every other decision stays lawful without it.
-- [ ] **MCH-MERGE-021**: When a job that the machine started by itself is missing, starts on another tick or is of another kind in the combined history, or the combined history holds one that neither branch had, the player object shall treat the branches as compatible, because such a start costs nothing.
-- [ ] **MCH-MERGE-022**: If both branches chose different Breakthroughs and the combined history has fewer open choices than that, then the player object shall not combine them automatically.
-- [ ] **MCH-MERGE-023**: When both branches turned automatic jobs on or off, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
-- [ ] **MCH-MERGE-024**: When only the number of links granted with a stage differs in a combined history and its source matches, the player object shall treat the branches as compatible.
-- [ ] **MCH-MERGE-025**: When stating how many purchases a version of a save holds, the player object shall also leave out jobs that the machine started by itself.
-- [ ] **MCH-MERGE-026**: When a decision is left out under MCH-MERGE-020 (no place for a job), MCH-MERGE-027 (same Breakthrough) or MCH-MERGE-028 (a setting without its skill), the player object shall store it with the combination, return its receipt as leftOut with the reason, and the app shall show the combined save without a message.
-- [ ] **MCH-MERGE-027**: When both branches chose the same Breakthrough, the player object shall count it once at the earlier tick, leave out the later choice and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-028**: If a setting for orders or for automatic jobs is locked in the combined history because its skill is not learned there, then the player object shall leave out that setting and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-029**: When the confirmed save holds nothing but moves to other catalogs and time since the base of an upload, the player object shall confirm the uploaded history from that base under its own catalog and then move the result to the catalog of the confirmed save, as an exception to MCH-MERGE-005 (different catalogs), without asking the player.
-- [ ] **MCH-MERGE-030**: When the uploaded history holds nothing but time and the confirmed save has moved to another catalog since its base, the player object shall keep the confirmed save without asking the player.
+- [x] **MCH-MERGE-019**: When comparing two histories under MCH-MERGE-002 (every decision kept), MCH-MERGE-004 (else a conflict) or MCH-TIME-004 (removed seconds), the player object shall not count as a difference whether or when a job ends or a Challenge starts or ends, what a job is sized, has done or paid in Cycles, lab time and Insights, or the end of a project that lab time from a job shortens, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-020**: If a job that the player started is not on offer or finds no free slot in the combined history, then the player object shall leave out that start as an exception to MCH-MERGE-002 and MCH-MERGE-004, and shall combine the branches if every other decision stays lawful without it.
+- [x] **MCH-MERGE-021**: When a job that the machine started by itself is missing, starts on another tick or is of another kind in the combined history, or the combined history holds one that neither branch had, the player object shall treat the branches as compatible, because such a start costs nothing.
+- [x] **MCH-MERGE-022**: If both branches chose different Breakthroughs and the combined history has fewer open choices than that, then the player object shall not combine them automatically.
+- [x] **MCH-MERGE-023**: When both branches turned automatic jobs on or off, the player object shall let the later change count and shall not take the difference by itself as a reason to ask the player.
+- [x] **MCH-MERGE-024**: When only the number of links granted with a stage differs in a combined history and its source matches, the player object shall treat the branches as compatible.
+- [x] **MCH-MERGE-025**: When stating how many purchases a version of a save holds, the player object shall also leave out jobs that the machine started by itself.
+- [x] **MCH-MERGE-026**: When a decision is left out under MCH-MERGE-020 (no place for a job), MCH-MERGE-027 (same Breakthrough) or MCH-MERGE-028 (a setting without its skill), the player object shall store it with the combination, return its receipt as leftOut with the reason, and the app shall show the combined save without a message.
+- [x] **MCH-MERGE-027**: When both branches chose the same Breakthrough, the player object shall count it once at the earlier tick, leave out the later choice and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-028**: If a setting for orders or for automatic jobs is locked in the combined history because its skill is not learned there, then the player object shall leave out that setting and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-029**: When the confirmed save holds nothing but moves to other catalogs and time since the base of an upload, the player object shall confirm the uploaded history from that base under its own catalog and then move the result to the catalog of the confirmed save, as an exception to MCH-MERGE-005 (different catalogs), without asking the player.
+- [x] **MCH-MERGE-030**: When the uploaded history holds nothing but time and the confirmed save has moved to another catalog since its base, the player object shall keep the confirmed save without asking the player.
 
 ## Choosing a version
 
@@ -124,7 +124,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-CONF-015**: When a recheck finds that the held history now fits the available time and needs no choice, the player object shall commit it and close the conflict.
 - [x] **MCH-CONF-016**: While a conflict exists only because its claim exceeds the available time, the player object shall schedule a recheck for the moment enough time has passed.
 - [x] **MCH-CONF-017**: When the branches of a conflict use different catalogs, the player object shall name the catalog of each branch in the comparison.
-- [ ] **MCH-CONF-018**: When the branches of a conflict use different catalogs, the player object shall move the branch with the earlier catalog to the later one at zero elapsed time, give both summaries in that form, and commit the moved state if that branch is chosen, keeping the unmoved history in the archive.
+- [x] **MCH-CONF-018**: When the branches of a conflict use different catalogs, the player object shall move the branch with the earlier catalog to the later one at zero elapsed time, give both summaries in that form, and commit the moved state if that branch is chosen, keeping the unmoved history in the archive.
 
 ## Archives
 

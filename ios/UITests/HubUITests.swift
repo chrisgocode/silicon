@@ -59,6 +59,7 @@ import XCTest
         let app = scenario("hub.jobs"); app.go("tab.hub", "hub.tile.jobs")
         let running = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'job.running.'")), starts = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job.start.'"))
         let places = starts.allElementsBoundByIndex.map(\.frame); XCTAssertEqual(places.count, 3)
+        for p in places { XCTAssertLessThan(p.height, 52, "the word on the key stays on one line") }
         app.element("job.start.weather").doubleTap(); app.show("job.running.weather")
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.7)); XCTAssertEqual(running.count, 1)
         XCTAssertEqual(starts.allElementsBoundByIndex.map(\.frame), places, "offers keep their places")

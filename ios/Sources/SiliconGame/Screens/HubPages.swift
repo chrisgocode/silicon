@@ -184,9 +184,10 @@ private struct JobsView: View {
                         if cycles { Sprite("coin", 16) }
                     }
                     if let n = o.insights { HStack(spacing: 4) { Text("+\(n)").foregroundStyle(Color.violet); Sprite("gem", 16) } }
-                }.font(.pixel(20)).frame(minWidth: size.isAccessibilitySize ? nil : 138, maxWidth: size.isAccessibilitySize ? .infinity : 138, alignment: size.isAccessibilitySize ? .leading : .trailing)
+                }.font(.pixel(20)).frame(maxWidth: size.isAccessibilitySize ? .infinity : 138, alignment: size.isAccessibilitySize ? .leading : .trailing)
                     .accessibilityHidden(true)
-                Button(o.busy ? "Busy" : "Start") { start(o) }
+                // The word on the key never breaks. What the job pays gives way first.
+                Button { start(o) } label: { Text(o.busy ? "Busy" : "Start").lineLimit(1).fixedSize() }
                     .buttonStyle(ArcadeKey(color: .sea) { press(o, $0) })
                     .disabled(o.busy).accessibilityLabel((o.busy ? "Busy. " : "Start ") + o.spoken).accessibilityIdentifier("job.start." + o.item.rawValue)
             }
