@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
 import * as A from './awakening-support'
 import * as D from './designs-support'
+import * as E from './expansion-support'
 import { gentle } from './gentle-support'
 import * as M from './machines-support'
 import * as K from './skills-support'
@@ -289,7 +290,40 @@ collect('awakening-1', put => {
   ask('a result of a pair', large('generalIntelligence.2', 38), { kind: 'choosePair', item: 'coldRooms' })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1'])('pinned corpus %s', name => {
+collect('expansion-1', put => {
+  const { boost, done, gone, knows, own, wait } = N, { at, edited, lead, open, post, rung, rungs, wide } = E
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = wide) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `e${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), before = (step: string) => String(BigInt(rung(step).operations) - 1n)
+  const large = (step: string, zeros: number, changes: Parameters<typeof at>[1] = {}) => at(step, { cycles: n('5', zeros * 3), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), upgrades: [own('clock', 40), own('cooler', 24)], research: [done('parallelism', 9)], skills: knows('lanes', 'secondJob', 'autoJobs'), ...changes })
+  const three = [post('orbit', 'dynamo', 18, 215_990), post('moon', 'echo', 9, 4), post('sun', 'pulse', 3)], five = [...three, post('jupiter', 'void'), post('proxima', 'hunch', 24, 9)], auto = { ...at('lunarGrid.1').tasks, auto: true }
+  history('new machine', [])
+  for (const step of ['orbitalComputer.1', 'lunarGrid.1', 'matrioshkaBrain.1', 'interstellarNetwork.5']) {
+    const earlier = rungs[rungs.findIndex(r => r.id === step) - 1]!
+    history(`${step} and what it opens`, [wait(1), wait(100), gone(4000)], large(earlier.id, 58, { operations: before(step), cycles: '777' }))
+  }
+  history('the first outpost and its race', [open('orbit', 'echo'), wait(200), gone(5000)], large('orbitalComputer.1', 57))
+  history('two outposts, and their leaders trade places', [open('moon', 'void'), wait(30), lead('orbit', 'void', 5), wait(60)], large('lunarGrid.2', 61, { leaderChange: true, outposts: [post('orbit', 'frost', 8)] }))
+  history('jobs push the one of their companion and the one behind', [A.train('weather', 'echo'), A.later('proteins', 'frost', 5), wait(4000), gone(30_000)], large('dysonSwarm.2', 66, { outposts: three }))
+  history('a whole day alone', [gone(90_000), wait(5)], large('dysonSwarm.4', 68, { outposts: three, tasks: auto, spareSeconds: 77 }))
+  history('Overclock counts for outposts', [boost(), wait(60)], large('dysonSwarm.1', 66, { outposts: three }))
+  history('the first layer ends and what is left waits', [wait(20), wait(20)], large('dysonSwarm.1', 66, { outposts: three.slice(0, 1) }))
+  history('later layers', [gone(50_000), wait(9)], large('interstellarNetwork.2', 77, { outposts: five, tasks: auto, breakthroughs: [{ item: 'lightBridges', bonuses: [2000] }], challengesDone: ['firstThought', 'firstChoice', 'longCall'] }))
+  history('orders with Atlas as a leader', [gone(40_000), wait(3)], large('matrioshkaBrain.2', 72, { outposts: [post('orbit', 'atlas', 19)], skills: knows('orders', 'lanes', 'secondJob'), orders: { parts: true, upgrades: true, designs: false, reserveBps: 1000 } }))
+  history('amounts of a thousand digits', [wait(40)], large('interstellarNetwork.5', 80, { cycles: '9'.repeat(1000), outposts: five }))
+  for (const step of ['artificialIntelligence.1', 'planetaryComputer.5']) history(`entering from awakening.1 at ${step}`, [wait(1), gone(9000)], { ...A.at(step), tick: 50, cycles: '7' })
+  history('entering from networks.2', [wait(1), gone(9000)], { ...F.at('neuralNetwork'), tick: 50, cycles: '7' })
+  history('entering from machines.4', [wait(1), gone(9000)], { ...K.at('supercomputer', { tick: 50, cycles: '777', cores: 9_000_000, memory: 8_000_000, supplies: 9_500_000, designs: D.built('copper', 'sleep'), skills: K.knows('dense', 'masks') }) })
+  history('a place that is closed', [open('proxima', 'void')], large('lunarGrid.2', 61)); history('a leader who leads already', [open('moon', 'frost')], large('lunarGrid.2', 61, { outposts: [post('orbit', 'frost', 8)] })); history('no change is free', [lead('orbit', 'void')], large('lunarGrid.2', 61, { outposts: [post('orbit', 'frost', 8)] }))
+  history('a later list with a larger share', [wait(1)], large('lunarGrid.2', 61, { outposts: [post('orbit', 'frost', 8)] }), edited(c => { c.catalogId = 'expansion.2'; c.outposts!.places[0]!.bonus = 1400 }))
+  history('an outpost under awakening.1 is refused', [open('orbit', 'void')], A.at('planetaryComputer.5'), A.awake)
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: wide, state, action })
+  ask('a level of Clock speed at the end', large('interstellarNetwork.5', 80, { outposts: five }), { kind: 'buy', item: 'clock', levels: '1' })
+  ask('an outpost', large('lunarGrid.2', 61, { outposts: three.slice(0, 1) }), { kind: 'openOutpost', item: 'moon', companion: 'echo' })
+  ask('another leader', large('lunarGrid.2', 61, { leaderChange: true, outposts: three.slice(0, 2) }), { kind: 'leadOutpost', item: 'moon', companion: 'dynamo' })
+  ask('a job that pushes', large('lunarGrid.2', 61, { outposts: three.slice(0, 2) }), { kind: 'startTask', item: 'weather', companion: 'echo' })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

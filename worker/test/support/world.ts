@@ -152,6 +152,19 @@ export const woken = (original: NetworksCatalog, catalogId = 'awakening.1'): Net
 }
 /** The quick list under rule 7. */
 export const quick7 = woken(quick6)
+/** The published list of rule 8. */
+export const expansion = shipped('expansion.1')
+/** Any list of rule 7 under rule 8, with the leaders and three of the places of expansion.1. The first one opens soon after Edge Network, when Dynamo and Frost are there. */
+export const manned = (original: NetworksCatalog, catalogId = 'expansion.1'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 8, stateVersion: 8 }, new8 = structuredClone(expansion)
+  c.companions!.kinds.forEach((k, i) => { k.leads = new8.companions!.kinds[i]!.leads! })
+  c.outposts = { ...new8.outposts!, places: new8.outposts!.places.slice(0, 3).map((p, i) => ({ ...p, from: ['edgeNetwork.2', 'computeGrid.2', 'quantumComputer.1'][i]!, cost: 2 })), overclockFrom: 'computeGrid', layersFrom: 'quantumComputer' }
+  return c
+}
+/** The quick list under rule 8. */
+export const quick8 = manned(quick7)
+export const camp = (item: string, companion: string, quotedInsights = 2) => ({ kind: 'openOutpost' as const, item, companion, quotedInsights })
+export const send = (item: string, companion: string) => ({ kind: 'leadOutpost' as const, item, companion })
 export const train = (item: string, companion: string) => ({ kind: 'startTask' as const, item, companion })
 export const later = (item: string, companion?: string) => ({ kind: 'nextTask' as const, item, ...(companion ? { companion } : {}) })
 export const join = (item: string, quotedInsights = 6) => ({ kind: 'choosePair' as const, item, quotedInsights })

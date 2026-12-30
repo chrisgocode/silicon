@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, quick4, quick5, quick6, quick7, train, later, join, job, networks, pick, skills, story, study, know, worth4, worth5, type Checkpoint, type Event, type Position, type Step } from './world'
+import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, quick4, quick5, quick6, quick7, quick8, camp, send, train, later, join, job, networks, pick, skills, story, study, know, worth4, worth5, type Checkpoint, type Event, type Position, type Step } from './world'
 import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, NetworksCatalog, NetworksState, SkillsCatalog, SkillsState, State } from '../../../engine/src/contract'
 
 /** Repeatable random numbers, so a failure can be run again from its seed. */
@@ -13,8 +13,8 @@ type Dice = ReturnType<typeof dice>
 class Phone {
   base!: Checkpoint; local: Event[] = []; sent = 0; held = ''; state!: any
   constructor(readonly d: Device, readonly rule3: DesignsCatalog = designs, readonly rule4: SkillsCatalog = skills, readonly rule5: NetworksCatalog = networks) { this.adopt(d.head) }
-  /** The list of rule 5, 6 or 7 that this phone plays by at the moment. */
-  private get now5() { return this.base.catalog.catalogId === 'awakening.1' ? quick7 : this.base.catalog.catalogId === 'networks.2' ? quick6 : this.rule5 }
+  /** The list of rule 5 to 8 that this phone plays by at the moment. */
+  private get now5() { return this.base.catalog.catalogId === 'expansion.1' ? quick8 : this.base.catalog.catalogId === 'awakening.1' ? quick7 : this.base.catalog.catalogId === 'networks.2' ? quick6 : this.rule5 }
   adopt(head: Checkpoint) { this.base = head; this.local = []; this.sent = 0; this.held = ''; this.state = head.state }
   play(r: Dice, time: number) {
     const span = r.upTo(time + 1), [e, idle] = this.state.stateVersion >= 5 ? this.networks(r, span) : this.base.catalog.catalogId === 'machines.3' ? this.skills(r, span) : this.base.catalog.catalogId === 'machines.2' ? this.designs(r, span) : this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
@@ -68,8 +68,10 @@ class Phone {
     // And those of rule 7: whom a job trains, the next job and the results of pairs.
     const m = c.companions, whom = () => r.pick(m!.kinds).item, result = () => { const p = r.pick(m!.pairs), x = r.pick(p.results), held = s.pairs!.some(o => p.results.some(y => y.item === o.item)); return decide(join(x.item, held ? 0 : x.cost))() }
     const awake = m ? [() => decide(train(r.pick(c.tasks.kinds).item, whom()))(), () => decide(later(r.pick(c.tasks.kinds).item, r.chance(0.5) ? whom() : undefined))(), () => decide(later(r.pick(c.tasks.kinds.slice(0, 4)).item, whom()))(), result, result, result] : []
+    // And those of rule 8: a place, and who leads it.
+    const o = c.outposts, wide = o ? [0, 1, 2].map(() => () => { const p = r.pick(o.places); return decide(r.chance(0.7) ? camp(p.item, whom()) : send(p.item, whom()))() }) : []
     const e = r.pick<() => Event | undefined>([
-      ...awake, () => gone(span), () => gone(span), start, start, start, start, decide({ kind: 'setAutoTasks', on: r.chance(0.5) }), () => decide(pick(r.pick(c.breakthroughs).item))(), buy(c.parts, 1 + r.upTo(4)), buy(c.upgrades, 1), buy(c.designs, 1), () => boost(span), () => priced(c, s, study(r.pick(c.research).feature), span),
+      ...awake, ...wide, () => gone(span), () => gone(span), start, start, start, start, decide({ kind: 'setAutoTasks', on: r.chance(0.5) }), () => decide(pick(r.pick(c.breakthroughs).item))(), buy(c.parts, 1 + r.upTo(4)), buy(c.upgrades, 1), buy(c.designs, 1), () => boost(span), () => priced(c, s, study(r.pick(c.research).feature), span),
       () => { const k = r.pick(open.length ? open : tree); return decide({ kind: 'learn', item: k.item, quotedInsights: k.cost })() }, decide({ kind: 'rebuild', skills: keep, quotedInsights: keep.reduce((n, i) => n + s.skills.find(k => k.item === i)!.cost, 0) }), decide({ kind: 'setOrders', orders: { parts: r.chance(0.5), upgrades: r.chance(0.5), designs: r.chance(0.5), reserveBps: r.pick([0, 5000, 9000]) } })
     ])() ?? wait(span), away = long && r.chance(0.7)
     return away ? [{ ...e, activity: 'away' } as Event, gone(span)] : [e, wait(span)]
@@ -128,6 +130,17 @@ const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair
     await migrate(p.phone, 'awakening.1')
     return { ...p, catalog5: quick6 } // The iPad has not heard of it.
   },
+  'expansion.1 with outposts': async r => {
+    await staff.publish(quick8)
+    return { ...await pair({ catalogId: 'expansion.1', play: story<NetworksState>(quick8, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [r.pick([450, 900, 3300])], [0, know('lanes')], ...r.chance(0.5) ? [[0, know('autoJobs')] as Step] : [], ...r.chance(0.7) ? [[0, camp('orbit', 'frost')] as Step] : [], [0, train('weather', 'frost')], [r.pick([1, 700, 2600])]).events }), catalog5: quick8 }
+  },
+  'an awakening.1 save that moved to expansion.1': async r => {
+    await staff.publish(quick7)
+    const p = await pair({ catalogId: 'awakening.1', play: story<NetworksState>(quick7, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [r.pick([400, 1200])], [0, know('lanes')], [0, train('weather', 'dynamo')], [100]).events })
+    await staff.publish(quick8)
+    await migrate(p.phone, 'expansion.1')
+    return { ...p, catalog5: quick7 } // The iPad has not heard of it.
+  },
   'networks.2 near its first Breakthrough': async r => { await staff.publish(quick6); return { ...await pair({ catalogId: 'networks.2', play: story<NetworksState>(quick6, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [r.pick([3100, 3400])]).events }), catalog5: quick6 } }
 }
 /** The files random-play-1 to -3 share the starts, so that several cores play at once. */
@@ -148,7 +161,7 @@ export async function game(rules: string, seed: number) {
     last = head.position
     if (s.stateVersion >= 4) {
       ordered ||= s.skills.some((k: { item: string }) => k.item === 'orders')
-      expect(s.skills.reduce((n: number, k: { cost: number }) => n + k.cost, 0) + (s.pairs ?? []).reduce((n: number, k: { cost: number }) => n + k.cost, 0), 'no Insight is spent twice').toBeLessThanOrEqual(s.insights)
+      expect(s.skills.reduce((n: number, k: { cost: number }) => n + k.cost, 0) + [...s.pairs ?? [], ...s.outposts ?? []].reduce((n: number, k: { cost: number }) => n + k.cost, 0), 'no Insight is spent twice').toBeLessThanOrEqual(s.insights)
       expect(new Set(s.skills.map((k: { item: string }) => k.item)).size).toBe(s.skills.length)
     }
     if (s.stateVersion >= 5) {
@@ -161,6 +174,7 @@ export async function game(rules: string, seed: number) {
       expect(finished.reduce((n, k) => n + k.count, 0) + running.length, 'no accepted job is lost').toBeGreaterThanOrEqual(accepted)
     }
     if (s.stateVersion >= 7) expect(new Set(quick7.companions!.pairs.filter(p => p.results.some(x => s.pairs.some((o: { item: string }) => o.item === x.item))).map(p => p.item)).size, 'one result for each pair').toBe(s.pairs.length)
+    if (s.stateVersion >= 8) for (const key of ['item', 'companion']) expect(new Set(s.outposts.map((o: any) => o[key])).size, `one outpost for each ${key}`).toBe(s.outposts.length)
     if (chosen) return
     let accepted = 0, supplies = 0
     for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply' || b.item === 'link') supplies += Number(b.levels); else accepted += Number(b.levels ?? 1); expect(o.body.price).toBe(b.quotedCost) } }

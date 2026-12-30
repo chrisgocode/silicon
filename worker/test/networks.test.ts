@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import type { NetworksCatalog } from '../../engine/src/contract'
 import { activate, discounts, free, gone, lifted, live, meanings, missing, needs, offer, setBack, shapes, slower, starts, stronger, twice, weaker, worthless, type Edit } from './support/catalog-checks'
 import { problems } from './support/contract'
-import { api, canonical, designs, edited5, gentle, got, machines, networks, skillOf5, skills, staff, steady, woken } from './support/world'
+import { api, canonical, designs, edited5, gentle, got, machines, networks, skillOf5, skills, staff, manned, steady, woken } from './support/world'
 
 type Edit5 = (c: NetworksCatalog) => void
 type Pair5 = [string, Edit5, Edit5]
@@ -21,6 +21,7 @@ const check = async (_name: string, allowed: Edit5, refused: Edit5) => {
   // And with companions, whose results make a short job shorter still.
   if (/seconds|taskWork|shorter/.test(_name)) return
   got(await offer(woken(steady(next(allowed)), 'awakening.8')), 201); got(await offer(woken(steady(wrong), 'awakening.9')), shape ? 400 : 422, shape ? 'badInput' : 'illegalAction')
+  got(await offer(manned(woken(steady(next(allowed))), 'expansion.8')), 201); got(await offer(manned(woken(steady(wrong)), 'expansion.9')), shape ? 400 : 422, shape ? 'badInput' : 'illegalAction')
 }
 const same = ([name, allowed, refused]: [string, Edit, Edit, number?]): Pair5 => [name, lifted(allowed), lifted(refused)]
 const part = (c: NetworksCatalog, item: string) => c.parts.find(p => p.item === item)!

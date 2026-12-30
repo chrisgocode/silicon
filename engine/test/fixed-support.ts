@@ -2,9 +2,11 @@ import type { NetworksCatalog, NetworksEvent, NetworksState } from '../src/index
 import one from '../catalogs/networks.1.json'
 import two from '../catalogs/networks.2.json'
 import three from '../catalogs/awakening.1.json'
+import four from '../catalogs/expansion.1.json'
 import * as N from './networks-support'
 
-export const shipped = (id: 'networks.1' | 'networks.2' | 'awakening.1') => structuredClone(id === 'networks.1' ? one : id === 'networks.2' ? two : three) as unknown as NetworksCatalog
+const lists = { 'networks.1': one, 'networks.2': two, 'awakening.1': three, 'expansion.1': four }
+export const shipped = (id: keyof typeof lists) => structuredClone(lists[id]) as unknown as NetworksCatalog
 /** The published list with fixed prices. A test compares it with the tables of the design. */
 export const fixed = shipped('networks.2')
 export const edited = (change: (c: NetworksCatalog) => void, c = fixed) => { const next = structuredClone(c); change(next); return next }

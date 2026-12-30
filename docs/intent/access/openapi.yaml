@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.22
+  version: 1.0.0-draft.23
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -13,7 +13,7 @@ info:
     rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
     and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
     Rule 5 adds startTask, setAutoTasks and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
-    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains.
+    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:
@@ -3180,7 +3180,8 @@ components:
       pattern: ^[0-9a-f]{64}$
     Amount:
       type: string
-      pattern: ^(0|[1-9][0-9]{0,255})$
+      description: More than 256 digits only from rule 8 on.
+      pattern: ^(0|[1-9][0-9]{0,1023})$
     Cursor:
       type: string
       minLength: 1
@@ -4051,7 +4052,7 @@ components:
       - raises
       - bonus
     BreakthroughEffect:
-      description: What a Breakthrough does. The words for companions only from rule 7 on.
+      description: What a Breakthrough does. The words for companions only from rule 7 on, outposts only from rule 8 on.
       type: object
       additionalProperties: false
       properties:
@@ -4086,6 +4087,7 @@ components:
           - ownTask
           - refunds
           - companions
+          - outposts
         bonus:
           description: In the units of a skill, and basis points for the words of companions. The bonus of one step if it grows.
           type: integer
@@ -4146,11 +4148,155 @@ components:
           maxItems: 2
           items:
             $ref: '#/components/schemas/CompanionEffect'
+        leads:
+          description: What it raises for each stage of the outpost that it leads. Only from rule 8 on, and required there.
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/LeaderEffect'
       required:
       - item
       - name
       - from
       - effects
+    LeaderEffect:
+      type: object
+      additionalProperties: false
+      properties:
+        raises:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - link
+          - production
+          - operations
+          - cycles
+          - away
+          - overclock
+          - taskPay
+          - overclockLabs
+          - ownTask
+          - refunds
+        bonus:
+          description: Basis points for each stage that the outpost has reached.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - raises
+      - bonus
+    OutpostPlace:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        from:
+          description: The step that opens it, such as orbitalComputer.1.
+          $ref: '#/components/schemas/Id'
+        cost:
+          description: Its price in Insights.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        bonus:
+          description: Basis points of production for each stage.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - item
+      - name
+      - from
+      - cost
+      - bonus
+    OutpostRules:
+      description: Only from rule 8 on, and required there.
+      type: object
+      additionalProperties: false
+      properties:
+        places:
+          description: In the order in which they open.
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/OutpostPlace'
+        climbs:
+          description: The seconds of each climb of the first layer.
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: integer
+            minimum: 1
+            maximum: 31536000
+        layer:
+          description: Those of every later layer, one more, because it begins with a transistor again.
+          type: array
+          minItems: 2
+          maxItems: 65
+          items:
+            type: integer
+            minimum: 1
+            maximum: 31536000
+        layersFrom:
+          description: The stage from which there are later layers.
+          $ref: '#/components/schemas/Id'
+        overclockFrom:
+          description: The stage from which Overclock counts for outposts.
+          $ref: '#/components/schemas/Id'
+        pushBps:
+          description: The share of the longest time of a job by which it pushes an outpost.
+          type: integer
+          minimum: 1
+          maximum: 10000
+      required:
+      - places
+      - climbs
+      - layer
+      - layersFrom
+      - overclockFrom
+      - pushBps
+    Outpost:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        companion:
+          description: Its leader.
+          $ref: '#/components/schemas/Id'
+        climbed:
+          description: How many climbs it has made. It has reached one stage more.
+          $ref: '#/components/schemas/Count'
+        worked:
+          description: The seconds it has grown since the last climb.
+          $ref: '#/components/schemas/Count'
+        cost:
+          description: The Insights it holds.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        bonus:
+          description: Its share for each stage, when it was opened or a larger one from a later catalog.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - item
+      - companion
+      - climbed
+      - worked
+      - cost
+      - bonus
     PairResult:
       type: object
       additionalProperties: false
@@ -4954,6 +5100,8 @@ components:
             $ref: '#/components/schemas/Breakthrough'
         companions:
           $ref: '#/components/schemas/CompanionRules'
+        outposts:
+          $ref: '#/components/schemas/OutpostRules'
         earlierGoals:
           description: The threshold of each stage under rule 3, for saves that enter from there. In stage order.
           type: array
@@ -5881,6 +6029,9 @@ components:
         companion:
           description: Whom it trains. Only from state 7 on.
           $ref: '#/components/schemas/Id'
+        push:
+          description: The seconds by which it pushes an outpost when it ends. Only from state 8 on.
+          $ref: '#/components/schemas/Count'
       required:
       - item
       - startId
@@ -6078,6 +6229,19 @@ components:
             $ref: '#/components/schemas/ChosenResult'
         exchange:
           description: Whether one result can be exchanged for the other of its pair now.
+          type: boolean
+        outposts:
+          description: The open ones in catalog order. This, spareSeconds and leaderChange only from state 8 on, and required there.
+          type: array
+          minItems: 0
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/Outpost'
+        spareSeconds:
+          description: Growth that no outpost could use yet.
+          $ref: '#/components/schemas/Count'
+        leaderChange:
+          description: Whether an outpost can get another leader now.
           type: boolean
         plan:
           $ref: '#/components/schemas/Plan'
@@ -6412,6 +6576,47 @@ components:
       - kind
       - item
       - quotedInsights
+    OpenOutpost:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - openOutpost
+        item:
+          description: The place.
+          $ref: '#/components/schemas/Id'
+        companion:
+          description: Who leads it.
+          $ref: '#/components/schemas/Id'
+        quotedInsights:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+      required:
+      - kind
+      - item
+      - companion
+      - quotedInsights
+    LeadOutpost:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - leadOutpost
+        item:
+          description: The place.
+          $ref: '#/components/schemas/Id'
+        companion:
+          description: Who leads it from now on. One that leads another outpost trades places.
+          $ref: '#/components/schemas/Id'
+      required:
+      - kind
+      - item
+      - companion
     SetAutoTasks:
       type: object
       additionalProperties: false
@@ -6465,6 +6670,8 @@ components:
       - $ref: '#/components/schemas/ChooseBreakthrough'
       - $ref: '#/components/schemas/ChooseNextTask'
       - $ref: '#/components/schemas/ChoosePair'
+      - $ref: '#/components/schemas/OpenOutpost'
+      - $ref: '#/components/schemas/LeadOutpost'
     LocalEvent:
       type: object
       additionalProperties: false

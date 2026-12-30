@@ -1101,6 +1101,81 @@ A state of version 7 enters at zero elapsed time with nothing changed. It then r
 ### Stages, upgrades, designs and projects of the era
 
 <!-- expansion-tables -->
+| Stage | Speed × | Step I | Step II | Step III | Step IV | Step V |
+|---|---|---|---|---|---|---|
+| Orbital Computer | 10 | 2.3 × 10^169 | 4 × 10^179 | 1.6 × 10^182 | 2.7 × 10^183 | 1.9 × 10^184 |
+| Lunar Grid | 10 | 1.5 × 10^185 | 4.8 × 10^194 | 2.4 × 10^198 | 2.2 × 10^199 | 1.7 × 10^200 |
+| Dyson Swarm | 10 | 5.7 × 10^200 | 2.3 × 10^210 | 3 × 10^212 | 2.6 × 10^213 | 2.3 × 10^214 |
+| Matrioshka Brain | 10 | 9.9 × 10^214 | 1.7 × 10^225 | 5.5 × 10^228 | 3.3 × 10^230 | 4.5 × 10^232 |
+| Interstellar Network | 10 | 6.4 × 10^233 | 2.7 × 10^248 | 2.3 × 10^253 | 3.4 × 10^254 | 2.8 × 10^255 |
+
+The first step of each stage pays 6 Insights, which is what its place costs, and every other step 1. From Lunar Grid on the machine works alone for 12 more hours, 24 in all.
+
+| Place | Opens with | Cost | Share for each stage |
+|---|---|---|---|
+| Orbit | Orbital Computer I | 6 | 1,200 |
+| Moon | Lunar Grid I | 6 | 1,200 |
+| Sun | Dyson Swarm I | 6 | 1,200 |
+| Jupiter | Matrioshka Brain I | 6 | 1,200 |
+| Proxima | Interstellar Network I | 6 | 1,200 |
+
+The climbs of the first layer take 12 s, 18 s, 24 s, 30 s, 42 s, 54 s, 3 min, 12 min, 45 min, 3 h, 9 h, 18 h, 24 h, 28 h, 34 h, 40 h, 48 h, 54 h, 60 h. Those of every later layer take 1 min, 10 min, 1 h, 2 h, 3 h, 4 h, 6 h, 8 h, 10 h, 12 h, 14 h, 16 h, 18 h, 20 h, 22 h, 24 h, 26 h, 28 h, 30 h, 32 h. Later layers start with Matrioshka Brain, and Overclock counts for outposts from Dyson Swarm on. A push is 2,500 basis points of a job's time.
+
+| Companion | Raises as a leader, for each stage |
+|---|---|
+| Dynamo | production 500 |
+| Frost | production 500 |
+| Pulse | overclockLabs 1,000 |
+| Hunch | cycles 550 |
+| Chorus | ownTask 2,000 |
+| Quirk | production 500 |
+| Atlas | refunds 1,650 |
+| Echo | taskPay 640 |
+| Void | production 500 |
+
+**All leaders give about the same.** Whoever a player sends first, the era takes about as long. A leader raises what the companion raises at home, but without counting anything else, so its value is easy to read on its page.
+
+| Upgrade | From | Raises | First level | Each level | Limit |
+|---|---|---|---|---|---|
+| Vacuum chips | Orbital Computer | production | 2.5 × 10^163 | 40 | 300 |
+| Moon glass | Lunar Grid | memory | 1.3 × 10^178 | 350 | 650 |
+| Phased arrays | Lunar Grid | link | 1.3 × 10^178 | 386 | 650 |
+| Sun tracking | Dyson Swarm | supply | 2.7 × 10^192 | 405 | 650 |
+| Starlight | Dyson Swarm | operations | 2.7 × 10^192 | 120 | 850 |
+| Waste heat | Matrioshka Brain | cycles | 2 × 10^205 | 100 | 850 |
+| Light sails | Interstellar Network | production | 1.3 × 10^223 | 130 | 850 |
+
+Prices rise by 30% for each level and bonuses compound. The limits keep the stored points exact.
+
+| Design | From | Needs | Price | Raises |
+|---|---|---|---|---|
+| Solar wings | Orbital Computer | 3.2 × 10^57 supplies | 4.1 × 10^170 | supply 45,000 |
+| Docking ring | Orbital Computer | 7.7 × 10^58 cores | 2.4 × 10^174 | production 6,500 |
+| Orbital forge | Orbital Computer | 5.9 × 10^59 cores, 6.5 × 10^59 memory | 2.6 × 10^176 | cycles 9,500 |
+| Ice mine | Lunar Grid | 8.2 × 10^61 memory | 6.2 × 10^183 | memory 250,000 |
+| Mass driver | Lunar Grid | 9.4 × 10^63 supplies | 1.2 × 10^189 | cycles 11,300 |
+| Far side dish | Lunar Grid | 5.8 × 10^64 links | 1.2 × 10^192 | link 90,000 |
+| Sun collectors | Dyson Swarm | 2.9 × 10^66 supplies | 3.4 × 10^197 | supply 350,000 |
+| Heliograph | Dyson Swarm | 3.8 × 10^68 links | 7.7 × 10^202 | link 190,000 |
+| Star lifting | Dyson Swarm | 1.3 × 10^69 cores, 1.8 × 10^69 supplies | 2 × 10^203 | production 19,000 |
+| Inner shell | Matrioshka Brain | 2.5 × 10^71 cores | 1.7 × 10^212 | production 50,000 |
+| Shell mirrors | Matrioshka Brain | 1.2 × 10^73 links | 2.8 × 10^216 | link 310,000 |
+| Star mind | Matrioshka Brain | 2.1 × 10^74 cores, 2.3 × 10^74 memory | 2.1 × 10^220 | production 50,000 |
+| Pulsar clock | Interstellar Network | 4.1 × 10^77 links, 3.4 × 10^77 supplies | 3.4 × 10^230 | production 52,000 |
+| Laser sails | Interstellar Network | 5.4 × 10^80 cores, 5.9 × 10^80 memory, 5.9 × 10^80 supplies, 6.1 × 10^80 links | 3 × 10^240 | production 90,000 |
+
+| Project | From | Raises | Each level | First level | Seconds | Levels |
+|---|---|---|---|---|---|---|
+| Orbital mechanics | Orbital Computer | production | 300 | 5.1 × 10^162 | 3,600 | 20 |
+| Solar physics | Dyson Swarm | cycles | 1,300 | 5.5 × 10^191 | 3,600 | 20 |
+| Star engineering | Matrioshka Brain | production | 2,200 | 4.1 × 10^204 | 3,600 | 20 |
+| Relativity | Interstellar Network | production | 2,500 | 2.6 × 10^222 | 3,600 | 20 |
+
+Distributed computing stays the last project of the list.
+
+The Long Call starts with Matrioshka Brain, needs 8.7 × 10^237 Operations, and each job that finishes counts 0.5% of that. It brings the Breakthrough Light bridges, which raises outposts by 2,200, beside those that were not chosen before.
+
+Jobs get one more kind of each length: Star map (short) with Orbital Computer, Asteroids (medium) with Lunar Grid and Exoplanets (long) with Dyson Swarm. All pay Cycles, and 1 Insight the first time. Parts double four more times, at 10^61, 10^66, 10^71 and 10^76. The limit of a part is 10^120.
 <!-- /expansion-tables -->
 
 ## Checking the pace
