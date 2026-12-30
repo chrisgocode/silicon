@@ -25,19 +25,19 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | **Circuits** | Transistor | 0 | | The starting machine. The first **designs** and the first milestones |
 | | Logic Gate | 1 thousand | | Parallelism research |
 | | Register | 10 thousand | × 10 | **Upgrades that improve every part already owned**, first clock speed and bandwidth |
-| **Machines** | Adder | 6 million | × 100 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
-| | Processor | 6 billion | × 100 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
-| | Computer | 160 quadrillion | × 100 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
-| | Workstation | 27 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
-| | Server | 430 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 340 tredecillion | × 100 | The end of the era |
-| **Networks** | Data Center | about 10^50 | × 100 | **Network**, a fourth section made of links |
-| | Edge Network | about 10^57 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
-| | Compute Grid | about 10^64 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
-| | Quantum Computer | about 10^71 | × 100 | **The first Grand Challenge**, whose reward is a Breakthrough |
-| | Neural Network | about 10^83 | × 250 | The largest jump and the end of the era |
+| **Machines** | Adder | 8.5 million | × 10 | **Power.** Power supplies add to production as a third section. Voltage regulators improve every supply |
+| | Processor | 4 billion | × 10 | **Heat.** An unattended machine runs until it is too hot. Coolers keep it running longer, and capacitors make Overclock last longer. Branch prediction, prefetching and lithography |
+| | Computer | 1.4 quintillion | × 10 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
+| | Workstation | 190 sextillion | × 10 | Pipelining and cooling theory. Vector units and standby power |
+| | Server | 2.5 nonillion | × 10 | Load balancing, error correction, hot-swap power and distributed computing |
+| | Supercomputer | 180 quattuordecillion | × 10 | The end of the era |
+| **Networks** | Data Center | 3.7 × 10^56 | × 10 | **Network**, a fourth section made of links |
+| | Edge Network | 10^65 | × 10 | **Jobs**: choose one of three, and the machine does it beside everything else |
+| | Compute Grid | 8 × 10^70 | × 10 | **Twelve hours alone** instead of eight, free with the stage |
+| | Quantum Computer | 6.6 × 10^77 | × 10 | **The first Grand Challenge**, whose reward is a Breakthrough |
+| | Neural Network | 1.4 × 10^90 | × 10 | The end of the era |
 
-The Networks era is designed and not built yet. Phase 5 sets its exact goals. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first three eras are built. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every stage of the Networks era take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
@@ -72,7 +72,7 @@ A section that arrives with a stage only adds. When Power opens, the machine rec
 
 ### The Networks era
 
-It starts right after Supercomputer V and takes a regular player about ten days, with a new stage every two days and something new at least once a day. Every idea of the first two eras stays as it is.
+It starts right after Supercomputer V and takes a regular player about eight and a half days, with a new stage about every two days and something new at least once a day. Every idea of the first two eras stays as it is.
 
 **Network is a fourth section.** Its part is the link. Like Power, it opens with as many links as the machine has cores, without charge. It has upgrades, designs and milestones of its own, and some of its designs let one section strengthen another. Its branch of the skill tree, **Networking**, opens with Data Center II, so that the two do not arrive together. It has the same shape as the others: one skill, then two paths, one of which ends in a choice between two. One of its skills lets two jobs run at once.
 
@@ -96,7 +96,7 @@ It starts right after Supercomputer V and takes a regular player about ten days,
 
 **Part counts need more room.** A machine of the Networks era owns a quadrillion of a part by its third stage, which is the most that the rules allow today. The new rule version keeps these counts the way it keeps Cycles, without a limit in practice.
 
-**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: after a wait of 60 days almost seven days of it are left, after 120 days almost five.
+**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: even after a wait of 120 days at least three days of it are left.
 
 ### The living picture
 
