@@ -106,9 +106,15 @@ struct HubRoom: View {
                 }
                 // @spec CLI-HUB-007
                 if !t.faces.isEmpty {
-                    HStack(spacing: size.isAccessibilitySize ? 4 : 10) {
-                        ForEach(t.faces, id: \.self) { Sprite(Art.face($0), low ? 24 : 30) }
-                        if let next = t.next { Sprite(Art.face(next, line: true), low ? 24 : 30).opacity(0.6) }
+                    // Nine of them stand like on their page, five above four, and the outline of the next one last.
+                    let side: CGFloat = low ? 18 : 24
+                    VStack(spacing: 3) {
+                        ForEach(Array(stride(from: 0, to: t.faces.count + (t.next == nil ? 0 : 1), by: 5)), id: \.self) { from in
+                            HStack(spacing: 6) {
+                                ForEach(t.faces.dropFirst(from).prefix(5), id: \.self) { Sprite(Art.face($0, small: low), side) }
+                                if let next = t.next, t.faces.count - from < 5 { Sprite(Art.face(next, line: true), 24).opacity(0.6) }
+                            }
+                        }
                     }
                 }
                 if !t.places.isEmpty {

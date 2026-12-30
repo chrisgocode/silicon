@@ -37,36 +37,38 @@ struct OutpostsView: View {
 
     // MARK: The map
 
-    private var cardHeight: CGFloat { 132 + 84 * max(1, grown / 100) }
+    private var cardHeight: CGFloat { 132 + 98 * max(1, grown / 100) }
     @ViewBuilder private func map(_ height: CGFloat) -> some View {
         VStack(spacing: 8) {
             if large { ForEach(page.places, id: \.item) { p in row(p) } } else {
+                // Larger where there is room. A row of a small phone still leaves 44 points around every place.
+                let tall = max(196, height - cardHeight - 8), k = min(1.35, max(1, tall / 200))
                 GeometryReader { g in
                     ZStack {
-                        Sky(page: page).accessibilityHidden(true)
-                        ForEach(page.places.indices, id: \.self) { i in spot(page.places[i]).position(Route.at(i, g.size)) }
+                        Sky(page: page, k: k).accessibilityHidden(true)
+                        ForEach(page.places.indices, id: \.self) { i in spot(page.places[i], k).position(Route.at(i, g.size, k)) }
                     }
-                }.frame(height: max(196, height - cardHeight - 8)).background(Color(hex: 0x0b0a1c)).border(Color.edge, width: 2)
+                }.frame(height: tall).background(Color(hex: 0x0b0a1c)).border(Color.edge, width: 2)
             }
             if let place { detail(place).burst(sent, .gold) }
         }
     }
     /// One place on the route. Its ring has a mark for every stage.
-    private func spot(_ p: OutpostPlace) -> some View {
+    private func spot(_ p: OutpostPlace, _ k: CGFloat) -> some View {
         let mine = p.item == place?.item
         return Button { chosen = p.item } label: {
             VStack(spacing: 0) {
                 ZStack {
-                    Ring(marks: page.marks(p), stages: page.stages)
-                    Sprite(Art.place(p.item), 40).saturation(p.standing == .later ? 0 : 1).opacity(p.standing == .later ? 0.35 : p.standing == .open ? 0.75 : 1)
+                    Ring(marks: page.marks(p), stages: page.stages, k: k)
+                    Sprite(Art.place(p.item), 40 * k).saturation(p.standing == .later ? 0 : 1).opacity(p.standing == .later ? 0.35 : p.standing == .open ? 0.75 : 1)
                     if p.standing == .later { Sprite("lock", 16, tint: .faint) }
-                }.frame(width: 76, height: 76)
+                }.frame(width: 76 * k, height: 76 * k)
                 HStack(spacing: 3) {
                     if let who = p.post?.leader { Sprite(Art.face(who.item, small: true), 12) }
                     Text(p.name).font(.pixel(18)).foregroundStyle(p.standing == .later ? Color.dull : .ink).lineLimit(1).minimumScaleFactor(0.6)
                     if page.complete(p) { Sprite("check", 14) }
                 }.frame(height: 20)
-            }.frame(width: 82, height: 98).overlay { if mine { Rectangle().strokeBorder(Color.ink, lineWidth: 2) } }.contentShape(Rectangle())
+            }.frame(width: 76 * k + 6, height: 76 * k + 22).overlay { if mine { Rectangle().strokeBorder(Color.ink, lineWidth: 2) } }.contentShape(Rectangle())
         }.buttonStyle(Quiet()).accessibilityElement(children: .ignore).accessibilityAddTraits(mine ? [.isButton, .isSelected] : .isButton).accessibilityLabel(p.spoken)
             .accessibilitySortPriority(Double(page.places.count - (page.places.firstIndex(of: p) ?? 0))).accessibilityIdentifier("outpost.place." + p.item.rawValue)
     }
@@ -208,14 +210,14 @@ struct OutpostsView: View {
 /// Where the five places stand on the map.
 // @spec CLI-POST-001
 private enum Route {
-    static func at(_ i: Int, _ size: CGSize) -> CGPoint {
-        let edge = 45.0, x = edge + (Double(size.width) - 2 * edge) * Double(i) / 4
-        return CGPoint(x: x, y: i % 2 == 0 ? 55 : Double(size.height) - 55)
+    static func at(_ i: Int, _ size: CGSize, _ k: Double) -> CGPoint {
+        let edge = 38 * k + 8, x = edge + (Double(size.width) - 2 * edge) * Double(i) / 4, y = 38 * k + 16
+        return CGPoint(x: x, y: i % 2 == 0 ? y : Double(size.height) - y)
     }
 }
 /// The sky with the way between the places. It is solid as far as there are outposts, dashed to a place that can be opened, and faint after that.
 private struct Sky: View {
-    let page: OutpostsPage
+    let page: OutpostsPage, k: Double
     var body: some View {
         Canvas { c, size in
             for i in 0..<60 {
@@ -224,12 +226,13 @@ private struct Sky: View {
                 c.fill(Path(CGRect(x: x.rounded(), y: y.rounded(), width: side, height: side)), with: .color(i % 4 == 0 ? .dull : .dim))
             }
             for i in page.places.indices.dropFirst() {
-                let a = Route.at(i - 1, size), b = Route.at(i, size), long = hypot(b.x - a.x, b.y - a.y), next = page.places[i].standing
-                // The way starts and ends outside the rings, which are seven points above the middle.
-                guard long > 100 else { continue }
-                let from = CGPoint(x: a.x + (b.x - a.x) * 44 / long, y: a.y - 11 + (b.y - a.y) * 44 / long), to = CGPoint(x: b.x - (b.x - a.x) * 44 / long, y: b.y - 11 - (b.y - a.y) * 44 / long), n = Int(hypot(to.x - from.x, to.y - from.y) / 4)
-                for k in 0...max(1, n) where next == .grows || k % 3 != 2 {
-                    let t = Double(k) / Double(max(1, n)), x = from.x + (to.x - from.x) * t, y = from.y + (to.y - from.y) * t
+                let a = Route.at(i - 1, size, k), b = Route.at(i, size, k), next = page.places[i].standing
+                // The way leaves an upper place below its name and a lower one above its ring.
+                let above = i % 2 == 1 ? a : b, below = i % 2 == 1 ? b : a, top = above.y + 38 * k + 14, end = below.y - 38 * k - 14, long = below.y - above.y
+                guard end > top, long > 0 else { continue }
+                let n = max(1, Int(hypot((below.x - above.x) * (end - top) / long, end - top) / 4))
+                for step in 0...n where next == .grows || step % 3 != 2 {
+                    let y = top + (end - top) * Double(step) / Double(n), x = above.x + (below.x - above.x) * (y - above.y) / long
                     c.fill(Path(CGRect(x: (x / 2).rounded() * 2 - 2, y: (y / 2).rounded() * 2 - 2, width: 4, height: 4)), with: .color(next == .grows ? .faint : next == .open ? .gold : .dim))
                 }
             }
@@ -239,7 +242,7 @@ private struct Sky: View {
 /// One mark for every stage, and from the second layer on a second ring for the layer that grows.
 // @spec CLI-POST-001, CLI-POST-002
 private struct Ring: View {
-    let marks: (first: Int, later: Int?), stages: Int
+    let marks: (first: Int, later: Int?), stages: Int, k: Double
     var body: some View {
         Canvas { c, size in
             func ring(_ radius: Double, _ side: Double, _ reached: Int, next: Bool) {
@@ -248,8 +251,8 @@ private struct Ring: View {
                     c.fill(Path(CGRect(x: (x - side / 2).rounded(), y: (y - side / 2).rounded(), width: side, height: side)), with: .color(i < reached ? .ink : i == reached && next ? .gold : .edge))
                 }
             }
-            ring(28, 5, marks.first, next: marks.later == nil && marks.first > 0)
-            if let later = marks.later { ring(35, 4, later, next: true) }
+            ring(28 * k, 5, marks.first, next: marks.later == nil && marks.first > 0)
+            if let later = marks.later { ring(35 * k, 4, later, next: true) }
         }.accessibilityHidden(true)
     }
 }
