@@ -64,6 +64,9 @@ struct Rules: Sendable {
             var labs: Int?
             /// The points of every companion of the rules, also of one that is still to come. Only from rule 7 on.
             var companions: [Grown]?
+            /// Every open outpost: its factor for production in millionths, the points of its leader, and the longest time until it climbs, unless it has finished for now. Only from rule 8 on.
+            struct Outpost: Decodable, Equatable { var item: String, climbed: Int, factor: Int, points: [Int], seconds: Int? }
+            var outposts: [Outpost]?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }
         var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: String? = nil, seconds: Int? = nil, insights: Int? = nil
@@ -71,22 +74,24 @@ struct Rules: Sendable {
         var pay: String? = nil
         /// Whom a job trains and how much, from rule 7 on.
         var companion: String? = nil, lessons: Int? = nil
+        /// The outpost that a job would push ahead, from rule 8 on.
+        var outpost: String? = nil
         /// Only from rule 3 on: the same values before and after the action.
         var before: Extra? = nil, after: Extra? = nil
-        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay, companion, lessons }
+        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay, companion, lessons, outpost }
         init() {}
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             reason = try c.decodeIfPresent(String.self, forKey: .reason); price = try c.decodeIfPresent(String.self, forKey: .price); rates = try c.decodeIfPresent(Rates.self, forKey: .rates)
             limiting = try c.decodeIfPresent([Item].self, forKey: .limiting); present = try c.decodeIfPresent(Output.self, forKey: .present)
             most = try (try? c.decodeIfPresent(Int.self, forKey: .most)).map { $0.map(String.init) } ?? c.decode(String.self, forKey: .most); pay = try c.decodeIfPresent(String.self, forKey: .pay); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds); insights = try c.decodeIfPresent(Int.self, forKey: .insights)
-            companion = try c.decodeIfPresent(String.self, forKey: .companion); lessons = try c.decodeIfPresent(Int.self, forKey: .lessons)
+            companion = try c.decodeIfPresent(String.self, forKey: .companion); lessons = try c.decodeIfPresent(Int.self, forKey: .lessons); outpost = try c.decodeIfPresent(String.self, forKey: .outpost)
             if c.contains(.growing) { after = try Extra(from: decoder); before = try c.decode(Extra.self, forKey: .present) }
         }
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
     /// `levels` counts what an automatic order bought, and `bought` the same from rule 5 on. A finished job names the Cycles or seconds that it paid.
-    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int? }
+    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int?, outpost: String?, push: Int? }
     let engine: any SimulationEngine, catalog: Rulebook, text: String
     var countsInText: Bool { catalog.ruleVersion > 4 }
     func levels(_ count: String) -> Move.Levels { .init(count, text: countsInText) }
@@ -137,7 +142,9 @@ struct Rules: Sendable {
         func offer(_ move: Move) throws -> Quote {
             let field = text.range(of: "\"cycles\":\"\(state.cycles)\"")!
             var answer = Quote()
-            for digits in state.stateVersion < 2 ? [15, 60, 250] : state.stateVersion < 5 ? [60, 250] : [120, 250] {
+            // Every rule version allows a number of digits of its own. The prices of rule 8 stay below its own limit of 1,024.
+            // @spec CLI-UI-139
+            for digits in state.stateVersion < 2 ? [15, 60, 250] : state.stateVersion < 5 ? [60, 250] : state.stateVersion < 8 ? [120, 250] : [120, 250, 1000] {
                 answer = try ask(move, text.replacingCharacters(in: field, with: "\"cycles\":\"\(String(repeating: "9", count: digits))\""))
                 if answer.reason != "insufficientCycles" { break }
             }
@@ -182,12 +189,21 @@ enum Digits {
     /// How many times `b` goes into `a`, rounded up. Nil if that is more than a phone will ever count.
     static func over(_ a: String, _ b: String) -> Int? {
         guard b != "0" else { return nil }
-        guard a != "0", let x = Double(a), let y = Double(b), x / y < 1e12 else { return a == "0" ? 0 : nil }
-        var n = max(1, Int((x / y).rounded(.up)))
+        guard a != "0", case let share = ratio(a, b), share < 1e12 else { return a == "0" ? 0 : nil }
+        var n = max(1, Int(share.rounded(.up)))
         while n > 1, atLeast(times(b, n - 1), a) { n -= 1 }
         while !atLeast(times(b, n), a) { n += 1 }
         return n
     }
+    /// The leading digits as a number, and how many follow them. This holds for numbers of any length.
+    private static func lead(_ a: String) -> (Double, Int) { let head = a.prefix(17); return (Double(head) ?? 0, a.count - head.count) }
+    /// `a` divided by `b`, for drawing and for times.
+    // @spec CLI-UI-139
+    static func ratio(_ a: String, _ b: String) -> Double { let (x, p) = lead(a), (y, q) = lead(b); return x == 0 ? 0 : x / max(1, y) * pow(10, Double(p - q)) }
+    /// The part of `whole` that is done, from 0 to 1.
+    static func share(_ done: String, of whole: String) -> Double { min(1, ratio(done, whole)) }
+    /// The natural logarithm, and 0 for nothing.
+    static func log(_ a: String) -> Double { let (x, p) = lead(a); return Foundation.log(max(1, x)) + Double(p) * Foundation.log(10) }
     static func trim(_ a: String) -> String { let t = a.drop { $0 == "0" }; return t.isEmpty ? "0" : String(t) }
     static func atLeast(_ a: String, _ b: String) -> Bool { a.count == b.count ? a >= b : a.count > b.count }
     /// Zero when `b` is larger.

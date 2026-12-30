@@ -2,11 +2,13 @@ import Foundation
 
 // What the Hub shows, as plain data. The engine gives every number, and the catalog the names.
 
-public enum HubSystem: String, Sendable, CaseIterable { case jobs, challenge, breakthroughs, automation, companions }
+public enum HubSystem: String, Sendable, CaseIterable { case jobs, challenge, breakthroughs, automation, companions, outposts }
 /// One tile. `share` is there while something runs. A closed tile says in `line` what opens it.
 public struct HubTile: Sendable, Equatable { public var system: HubSystem, name: String, line: String, share: Double? = nil, ready = false, closed = false, spoken: String
     /// Only for companions: who is here, and the next one to come.
     public var faces: [Item] = [], next: Item? = nil
+    /// Only for outposts: the five places, and those with an outpost.
+    public var places: [Item] = [], opened: [Item] = []
 }
 /// The card above the tiles. `marks` has one entry for each stage of the rules and says whether it is reached.
 public struct HubGoal: Sendable, Equatable { public var name: String, threshold: Amount?, share: Double, brings: String, marks: [Bool], spoken: String }
@@ -23,6 +25,8 @@ public struct Training: Sendable, Equatable { public var face: Face, before: Dou
 public struct JobOffer: Sendable, Equatable { public var item: Item, name: String, seconds: Int, pay: String, pays: String, insights: Int?, busy: Bool, spoken: String
     /// From rule 7 on. `next` is on for the offer that starts in the next free slot.
     public var training: Training? = nil, next = false
+    /// The place whose outpost it would push ahead, from rule 8 on.
+    public var pushes: Face? = nil
 }
 public struct JobKind: Sendable, Equatable { public var item: Item, name: String, done: Int, spoken: String }
 /// `closed` says on every page in one sentence what the system does and what opens it, while it is closed.
@@ -65,7 +69,7 @@ public struct AutomationPage: Sendable, Equatable {
     public var idle: String? = nil
 }
 public struct Hub: Sendable, Equatable {
-    public var goal: HubGoal?, tiles: [HubTile] = [], jobs = JobsPage(), challenge = ChallengePage(), breakthroughs = BreakthroughsPage(), automation = AutomationPage(), companions = CompanionsPage()
+    public var goal: HubGoal?, tiles: [HubTile] = [], jobs = JobsPage(), challenge = ChallengePage(), breakthroughs = BreakthroughsPage(), automation = AutomationPage(), companions = CompanionsPage(), outposts = OutpostsPage()
     /// The companion to meet, such as "Meet Frost", and the pair with a result to choose.
     var meet: String? = nil, join: String? = nil
     /// How many tiles wait for the player.
@@ -77,7 +81,7 @@ public struct WaitingKey: Sendable, Equatable { public var system: HubSystem, te
 public enum OrderChange: Sendable, Equatable { case parts(Bool), upgrades(Bool), designs(Bool), reserve(Int) }
 
 /// The place around the picture of the machine. The stages up to Supercomputer share the lab room.
-public enum Surroundings: String, Sendable, CaseIterable { case room, hall, road, orbit, cold, mind, books, garden, tower, works, sea, globe
+public enum Surroundings: String, Sendable, CaseIterable { case room, hall, road, orbit, cold, mind, books, garden, tower, works, sea, globe, dock, crater, star, shells, gulf
     /// Every scene has this many whole pixels, and this part of them is seen in Build and Designs as well as on Machine.
     public static let width = 192, height = 154
 }
@@ -85,13 +89,13 @@ extension Surroundings {
     /// The scene of the highest stage of this machine that the app knows.
     // @spec CLI-PIC-065, CLI-PIC-071
     init(of s: MachineState) { self.init(MachineStage(of: s)) }
-    init(_ stage: MachineStage) { self = switch stage { case .dataCenter: .hall; case .edgeNetwork: .road; case .computeGrid: .orbit; case .quantumComputer: .cold; case .neuralNetwork: .mind; case .artificialIntelligence: .books; case .generalIntelligence: .garden; case .superintelligence: .tower; case .autonomousFactory: .works; case .planetaryNetwork: .sea; case .planetaryComputer: .globe; default: .room } }
+    init(_ stage: MachineStage) { self = switch stage { case .dataCenter: .hall; case .edgeNetwork: .road; case .computeGrid: .orbit; case .quantumComputer: .cold; case .neuralNetwork: .mind; case .artificialIntelligence: .books; case .generalIntelligence: .garden; case .superintelligence: .tower; case .autonomousFactory: .works; case .planetaryNetwork: .sea; case .planetaryComputer: .globe; case .orbitalComputer: .dock; case .lunarGrid: .crater; case .dysonSwarm: .star; case .matrioshkaBrain: .shells; case .interstellarNetwork: .gulf; default: .room } }
     /// Whether small companions fit above the screen.
-    var seats: Bool { switch self { case .books, .garden, .tower, .works, .sea, .globe: true; default: false } }
+    var seats: Bool { switch self { case .books, .garden, .tower, .works, .sea, .globe: true; default: outposts } }
     /// Where the screen with the machine's picture hangs, in pixels of the scene.
     // @spec CLI-PIC-065, CLI-PIC-067
     var screen: Box {
-        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54); case .books: (69, 30, 54); case .garden: (69, 30, 54); case .tower: (69, 29, 54); case .works: (69, 30, 54); case .sea: (69, 30, 54); case .globe: (69, 30, 54) }
+        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54); case .books: (69, 30, 54); case .garden: (69, 30, 54); case .tower: (69, 29, 54); case .works: (69, 30, 54); case .sea: (69, 30, 54); case .crater: (69, 31, 54); case .globe, .dock, .star, .shells, .gulf: (69, 30, 54) }
         return Box(x: x, y: y, width: width, height: (width * Picture.height / Picture.width).rounded())
     }
     /// The files of the loop, in order.

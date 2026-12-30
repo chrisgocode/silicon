@@ -94,7 +94,8 @@ private struct Plan {
     static func of(_ stage: MachineStage) -> Plan { all[stage]! }
     private static let all: [MachineStage: Plan] = [.transistor: transistor, .logicGate: logicGate, .register: register, .adder: adder, .processor: processor, .computer: computer, .workstation: workstation, .server: server, .supercomputer: supercomputer,
         .dataCenter: dataCenter, .edgeNetwork: edgeNetwork, .computeGrid: computeGrid, .quantumComputer: quantumComputer, .neuralNetwork: neuralNetwork,
-        .artificialIntelligence: artificialIntelligence, .generalIntelligence: generalIntelligence, .superintelligence: superintelligence, .autonomousFactory: autonomousFactory, .planetaryNetwork: planetaryNetwork, .planetaryComputer: planetaryComputer]
+        .artificialIntelligence: artificialIntelligence, .generalIntelligence: generalIntelligence, .superintelligence: superintelligence, .autonomousFactory: autonomousFactory, .planetaryNetwork: planetaryNetwork, .planetaryComputer: planetaryComputer,
+        .orbitalComputer: orbitalComputer, .lunarGrid: lunarGrid, .dysonSwarm: dysonSwarm, .matrioshkaBrain: matrioshkaBrain, .interstellarNetwork: interstellarNetwork]
 
     private static func path(_ numbers: Double...) -> [Point] { stride(from: 0, to: numbers.count, by: 2).map { Point(x: numbers[$0], y: numbers[$0 + 1]) } }
     private static func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> Box { Box(x: x, y: y, width: w, height: h) }
@@ -283,6 +284,65 @@ private struct Plan {
         let shell = { (n: Int, r: Double, shift: Double, size: Double, layer: Ink.Layer, solid: Bool) in apart(row(n) { let p = on(r * 1.1, ($0 + shift) / Double(n), r); return part(p.x - size / 2, p.y - size / 2, size, size, layer, solid: solid) }, by: 7) }
         return Plan(wires: row(16) { let a = ($0 + 0.5) / 16; return Wire(layer: .metal, width: 2, points: [on(58 * 1.1, a, 58), on(156 * 1.1, a, 156)], opacity: 0.4) }, core: ring(125 * 1.1, 125), memory: ring(157 * 1.1, 157), supply: ring(66 * 1.1, 66), link: ring(95 * 1.1, 95), output: path(233, 170, 390, 170), channels: [ring(142 * 1.1, 142), ring(80 * 1.1, 80)],
             compute: [machine(157, 136.9, 76)] + shell(16, 125, 0.5, 24, .metal, false), cells: shell(24, 157, 0.5, 13, .diffusion, false), power: shell(16, 66, 0, 11, .contact, true), links: shell(16, 95, 0, 13, .link, true), labs: [box(10, 10, 34, 26), box(346, 10, 34, 26)])
+    }()
+    private static let corners = [box(10, 10, 34, 26), box(346, 10, 34, 26)]
+    /// Three orbits that cross around the old machine, one for each kind of satellite.
+    private static let orbitalComputer: Plan = {
+        func orbit(_ k: Double, _ p: Double) -> (Double, Double) { let a: Double = k * .pi / 3, x: Double = 152 * cos(p), y: Double = 62 * sin(p); return (x * cos(a) - y * sin(a), x * sin(a) + y * cos(a)) }
+        func way(_ k: Double) -> [Point] { row(73) { let p = orbit(k, $0 / 36 * .pi); return Point(x: 195 + p.0, y: 170 + p.1) } }
+        func ride(_ k: Double, _ size: Double, _ layer: Ink.Layer, solid: Bool = false) -> [Spot] {
+            let degrees: [Double] = [0, 180, 18, 198, -18, 162, 36, 216, -36, 144, 90, 270], places: [(Double, Double)] = degrees.map { orbit(k, $0 / 180 * .pi) }
+            return apart(places, by: 5).map { spot($0.0, $0.1, size, size, layer, solid: solid) }
+        }
+        return Plan(core: way(0), memory: way(1), supply: path(20, 318, 370, 318), link: way(2), output: path(237, 170, 390, 170), channels: [ring(62, 50)],
+            compute: [machine(153, 133.4, 84)] + ride(0, 16, .metal), cells: ride(1, 15, .diffusion), power: apart(row(12) { part(23 + $0 * 30, 321, 14, 14, .contact, solid: true) }, by: 5), links: ride(2, 14, .link, solid: true), labs: corners)
+    }()
+    /// A crescent of domes, with the old machine in its arms.
+    private static let lunarGrid: Plan = {
+        func arc(_ r: Double, _ t: Double) -> Point { Point(x: 238 - r * sin(t * .pi), y: 170 - 150 * cos(t * .pi)) }
+        func bow(_ r: Double, _ open: Double = 0.06) -> [Point] { row(49) { arc(r, open + (1 - 2 * open) * $0 / 48) } }
+        func domes(_ n: Int, _ r: Double, _ open: Double, _ size: Double, _ layer: Ink.Layer, solid: Bool = false, by: Int) -> [Spot] {
+            apart(row(n) { let p = arc(r, open + (1 - 2 * open) * $0 / Double(n - 1)); return part(p.x - size / 2, p.y - size / 2, size, size, layer, solid: solid) }, by: by)
+        }
+        // The earth stands in the corner.
+        let earth = Wire(layer: .output, width: 3, points: row(25) { Point(x: 350 + 20 * cos($0 / 12 * .pi), y: 276 + 20 * sin($0 / 12 * .pi)) }, opacity: 0.4)
+        return Plan(wires: row(7) { Wire(layer: .metal, width: 2, points: [arc(90, 0.2 + $0 * 0.1), arc(208, 0.2 + $0 * 0.1)], opacity: 0.4) } + [earth],
+            core: bow(162), memory: bow(208), supply: bow(84, 0.1), link: bow(122), output: path(300, 170, 390, 170), channels: [path(186, 112, 308, 112, 308, 228, 186, 228, 186, 112)],
+            compute: [machine(194, 124.6, 104)] + domes(10, 162, 0.26, 20, .metal, by: 3), cells: domes(18, 208, 0.1, 14, .diffusion, by: 7), power: domes(12, 84, 0.21, 12, .contact, solid: true, by: 5), links: domes(12, 122, 0.22, 13, .link, solid: true, by: 5), labs: corners)
+    }()
+    /// A swarm in a spiral around the old machine. Four arms of light carry what it catches.
+    private static let dysonSwarm: Plan = {
+        let golden = Double.pi * (3 - 5.0.squareRoot())
+        let seeds: [(Double, Double)] = (8..<64).map { n in let r: Double = 20.4 * Double(n).squareRoot(), a: Double = Double(n) * golden; return (1.12 * r * cos(a), r * sin(a)) }
+        // The old machine, the research slots and the edge stay free.
+        let all = seeds.filter { x, y in (abs(x) > 54 || abs(y) > 48) && !(y < -120 && abs(x) > 140) && abs(y) < 160 }
+        func arm(_ k: Double) -> [Point] { row(37) { let t = $0 / 36, r = 52 + t * 108; return on(1.12 * r, k / 4 + t * 0.62, r) } }
+        func every(_ k: Int, _ size: Double, _ layer: Ink.Layer, solid: Bool = false) -> [Spot] { all.indices.filter { $0 % 4 == k }.map { spot(all[$0].0, all[$0].1, size, size, layer, solid: solid) } }
+        return Plan(core: arm(2), memory: arm(3), supply: arm(1), link: arm(0), output: path(237, 170, 390, 170), channels: [ring(62, 50)],
+            compute: [machine(153, 133.4, 84)] + every(0, 22, .metal), cells: every(1, 16, .diffusion), power: every(2, 14, .contact, solid: true), links: every(3, 14, .link, solid: true), labs: corners)
+    }()
+    /// Frames within frames. Each one works with what the one inside it leaves over.
+    private static let matrioshkaBrain: Plan = {
+        func frame(_ x: Double, _ y: Double) -> [Point] { path(195 - x, 170 - y, 195 + x, 170 - y, 195 + x, 170 + y, 195 - x, 170 + y, 195 - x, 170 - y) }
+        func round(_ n: Int, _ x: Double, _ y: Double, _ size: Double, _ layer: Ink.Layer, solid: Bool = false, by: Int) -> [Spot] {
+            let ends = frame(x, y), side = n / 4
+            return apart((0..<n).map { i in let a = ends[i / side], b = ends[i / side + 1], t: Double = Double(i % side) / Double(side), x: Double = a.x + (b.x - a.x) * t, y: Double = a.y + (b.y - a.y) * t; return part(x - size / 2, y - size / 2, size, size, layer, solid: solid) }, by: by)
+        }
+        let spokes = [(0.0, -1.0), (0, 1), (-1, 0)].map { x, y in Wire(layer: .metal, width: 2, points: path(195 + x * 62, 170 + y * 52, 195 + x * 142, 170 + y * 138), opacity: 0.4) }
+        return Plan(wires: spokes, core: frame(114, 108), memory: frame(142, 137), supply: frame(60, 51), link: frame(86, 79), output: path(234, 170, 390, 170), channels: [frame(72, 64), frame(100, 94)],
+            compute: [machine(156, 136, 78)] + round(16, 114, 108, 24, .metal, by: 5), cells: round(20, 142, 137, 14, .diffusion, by: 7), power: round(12, 60, 51, 11, .contact, solid: true, by: 5), links: round(16, 86, 79, 13, .link, solid: true, by: 5), labs: corners)
+    }()
+    /// Four constellations, joined across the empty space between them.
+    private static let interstellarNetwork: Plan = {
+        let sides: [(Double, Double)] = [(-1, -1), (1, 1), (1, -1), (-1, 1)]
+        let c: [(Double, Double)] = [(92.0, 62.0), (140, 96), (78, 126), (164, 44)], m: [(Double, Double)] = [(116.0, 84.0), (104, 146), (168, 120)], p: [(Double, Double)] = [(60.0, 52.0), (62, 92), (128, 40)], l: [(Double, Double)] = [(118.0, 120.0), (40, 112), (172, 78)]
+        func stars(_ all: [(Double, Double)], _ size: Double, _ layer: Ink.Layer, solid: Bool = false) -> [Spot] { all.flatMap { at in sides.map { spot($0.0 * at.0, $0.1 * at.1, size, size, layer, solid: solid) } } }
+        let joined = [(c[0], c[1]), (c[1], c[2]), (c[0], c[3]), (c[0], p[0]), (c[1], m[2]), (c[2], m[1]), (c[3], l[2]), (c[2], l[1]), (c[0], p[1])]
+        var wires: [Wire] = []
+        for (a, b) in joined { for (x, y) in sides { let from = Point(x: 195 + x * a.0, y: 170 + y * a.1), to = Point(x: 195 + x * b.0, y: 170 + y * b.1); wires.append(Wire(layer: .metal, width: 2, points: [from, to], opacity: 0.45)) } }
+        return Plan(wires: wires,
+            core: path(0, 170, 153, 170), memory: path(27, 290, 27, 50, 363, 50, 363, 290), supply: path(195, 340, 195, 207), link: path(155, 58, 235, 58, 367, 92, 367, 248, 235, 282, 155, 282, 23, 248, 23, 92, 155, 58), output: path(237, 170, 390, 170), channels: [ring(60, 48)],
+            compute: [machine(153, 133.4, 84)] + stars(c, 22, .metal), cells: stars(m, 14, .diffusion), power: stars(p, 12, .contact, solid: true), links: stars(l, 13, .link, solid: true), labs: corners)
     }()
     private static func diamond(_ r: Double) -> [Point] { path(252, 170 - r, 252 + r, 170, 252, 170 + r, 252 - r, 170, 252, 170 - r) }
     /// `turn` goes from 0 on the right to 1, clockwise. `flat` is there for an ellipse.

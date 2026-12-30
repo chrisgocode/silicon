@@ -15,13 +15,18 @@ private let table: [(stage: String, parts: [Row])] = [
     ("superintelligence", [(16, 4.3e42, 5e44), (16, 6.6e42, 6.8e44), (12, 4.2e42, 6.4e44), (14, 4.3e42, 5.5e44)]),
     ("autonomousFactory", [(11, 5e44, 3.5e48), (20, 6.8e44, 3.8e48), (12, 6.4e44, 4.2e48), (12, 5.5e44, 3.8e48)]),
     ("planetaryNetwork", [(15, 3.5e48, 3.7e51), (16, 3.8e48, 4.1e51), (12, 4.2e48, 4.4e51), (21, 3.8e48, 6.3e51)]),
-    ("planetaryComputer", [(17, 3.7e51, 2.5e55), (24, 4.1e51, 2.8e55), (16, 4.4e51, 2.8e55), (16, 6.3e51, 3.2e55)])
+    ("planetaryComputer", [(17, 3.7e51, 2.5e55), (24, 4.1e51, 2.8e55), (16, 4.4e51, 2.8e55), (16, 6.3e51, 3.2e55)]),
+    ("orbitalComputer", [(13, 2.5e55, 3e60), (12, 2.8e55, 3.4e60), (12, 2.8e55, 5.2e60), (12, 5.2e55, 3.4e60)]),
+    ("lunarGrid", [(11, 3e60, 2e65), (18, 3.4e60, 3.5e65), (12, 5.2e60, 2.2e65), (12, 3.4e60, 2.3e65)]),
+    ("dysonSwarm", [(15, 2e65, 5.1e69), (14, 3.5e65, 5.6e69), (14, 2.2e65, 6.4e69), (14, 2.3e65, 5.6e69)]),
+    ("matrioshkaBrain", [(17, 5.1e69, 3.2e75), (20, 5.6e69, 3.5e75), (12, 6.4e69, 3.5e75), (16, 5.6e69, 5.3e75)]),
+    ("interstellarNetwork", [(17, 3.2e75, 3.3e82), (12, 3.5e75, 3.6e82), (12, 3.5e75, 3.6e82), (12, 5.3e75, 6e82)])
 ]
 private let names = table.map(\.stage)
 /// How many places of Compute are earlier machines.
-private let machinesInside = ["dataCenter": 10, "edgeNetwork": 13, "computeGrid": 12, "quantumComputer": 1, "neuralNetwork": 1, "artificialIntelligence": 1, "generalIntelligence": 1, "superintelligence": 1, "autonomousFactory": 1, "planetaryNetwork": 1, "planetaryComputer": 1]
+private let machinesInside = ["dataCenter": 10, "edgeNetwork": 13, "computeGrid": 12, "quantumComputer": 1, "neuralNetwork": 1, "artificialIntelligence": 1, "generalIntelligence": 1, "superintelligence": 1, "autonomousFactory": 1, "planetaryNetwork": 1, "planetaryComputer": 1, "orbitalComputer": 1, "lunarGrid": 1, "dysonSwarm": 1, "matrioshkaBrain": 1, "interstellarNetwork": 1]
 /// The rules that a stage belongs to.
-private func book(_ name: String) -> NetworksCatalog { networks.stages.contains { $0.feature == name } ? networks : awake }
+private func book(_ name: String) -> NetworksCatalog { networks.stages.contains { $0.feature == name } ? networks : awake.stages.contains { $0.feature == name } ? awake : wide }
 private func stage(_ name: String) throws -> MachineStage { try #require(MachineStage(rawValue: name), "the app has a picture of \(name)") }
 private func groups() throws -> [PartGroup] { [.compute, .memory, .power, try #require(PartGroup(rawValue: "network"), "Network is a section")] }
 /// A count as the save holds it.
@@ -49,14 +54,14 @@ private func area(_ b: Box) -> Double { b.width * b.height }
             }
         }
     }
-    // Pins: every stage of awakening.1 (economy, Stages).
+    // Pins: every stage of expansion.1 (economy, Stages).
     // @spec CLI-PIC-063
     @Test func everyStageHasAPictureAndAMessage() throws {
-        for s in awake.stages {
+        for s in wide.stages {
             let known = try stage(s.feature)
             #expect(Message.all.contains { $0.stage == known }, "\(s.feature)")
         }
-        #expect(Set(MachineStage.allCases.map(\.rawValue)).subtracting(awake.stages.map(\.feature)) == ["transistor"])
+        #expect(Set(MachineStage.allCases.map(\.rawValue)).subtracting(wide.stages.map(\.feature)) == ["transistor"])
         #expect(MachineStage.allCases.suffix(names.count).map(\.rawValue) == names)
     }
     // @spec CLI-PIC-063, CLI-PIC-001, CLI-PIC-004
@@ -169,13 +174,14 @@ private func area(_ b: Box) -> Double { b.width * b.height }
 
 /// Numbers from the drawings of the design: where the screen with the picture hangs in each scene. Its height follows from the shape of the picture.
 private let screens: [(Surroundings, x: Double, y: Double, width: Double)] = [(.hall, 69, 27, 54), (.road, 69, 30, 54), (.orbit, 69, 28, 54), (.cold, 46, 22, 54), (.mind, 69, 29, 54),
-    (.books, 69, 30, 54), (.garden, 69, 30, 54), (.tower, 69, 29, 54), (.works, 69, 30, 54), (.sea, 69, 30, 54), (.globe, 69, 30, 54)]
+    (.books, 69, 30, 54), (.garden, 69, 30, 54), (.tower, 69, 29, 54), (.works, 69, 30, 54), (.sea, 69, 30, 54), (.globe, 69, 30, 54),
+    (.dock, 69, 30, 54), (.crater, 69, 31, 54), (.star, 69, 30, 54), (.shells, 69, 30, 54), (.gulf, 69, 30, 54)]
 
 @Suite struct ScenesAroundTheMachine {
     // Pins: one scene for each stage from Data Center on (client, Scenes).
     // @spec CLI-PIC-065
     @Test func everyStageHasItsScene() {
-        for s in awake.stages { let i = names.firstIndex(of: s.feature); #expect(Surroundings(of: networked(s.feature, 1, awake)) == (i.map { screens[$0].0 } ?? .room), "\(s.feature)") }
+        for s in wide.stages { let i = names.firstIndex(of: s.feature); #expect(Surroundings(of: networked(s.feature, 1, wide)) == (i.map { screens[$0].0 } ?? .room), "\(s.feature)") }
         #expect(Surroundings(of: MachineState()) == .room)
         #expect(Surroundings(of: networked("neuralNetwork") { $0.unlocks.append(.init(feature: "dream", source: "dream", catalogId: "later", tick: 0)) }) == .mind, "a stage this app does not know keeps the last scene")
     }

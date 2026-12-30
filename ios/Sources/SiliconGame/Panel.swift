@@ -3,7 +3,7 @@ import Foundation
 /// Names and sentences for the player.
 enum Words {
     static func name(_ feature: String) -> String {
-        ["logicGate": "Logic Gate", "dataCenter": "Data Center", "edgeNetwork": "Edge Network", "computeGrid": "Compute Grid", "quantumComputer": "Quantum Computer", "neuralNetwork": "Neural Network", "artificialIntelligence": "Artificial Intelligence", "generalIntelligence": "General Intelligence", "autonomousFactory": "Autonomous Factory", "planetaryNetwork": "Planetary Network", "planetaryComputer": "Planetary Computer", "link": "Links", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
+        ["logicGate": "Logic Gate", "dataCenter": "Data Center", "edgeNetwork": "Edge Network", "computeGrid": "Compute Grid", "quantumComputer": "Quantum Computer", "neuralNetwork": "Neural Network", "artificialIntelligence": "Artificial Intelligence", "generalIntelligence": "General Intelligence", "autonomousFactory": "Autonomous Factory", "planetaryNetwork": "Planetary Network", "planetaryComputer": "Planetary Computer", "orbitalComputer": "Orbital Computer", "lunarGrid": "Lunar Grid", "dysonSwarm": "Dyson Swarm", "matrioshkaBrain": "Matrioshka Brain", "interstellarNetwork": "Interstellar Network", "link": "Links", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
     }
     /// How a stage announces what it opens.
     static func several(_ feature: String) -> String { ["supply": "Power supplies", "link": "Links", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
@@ -52,7 +52,8 @@ enum Words {
 }
 
 extension Amount {
-    private static let units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", "Uvg", "Dvg", "Tvg", "Qav", "Qiv", "Sxv", "Spv", "Ovg", "Nvg", "Tg", "Utg", "Dtg", "Ttg", "Qat", "Qit", "Sxt", "Spt", "Otg", "Ntg", "Qag", "Uqg", "Dqg", "Tqg", "Qaq", "Qiq", "Sxq", "Spq", "Oqg", "Nqg", "Qig", "Uqi", "Dqi", "Tqi", "Qai", "Qii", "Sxi", "Spi", "Oqi", "Nqi", "Sxg"]
+    private static let units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", "Uvg", "Dvg", "Tvg", "Qav", "Qiv", "Sxv", "Spv", "Ovg", "Nvg", "Tg", "Utg", "Dtg", "Ttg", "Qat", "Qit", "Sxt", "Spt", "Otg", "Ntg", "Qag", "Uqg", "Dqg", "Tqg", "Qaq", "Qiq", "Sxq", "Spq", "Oqg", "Nqg", "Qig", "Uqi", "Dqi", "Tqi", "Qai", "Qii", "Sxi", "Spi", "Oqi", "Nqi",
+        "Sxg", "Usg", "Dsg", "Tsg", "Qas", "Qis", "Sxs", "Sps", "Osg", "Nsg", "Spg", "Upg", "Dpg", "Tpg", "Qap", "Qip", "Sxp", "Spp", "Opg", "Npg", "Ocg", "Uoc", "Doc", "Toc", "Qao", "Qio", "Sxo", "Spo", "Ooc", "Noc", "Nog", "Unn", "Dnn", "Tnn", "Qan", "Qin", "Sxn", "Spn", "Onn", "Nnn"]
     /// Three digits and a unit, rounded down, so a price never looks affordable when it is not.
     // @spec CLI-UI-003, CLI-UI-068, CLI-UI-138
     init(_ exact: String) {
@@ -120,7 +121,7 @@ extension Panel {
 extension Progress {
     // @spec CLI-UI-013
     init(_ goal: Catalog.Milestone, _ operations: String) {
-        let share = min(1, (Double(operations) ?? 0) / (Double(goal.operations) ?? 1)), threshold = Amount(goal.operations)
+        let share = Digits.share(operations, of: goal.operations), threshold = Amount(goal.operations)
         // Every digit of a small goal, and the short form once nobody would count the zeros.
         self.init(stage: goal.feature, threshold: threshold, share: share, text: "\(Words.name(goal.feature)) at \(goal.operations.count < 10 ? threshold.spoken : threshold.short) Operations, \(Int(share * 100))% reached")
     }

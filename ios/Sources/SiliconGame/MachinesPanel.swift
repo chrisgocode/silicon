@@ -114,19 +114,19 @@ extension Card {
             self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
         }
         if kind == .stages { prices = c.risingPrices ? "Prices and your Cycles grew together." : "Prices stay the same." }
-        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company }
+        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place }
     }
 }
 /// What stages of rule 5 open besides parts and projects, with the page each of them leads to.
 // @spec CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-031
 private struct News {
-    var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, lines: [String] = []
+    var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, place: String?, lines: [String] = []
     private let next: String?, fixed: Bool, more: Bool
     init(_ told: Record.Told, _ c: NetworksCatalog, _ limit: Int?) {
         let new = { told.stages.contains($0) }
         fixed = c.ruleVersion > 5; more = fixed && told.from ?? 0 < 6
-        let first = told.from ?? 0 < 5 ? "dataCenter" : "artificialIntelligence", at = c.stages.firstIndex { $0.feature == first }
-        next = at.flatMap { $0 > 0 && (told.from ?? 0 < 5 || c.companions != nil) ? "\(Words.name(first)) comes next, after \(Words.name(c.stages[$0 - 1].feature))." : nil }
+        let from = told.from ?? 0, first = from < 5 ? "dataCenter" : from < 7 ? "artificialIntelligence" : "orbitalComputer", at = c.stages.firstIndex { $0.feature == first }
+        next = at.flatMap { $0 > 0 && (from < 5 || c.companions != nil && from < 7 || c.outposts != nil) ? "\(Words.name(first)) comes next, after \(Words.name(c.stages[$0 - 1].feature))." : nil }
         if c.parts.contains(where: { $0.item == "link" && $0.from.map(new) == true }) { lines.append("Links are a new part. They raise production too.") }
         if new(c.tasks.from) { links.append(.jobs); lines.append("Jobs are open in the Hub.") }
         for one in c.challenges where new(one.from) { links.append(.challenge); lines.append("The Challenge \(one.name) has started.") }
@@ -135,6 +135,9 @@ private struct News {
         // @spec CLI-MATE-013, CAT-MIG-037
         let here = (c.companions?.kinds ?? []).filter { k in told.arrived?.contains(k.item) ?? (new(String(k.from.dropLast(2))) && k.from.hasSuffix(".1")) }.map(\.name)
         if !here.isEmpty { links.append(.companions); company = Words.list(here) + (here.count == 1 ? " is here" : " are here"); lines.append("\(Words.list(here)) \(here.count == 1 ? "arrived and helps" : "arrived and help") from now on.") }
+        // @spec CLI-POST-016
+        let places = (c.outposts?.places ?? []).filter { new($0.stage) }.map { Words.called($0.name) }
+        if !places.isEmpty { links.append(.outposts); place = "You can open \(Words.list(places))"; lines.append("\(place!) for an outpost. It grows by itself.") }
         if let limit, c.stages.contains(where: { $0.awaySeconds != nil && new($0.feature) }) {
             away = Words.span(limit); lines.append("Time away is now paid for up to \(away!).")
         }

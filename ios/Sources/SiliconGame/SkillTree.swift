@@ -284,6 +284,7 @@ extension ReturnSummary {
             for one in now.companions { if let old = here[one.item], m.level(one.lessons).level > old { all.levels.append((rules.catalog.name(one.item), m.level(one.lessons).level)) } }
             levels = all.risen
         }
+        if let c = c.networks, let grown = Words.outposts(was, now, c) { outposts = grown.stages; complete = grown.complete }
         var bought: [String: String] = [:], starts = 0, jobs = Paid(), thought: String?
         guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in

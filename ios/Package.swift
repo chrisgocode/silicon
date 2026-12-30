@@ -8,7 +8,7 @@ let package = Package(
     targets: [
         // Built from engine/rust by scripts/build-engine-apple.sh.
         .binaryTarget(name: "SiliconEngine", path: "SiliconEngine.xcframework"),
-        .target(name: "SiliconGame", dependencies: ["SiliconEngine"], resources: [.copy("Resources/Arcade"), .copy("Resources/foundation.1.json"), .copy("Resources/machines.1.json"), .copy("Resources/machines.2.json"), .copy("Resources/machines.3.json"), .copy("Resources/machines.4.json"), .copy("Resources/networks.1.json"), .copy("Resources/networks.2.json"), .copy("Resources/awakening.1.json"), .copy("Resources/PrivacyInfo.xcprivacy")]),
+        .target(name: "SiliconGame", dependencies: ["SiliconEngine"], resources: [.copy("Resources/Arcade"), .copy("Resources/foundation.1.json"), .copy("Resources/machines.1.json"), .copy("Resources/machines.2.json"), .copy("Resources/machines.3.json"), .copy("Resources/machines.4.json"), .copy("Resources/networks.1.json"), .copy("Resources/networks.2.json"), .copy("Resources/awakening.1.json"), .copy("Resources/expansion.1.json"), .copy("Resources/PrivacyInfo.xcprivacy")]),
         .testTarget(name: "SiliconGameTests", dependencies: ["SiliconGame"], exclude: ["Fixtures"])
     ]
 )

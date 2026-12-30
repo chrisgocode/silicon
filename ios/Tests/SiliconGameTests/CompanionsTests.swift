@@ -37,7 +37,7 @@ private extension Game {
     // @spec CLI-HUB-002, CLI-HUB-003, CLI-HUB-007
     @Test func itKeepsItsPlaceAndSaysWhoComesNext() async throws {
         let (p, g) = try await Phone.friend(home("neuralNetwork"))
-        #expect(g.screen.hub.tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation, .companions])
+        #expect(g.screen.hub.tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation, .companions, .outposts])
         var tile = try g.tile(.companions)
         #expect(tile.closed && !tile.ready && says(tile.line, "Artificial Intelligence") && tile.faces.isEmpty)
         #expect(says(g.page.closed, "first one", "Artificial Intelligence"))

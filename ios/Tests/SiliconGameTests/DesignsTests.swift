@@ -422,11 +422,20 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
     // @spec CLI-UI-068, CLI-UI-138
     @Test func largeAmountsHaveAUnitForEveryStep() {
         let short = { (zeros: Int) in Amount("1" + String(repeating: "0", count: zeros)).short }
-        let units = stride(from: 3, to: 186, by: 3).map(short)
+        let units = stride(from: 3, to: 303, by: 3).map(short)
         for (i, u) in units.enumerated() { #expect(u.hasPrefix("1\u{A0}") && u.dropFirst(2).allSatisfy(\.isLetter) && u.count > 2 && u.count < 6 && !u.contains("e"), "10^\(i * 3 + 3) is \(u)") }
         #expect(Set(units).count == units.count)
-        #expect(Amount("123" + String(repeating: "0", count: 183)).short.hasPrefix("123")) // Just below 10^186.
-        #expect(short(186).contains("e186"))
+        #expect(Amount("123" + String(repeating: "0", count: 300)).short.hasPrefix("123")) // Just below 10^303.
+        #expect(short(303).contains("e303") && short(1023).contains("e1023"))
+    }
+    // Pins: an amount has at most 1,024 digits (economy, Expansion rules).
+    // @spec CLI-UI-139
+    @Test func amountsBeyondWhatADoubleHoldsStayExact() {
+        let huge = { (lead: String, zeros: Int) in lead + String(repeating: "0", count: zeros) }
+        #expect(Digits.share(huge("25", 900), of: huge("1", 902)) == 0.25 && Digits.share(huge("1", 1023), of: huge("1", 400)) == 1 && Digits.share("0", of: huge("1", 1000)) == 0 && Digits.share("1", of: huge("1", 1000)) == 0)
+        #expect(Digits.over(huge("90", 700), huge("3", 700)) == 30 && Digits.over(huge("91", 700), huge("3", 700)) == 31 && Digits.over(huge("1", 1000), huge("1", 300)) == nil)
+        #expect(abs(Digits.log(huge("1", 1000)) - 1000 * log(10)) < 1e-6 && Digits.log("1") == 0)
+        let way = Progress(.init(feature: "interstellarNetwork", operations: huge("4", 1000)), huge("1", 1000)); #expect(way.share == 0.25 && says(way.text, "25%"))
     }
     // Pins: coolers are an upgrade with 24 levels (economy, Upgrades).
     // @spec CLI-TIME-018, CLI-TIME-020

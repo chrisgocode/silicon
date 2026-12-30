@@ -23,6 +23,8 @@ public enum Tap: Sendable, Equatable {
     case take(Item, count: String, quoted: String), startJob(Item, pay: String, trains: Item? = nil), nextJob(Bool), breakthrough(Item, offered: [Item]), orders(OrderChange)
     /// From rule 7 on: the job for the next free slot with the companion shown, and a result for a pair with the price shown, which is 0 for an exchange.
     case queueJob(Item, pay: String, trains: Item?), join(Item, quoted: Int)
+    /// From rule 8 on: a place with its first leader and the price shown, and another leader for an outpost with the one it replaces and the place it comes from.
+    case openOutpost(Item, leader: Item, quoted: Int), leadOutpost(Item, leader: Item, instead: Item, from: Item?)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -50,6 +52,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var jobs: String? = nil, challenge: String? = nil
     /// From rule 7 on: who came, and who reached a new level.
     public var arrived: String? = nil, levels: String? = nil
+    /// From rule 8 on: the new stages of outposts, and which of them finished.
+    public var outposts: String? = nil, complete: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -147,6 +151,8 @@ public struct Card: Sendable, Equatable {
     public var links: [HubSystem] = [], branches: [String] = [], away: String? = nil
     /// Such as "Dynamo is here".
     public var company: String? = nil
+    /// Such as "You can open the Moon".
+    public var place: String? = nil
     /// What the stages did to prices.
     public var prices = ""
 }
@@ -169,8 +175,8 @@ public struct Panel: Sendable, Equatable {
     var longest: Int? = nil
     /// Empty until a stage divides the machine into sections. The rows are then in `sections` and not in `upgrades`.
     public var sections: [SectionPanel] = []
-    /// Cycles per second without Overclock, for the time until something can be paid.
-    public var income = 0.0
+    /// Thousandths of a Cycle per second without Overclock, for the time until something can be paid.
+    public var income = "0"
     /// Empty until several levels can be bought with one tap.
     public var batches: [Batch] = []
     /// Open projects under rule 2.
@@ -197,6 +203,8 @@ public struct Screen: Sendable, Equatable {
     public var hub = Hub(), tree: SkillTree? = nil, held: Tap? = nil
     /// The stage whose picture was last shown here, if the present one has still to zoom out of it. The messages reached stand in the order of the game.
     public var zoomFrom: MachineStage? = nil, messages: [Message] = []
+    /// How far each outpost had climbed when this device last showed its picture.
+    public var posted: [String: Int] = [:]
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.

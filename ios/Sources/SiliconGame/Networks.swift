@@ -30,7 +30,20 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
     /// `from` names the Challenge that first offers it.
     public struct Breakthrough: Codable, Sendable, Equatable { public var item: String, name: String, from: String, effects: [SkillsCatalog.Effect] }
     /// `from` names the step that brings a companion, such as artificialIntelligence.3.
-    public struct Companion: Codable, Sendable, Equatable { public var item: String, name: String, from: String, effects: [SkillsCatalog.Effect] }
+    /// `leads` is what it raises for each stage of the outpost that it leads, from rule 8 on.
+    public struct Companion: Codable, Sendable, Equatable { public var item: String, name: String, from: String, effects: [SkillsCatalog.Effect], leads: [SkillsCatalog.Effect]? }
+    /// `from` names the step that opens a place, such as lunarGrid.1, and `cost` is in Insights.
+    public struct Place: Codable, Sendable, Equatable { public var item: String, name: String, from: String, cost: Int, bonus: Int
+        /// The stage of the step that opens it.
+        var stage: String { String(from.split(separator: ".")[0]) }
+    }
+    /// Copies of the machine that pass through every stage by themselves, from rule 8 on. `climbs` and `layer` hold the seconds of every climb of the first layer and of a later one.
+    public struct Outposts: Codable, Sendable, Equatable { public var climbs: [Int], layer: [Int], layersFrom: String, overclockFrom: String, pushBps: Int, places: [Place]
+        /// How many stages a layer has.
+        var stages: Int { climbs.count + 1 }
+        /// The layer that an outpost is in, from 1 on, and the stage in it, from 0 on.
+        func at(_ climbed: Int) -> (layer: Int, stage: Int) { (climbed / stages + 1, climbed % stages) }
+    }
     public struct Pair: Codable, Sendable, Equatable { public var item: String, companions: [String], results: [SkillsCatalog.Skill] }
     public struct Companions: Codable, Sendable, Equatable { public var every: Int, levelBps: Int, kinds: [Companion], pairs: [Pair]
         /// Level L is reached at `every` × L × (L − 1) ÷ 2 lessons. The share is that of the way to the next one.
@@ -49,13 +62,15 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
     public var tasks: Tasks, challenges: [Challenge], breakthroughs: [Breakthrough]
     /// From rule 7 on.
     public var companions: Companions?
+    /// From rule 8 on.
+    public var outposts: Outposts?
 }
 extension MachineState {
     /// What a state of version 5 holds besides one of version 4. Parts and links are whole numbers in text here, and the fields for them are not used.
     public struct Networks: Sendable, Equatable {
         /// Size, work done and pay are in thousandths.
-        public struct Running: Codable, Sendable, Equatable { public var item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String?
-            public init(item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String? = nil) { self.item = item; self.startId = startId; self.seconds = seconds; self.size = size; self.done = done; self.pay = pay; self.companion = companion }
+        public struct Running: Codable, Sendable, Equatable { public var item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String?, push: Int?
+            public init(item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String? = nil, push: Int? = nil) { self.push = push; self.item = item; self.startId = startId; self.seconds = seconds; self.size = size; self.done = done; self.pay = pay; self.companion = companion }
         }
         public struct Finished: Codable, Sendable, Equatable { public var item: String, count: Int; public init(item: String, count: Int) { self.item = item; self.count = count } }
         /// The job that starts in the next free slot.
@@ -71,6 +86,12 @@ extension MachineState {
         public var tasks = Tasks(), challenge: Challenge?, challengesDone: [String] = [], breakthroughs: [Given] = []
         /// From version 7 on. The results of pairs keep their cost like a learned skill.
         public var companions: [Companion]?, pairs: [Learned]?, exchange: Bool?
+        /// An outpost with the climbs it has made, the seconds it has grown since the last one, and what it cost and gives.
+        public struct Outpost: Codable, Sendable, Equatable { public var item: String, companion: String, climbed: Int, worked: Int, cost: Int, bonus: Int
+            public init(item: String, companion: String, climbed: Int = 0, worked: Int = 0, cost: Int, bonus: Int) { self.item = item; self.companion = companion; self.climbed = climbed; self.worked = worked; self.cost = cost; self.bonus = bonus }
+        }
+        /// From version 8 on: the outposts, growth that none of them could use, and whether one leader can be changed.
+        public var outposts: [Outpost]?, spareSeconds: Int?, leaderChange: Bool?
         public init() {}
     }
 }

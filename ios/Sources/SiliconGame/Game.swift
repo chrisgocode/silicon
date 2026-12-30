@@ -257,6 +257,8 @@ import Observation
         case .startJob(let item, _, let who): Move(kind: "startTask", item: item.rawValue, companion: who?.rawValue) // @spec CLI-JOB-003, CLI-JOB-022
         case .queueJob(let item, _, let who): Move(kind: "nextTask", item: item.rawValue, companion: who?.rawValue) // @spec CLI-JOB-021, CLI-JOB-022
         case .join(let result, let quoted): Move(kind: "choosePair", item: result.rawValue, quotedInsights: quoted) // @spec CLI-MATE-007, CLI-MATE-009
+        case .openOutpost(let place, let leader, let quoted): Move(kind: "openOutpost", item: place.rawValue, quotedInsights: quoted, companion: leader.rawValue) // @spec CLI-POST-011
+        case .leadOutpost(let place, let leader, _, _): Move(kind: "leadOutpost", item: place.rawValue, companion: leader.rawValue) // @spec CLI-POST-012
         case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
         case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
         case .orders: Move(kind: "setOrders")
@@ -265,6 +267,8 @@ import Observation
         if case .startJob(let item, let pay, _) = tap { preview = .job(item, pay: pay) }
         if case .queueJob(let item, let pay, _) = tap { preview = .job(item, pay: pay, queued: true) }
         if case .join(let result, let quoted) = tap { preview = .pair(result, cost: quoted) }
+        if case .openOutpost(let place, let leader, let quoted) = tap { preview = .outpost(place, leader: leader, cost: quoted) }
+        if case .leadOutpost(let place, let leader, let instead, let from) = tap { preview = .leader(place, leader: leader, instead: instead, from: from) }
         if case .breakthrough(_, let offered) = tap { preview = .breakthrough(offered) }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
         guard origin === store else { return .refused("Machine changed.") }
@@ -296,7 +300,7 @@ import Observation
     /// What a saved decision changed in the picture. Overclock glows instead.
     private func target(_ m: Move, _ s: MachineState) -> Target? {
         switch m.kind {
-        case "learn", "rebuild", "chooseBreakthrough", "choosePair": return .machine
+        case "learn", "rebuild", "chooseBreakthrough", "choosePair", "openOutpost", "leadOutpost": return .machine
         case "startResearch": return .lab(max(0, s.running.count - 1))
         case "buy":
             guard let item = m.item.map({ Item($0) }), let book = rules?.catalog else { return nil }
@@ -346,6 +350,9 @@ import Observation
         guard screen.hub.companions.new.contains(companion) else { return }
         Task { [store] in await store.met(companion.rawValue); await show() }
     }
+    /// The picture of an outpost was shown up to this climb.
+    // @spec CLI-POST-019
+    public func posted(_ place: Item, _ climbed: Int) { Task { [store] in await store.posted(place.rawValue, climbed); await show() } }
     // @spec CLI-UI-029
     public func closeCard() {
         guard let card = screen.card else { return }

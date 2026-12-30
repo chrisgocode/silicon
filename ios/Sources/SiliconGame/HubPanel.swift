@@ -26,17 +26,19 @@ struct Paid: Sendable, Equatable {
 
 extension NetworksCatalog {
     /// Everything beside goods and skills that has a name.
-    var listed: [(item: String, name: String)] { tasks.kinds.map { ($0.item, $0.name) } + challenges.map { ($0.item, $0.name) } + breakthroughs.map { ($0.item, $0.name) } + (companions.map { m in m.kinds.map { ($0.item, $0.name) } + m.pairs.flatMap(\.results).map { ($0.item, $0.name) } } ?? []) }
+    var listed: [(item: String, name: String)] { tasks.kinds.map { ($0.item, $0.name) } + challenges.map { ($0.item, $0.name) } + breakthroughs.map { ($0.item, $0.name) } + (companions.map { m in m.kinds.map { ($0.item, $0.name) } + m.pairs.flatMap(\.results).map { ($0.item, $0.name) } } ?? []) + (outposts?.places ?? []).map { ($0.item, $0.name) } }
     func companion(_ id: String) -> Companion? { companions?.kinds.first { $0.item == id } }
 }
 
 /// One machine and the pages of its Hub.
-private struct Desk {
+struct Desk {
     let s: MachineState, c: NetworksCatalog, rules: Rules, machine: Rules.Asked, n: MachineState.Networks
     /// Production and jobs without Overclock, because one ends after seconds.
     let normal: String, tasks: Rules.Quote.Extra.Tasks
     /// The points of every companion with everything that raises them.
     let points: [Rules.Quote.Extra.Grown]
+    /// The factor, the leader's points and the time of every open outpost.
+    let posts: [Rules.Quote.Extra.Outpost]
     /// Companions whose card was open on this device.
     let met: Set<String>
 
@@ -46,6 +48,8 @@ private struct Desk {
         let now = try rules.present(calm)
         self.s = s; self.c = c; self.rules = rules; self.n = n; machine = try rules.asking(s)
         self.met = met; points = now.extra?.companions ?? []
+        // The times count with the Overclock that runs now.
+        posts = s.outposts.isEmpty ? [] : s.boost == nil ? now.extra?.outposts ?? [] : try rules.present(s).extra?.outposts ?? []
         normal = now.output.rates.operationsMilli; tasks = now.extra?.tasks ?? .init(slots: 1, pay: 1_000_000, work: 1_000_000)
     }
 
@@ -58,7 +62,6 @@ private struct Desk {
         let work = Digits.over1M(normal, tasks.work), least = Digits.up(r.size, r.seconds)
         return Digits.over(Digits.subtract(r.size, r.done), Digits.atLeast(work, least) ? work : least) ?? r.seconds
     }
-    private func share(_ done: String, _ all: String) -> Double { min(1, max(0, (Double(done) ?? 0) / max(1, Double(all) ?? 1))) }
     private func kind(_ item: String) -> NetworksCatalog.Kind? { c.tasks.kinds.first { $0.item == item } }
     /// `pay` is in thousandths of a Cycle or of a second.
     // @spec CLI-JOB-002
@@ -77,7 +80,7 @@ private struct Desk {
         guard opened else { return JobsPage(closed: "Jobs pay Cycles, Insights or lab time and open with \(Words.name(c.tasks.from)).") }
         let running = n.tasks.running.map { r in
             let k = kind(r.item), seconds = left(r), pay = pays(k, Digits.over1M(r.pay, tasks.pay)), name = k?.name ?? Words.name(r.item)
-            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay, share: share(r.done, r.size), trains: r.companion.flatMap(face), own: k?.by != nil)
+            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay, share: Digits.share(r.done, of: r.size), trains: r.companion.flatMap(face), own: k?.by != nil)
         }
         let free = max(0, tasks.slots - running.filter { !$0.own }.count), helped = !s.companions.isEmpty
         let offers = try onOffer.compactMap { k -> JobOffer? in
@@ -86,8 +89,10 @@ private struct Desk {
             let insights = n.tasks.finished.contains { $0.item == k.item } ? nil : q.insights ?? k.insights, text = pays(k, pay)
             // The one that waits keeps the companion it was chosen for.
             let chosen = n.tasks.next?.item == k.item, training = (chosen ? n.tasks.next?.companion ?? q.companion : q.companion).flatMap { training($0, q.lessons ?? 0) }
+            // @spec CLI-JOB-024
+            let pushes = q.outpost.flatMap { id in c.outposts?.places.first { $0.item == id } }
             return JobOffer(item: Item(k.item), name: k.name, seconds: seconds, pay: pay, pays: text, insights: insights, busy: free == 0,
-                spoken: "\(k.name). At most \(Words.span(seconds)). Pays \(text)" + (insights.map { " and \(Words.insights($0))" } ?? "") + "." + (training.map { " \($0.text)." } ?? "") + (free == 0 ? helped ? chosen ? " It starts next." : " It would start in the next free slot." : " No slot is free." : ""), training: training, next: chosen)
+                spoken: "\(k.name). At most \(Words.span(seconds)). Pays \(text)" + (insights.map { " and \(Words.insights($0))" } ?? "") + "." + (training.map { " \($0.text)." } ?? "") + (pushes.map { " It pushes \(Words.called($0.name)) ahead." } ?? "") + (free == 0 ? helped ? chosen ? " It starts next." : " It would start in the next free slot." : " No slot is free." : ""), training: training, next: chosen, pushes: pushes.map { Face(item: Item($0.item), name: $0.name) })
         }
         let kinds = kinds.map { k in
             let done = n.tasks.finished.first { $0.item == k.item }?.count ?? 0
@@ -98,8 +103,8 @@ private struct Desk {
 
     // MARK: Companions
 
-    private func face(_ id: String) -> Face? { c.companion(id).map { Face(item: Item($0.item), name: $0.name) } }
-    private func lessons(_ id: String) -> Int? { s.companions.first { $0.item == id }?.lessons }
+    func face(_ id: String) -> Face? { c.companion(id).map { Face(item: Item($0.item), name: $0.name) } }
+    func lessons(_ id: String) -> Int? { s.companions.first { $0.item == id }?.lessons }
     // @spec CLI-JOB-020
     private func training(_ id: String, _ adds: Int) -> Training? {
         guard let m = c.companions, let face = face(id), let have = lessons(id) else { return nil }
@@ -171,9 +176,9 @@ private struct Desk {
         // The job that a companion does beside the slots ends none of them.
         guard let first = n.tasks.running.filter({ kind($0.item)?.by == nil }).min(by: { left($0) < left($1) }) else { return HubTile(system: .jobs, name: "Jobs", line: "Choose one", ready: true, spoken: "Jobs, ready. Choose one.") }
         let time = left(first)
-        return HubTile(system: .jobs, name: "Jobs", line: span(time), share: share(first.done, first.size), ready: ready, spoken: "Jobs\(ready ? ", ready" : ""). \(kind(first.item)?.name ?? "A job") ends in \(Words.span(time)).")
+        return HubTile(system: .jobs, name: "Jobs", line: span(time), share: Digits.share(first.done, of: first.size), ready: ready, spoken: "Jobs\(ready ? ", ready" : ""). \(kind(first.item)?.name ?? "A job") ends in \(Words.span(time)).")
     }
-    private func closed(_ system: HubSystem, _ opens: String) -> HubTile { HubTile(system: system, name: system.name, line: opens, closed: true, spoken: "\(system.name), closed. Opens with \(opens).") }
+    func closed(_ system: HubSystem, _ opens: String) -> HubTile { HubTile(system: system, name: system.name, line: opens, closed: true, spoken: "\(system.name), closed. Opens with \(opens).") }
 
     // MARK: Challenge and Breakthroughs
 
@@ -184,7 +189,7 @@ private struct Desk {
         var page = ChallengePage(name: one.name, done: undone == nil)
         page.faster = ["Each job you finish adds \(Words.percent(one.taskBps))", "Overclock works \(c.tasks.overclock) times as fast"]
         page.leads = c.breakthroughs.filter { $0.from == one.item }.map { Item($0.item) }
-        if let r = n.challenge { page.share = share(r.done, r.goal); page.seconds = Digits.over(Digits.subtract(r.goal, r.done), normal) } else if page.done { page.share = 1 }
+        if let r = n.challenge { page.share = Digits.share(r.done, of: r.goal); page.seconds = Digits.over(Digits.subtract(r.goal, r.done), normal) } else if page.done { page.share = 1 }
         if n.challenge == nil, !n.challengesDone.isEmpty, undone != nil { page.opens = "Starts with \(Words.name(one.from))" }
         if n.challenge == nil, n.challengesDone.isEmpty, !s.has(one.from) { page.closed = "A Challenge is one great calculation that ends with a Breakthrough and opens with \(Words.name(one.from))." }
         return page
@@ -220,12 +225,12 @@ private struct Desk {
         let line = "\(page.chosen.count) of \(c.breakthroughs.count)"
         return HubTile(system: .breakthroughs, name: "Breakthroughs", line: line, spoken: "Breakthroughs. \(line) chosen.")
     }
-    func hub() throws -> (Hub, fifth: HubTile?) {
-        var hub = Hub(), fifth: HubTile?; hub.jobs = try jobs(); hub.challenge = challenge(); hub.breakthroughs = try breakthroughs()
+    func hub() throws -> (Hub, last: [HubTile]) {
+        var hub = Hub(); hub.jobs = try jobs(); hub.challenge = challenge(); hub.breakthroughs = try breakthroughs()
         hub.companions = try companions()
         hub.tiles = [tile(hub.jobs), tile(hub.challenge), tile(hub.breakthroughs)]
-        fifth = c.companions == nil ? nil : tile(hub.companions)
-        return (hub, fifth)
+        hub.outposts = outposts()
+        return (hub, c.companions == nil ? [] : c.outposts == nil ? [tile(hub.companions)] : [tile(hub.companions), tile(hub.outposts)])
     }
 }
 extension CompanionsPage {
@@ -241,8 +246,8 @@ extension Hub {
     // @spec CLI-HUB-002, CLI-HUB-004, CLI-HUB-010, CLI-HUB-013
     init(_ s: MachineState, _ rules: Rules, update: Bool, met: Set<String> = []) throws {
         let later = update ? "After an app update" : "After next sync", way = update ? "come with an app update" : "come with the next sync"
-        var fifth: HubTile?
-        if case .networks(let c) = rules.catalog, s.networks != nil { (self, fifth) = try Desk(s, c, rules, met: met).hub() } else {
+        var last: [HubTile] = []
+        if case .networks(let c) = rules.catalog, s.networks != nil { (self, last) = try Desk(s, c, rules, met: met).hub() } else {
             self.init()
             tiles = [HubSystem.jobs, .challenge, .breakthroughs].map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
             jobs.closed = "Jobs pay Cycles, Insights or lab time and \(way)."
@@ -252,8 +257,9 @@ extension Hub {
         automation = AutomationPage(s, rules)
         let on = automation.idle == nil, line = automation.closed != nil ? "Skills" : on ? "On" : "Off"
         tiles.append(HubTile(system: .automation, name: "Automation", line: line, closed: automation.closed != nil, spoken: automation.closed != nil ? "Automation, closed. Opens with Skills." : "Automation, \(line.lowercased())."))
-        if fifth == nil { companions.closed = "Companions live in the machine, always help and learn from jobs. They \(way)." }
-        tiles.append(fifth ?? HubTile(system: .companions, name: "Companions", line: later, closed: true, spoken: "Companions, closed. \(later)."))
+        if last.isEmpty { companions.closed = "Companions live in the machine, always help and learn from jobs. They \(way)." }
+        if last.count < 2 { outposts.closed = "Outposts are small copies of your machine that grow by themselves. They \(way)." }
+        tiles += last + [HubSystem.companions, .outposts].dropFirst(last.count).map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
         if let c = rules.catalog.networks { meet = companions.new.first.map { "Meet " + (c.companion($0.rawValue)?.name ?? "") }; join = companions.pair(c) }
         goal = HubGoal(s, rules.catalog)
     }
@@ -308,6 +314,7 @@ extension Rulebook {
         if let n = networks {
             if n.tasks.from == stage { return "Opens Jobs" }
             if n.challenges.contains(where: { $0.from == stage }) { return "Opens a Challenge" }
+            if let all = n.outposts?.places, let i = all.firstIndex(where: { $0.stage == stage }) { return i == 0 ? "Opens Outposts" : "Opens \(Words.called(all[i].name))" }
         }
         if let part = goods?.parts.first(where: { $0.from == stage }) { return part.item == Item.link.rawValue ? "Opens links" : "Opens \(Words.part(Item(part.item)))" }
         // @spec CLI-HUB-011
@@ -323,6 +330,7 @@ extension WaitingKey {
         guard hub.jobs.closed == nil, !hub.jobs.slots.isEmpty else { return nil }
         let choice = !hub.breakthroughs.open.isEmpty, free = hub.jobs.slots.contains { $0.item == nil }, first = hub.jobs.slots.filter { $0.item != nil && !$0.own }.min { $0.seconds ?? 0 < $1.seconds ?? 0 }
         if let meet = hub.meet, !(choice && !seen) { self.init(system: .companions, text: meet, seconds: nil, spoken: "Hub. \(meet).") }
+        else if let place = hub.outposts.ready, !(choice && !seen) { self.init(system: .outposts, text: "Open \(place.called)", seconds: nil, spoken: "Hub. Open \(place.called).") }
         else if choice && !seen || choice && !free { self.init(system: .breakthroughs, text: "Breakthrough", seconds: nil, spoken: "Hub. A Breakthrough can be chosen.") }
         else if free { self.init(system: .jobs, text: "Choose a job", seconds: nil, spoken: "Hub. Choose a job.") }
         else if let join = hub.join { self.init(system: .companions, text: join, seconds: nil, spoken: "Hub. \(join.replacing("+", with: "and")) can do something together.") }

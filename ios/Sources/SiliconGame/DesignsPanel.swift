@@ -9,7 +9,7 @@ extension Panel {
             overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), boost.seconds), finished: "Every stage is reached")
         batches = power || !rules.catalog.risingPrices ? Batch.allCases : []
         // Overclock lasts seconds. With it, every waiting time would jump twice.
-        income = (Double(now.rates.cyclesMilli) ?? 0) / 1000 / (overclock.active ? Double(boost.cyclesBps) / 10_000 : 1)
+        income = overclock.active ? Digits.up(Digits.times(now.rates.cyclesMilli, 10_000), boost.cyclesBps) : now.rates.cyclesMilli
         let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
         spoken["circuit"] = Words.circuit(now.shares)
 
@@ -60,9 +60,8 @@ extension Panel {
     /// Seconds until the balance pays for something, at the present income. Missing if it already does, or if it takes more than 99 days.
     // @spec CLI-UI-115
     func wait(for price: Amount?) -> Int? {
-        guard income > 0, let price, let cost = Double(price.exact), let have = Double(cycles.exact), cost > have else { return nil }
-        let seconds = ((cost - have) / income).rounded(.up)
-        return seconds <= 99 * 86_400 ? max(1, Int(seconds)) : nil
+        guard let price, price.exact != cycles.exact, Digits.atLeast(price.exact, cycles.exact) else { return nil }
+        return Digits.over(Digits.times(Digits.subtract(price.exact, cycles.exact), 1000), income).flatMap { $0 <= 99 * 86_400 ? $0 : nil }
     }
 }
 extension SectionPanel {
@@ -322,6 +321,7 @@ extension Words {
         case "autoOverclock": "Overclock starts by itself while you are away"
         case "overclockLabs": "Overclock speeds up the labs"
         case "ownTask": "Its own job pays \(times.map { $0 + " much" } ?? more + " more")"
+        case "outposts": "Each stage of an outpost gives \(more) more"
         case "refunds": "A bought upgrade gives back \(more) of its price"
         case "companions": "Companions are \(times.map { $0 + " strong" } ?? more + " stronger")"
         case "levels": "Upgrades give \(times.map { $0 + " much" } ?? more + " more")"

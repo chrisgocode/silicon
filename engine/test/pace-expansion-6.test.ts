@@ -26,5 +26,6 @@ test('whoever waited longer after Planetary Computer enters at the same step or 
 test.each(Object.entries(kinds))('%s reaches every step of the earlier eras on the same tick as before', (_, who) => {
   const old = play({ until: EVE, ...who }, 'awakening.1').steps
   expect(Object.keys(old).length).toBeGreaterThan(70)
-  expect(play({ until: EVE, ...who }).steps).toEqual(old)
+  // A short visit can end with the first step of the new era already reached.
+  expect(play({ until: EVE, ...who }).steps).toMatchObject(old)
 })

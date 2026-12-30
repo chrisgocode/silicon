@@ -8,12 +8,12 @@ import Testing
     @Test func theTimeUntilAPriceIsPaidFollowsTheIncome() async throws {
         let (_, g) = try await Phone.builder(building("register") { $0.cores = 5; $0.cycles = "0" })
         var p = g.screen.panel
-        #expect(p.income > 0)
-        p.cycles = Amount("0"); p.income = 100
+        #expect(p.income != "0")
+        p.cycles = Amount("0"); p.income = "100000"
         #expect(p.wait(for: Amount("0")) == nil && p.wait(for: nil) == nil)
         #expect(p.wait(for: Amount("1")) == 1 && p.wait(for: Amount("6000")) == 60 && p.wait(for: Amount("6001")) == 61)
         #expect(p.wait(for: Amount("1" + String(repeating: "0", count: 40))) == nil) // Nobody waits for years.
-        p.income = 0
+        p.income = "0"
         #expect(p.wait(for: Amount("6000")) == nil)
     }
     // @spec CLI-UI-115
@@ -22,7 +22,7 @@ import Testing
         let (_, g) = try await Phone.builder(calm), before = g.screen.panel
         #expect(await g.tap(.overclock) == .saved)
         #expect(g.screen.panel.overclock.active && g.screen.panel.rate != before.rate)
-        #expect(abs(g.screen.panel.income - before.income) <= before.income / 100)
+        #expect(abs(Digits.ratio(g.screen.panel.income, before.income) - 1) < 0.01)
     }
     // @spec CLI-UI-115
     @Test func aWaitCountsDownInOneUnit() {

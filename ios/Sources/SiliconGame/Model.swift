@@ -40,7 +40,7 @@ public struct MachineState: Codable, Sendable, Equatable {
     public var networks: Networks?
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, challengesDone, breakthroughs, companions, pairs, exchange }
+    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stateVersion = try c.decode(Int.self, forKey: .stateVersion); tick = try c.decode(Int.self, forKey: .tick)
@@ -52,6 +52,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             n.designs = try c.decode([Networks.Given].self, forKey: .designs); n.tasks = try c.decode(Networks.Tasks.self, forKey: .tasks); n.challenge = try c.decodeIfPresent(Networks.Challenge.self, forKey: .challenge)
             n.challengesDone = try c.decode([String].self, forKey: .challengesDone); n.breakthroughs = try c.decode([Networks.Given].self, forKey: .breakthroughs)
             if stateVersion > 6 { n.companions = try c.decode([Networks.Companion].self, forKey: .companions); n.pairs = try c.decode([Learned].self, forKey: .pairs); n.exchange = try c.decode(Bool.self, forKey: .exchange) }
+            if stateVersion > 7 { n.outposts = try c.decode([Networks.Outpost].self, forKey: .outposts); n.spareSeconds = try c.decode(Int.self, forKey: .spareSeconds); n.leaderChange = try c.decode(Bool.self, forKey: .leaderChange) }
             networks = n
         }
         away = try c.decodeIfPresent(Absence.self, forKey: .away); cooldownUntil = try c.decode(Int.self, forKey: .cooldownUntil)
@@ -77,6 +78,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             try c.encode(n.designs, forKey: .designs); try c.encode(n.tasks, forKey: .tasks); try c.encodeIfPresent(n.challenge, forKey: .challenge)
             try c.encode(n.challengesDone, forKey: .challengesDone); try c.encode(n.breakthroughs, forKey: .breakthroughs)
             try c.encodeIfPresent(n.companions, forKey: .companions); try c.encodeIfPresent(n.pairs, forKey: .pairs); try c.encodeIfPresent(n.exchange, forKey: .exchange)
+            try c.encodeIfPresent(n.outposts, forKey: .outposts); try c.encodeIfPresent(n.spareSeconds, forKey: .spareSeconds); try c.encodeIfPresent(n.leaderChange, forKey: .leaderChange)
         } else { try c.encode(cores, forKey: .cores); try c.encode(memory, forKey: .memory) }
         try c.encodeIfPresent(away, forKey: .away); try c.encode(cooldownUntil, forKey: .cooldownUntil); try c.encodeIfPresent(boost, forKey: .boost); try c.encodeIfPresent(job, forKey: .job); try c.encode(unlocks, forKey: .unlocks)
         if stateVersion < 2 {
@@ -99,7 +101,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -291,8 +293,8 @@ extension MachineState {
     /// Every level of a project that runs now.
     var running: [Job] { stateVersion > 3 ? jobs : job.map { [$0] } ?? [] }
     func knows(_ skill: String) -> Bool { skills.contains { $0.item == skill } }
-    /// Insights that no learned skill and no result of a pair holds.
-    var spendable: Int { max(0, insights - (skills + (networks?.pairs ?? [])).reduce(0) { $0 + $1.cost }) }
+    /// Insights that no learned skill, no result of a pair and no outpost holds.
+    var spendable: Int { max(0, insights - (skills + (networks?.pairs ?? [])).reduce(0) { $0 + $1.cost } - outposts.reduce(0) { $0 + $1.cost }) }
     /// A stage once reached stays reached, whatever its threshold becomes.
     func has(_ stage: String?) -> Bool { stage == nil || unlocks.contains { $0.feature == stage } }
     /// The level of an upgrade, 1 for a built design, or the number of a part as far as an Int holds it.
@@ -319,6 +321,8 @@ extension MachineState {
     var tasks: Networks.Tasks { networks?.tasks ?? .init() }
     /// Those who are here, in the order of the rules.
     var companions: [Networks.Companion] { networks?.companions ?? [] }
+    /// Those that are open, in the order of the rules.
+    var outposts: [Networks.Outpost] { networks?.outposts ?? [] }
     /// Everything bought, without the two parts that every machine starts with.
     var purchases: Int { level(.core) + level(.memory) - 2 + level(.supply) + level(.link) + coolers + upgrades.reduce(0) { $0 + $1.level } + built.count }
     /// Points or seconds that the bought levels of an upgrade add up to.

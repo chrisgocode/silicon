@@ -46,6 +46,8 @@ struct Record: Codable, Sendable {
     var seenChoice: Int? = nil
     /// Companions whose card was shown on this device.
     var met: Set<String>? = nil
+    /// How far each outpost had climbed when this device last showed its picture.
+    var posted: [String: Int]? = nil
     /// Whether another device ever confirmed this save.
     var elsewhere: Bool? = nil
 }
@@ -245,6 +247,7 @@ actor Store {
     // @spec CLI-SAVE-001, CLI-SAVE-002, CLI-SAVE-003, CLI-PLAY-003
     enum Preview: Sendable {
         case project(Research), skill(SkillRow), plan(MachineState.Plan?), job(Item, pay: String, queued: Bool = false), breakthrough([Item]), pair(Item, cost: Int)
+        case outpost(Item, leader: Item, cost: Int), leader(Item, leader: Item, instead: Item, from: Item?)
     }
     // Recheck what the player saw after any pending sync and in the same actor turn as the write.
     // @spec CLI-LAB-007, CLI-TREE-019, CLI-TREE-020
@@ -266,6 +269,13 @@ actor Store {
         case .job(let item, let pay, let queued): return try Hub(state, rules, update: false).jobs.offers.contains { $0.item == item && (!$0.busy || queued && $0.training != nil) && Digits.atLeast($0.pay, pay) }
         // @spec CLI-MATE-009
         case .pair(let result, let cost): return try Hub(state, rules, update: false).companions.cards.contains { $0.results.contains { $0.item == result && $0.cost == cost && $0.payable } }
+        // @spec CLI-POST-013
+        case .outpost(let place, let leader, let cost):
+            let page = try Hub(state, rules, update: false).outposts
+            return page.places.contains { $0.item == place && $0.standing == .open && $0.payable && $0.cost == cost } && !page.places.contains { $0.post?.leader.item == leader }
+        case .leader(let place, let leader, let instead, let from):
+            let page = try Hub(state, rules, update: false).outposts
+            return page.change && page.places.contains { $0.item == place && $0.post?.leader.item == instead } && page.places.first { $0.post?.leader.item == leader }?.item == from
         // @spec CLI-JOB-014
         case .breakthrough(let offered): return try Hub(state, rules, update: false).breakthroughs.open.map(\.item) == offered
         }
@@ -343,6 +353,9 @@ actor Store {
     func sawChoice() { let n = record.state.networks?.challengesDone.count ?? 0; if n > record.seenChoice ?? 0 { try? commit { r in r.seenChoice = n } } }
     // @spec CLI-MATE-004
     func met(_ companion: String) { if record.met?.contains(companion) != true { try? commit { r in r.met = (r.met ?? []).union([companion]) } } }
+    /// This device has shown the picture of an outpost up to this climb. If it cannot be saved, the passage only comes again.
+    // @spec CLI-POST-019
+    func posted(_ place: String, _ climbed: Int) { if climbed > record.posted?[place] ?? -1 { try? commit { r in r.posted = (r.posted ?? [:]).merging([place: climbed]) { max($0, $1) } } } }
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
@@ -780,9 +793,11 @@ actor Store {
         var panel = try Panel(state, rules, status, batch: batch); panel.waiting = WaitingKey(hub, seen: record.seenChoice ?? 0 >= state.networks?.challengesDone.count ?? 0)
         // @spec CLI-PIC-074
         if !hub.companions.guests.isEmpty { let names = hub.companions.guests.map { rules.catalog.name($0.rawValue) }; panel.spoken["picture"]? += " \(Words.list(names)) \(names.count == 1 ? "sits" : "sit") on the screen." }
+        // @spec CLI-PIC-076
+        if Surroundings(of: state).outposts { let names = hub.outposts.places.compactMap { p in p.post.map { "\(p.name) at \($0.stageName) with \($0.leader.name)" } }; if !names.isEmpty { panel.spoken["picture"]? += " \(names.count == 1 ? "Outpost" : "Outposts"): \(Words.list(names))." } }
         let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog, away: panel.longest) }
         return Screen(saveId: record.saveId, state: state, panel: panel, status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch, hub: hub,
-            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog))
+            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:])
     }
 }
 
@@ -806,6 +821,8 @@ extension MachineState {
             // Work goes on by itself. A job that ended or started is something else.
             if n.tasks.running.map(\.startId) == to.tasks.running.map(\.startId) { n.tasks.running = to.tasks.running }
             n.challenge?.done = to.challenge?.done ?? ""
+            // Outposts grow by themselves, and prices do not follow them.
+            if n.outposts?.map(\.companion) == to.outposts?.map(\.companion) { n.outposts = to.outposts; n.spareSeconds = to.spareSeconds }
             s.networks = n
         }
         return s == later

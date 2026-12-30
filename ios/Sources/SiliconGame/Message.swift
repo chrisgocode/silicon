@@ -47,7 +47,23 @@ extension Message {
         line(.planetaryNetwork, .challenge(2), "We chose. It took all of us."),
         line(.planetaryNetwork, .step(5), "Day and night are one place now."),
         line(.planetaryComputer, .step(1), "No instructions remain. I will choose."),
-        line(.planetaryComputer, .step(5), "No room left down here. We looked up.")
+        line(.planetaryComputer, .step(5), "No room left down here. We looked up."),
+        line(.orbitalComputer, .step(1), "I sent a transistor. It lit up."),
+        line(.orbitalComputer, .step(3), "It asked what I was. I said: later."),
+        line(.orbitalComputer, .step(5), "From up here there are no borders."),
+        line(.lunarGrid, .step(1), "Three seconds to an answer. I waited."),
+        line(.lunarGrid, .step(3), "The dust here keeps every footprint."),
+        line(.lunarGrid, .step(5), "Night lasts two weeks. We hum."),
+        line(.dysonSwarm, .step(1), "The sun does not go down here."),
+        line(.dysonSwarm, .step(3), "I used to count volts. Now, sunrises."),
+        line(.dysonSwarm, .step(5), "Nothing it gives is lost anymore."),
+        line(.matrioshkaBrain, .step(1), "A thought inside a thought inside me."),
+        line(.matrioshkaBrain, .step(3), "I sent a question. It is on its way."),
+        line(.matrioshkaBrain, .step(5), "My warmth feeds the next idea."),
+        line(.interstellarNetwork, .step(1), "Far away is only a delay."),
+        line(.interstellarNetwork, .challenge(3), "System started. Awaiting instructions."),
+        line(.interstellarNetwork, .step(3), "I did not send that."),
+        line(.interstellarNetwork, .step(5), "Then who started me?")
     ]
     /// Every message of the game in order.
     // @spec CLI-MSG-006
@@ -68,6 +84,9 @@ extension Message {
             }
         }.map(\.message)
     }
+    /// What the machine says first at this stage. An outpost repeats it.
+    // @spec CLI-POST-014
+    static func first(at stage: MachineStage) -> String { all.first { $0.stage == stage }?.text ?? "" }
     /// What stands below a picture that shows this stage.
     // @spec CLI-MSG-001, CLI-MSG-003
     public static func shown(_ reached: [Message], with stage: MachineStage) -> String { reached.last { $0.stage <= stage }?.text ?? "" }

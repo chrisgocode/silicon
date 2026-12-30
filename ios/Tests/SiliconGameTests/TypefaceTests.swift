@@ -68,13 +68,20 @@ import Testing
     // @spec CLI-LAY-023
     @Test func everythingOnOnePageHasItsOwnSymbol() {
         let c = skills
-        let parts = c.parts.map(\.item) + c.upgrades.map(\.item), projects = c.research.map(\.feature)
-        for page in [parts, projects] { #expect(Set(page.map { Art.symbol($0) }).count == page.count) }
+        everySymbolStands(parts: c.parts.map(\.item) + c.upgrades.map(\.item), projects: c.research.map(\.feature), designs: c.designs.map { ($0.item, $0.raises) })
+        let w = wide
+        everySymbolStands(parts: w.parts.map(\.item) + w.upgrades.map(\.item), projects: w.research.map(\.feature), designs: w.designs.map { ($0.item, $0.effects[0].raises) })
+        // The rows of the Hub have one of their own each too.
+        for page in [w.tasks.kinds.map(\.item), w.breakthroughs.map(\.item)] { #expect(page.allSatisfy { Art.work($0) != "grid" || $0 == "primes" || $0 == "stacked" }, "\(page.filter { Art.work($0) == "grid" })") }
+        #expect(Art.symbol("unknown") == "grid")
+    }
+    private func everySymbolStands(parts: [String], projects: [String], designs: [(String, String)]) {
+        for page in [parts, projects] { #expect(Set(page.map { Art.symbol($0) }).count == page.count, "\(page.map { Art.symbol($0) })") }
         let folder = Self.ios.appendingPathComponent("Sources/SiliconGame/Resources/Arcade")
-        for key in (parts + projects).map({ Art.symbol($0) }) + c.designs.map({ Art.symbol($0.item, raises: $0.raises) }) {
+        for key in (parts + projects).map({ Art.symbol($0) }) + designs.map({ Art.symbol($0.0, raises: $0.1) }) {
             #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(key + ".png").path), "\(key)")
         }
-        #expect(c.designs.allSatisfy { Art.symbol($0.item, raises: $0.raises) != "grid" } && Art.symbol("unknown") == "grid")
+        #expect(designs.allSatisfy { Art.symbol($0.0, raises: $0.1) != "grid" })
     }
 }
 

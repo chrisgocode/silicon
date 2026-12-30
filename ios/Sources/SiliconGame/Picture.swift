@@ -4,7 +4,7 @@ import Foundation
 
 /// The stages that have a picture, in order.
 public enum MachineStage: String, Sendable, CaseIterable, Comparable {
-    case transistor, logicGate, register, adder, processor, computer, workstation, server, supercomputer, dataCenter, edgeNetwork, computeGrid, quantumComputer, neuralNetwork, artificialIntelligence, generalIntelligence, superintelligence, autonomousFactory, planetaryNetwork, planetaryComputer
+    case transistor, logicGate, register, adder, processor, computer, workstation, server, supercomputer, dataCenter, edgeNetwork, computeGrid, quantumComputer, neuralNetwork, artificialIntelligence, generalIntelligence, superintelligence, autonomousFactory, planetaryNetwork, planetaryComputer, orbitalComputer, lunarGrid, dysonSwarm, matrioshkaBrain, interstellarNetwork
     public static func < (a: Self, b: Self) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
     /// The last stage of a machine that this app has a picture for.
     // @spec CLI-PIC-001, CLI-PIC-014
@@ -47,7 +47,12 @@ extension Filled {
         .superintelligence: [.compute: (16, 4.3e42, 5e44), .memory: (16, 6.6e42, 6.8e44), .power: (12, 4.2e42, 6.4e44), .network: (14, 4.3e42, 5.5e44)],
         .autonomousFactory: [.compute: (11, 5e44, 3.5e48), .memory: (20, 6.8e44, 3.8e48), .power: (12, 6.4e44, 4.2e48), .network: (12, 5.5e44, 3.8e48)],
         .planetaryNetwork: [.compute: (15, 3.5e48, 3.7e51), .memory: (16, 3.8e48, 4.1e51), .power: (12, 4.2e48, 4.4e51), .network: (21, 3.8e48, 6.3e51)],
-        .planetaryComputer: [.compute: (17, 3.7e51, 2.5e55), .memory: (24, 4.1e51, 2.8e55), .power: (16, 4.4e51, 2.8e55), .network: (16, 6.3e51, 3.2e55)]
+        .planetaryComputer: [.compute: (17, 3.7e51, 2.5e55), .memory: (24, 4.1e51, 2.8e55), .power: (16, 4.4e51, 2.8e55), .network: (16, 6.3e51, 3.2e55)],
+        .orbitalComputer: [.compute: (13, 2.5e55, 3e60), .memory: (12, 2.8e55, 3.4e60), .power: (12, 2.8e55, 5.2e60), .network: (12, 5.2e55, 3.4e60)],
+        .lunarGrid: [.compute: (11, 3e60, 2e65), .memory: (18, 3.4e60, 3.5e65), .power: (12, 5.2e60, 2.2e65), .network: (12, 3.4e60, 2.3e65)],
+        .dysonSwarm: [.compute: (15, 2e65, 5.1e69), .memory: (14, 3.5e65, 5.6e69), .power: (14, 2.2e65, 6.4e69), .network: (14, 2.3e65, 5.6e69)],
+        .matrioshkaBrain: [.compute: (17, 5.1e69, 3.2e75), .memory: (20, 5.6e69, 3.5e75), .power: (12, 6.4e69, 3.5e75), .network: (16, 5.6e69, 5.3e75)],
+        .interstellarNetwork: [.compute: (17, 3.2e75, 3.3e82), .memory: (12, 3.5e75, 3.6e82), .power: (12, 3.5e75, 3.6e82), .network: (12, 5.3e75, 6e82)]
     ]
 }
 /// A main line in points of the picture. `used` is narrower than `width` only under rule 1.
@@ -86,7 +91,7 @@ public struct Picture: Sendable, Equatable {
         return p
     }
     private static func filled(_ stage: MachineStage, _ owned: [PartGroup: String]) -> [PartGroup: Filled] {
-        PartGroup.allCases.reduce(into: [:]) { all, group in all[group] = Filled(stage, group, owned: owned[group] ?? "1" + String(repeating: "0", count: 60)) }
+        PartGroup.allCases.reduce(into: [:]) { all, group in all[group] = Filled(stage, group, owned: owned[group] ?? "1" + String(repeating: "0", count: 90)) }
     }
     /// What glows during Overclock.
     // @spec CLI-PIC-012
@@ -116,7 +121,7 @@ extension Picture {
     private static func way(_ s: MachineState, _ rules: Rulebook, _ stage: MachineStage) -> Double {
         let next: String? = if let c = rules.growth { c.ladder.dropFirst(s.steps).first { $0.number == 1 }?.operations ?? (s.steps < c.ladder.count ? c.ladder.last?.operations : nil) } else { rules.next(s)?.operations }
         guard let next else { return 1 }
-        let size = { (operations: String?) in log(max(1, operations.flatMap(Double.init) ?? 1)) }, start = size(rules.goals.first { $0.feature == stage.rawValue }?.operations)
+        let size = { (operations: String?) in Digits.log(operations ?? "1") }, start = size(rules.goals.first { $0.feature == stage.rawValue }?.operations)
         return min(1, max(0, (size(s.operations) - start) / (size(next) - start)))
     }
 }

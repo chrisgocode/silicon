@@ -39,6 +39,7 @@ enum Brief {
         case "taskWork": return "Jobs ×\(Words.factor(bonus + 10_000)) faster"
         case "overclockLabs": return "Overclock gives \(Words.percent(bonus)) lab time"
         case "ownTask": return "Its job pays +\(Words.percent(bonus))"
+        case "outposts": return "+\(Words.percent(bonus)) per outpost stage"
         case "refunds": return "Upgrades give \(Words.percent(bonus)) back"
         case "autoTasks": return "Next job starts by itself"
         case "orders": return "Buys every \(span(bonus)) while away"
