@@ -360,7 +360,8 @@ struct SceneView: View {
         let box = s.screen
         return LoopArt(key: s.loop(overclock: overclock), playing: playing)
             .frame(width: Double(Surroundings.width) * unit, height: Double(Surroundings.height) * unit)
-            .overlay(alignment: .topLeading) {
+            // Everything starts at the corner of the scene. Without a stack of its own the overlay would center the parts on each other.
+            .overlay(alignment: .topLeading) { ZStack(alignment: .topLeading) {
                 if s.seats, !guests.isEmpty { Guests(who: guests, unit: unit, playing: playing).offset(x: (box.x + 3) * unit, y: (box.y - 12) * unit) }
                 if let picture {
                     MachineView(live: live, picture: picture, width: box.width * unit, drawn: drawn, motion: motion)
@@ -370,7 +371,7 @@ struct SceneView: View {
                     if s != .room { Lamps(live: live, marks: picture.marks, unit: unit, drawn: drawn).offset(x: (box.x + box.width - 34) * unit, y: (box.y + box.height + 3) * unit) }
                     else if !picture.marks.isEmpty { Marks(live: live, marks: picture.marks, drawn: drawn).frame(width: 42 * unit).offset(x: (box.x + 1) * unit, y: (box.y + box.height + 1) * unit) }
                 }
-            }
+            } }
     }
 }
 /// Small companions on the upper edge of the screen. One after the other nods by a pixel with the loop.

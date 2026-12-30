@@ -13,7 +13,8 @@ const PARTS: NetworkPart[] = ['core', 'memory', 'supply', 'link'], TIMES = ['ord
 function whole(input: ReturnType<typeof inputOf>) {
   const effects: unknown[] = []; let r = parse<any>(engine.evaluate(bytes(input)))
   while (r.result === 'yield') { effects.push(...r.effects); r = parse<any>(engine.evaluate(bytes({ ...input, continuation: r.continuation }))) }
-  return effects.length ? { ...r, effects: [...effects, ...r.effects] } : r
+  // A move turned down after a pause has no effects of its own.
+  return effects.length && r.effects ? { ...r, effects: [...effects, ...r.effects] } : r
 }
 /** Plays every third game, beginning with this one. Each part has a file of its own, so they use several cores. */
 export function randomGames(part: number, rule: 5 | 6 | 7 = 5) {

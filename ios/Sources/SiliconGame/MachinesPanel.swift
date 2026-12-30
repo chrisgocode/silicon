@@ -133,7 +133,7 @@ private struct News {
         let grown = c.tree.filter { told.branches?.contains($0.branch) == true }
         branches = grown.map(\.branch); lines += grown.map { "The skill branch \($0.name) is open." }
         // @spec CLI-MATE-013, CAT-MIG-037
-        let here = (c.companions?.kinds ?? []).filter { k in told.arrived?.contains(k.item) ?? new(String(k.from.dropLast(2))) && k.from.hasSuffix(".1") }.map(\.name)
+        let here = (c.companions?.kinds ?? []).filter { k in told.arrived?.contains(k.item) ?? (new(String(k.from.dropLast(2))) && k.from.hasSuffix(".1")) }.map(\.name)
         if !here.isEmpty { links.append(.companions); company = Words.list(here) + (here.count == 1 ? " is here" : " are here"); lines.append("\(Words.list(here)) \(here.count == 1 ? "arrived and helps" : "arrived and help") from now on.") }
         if let limit, c.stages.contains(where: { $0.awaySeconds != nil && new($0.feature) }) {
             away = Words.span(limit); lines.append("Time away is now paid for up to \(away!).")

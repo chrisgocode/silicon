@@ -245,7 +245,7 @@ private struct Plan {
     }()
     /// Steps that lead up to a point, where the old machine stands.
     private static let superintelligence: Plan = {
-        let steps = [(-64.0, 1), (0, 2), (64, 3)], edge = [(-84.0, -66.0), (-84, -42), (-107, -18), (-130, -2), (-130, 24), (-153, 44), (-176, 64)]
+        let steps = [(-64.0, 1), (0, 2), (64, 3)], edge = [(-84.0, -66.0), (-84, -42), (-115, -18), (-130, -2), (-130, 24), (-153, 44), (-176, 64)]
         let blocks = steps.flatMap { y, n in (-n...n).map { spot(Double($0) * 46, y, 34, 26, .metal) } }, cells = [(-26.0, 2), (38, 3), (96, 3)].flatMap { y, n in (0..<2 * n).map { spot(Double($0 - n) * 46 + 23, y, 12, 14, .diffusion) } }
         func across(_ y: Double, _ half: Double, _ layer: Ink.Layer) -> Wire { Wire(layer: layer, width: 3, points: path(195 - half, 170 + y, 195 + half, 170 + y), opacity: 0.4) }
         return Plan(wires: steps.map { across($0, Double($1) * 46, .metal) } + [across(-26, 69, .diffusion), across(96, 115, .diffusion)],

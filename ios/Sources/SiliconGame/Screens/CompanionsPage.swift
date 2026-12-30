@@ -5,7 +5,7 @@ extension Color {
     /// The color of a companion, for its frame and its bar. Its shape tells it apart as well.
     static func mate(_ companion: Item) -> Color {
         switch companion.rawValue {
-        case "dynamo": Color(hex: 0x60f1c0); case "frost": Color(hex: 0x7aa7ff); case "echo": Color(hex: 0xb08cff); case "atlas": Color(hex: 0xdcb58f); case "hunch": .ink
+        case "dynamo": Color(hex: 0x60f1c0); case "frost": Color(hex: 0x7aa7ff); case "echo": Color(hex: 0xbb9aff); case "atlas": Color(hex: 0xdcb58f); case "hunch": .ink
         case "pulse": .gold; case "chorus": .ember; case "quirk": Color(hex: 0xff9ed8); default: Color(hex: 0xd9d2ec)
         }
     }

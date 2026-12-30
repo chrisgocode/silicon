@@ -20,6 +20,8 @@ private let table: [(stage: String, parts: [Row])] = [
 private let names = table.map(\.stage)
 /// How many places of Compute are earlier machines.
 private let machinesInside = ["dataCenter": 10, "edgeNetwork": 13, "computeGrid": 12, "quantumComputer": 1, "neuralNetwork": 1, "artificialIntelligence": 1, "generalIntelligence": 1, "superintelligence": 1, "autonomousFactory": 1, "planetaryNetwork": 1, "planetaryComputer": 1]
+/// The rules that a stage belongs to.
+private func book(_ name: String) -> NetworksCatalog { networks.stages.contains { $0.feature == name } ? networks : awake }
 private func stage(_ name: String) throws -> MachineStage { try #require(MachineStage(rawValue: name), "the app has a picture of \(name)") }
 private func groups() throws -> [PartGroup] { [.compute, .memory, .power, try #require(PartGroup(rawValue: "network"), "Network is a section")] }
 /// A count as the save holds it.
@@ -136,7 +138,7 @@ private func area(_ b: Box) -> Double { b.width * b.height }
     private func picture(_ g: Game) throws -> Picture { try #require(g.screen.panel.picture) }
     // @spec CLI-PIC-063, CLI-PIC-064
     @Test(arguments: names) func itShowsTheStageThePartsAndFourLines(_ name: String) async throws {
-        let (_, g) = try await Phone.networker(networked(name)), p = try picture(g), s = try stage(name), n = try #require(g.screen.state.networks)
+        let (_, g) = try await Phone.networker(networked(name, 1, book(name)), book(name)), p = try picture(g), s = try stage(name), n = try #require(g.screen.state.networks)
         #expect(p.stage == s && p.lines.map(\.item) == [.core, .memory, .supply, .link] && abs(p.output - p.lines.reduce(0) { $0 + $1.width }) < 0.01)
         for (g, owned) in zip(try groups(), [n.cores, n.memory, n.supplies, n.links]) { #expect(try p.places[g] == #require(Filled(s, g, owned: owned)), "\(g)") }
     }
@@ -167,7 +169,7 @@ private func area(_ b: Box) -> Double { b.width * b.height }
 
 /// Numbers from the drawings of the design: where the screen with the picture hangs in each scene. Its height follows from the shape of the picture.
 private let screens: [(Surroundings, x: Double, y: Double, width: Double)] = [(.hall, 69, 27, 54), (.road, 69, 30, 54), (.orbit, 69, 28, 54), (.cold, 46, 22, 54), (.mind, 69, 29, 54),
-    (.books, 69, 31, 54), (.garden, 69, 31, 54), (.tower, 69, 29, 54), (.works, 69, 30, 54), (.sea, 69, 31, 54), (.globe, 69, 30, 54)]
+    (.books, 69, 30, 54), (.garden, 69, 30, 54), (.tower, 69, 29, 54), (.works, 69, 30, 54), (.sea, 69, 30, 54), (.globe, 69, 30, 54)]
 
 @Suite struct ScenesAroundTheMachine {
     // Pins: one scene for each stage from Data Center on (client, Scenes).

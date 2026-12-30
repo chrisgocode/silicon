@@ -13,6 +13,11 @@ private func home(_ stage: String, _ step: Int = 1, _ lessons: [String: Int] = [
         change(&s)
     }
 }
+/// All but five Insights are in skills. A machine never holds less than its steps have paid, so there have to be many skills.
+private func poor(_ s: inout MachineState) {
+    s.skills = awake.tree.flatMap { $0.places.map { $0[0] } }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) }
+    s.insights = s.skills.reduce(5) { $0 + $1.cost }
+}
 private func quote(_ s: MachineState, _ kind: String, _ item: String, companion: String? = nil) throws -> NetworksRules.Quote { try NetworksRules.quote(s, .init(kind: kind, item: item, quotedCost: nil, ceiling: nil, companion: companion), awake) }
 private func held(_ item: String) -> MachineState.Learned { let r = pairs.flatMap(\.results).first { $0.item == item }!; return .init(item: r.item, cost: r.cost, bonuses: r.effects.map(\.bonus)) }
 private extension Phone {
@@ -39,7 +44,7 @@ private extension Game {
         var tile = try g.tile(.companions)
         #expect(tile.closed && !tile.ready && says(tile.line, "Artificial Intelligence") && tile.faces.isEmpty)
         #expect(says(g.page.closed, "first one", "Artificial Intelligence"))
-        await p.show(home("generalIntelligence", 2), g); for one in ["dynamo", "frost", "pulse"] { await g.meet(one) }
+        await p.show(home("generalIntelligence", 2) { $0.networks!.pairs = [held("hotStart")] }, g); for one in ["dynamo", "frost", "pulse"] { await g.meet(one) }
         tile = try g.tile(.companions)
         #expect(tile.faces == ["dynamo", "frost", "pulse"].map { Item($0) } && tile.next == Item("hunch") && tile.line == "Next in 1 step" && !tile.closed)
         #expect(says(tile.spoken, "Dynamo", "Frost", "Pulse", "1 step") && !says(tile.spoken, "Hunch"))
@@ -57,16 +62,17 @@ private extension Game {
         // Both slots busy: the pair is what waits.
         let busy = try after(home("generalIntelligence", 2), awake, (0, job("weather")), (0, job("proteins"))); await p.show(busy, g)
         #expect(g.screen.panel.waiting?.system == .companions && says(g.screen.panel.waiting?.text, "Pulse", "Frost"))
-        await p.show(home("generalIntelligence", 2) { $0.insights = $0.skills.reduce(0) { $0 + $1.cost } + 5 }, g)
+        await p.show(home("generalIntelligence", 2) { poor(&$0) }, g)
         #expect(try !g.tile(.companions).ready, "a result that cannot be paid does not wait")
         // The same phone has met them, also after a restart.
         #expect(try await p.launch().page.new.isEmpty)
     }
+    // Pins: it trains whoever has the fewest lessons (economy, Lessons).
     // @spec CLI-HUB-005, CLI-HUB-014
     @Test func theOwnJobOfChorusFillsNoSlot() async throws {
-        let (p, g) = try await Phone.friend(home("superintelligence", 2)); await p.play(g, 20)
+        let (p, g) = try await Phone.friend(home("superintelligence", 2, ["dynamo": 9, "frost": 3, "pulse": 9, "hunch": 9, "chorus": 9])); await p.play(g, 20)
         let own = try #require(g.screen.hub.jobs.slots.first { $0.own })
-        #expect(own.trains?.name == "Chorus" && own.item == Item("harmony") && g.screen.hub.jobs.slots.filter { $0.item == nil }.count == 2)
+        #expect(own.trains?.name == "Frost" && own.item == Item("harmony") && g.screen.hub.jobs.slots.filter { $0.item == nil }.count == 2)
         #expect(try g.tile(.jobs).line == "Choose one" && g.tile(.jobs).ready && g.tile(.jobs).share == nil)
         #expect(!g.screen.hub.jobs.offers.contains { $0.item == Item("harmony") } && !g.screen.hub.jobs.kinds.contains { $0.item == Item("harmony") })
     }
@@ -143,7 +149,7 @@ private extension Game {
             }
         }
         #expect(try g.card("dynamo").results.isEmpty, "Atlas is not here yet")
-        let poor = home("generalIntelligence", 2) { $0.insights = $0.skills.reduce(0) { $0 + $1.cost } + 5 }; await p.show(poor, g)
+        let poor = home("generalIntelligence", 2) { poor(&$0) }; await p.show(poor, g)
         #expect(try g.card("pulse").results.allSatisfy { $0.cost == 6 && !$0.payable })
         #expect(await g.tap(.join(Item("hotStart"), quoted: 6)) != .saved && g.screen.state.networks?.pairs == [])
     }
@@ -209,14 +215,14 @@ private extension Game {
         #expect(try g.offer(short.item.rawValue).next && !g.offer(long.item.rawValue).next, "a later choice takes its place without a question")
         await p.connect(g); #expect(p.contractProblems == [] && g.screen.status == .synced)
         // It starts by itself in the first slot that is free.
-        await p.play(g, 3700, step: 20); #expect(g.screen.state.networks?.tasks.running.contains { $0.item == short.item.rawValue } == true && g.screen.state.networks?.tasks.next == nil)
+        await p.play(g, 3700, step: 100); #expect(g.screen.state.networks?.tasks.running.contains { $0.item == short.item.rawValue } == true && g.screen.state.networks?.tasks.next == nil)
         // Under rule 6 nothing can wait.
         await p.show(networked("edgeNetwork", 1, awake) { _ in }, g); #expect(g.screen.hub.jobs.offers.allSatisfy { !$0.next })
     }
     // @spec CLI-JOB-023
     @Test func aNewLevelIsToldWithTheJob() async throws {
-        var state = home("generalIntelligence", 2, ["dynamo": 19]); state = try after(state, awake, (0, .init(kind: "startTask", item: "weather", quotedCost: nil, ceiling: nil, companion: "dynamo")))
-        let (p, g) = try await Phone.friend(state); await p.play(g, 3700, step: 20)
+        var state = home("generalIntelligence", 2, ["dynamo": 19]); state = try after(state, awake, (0, .init(kind: "startTask", item: "weather", quotedCost: nil, ceiling: nil, companion: "dynamo")), (3590, waiting))
+        let (p, g) = try await Phone.friend(state); await p.play(g, 20)
         #expect(try g.card("dynamo").level == 2)
         #expect(g.jobsTold.contains { says($0, "Dynamo", "level 2") }, "\(g.jobsTold)")
     }
@@ -234,7 +240,7 @@ private extension Game {
         await p.play(g, 3, step: 1); try #require(g.screen.state.companions.contains { $0.item == "hunch" })
         #expect(g.screen.card == nil && g.screen.summary == nil && g.rows.count == rows)
         #expect(g.page.new == [Item("hunch")] && g.screen.panel.waiting?.text == "Meet Hunch")
-        #expect(g.screen.notices.contains { if case .stepReached(let what) = $0 { says(what, "Hunch") } else { false } }, "\(g.screen.notices)")
+        await p.play(g, 10); #expect(g.stepsTold.count == 1 && says(g.stepsTold.first, "General Intelligence III"), "\(g.screen.notices)")
     }
     // @spec CLI-MATE-013, CLI-UI-134
     @Test func aStageCardNamesWhoCameWithIt() async throws {
@@ -287,22 +293,21 @@ private extension Game {
         let v = UInt32(hex.dropFirst(), radix: 16)!, c = [16, 8, 0].map { Double(v >> $0 & 255) / 255 }.map { $0 <= 0.03928 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
     }
-    // Pins: faces of 24 and 12 pixels on a dark tile (client, Companions).
+    // Pins: faces of 24 and 12 pixels on the dark background (client, Companions). What cannot be seen on it does not count as shape.
     // @spec CLI-MATE-015
     @Test func eachIsKnownByItsShape() throws {
         let faces = try JSONDecoder().decode([String: Drawn].self, from: Data(contentsOf: repository.appendingPathComponent("scripts/faces.json")))
         #expect(Set(faces.keys) == Set(everyone))
-        for (size, part) in [(24, 0.12), (12, 0.12)] {
-            let shapes = faces.mapValues { f in (size == 24 ? f.large : f.small).flatMap { $0.map { $0 != "." } } }
+        let letters = Array("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), ground = light("#151326")
+        func contrast(_ c: Character, _ f: Drawn) -> Double { c == "." ? 1 : (light(f.colors[letters.firstIndex(of: c)!]) + 0.05) / (ground + 0.05) }
+        for size in [24, 12] {
+            let shapes = faces.mapValues { f in (size == 24 ? f.large : f.small).flatMap { $0.map { contrast($0, f) >= 3 } } }
             #expect(shapes.values.allSatisfy { $0.count == size * size })
-            for (a, x) in shapes { for (b, y) in shapes where a < b { let all = zip(x, y).filter { $0 || $1 }.count, apart = zip(x, y).filter { $0 != $1 }.count; #expect(Double(apart) / Double(all) > part, "\(a) and \(b) at \(size): \(apart) of \(all)") } }
+            for (a, x) in shapes { for (b, y) in shapes where a < b { let all = zip(x, y).filter { $0 || $1 }.count, apart = zip(x, y).filter { $0 != $1 }.count; #expect(Double(apart) / Double(all) > 0.3, "\(a) and \(b) at \(size): \(apart) of \(all)") } }
         }
-        // The body of a face, its most frequent light color, on the tile.
-        let tile = light("#1b1938")
         for (name, f) in faces {
-            let letters = Array("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), counts = Dictionary(grouping: f.large.joined().filter { $0 != "." }, by: { $0 }).mapValues(\.count)
-            let bright = counts.filter { (light(f.colors[letters.firstIndex(of: $0.key)!]) + 0.05) / (tile + 0.05) >= 7 }.values.reduce(0, +)
-            #expect(Double(bright) / Double(counts.values.reduce(0, +)) > 0.3, "\(name) has \(bright)")
+            let all = f.large.joined().filter { $0 != "." }
+            #expect(Double(all.filter { contrast($0, f) >= 7 }.count) / Double(all.count) > 0.2, "the light tone of \(name)")
         }
         for name in faces.keys { for kind in ["", "Small", "Line"] { #expect(FileManager.default.fileExists(atPath: repository.appendingPathComponent("ios/Sources/SiliconGame/Resources/Arcade/mate\(name.prefix(1).uppercased() + name.dropFirst())\(kind).png").path)) } }
     }

@@ -84,7 +84,7 @@ function machineInto(c,stage,px,o={}){ // c is scaled so that the machine is 390
  c.globalAlpha=1
 }
 // Five rooms, 192 x 154, whole pixels, eight frames. D is where the machine's screen hangs: x, y, width.
-const SCREEN={dataCenter:[69,27,54],edgeNetwork:[69,30,54],computeGrid:[69,28,54],quantumComputer:[46,22,54],neuralNetwork:[69,29,54],artificialIntelligence:[69,31,54],generalIntelligence:[69,31,54],superintelligence:[69,29,54],autonomousFactory:[69,30,54],planetaryNetwork:[69,31,54],planetaryComputer:[69,30,54]}
+const SCREEN={dataCenter:[69,27,54],edgeNetwork:[69,30,54],computeGrid:[69,28,54],quantumComputer:[46,22,54],neuralNetwork:[69,29,54],artificialIntelligence:[69,30,54],generalIntelligence:[69,30,54],superintelligence:[69,29,54],autonomousFactory:[69,30,54],planetaryNetwork:[69,30,54],planetaryComputer:[69,30,54]}
 function kit(c,frame,boost){
  const k={lamps:kit.lamps??[],ink:'#100e27',black:'#090b1c',s:'#282448',sl:'#454168',rim:'#8c7896',warm:'#fa996b',lit:'#ffe7a0',cyan:boost?'#fffbb9':'#66ffdd',blue:boost?'#ff964f':'#2ba6bb',wire:'#494571',red:'#ff5360',rose:'#ae475e'}
  let seed=901;k.seed=n=>{seed=n};k.rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n

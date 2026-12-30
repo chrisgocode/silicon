@@ -91,7 +91,7 @@ extension Surroundings {
     /// Where the screen with the machine's picture hangs, in pixels of the scene.
     // @spec CLI-PIC-065, CLI-PIC-067
     var screen: Box {
-        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54); case .books: (69, 31, 54); case .garden: (69, 31, 54); case .tower: (69, 29, 54); case .works: (69, 30, 54); case .sea: (69, 31, 54); case .globe: (69, 30, 54) }
+        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54); case .books: (69, 30, 54); case .garden: (69, 30, 54); case .tower: (69, 29, 54); case .works: (69, 30, 54); case .sea: (69, 30, 54); case .globe: (69, 30, 54) }
         return Box(x: x, y: y, width: width, height: (width * Picture.height / Picture.width).rounded())
     }
     /// The files of the loop, in order.

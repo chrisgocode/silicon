@@ -19,7 +19,8 @@ private let table: [(stage: MachineStage, parts: [PartGroup: (places: Int, first
 private let early = table.map(\.stage)
 /// How many of the places are earlier machines, with everything filled.
 private let machinesInside: [MachineStage: Int] = [.transistor: 0, .logicGate: 4, .register: 8, .adder: 2, .processor: 9, .computer: 1, .workstation: 2, .server: 8, .supercomputer: 12]
-private func filled(_ stage: MachineStage, _ group: PartGroup, _ owned: Int) throws -> Filled { try #require(Filled(stage, group, owned: owned), "\(group) has places in \(stage)") }
+private func filled(_ stage: MachineStage, _ group: PartGroup, _ owned: Int) throws -> Filled { try filled(stage, group, Double(owned)) }
+private func filled(_ stage: MachineStage, _ group: PartGroup, _ owned: Double) throws -> Filled { try #require(Filled(stage, group, owned: String(format: "%.0f", owned)), "\(group) has places in \(stage)") }
 /// A picture with these counts and everything else quiet.
 private func drawing(_ stage: MachineStage, share: Double = 1, _ change: (inout Picture) -> Void = { _ in }) -> Picture {
     let parts = table.first { $0.stage == stage }!.parts
@@ -40,14 +41,14 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         for (group, p) in parts {
             #expect(try filled(stage, group, 0).count == 0 && filled(stage, group, 0).of == p.places)
             #expect(try filled(stage, group, 1).count == 1, "the first part already fills a place")
-            #expect(try filled(stage, group, Int(p.first)).count == 1)
-            #expect(try filled(stage, group, Int(p.full)).count == p.places)
-            #expect(try filled(stage, group, Int(p.full) * 1000).count == p.places)
+            #expect(try filled(stage, group, p.first).count == 1)
+            #expect(try filled(stage, group, p.full).count == p.places)
+            #expect(try filled(stage, group, p.full * 1000).count == p.places)
             // In between each place stands for the same factor more parts.
             for i in 1..<100 {
                 let owned = (p.first * pow(p.full / p.first, Double(i) / 100)).rounded(), way = Double(p.places - 1) * log(owned / p.first) / log(p.full / p.first)
                 guard owned > p.first, abs(way - way.rounded()) > 1e-6 else { continue } // Exactly on an edge either side is right.
-                #expect(try filled(stage, group, Int(owned)).count == min(p.places, 1 + Int(way)), "\(stage) \(group) \(owned)")
+                #expect(try filled(stage, group, owned).count == min(p.places, 1 + Int(way)), "\(stage) \(group) \(owned)")
             }
         }
         #expect((Filled(stage, .power, owned: 5) == nil) == (parts[.power] == nil))
@@ -57,18 +58,18 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     @Test(arguments: table.indices) func theOutlineOfTheNextPlaceClosesBitByBit(_ row: Int) throws {
         let (stage, parts) = table[row]
         for (group, p) in parts where p.full / p.first > 5 {
-            var before = try filled(stage, group, Int(p.first)); #expect(before.next < 0.05)
+            var before = try filled(stage, group, p.first); #expect(before.next < 0.05)
             for i in 1...400 {
-                let now = try filled(stage, group, Int((p.first * pow(p.full / p.first, Double(i) / 400)).rounded(.up)))
+                let now = try filled(stage, group, (p.first * pow(p.full / p.first, Double(i) / 400)).rounded(.up))
                 #expect(now.next >= 0 && now.next < 1.0001)
                 if now.count == before.count { #expect(now.next >= before.next) }
                 before = now
             }
             // Half of the way to the second place, counted in factors.
-            let owned = (p.first * pow(p.full / p.first, 0.5 / Double(p.places - 1))).rounded(), half = try filled(stage, group, Int(owned)), way = Double(p.places - 1) * log(owned / p.first) / log(p.full / p.first)
+            let owned = (p.first * pow(p.full / p.first, 0.5 / Double(p.places - 1))).rounded(), half = try filled(stage, group, owned), way = Double(p.places - 1) * log(owned / p.first) / log(p.full / p.first)
             #expect(half.count == 1 && abs(way - 0.5) < 0.15 && abs(half.next - way) < 0.001, "\(stage) \(group) \(half)")
-            #expect(try filled(stage, group, Int(p.full)).next == 0, "nothing is left to fill")
-            if p.first > 2 { #expect(try filled(stage, group, Int(p.first) / 2).next == 0, "a save from older rules that has not caught up") }
+            #expect(try filled(stage, group, p.full).next == 0, "nothing is left to fill")
+            if p.first > 2 { #expect(try filled(stage, group, (p.first / 2).rounded(.down)).next == 0, "a save from older rules that has not caught up") }
         }
     }
     // @spec CLI-PIC-005
@@ -83,7 +84,9 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     // Pins: Transistor has no threshold of its own, and each further stage is unlocked in order (economy, Skills rules).
     // @spec CLI-PIC-001, CLI-PIC-003
     @Test(arguments: early) func thePictureShowsTheStageAndThePartsOfThisMachine(_ stage: MachineStage) async throws {
-        let parts = table.first { $0.stage == stage }!.parts, cores = Int((parts[.compute]!.full * 0.7).rounded(.up)), memory = Int((parts[.memory]!.full * 0.5).rounded(.up)), supplies = parts[.power].map { Int($0.full * 0.6) } ?? 0
+        // Rule 4 sells at most 10^15 of a part.
+        let parts = table.first { $0.stage == stage }!.parts, some = { (n: Double, share: Double) in Int(min(1e15, n * share).rounded(.up)) }
+        let cores = some(parts[.compute]!.full, 0.7), memory = some(parts[.memory]!.full, 0.5), supplies = parts[.power].map { some($0.full, 0.6) } ?? 0
         let state = stage == .transistor ? nil : learning(stage.rawValue) { $0.cores = cores; $0.memory = memory; $0.supplies = supplies }
         let (_, g) = try await Phone.learner(state ?? { var s = learning("logicGate"); s.unlocks = []; s.steps = 0; s.operations = "5"; s.goal = .init(feature: "logicGate", operations: "1000"); s.cores = cores; s.memory = memory; s.insights = 0; return s }())
         let p = try g.picture()
@@ -105,8 +108,8 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
     @Test func olderRulesHavePicturesToo() async throws {
         let (_, two) = try await Phone.machine(at("workstation") { $0.cores = 400; $0.memory = 300; $0.supplies = 200; $0.coolers = 12 })
         #expect(try two.picture().stage == .workstation && two.picture().places.count == 3 && two.picture().coolers == 0.5)
-        let (_, three) = try await Phone.builder(building("adder") { $0.cores = 60; $0.memory = 40; $0.supplies = 27 })
-        #expect(try three.picture().stage == .adder && three.picture().places[.power]?.count == 4)
+        let (_, three) = try await Phone.builder(building("adder") { $0.cores = 60; $0.memory = 40; $0.supplies = 35 })
+        #expect(try three.picture().stage == .adder && three.picture().places[.power]?.count == 3)
         let p = Phone(online: false), one = try await p.launch() // Two banks would be needed for a second core.
         await p.play(one, 5); #expect(await one.tap(core) == .saved)
         let picture = try one.picture()

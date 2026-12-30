@@ -191,9 +191,11 @@ private struct JobsView: View {
             HStack(spacing: 8) {
                 VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
                     HStack(spacing: 4) {
-                        Text("+" + (cycles ? String(o.pays.dropLast(7)) : o.pays.replacingOccurrences(of: " of ", with: " "))).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
+                        Text("+" + (cycles ? String(o.pays.dropLast(7)) : o.pays.replacing(" of lab time", with: ""))).lineLimit(1).minimumScaleFactor(0.7)
                         if cycles { Sprite("coin", 16) }
                     }
+                    // A length of time and what it is for don't fit on one line beside the key.
+                    if !cycles { Text("lab time").foregroundStyle(Color.faint) }
                     if let n = o.insights { HStack(spacing: 4) { Text("+\(n)").foregroundStyle(Color.violet); Sprite("gem", 16) } }
                 }.font(.pixel(20)).frame(maxWidth: size.isAccessibilitySize ? .infinity : 138, alignment: size.isAccessibilitySize ? .leading : .trailing)
                     .accessibilityHidden(true)
