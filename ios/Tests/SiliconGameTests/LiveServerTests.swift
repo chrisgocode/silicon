@@ -635,11 +635,13 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         var dice = Dice(seed)
         let owner = Handset("Owner"); try await history(owner)
         let (p, q) = try await rich(owner), phones = [p, q]
-        // Doubling everything again and again leads to the first links and jobs. The second phone then takes over that save.
-        p.game.buy(.next)
+        // Every upgrade as far as it goes and then the next doubling of every part leads to the first links and jobs. The second phone then takes over that save.
         for _ in 0..<80 where !p.state.has("dataCenter") {
-            await p.play(60)
-            for row in p.game.screen.panel.sections.flatMap(\.rows).filter(\.available) { await grab(row.item, p) }
+            await p.play(60); let parts: [Item] = [.core, .memory, .supply, .link]
+            for part in [false, true] {
+                p.game.buy(part ? .next : .max)
+                for row in p.game.screen.panel.sections.flatMap(\.rows).filter({ $0.available && parts.contains($0.item) == part }) { await grab(row.item, p) }
+            }
         }
         try #require(p.state.has("dataCenter"), "\(p.state.unlocks.last?.feature ?? "")")
         try await p.settle(); try await q.settle()
