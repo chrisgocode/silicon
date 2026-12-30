@@ -38,3 +38,22 @@ One operation in Rust on the Linux server, mean of 20,000:
 | 1,024 | 3.2 µs | 18.7 µs | 1.3 µs | 8.4 µs |
 
 Expansion should end near 260 digits, close to the second row. The effect on a whole screen is not measured yet.
+
+## What the audit of the pages changed
+
+Seven agents looked at the first pages on 30 December 2026, each from one angle. None of them built or measured with the real engine unless the table says so.
+
+| Found | Now |
+|---|---|
+| The best moment, a copy that races through the player's own weeks, was not on the screen | The page shows the outpost's own living picture. It climbs six stages in three minutes, and a return replays what was missed |
+| "Who goes?" and a price on "Send Echo" read as if Echo left home | "Who leads the Moon?", the effect now and with a finished outpost, and "Still helps at home" |
+| Only the chosen place could be read, and a strip of 20 marks repeated its bar | A ring of 20 marks around every place on the map |
+| The time of a job as its push would finish every outpost in one to three days. Automatic jobs do up to 559 hours of work in a day alone, measured with the engine | The push is the time that the job can take at most when it starts |
+| A factor on the leader's effect made Void worth twice as much and Chorus nearly nothing | An equal share for each stage, apart from everything else that the effect grows with |
+| Eight Insights were more than a careful player may have | Six, and the step that opens a place pays them |
+| A finished outpost before layers exist had no use for a push | The push goes to another one or is kept |
+| Two devices that open the same place would split a save | Handled like a result of a pair |
+| The word site | Outpost |
+| Closed names too pale, faces over planets, no form for large text, no order for VoiceOver | Settled in the app's design |
+
+Not taken: opening places free of charge, because Insights would then buy nothing in this era. No change of leader at all, because it is the insurance against regret. Holding back a place until the newest outpost has grown, because no reward is held back.

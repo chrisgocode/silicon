@@ -43,7 +43,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Planetary Network | 5.4 × 10^144 | × 10 | Its Breakthrough, and the last companion |
 | | Planetary Computer | 1.1 × 10^156 | × 10 | The largest jump, with all nine, and the end of the era |
 
-The first four eras are built. The goals of Awakening were measured with a scripted player. Two more follow, each with its own update: [Expansion](#the-expansion-era) with sites that run on their own is designed, and **Infinite** with simulated universes is planned. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first four eras are built. The goals of Awakening were measured with a scripted player. Two more follow, each with its own update: [Expansion](#the-expansion-era) with outposts that grow by themselves is in development, and **Infinite** with simulated universes is planned. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
@@ -152,42 +152,43 @@ It starts right after Neural Network V. **The goal is ten to fourteen days** for
 
 ### The Expansion era
 
-This era is designed and not built. It starts right after Planetary Computer V. **The goal is ten to fourteen days** for a regular player, with something new at least once a day.
+It starts right after Planetary Computer V. **The goal is ten to fourteen days** for a regular player, with something new at least once a day.
 
-**A site is a small copy of the machine in another place. It starts as one transistor and passes through every stage the player knows, by itself.** There are 20 of them, from Transistor to Planetary Computer. The first take minutes, the last take hours. What took the player weeks happens again in days, and the player watches it.
+**An outpost is a small copy of the machine in another place. It starts as one transistor and passes through every stage the player knows, by itself.** There are 20 of them, from Transistor to Planetary Computer. What took the player weeks happens again in days, and the player watches it.
 
 | Stage | Place | What it adds |
 |---|---|---|
-| Orbital Computer | **Orbit** | The first site |
+| Orbital Computer | **Orbit** | The first outpost |
 | Lunar Grid | **Moon** | **Twenty-four hours alone** instead of twelve, free with the stage |
-| Dyson Swarm | **Sun** | Overclock also speeds up every site |
-| Matrioshka Brain | **Jupiter** | A finished site grows a **second layer**. The third Grand Challenge |
+| Dyson Swarm | **Sun** | Overclock also speeds up every outpost |
+| Matrioshka Brain | **Jupiter** | A finished outpost grows a **second layer**. The third Grand Challenge |
 | Interstellar Network | **Proxima** | Its Breakthrough, and the largest jump |
 
-- **A site gives from its first second, and more with every stage it reaches.** It makes the whole machine faster, and it makes its leader's one effect stronger. Nothing has to be collected.
-- **A site grows with the time in which the machine runs,** also while the player is away, within the time alone. It grows by hours and not by Operations, so a machine that is far ahead does not finish it in a minute.
-- **A site cannot fail, stop, shrink or be lost.** It has no price list, no Cycles of its own and no timer that asks for attention.
-- **Opening a place is one tap and costs Insights.** The steps of the era pay enough for every place as soon as it opens, also for a player who has spent everything before.
+- **The first minutes are a race.** An outpost passes its first six stages within three minutes, while the player looks. The later ones take hours, so that the first outpost is finished shortly before Matrioshka Brain.
+- **An outpost gives from its first second, and more with every stage it reaches.** It raises the production of the whole machine, and it makes its leader's one effect stronger. Nothing has to be collected.
+- **It grows with the time in which the machine runs,** also while the player is away, within the time alone. It grows by hours and not by Operations, so a machine that is far ahead does not finish it in a minute.
+- **An outpost cannot fail, shrink or be lost.** It has no price list, no Cycles of its own and no timer that asks for attention.
+- **Opening a place is one tap and costs Insights.** The step that opens it pays at least as many, so everyone can afford each place at once, also a player who has spent everything before.
 
-**A companion leads each site.** The player chooses who goes. Whoever leaves keeps helping at home exactly as before, so sending somebody never takes anything away. The site makes that companion's effect stronger, and that is what gives each machine its character: Frost in orbit is a different machine from Pulse in orbit. Five of nine lead in the end. As with pairs, each new stage allows one free change. The site keeps its stage, and the new leader receives all of its strength.
+**A companion leads each outpost.** The player chooses who goes. Whoever leaves keeps helping at home exactly as before, so sending somebody never takes anything away. What the leader raises grows by an equal share with every stage of its outpost. This share does not depend on levels, coolers or designs, because otherwise Void would be by far the best leader and Chorus worth nearly nothing. Five of nine lead in the end. Each new stage allows one free change for all outposts together. The outpost keeps its stage, and two leaders can trade places.
 
-**A finished job pushes a site ahead** by as many hours as the job is long. It is the site that the job's companion leads, or else the one that is furthest behind. Every job therefore pushes some site, and choosing a job stays the same single tap. Overclock counts twice for a site from Dyson Swarm on, as it does for a job.
+**A finished job pushes an outpost ahead** by the longest time that the job could still take when it started. It is the outpost that the job's companion leads if it can grow, or else the one that is furthest behind. What no outpost can use is kept. Choosing a job stays the same single tap. The push is not the full length of the job, because by this era a job of eight hours takes one, and automatic jobs would finish every outpost within a day or two.
 
-**A finished site grows a new layer around itself.** From Matrioshka Brain on it begins again with a transistor, on top of everything it has earned. Layers have no end, so a site never stops giving something new. The first site should finish shortly before that stage.
+**A finished outpost grows a new layer around itself.** From Matrioshka Brain on it begins again with a transistor, on top of everything it has earned. Layers have no end, so an outpost never stops giving something new. In later layers the production grows by an equal share for each stage and no longer by a share of a share, so that nothing runs away.
 
-**The Long Call is the Grand Challenge of the era.** The machine sends a question to Proxima. The Challenge starts with Matrioshka Brain and ends early in Interstellar Network, so its Breakthrough helps through the last stage. The two that are still open come back beside a new one.
+**The Long Call is the Grand Challenge of the era.** The machine sends a question to Proxima. The Challenge starts with Matrioshka Brain and ends early in Interstellar Network, so its Breakthrough helps through the last stage. The two that are still open come back beside a new one, which makes outposts stronger.
 
 **Everything familiar goes on,** as in Awakening: new upgrades, designs, research and kinds of jobs, spread so that no stage is empty. The skill tree gets no new branch before the last era.
 
-**The 10% rule holds for every site** as a whole, as it does for a companion: without it the era takes at least 10% longer. Who leads which site must hardly change the length of the era, so no choice is wrong.
+**The 10% rule holds for every outpost** as a whole, as it does for a companion: without it the era takes at least 10% longer. Who leads which outpost changes the length of the era by at most 10%, so no choice is wrong.
 
-**The story is about distance.** From the Moon an answer takes three seconds, from the Sun seventeen minutes, from Proxima eight and a half years. The copies call the machine "home", and one of them asks which of them came first. At the end the answer to the Long Call arrives before it could have come. Nobody explains it. It is the way into the last era.
+**The copies repeat the past.** An outpost says at each stage what the machine once said there. From the Moon an answer takes three seconds, from the Sun seventeen minutes, from Proxima eight and a half years. At the end the answer to the Long Call arrives before it could have come, and it is the very first line of the game. Nobody explains it. It is the way into the last era.
 
 **Numbers get more room.** At the pace of the last era Operations pass 10^250, too close to the 256 digits that an amount can have. From this rule version on it can have 1,024. Amounts stay exact. Names go on to 10^303, and powers of ten follow. Simulated universes will count their own Operations from the start, so the last era does not have to fit into these digits.
 
-**The work stays small.** A site is one stage, one amount of progress and one leader, never a second machine with parts. An absence holds a known, small number of stages for all sites together. This is also the first form of what a universe will be: a bounded summary that returns a result.
+**The work stays small.** An outpost is one number of stages, one amount of progress and one leader, never a second machine with parts. This is also the first form of what a universe will be: a bounded summary that returns a result.
 
-**Why no planet with its own money.** Other games start again on each planet with new shops. That doubles the number of places to visit, the first machine becomes unimportant, and a slow planet feels like a punishment. A fifth section in Build would only be more parts. Ships to load and send would be jobs under another name, and probes that get lost would take away what the player has. The [study](ideas/sites-study.md) has the sources, and the [pictures](ideas/sites.html) show the pages.
+**Why no planet with its own money.** Other games start again on each planet with new shops. That doubles the number of places to visit, the first machine becomes unimportant, and a slow planet feels like a punishment. A fifth section in Build would only be more parts. Ships to load and send would be jobs under another name, and probes that get lost would take away what the player has. The [study](ideas/sites-study.md) has the sources and what an audit of the first pages by seven agents changed, and the [pictures](ideas/sites.html) show the pages. Outposts were first called sites, which sounds like websites in a game with a Network section.
 
 ### The living picture
 
@@ -206,6 +207,7 @@ This era is designed and not built. It starts right after Planetary Computer V. 
 | Built designs | One mark for each |
 | Overclock | The whole machine glows for as long as it lasts |
 | Companions | Those on a running job sit on the machine's screen, and a new one until the player has met it |
+| Outposts | A small screen in the sky for each, with the picture of the stage it has reached and its leader. It lights up after a new stage |
 
 **The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The whole app is therefore always dark, whatever the phone is set to. Its text stays readable in sunlight through high contrast.
 
@@ -244,7 +246,7 @@ Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, La
 - **A tile says how things stand**, so that opening it is only needed to decide something: time left, what can be chosen, on or off.
 - **Every tile of the installed rules is there from the first day.** A closed one is grey and names the stage or step that opens it. Systems that a later update brings are not announced.
 - **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine.
-- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions, and Expansion a sixth, Sites.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
+- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions, and Expansion a sixth, Outposts.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
 - **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
 - **Something that waits is two taps away.** Machine shows one key for it beside the Lab shortcut, and the return summary has the same link. Neither moves the layout.
 - **The Hub tab always opens the page of tiles.** Tapped again it shows Machine, as every tab does. A system's page has a key back to the tiles.

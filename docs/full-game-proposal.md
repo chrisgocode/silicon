@@ -19,7 +19,7 @@ Today's nine stages keep their names and places, so no save is set back. 21 new 
 | **2 · Machines** (live) | Adder, Processor, Computer, Workstation, Server, Supercomputer | Power, heat, research plans | 1 week |
 | **3 · Networks** | Data Center, Edge Network, Compute Grid, Quantum Computer, Neural Network | A fourth section, Network, and **workloads** | 2 weeks more |
 | **4 · Awakening** | Artificial Intelligence, General Intelligence, Superintelligence, Autonomous Factory, Planetary Network, Planetary Computer | **AI companions** | About 12 days more |
-| **5 · Expansion** | Orbital Computer, Lunar Grid, Dyson Swarm, Matrioshka Brain, Interstellar Network | **Sites** that run on their own and send back what they make | About 12 days more |
+| **5 · Expansion** | Orbital Computer, Lunar Grid, Dyson Swarm, Matrioshka Brain, Interstellar Network | **Outposts** that grow by themselves | About 12 days more |
 | **6 · Infinite** | Galactic Intelligence, Black Hole Computer, Reality Simulator, Universe Engine, Digital Singularity | **Simulated universes** | No end |
 
 From the Networks era on, every era has a **Grand Challenge**.

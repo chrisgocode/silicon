@@ -23,7 +23,7 @@ Each input is a UTF-8 JSON value with the public contract's SimulationState, Cat
 
 Return a discriminated result. **complete** includes state and ordered effects. Each effect has source ID, kind, stable target ID, tick, ordinal and exact delta or granted level. **yield** includes a continuation and effects already staged. **reject** carries input index and one of insufficientCycles, insufficientInsights, maxLevel, cooling, slotBusy, locked or priceChanged. When several apply, return the first of locked, maxLevel, slotBusy, cooling, priceChanged, insufficientCycles and insufficientInsights. **fault** covers versionMismatch, malformed, numericLimit, invalidState or exhaustedMemory. Discard partial publication on rejection or fault. A host may resume staged work on yield. An evaluation without a state creates a new machine from the catalog. An automatic research start uses the ID repeat, the research item and the level, joined by periods, under every rule version. A trap is a host failure. Never publish its partial output.
 
-Use canonical JSON per [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) for cross-target comparison and request fingerprints. No floats, duplicate keys, exponent notation or ambiguous integer conversions. Amounts are canonical unsigned base-10 strings of up to 256 digits. All numeric JSON fields are integers within the interoperable range. IDs in the simulation use ASCII. A SHA-256 digest from a standard library covers the canonical payload excluding its digest. A digest identifies bytes and does not authorize a grant.
+Use canonical JSON per [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) for cross-target comparison and request fingerprints. No floats, duplicate keys, exponent notation or ambiguous integer conversions. Amounts are canonical unsigned base-10 strings of up to 256 digits, and of up to 1,024 from rule 8 on. All numeric JSON fields are integers within the interoperable range. IDs in the simulation use ASCII. A SHA-256 digest from a standard library covers the canonical payload excluding its digest. A digest identifies bytes and does not authorize a grant.
 
 An engine instance keeps the catalog of its last quote. A screen asks up to 140 questions about one machine, and reading the catalog again took most of the time of each. It is only used for a call whose catalog has the same bytes and whose other parts are canonical. Every other call is read in full, so an answer never depends on an earlier one. Pinned by `engine/test/awakening.test.ts › an answer never depends on what was asked before`.
 
@@ -1048,6 +1048,61 @@ A state of version 6 enters at zero elapsed time. Everything stays as it is. It 
 
 A state of version 1 to 5 first moves to [fixed prices](#entering-rule-6) with the stages of awakening.1, in the same evaluation. No state returns to an earlier rule version.
 
+## Expansion rules
+
+Catalog expansion.1 uses rule 8 and state 8. It keeps everything in the Awakening rules that this section does not change. No price, goal, strength or limit of awakening.1 changes.
+
+### Amounts of 1,024 digits
+
+Under rule 8 an amount can have 1,024 digits instead of 256, in the catalog, the state, a decision and a result. Under every earlier rule the limit stays, so old answers do not change. An answer with many long amounts would exceed 1 MiB, so under rule 8 the engine pauses after 900,000 ÷ (400 + 4 × digits of the Cycles) effects, and at the latest after 1,500.
+
+### Outposts
+
+A catalog of rule 8 lists the places in the order in which they open. Each has an ID, a name, the step that opens it, a cost in Insights and a share for each stage. The catalog also has the seconds of each climb of the first layer, 19 of them, those of every later layer, the stage from which Overclock counts and the stage from which there are layers.
+
+**The decision openOutpost names a place and a companion.** The place opens with its step. The companion must be there and lead nothing else. The cost is held like that of a skill, and the share is banked. The step that opens a place pays at least its cost.
+
+**An outpost counts its climbs.** At 0 it is at Transistor, at 19 at Planetary Computer. Every credited second adds a second of growth, and two while Overclock runs from Dyson Swarm on, by the same number as for jobs. When the growth reaches the seconds of the next climb, these are taken off and the climb is counted. Several can follow each other on one tick.
+
+**After the last climb of the first layer an outpost is finished** until the machine reaches the stage that brings layers. Then it climbs again, 19 times for each layer, with the seconds of later layers. A finished outpost does not grow. What was left over when it finished is kept as spare seconds.
+
+**What an outpost gives.** With c climbs it has reached c + 1 stages. Its factor for production is (1 + share) to the power of these stages, up to 20 of them. Every stage of a later layer adds the share once: the factor is multiplied by 1 + share × stages above 20. The share is the banked one, raised by whatever raises outposts and rounded down.
+
+**What its leader gives.** Each companion has effects for leading, which raise what its own effect raises. Their points are the bonus of the catalog × the stages reached. They are a factor of their own, and neither levels nor Joined minds change them.
+
+### Pushes
+
+When a job starts while there is an outpost, the engine keeps the seconds that it would take from now on at most without Overclock: its size divided by the present work for each second, rounded up, and never more than its length. When the job finishes, these seconds go to one outpost: the one that the job's companion leads if it can grow, or else the one with the fewest climbs, the first on equal numbers. If none can grow, they are added to the spare seconds. Spare seconds go to the outpost with the fewest climbs at the end of the next credited second in which one can grow.
+
+The full length of the job would be simpler. But jobs become up to eight times as fast through skills and results, and the choice of a skill made weeks ago would decide how fast outposts grow.
+
+### Changing a leader
+
+Every new stage allows one free change of a leader, for all outposts together. **leadOutpost** names an outpost and a companion. If this companion already leads another one, the two trade places. The outpost keeps its climbs.
+
+### The order on one tick
+
+As under rule 7, with one addition: after all jobs have finished with their lessons and pushes, outposts climb in catalog order. A climb therefore never changes what a job of the same tick pays. Then come stages and everything else.
+
+The new effects are outpostOpened with the companion, outpostStage with the number of stages reached, and leaderChanged with the companion. taskFinished also names the outpost and the seconds it was pushed.
+
+### What a quote says
+
+Beside everything under rule 7 it gives for every open outpost its factor in millionths, the points of its leader and the longest time until the next climb. That time counts the growth of every second without Overclock and the pushes of the jobs that run now, each at the latest time at which it ends. For a job on offer it names the outpost that would be pushed as things stand.
+
+### What state 8 keeps
+
+State 8 holds the fields of state 7 and adds the outposts with their leader, climbs, growth, held cost and banked share, the spare seconds and whether a change of leader is free. A running job keeps its push. Earlier states never hold any of these.
+
+### Entering rule 8
+
+A state of version 7 enters at zero elapsed time with nothing changed. It then reaches the stages and steps it has earned, and every place whose step it has passed can be opened. A state of version 1 to 6 first takes the steps of [rule 7](#entering-rule-7) with the stages of expansion.1, in the same evaluation. No state returns to an earlier rule version.
+
+### Stages, upgrades, designs and projects of the era
+
+<!-- expansion-tables -->
+<!-- /expansion-tables -->
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
@@ -1056,7 +1111,7 @@ A balance simulator plays the published catalog through the engine with a script
 
 ## Extension boundaries
 
-Recursive simulations and stochastic drops require a new rule version and catalog validation. For nested worlds, reserve integral shares up to 10,000 basis points of parent capacity, evaluate child summaries from prior-interval state and apply returns on the next boundary. Bound depth, fan-out and event count before activating a catalog. No recursively allocated full player machines. A stochastic rule must declare a portable versioned sequence and draw order before it can enter replay. The seed for a ranked run is server-owned. The foundation has no random rewards.
+Recursive simulations and stochastic drops require a new rule version and catalog validation. Outposts are not nested worlds: they take no share of the machine and hold no worlds of their own. For nested worlds, reserve integral shares up to 10,000 basis points of parent capacity, evaluate child summaries from prior-interval state and apply returns on the next boundary. Bound depth, fan-out and event count before activating a catalog. No recursively allocated full player machines. A stochastic rule must declare a portable versioned sequence and draw order before it can enter replay. The seed for a ranked run is server-owned. The foundation has no random rewards.
 
 [Engine selection and feasibility protocol](decisions/portable-engine.md) owns the candidate comparison, ABI and adoption gate.
 
@@ -1110,11 +1165,16 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Choosing a job while all slots are busy | One choice waits | A list, or cancelling a running job | One is enough until the next visit. A list would be one more thing to look after. |
 | Results of a pair | One of two, with a free exchange at each stage | One result, so that a pair is only a payment | The four pairs are the decisions that give a machine its character. |
 | Lab time of Pulse | At the start of Overclock | While Overclock runs | A rate for projects would need a stop on every second of an absence. |
+| Growth of an outpost | Hours in which the machine runs | Operations | A machine that is far ahead would finish every outpost at once. |
+| Production of an outpost | A share of a share for 20 stages, then equal shares | Always one or the other | Equal shares alone would make the last stages of the first layer hardly noticeable. Shares of shares without an end would run away within months. |
+| Strength of a leader | An equal share for each stage, apart from its own effect | A factor on the effect, or more levels | A factor on the effect of Void is worth twice as much as one on the effect of Dynamo, and one on Chorus next to nothing. |
+| Push of a job | The longest time it could take when it starts | Its full length, or a part of it | See [Pushes](#pushes). |
+| Target of a push | Decided when the job ends | Decided when it starts | Leaders can change in between, and an outpost can be finished. |
 | Cheaper upgrades by Atlas | Cycles back | Lower prices | A purchase carries its exact price. Two devices with different levels would refuse each other's purchases. |
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Amounts have at most 256 digits. The rules of the [Expansion era](../../high-level-design.md#the-expansion-era) raise this to 1,024. Eras after Awakening require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Eras after Awakening require new data and approval before their mechanics become active.
 
 ## Relies on
 
