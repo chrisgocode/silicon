@@ -49,7 +49,7 @@ import XCTest
         app.show("profile.portrait.2", "profile.title.1")
     }
 
-    // @spec CLI-LAY-019, CLI-LAY-020, CLI-PROF-009
+    // @spec CLI-LAY-019, CLI-LAY-020, CLI-PROF-009, CLI-EDIT-002, CLI-EDIT-003, CLI-EDIT-004
     func testNameValidationDoesNotMovePortraitChoices() {
         let app = launch()
         app.go("portrait", "profile.edit")
@@ -231,7 +231,7 @@ import XCTest
         }
     }
 
-    // @spec CLI-OWN-026, CLI-OWN-027, CLI-OWN-028, CLI-OWN-029, CLI-DEL-011, CLI-DEL-014
+    // @spec CLI-OWN-026, CLI-OWN-027, CLI-OWN-028, CLI-OWN-029, CLI-DEL-011, CLI-DEL-014, CLI-EDIT-012
     func testRetirementWinsBothWriteOrdersAndRestart() {
         for ordering in ["beforeSave", "afterSave", "interruptedCleanup", "duplicateReceiptAfterConsolidation"] {
             let app = scenario("deletion." + ordering)

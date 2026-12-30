@@ -244,10 +244,10 @@ struct Goods: Sendable, Equatable {
 }
 /// Steps, Insights and skills, which rules 4 and 5 list in the same way.
 struct Growth: Sendable, Equatable {
-    var goods: Goods, stages: [SkillsCatalog.Stage], planSkill: String?, tree: [SkillsCatalog.Branch], networks: NetworksCatalog?
-    init(_ c: SkillsCatalog) { goods = Goods(c); stages = c.stages; planSkill = c.planSkill; tree = c.tree }
+    var catalogId: String, goods: Goods, stages: [SkillsCatalog.Stage], planSkill: String?, tree: [SkillsCatalog.Branch], networks: NetworksCatalog?
+    init(_ c: SkillsCatalog) { catalogId = c.catalogId; goods = Goods(c); stages = c.stages; planSkill = c.planSkill; tree = c.tree }
     init(_ c: NetworksCatalog) {
-        goods = Goods(c); stages = c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices, insights: $0.insights, steps: $0.steps) }; planSkill = c.planSkill; networks = c
+        catalogId = c.catalogId; goods = Goods(c); stages = c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices, insights: $0.insights, steps: $0.steps) }; planSkill = c.planSkill; networks = c
         tree = c.tree.map { .init(branch: $0.branch, name: $0.name, places: $0.places, from: $0.from, after: $0.after) }
     }
     var skills: [SkillsCatalog.Skill] { tree.flatMap { $0.places.joined() } }

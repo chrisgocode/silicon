@@ -1,0 +1,352 @@
+#if os(iOS)
+import SwiftUI
+
+extension HubSystem {
+    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky } }
+}
+/// The page of tiles, or the page of one system.
+// @spec CLI-HUB-001, CLI-HUB-010, CLI-HUB-012
+struct HubRoom: View {
+    let game: Game
+    @Binding var system: HubSystem?
+    let stages: () -> Void, openSkill: (Item) -> Void
+    @State private var problem: String?
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    var hub: Hub { game.screen.hub }
+    var body: some View {
+        Group {
+            if let system {
+                VStack(spacing: 0) {
+                    HStack(spacing: 4) {
+                        Button { self.system = nil } label: { Sprite("arrow", 21).scaleEffect(x: -1).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .accessibilityLabel("Back to the Hub").accessibilityIdentifier("hub.back")
+                        Text(system.name).font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                    }.padding(.horizontal, 4)
+                    ScrollView { page(system).page() }.scrollBounceBehavior(.basedOnSize)
+                }
+                .id(system).accessibilityElement(children: .contain).accessibilityIdentifier("hub.page." + system.rawValue)
+                .onAppear { game.opened(system) }
+                .onChange(of: hub.breakthroughs.open.isEmpty) { game.opened(system) }
+            } else { tiles }
+        }.feedback(problem, id: "offer.changed") { problem = nil }
+        .onChange(of: system) { problem = nil }
+    }
+    @ViewBuilder private func page(_ system: HubSystem) -> some View {
+        switch system {
+        case .jobs: JobsView(page: hub.jobs) { await tap($0) }
+        case .challenge: ChallengeView(page: hub.challenge, name: { item in rows.first { $0.item == item }?.name ?? Words.name(item.rawValue) }) { self.system = .breakthroughs }
+        case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
+        case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
+        }
+    }
+    private var rows: [BreakthroughRow] { hub.breakthroughs.open + hub.breakthroughs.chosen + hub.breakthroughs.others }
+    // @spec CLI-JOB-005, CLI-JOB-014, CLI-AUTO-007
+    @discardableResult private func tap(_ t: Tap) async -> Bool {
+        let outcome = await game.tap(t)
+        switch outcome {
+        case .saved: problem = nil; Knock.key()
+        case .priceChanged: problem = "The offer changed"
+        case .refused(let why): problem = why
+        case .notSaved: problem = Brief.notSaved
+        }
+        return outcome == .saved
+    }
+
+    // MARK: Tiles
+
+    // @spec CLI-HUB-002, CLI-HUB-009, CLI-HUB-012
+    private var tiles: some View {
+        GeometryReader { area in
+            ScrollView {
+                VStack(spacing: 8) {
+                    if let goal = hub.goal { card(goal) }
+                    if size.isAccessibilitySize { ForEach(hub.tiles, id: \.system) { tile($0) } } else {
+                        ForEach(Array(stride(from: 0, to: hub.tiles.count, by: 2)), id: \.self) { i in
+                            HStack(spacing: 8) { ForEach(hub.tiles[i..<min(i + 2, hub.tiles.count)], id: \.system) { tile($0) } }
+                        }
+                    }
+                }.padding(8).frame(maxWidth: 580).frame(maxWidth: .infinity, minHeight: area.size.height)
+            }.scrollBounceBehavior(.basedOnSize)
+        }
+    }
+    // @spec CLI-HUB-011
+    private func card(_ goal: HubGoal) -> some View {
+        Button(action: stages) {
+            VStack(alignment: .leading, spacing: 6) {
+                Ends {
+                    Text(goal.threshold == nil ? goal.name : "Next at " + goal.name).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
+                } end: {
+                    HStack(spacing: 4) { Text("Stages"); Sprite("arrow", 16) }.font(.pixel(19)).foregroundStyle(Color.faint)
+                }
+                if !goal.brings.isEmpty { Text(goal.brings).font(.pixel(27)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6) }
+                HStack(spacing: 3) {
+                    let next = goal.marks.firstIndex(of: false)
+                    ForEach(goal.marks.indices, id: \.self) { i in Rectangle().fill(goal.marks[i] ? Color.sky : i == next ? .gold : Color.dim).frame(height: 8) }
+                }
+            }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.deck).border(Color.sky, width: 2).contentShape(Rectangle())
+        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(goal.spoken).accessibilityHint("Shows every stage").accessibilityIdentifier("hub.goal")
+    }
+    // @spec CLI-HUB-003, CLI-HUB-005, CLI-HUB-006, CLI-HUB-008, CLI-HUB-009
+    private func tile(_ t: HubTile) -> some View {
+        let hue = t.system.color
+        return Button { system = t.system } label: {
+            VStack(spacing: 6) {
+                Sprite(Art.system(t.system), 34, tint: t.closed ? Color.dull : hue)
+                Text(t.name).font(.pixel(24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
+                HStack(spacing: 4) {
+                    if t.closed { Sprite("lock", 16, tint: .faint) }
+                    Text(t.line).font(.pixel(19)).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5).foregroundStyle(Color.faint)
+                }
+                // Its place stays, so a tile looks the same with a job and without.
+                Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1)
+            }.padding(10).frame(maxWidth: .infinity, minHeight: 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
+                .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
+                .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
+                .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, 9).padding(.trailing, 6) } }
+                .contentShape(Rectangle())
+        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(t.spoken).accessibilityIdentifier("hub.tile." + t.system.rawValue)
+    }
+}
+/// What a system will do and what opens it.
+// @spec CLI-HUB-010
+private struct Closed: View {
+    let text: String
+    var body: some View {
+        VStack(spacing: 12) { Sprite("lock", 43); Text(text).multilineTextAlignment(.center) }.padding(.vertical, 12).frame(maxWidth: .infinity).card()
+            .accessibilityElement(children: .combine).accessibilityIdentifier("hub.closed")
+    }
+}
+/// A row of a page with its symbol, two lines and what stands at the end.
+private struct Line<End: View>: View {
+    let art: String, hue: Color, name: String, about: String
+    @ViewBuilder let end: End
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    var body: some View {
+        (size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+            HStack(spacing: 8) {
+                Sprite(art, 26, tint: hue).frame(width: size.isAccessibilitySize ? nil : 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name).font(.pixel(24)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
+                    if !about.isEmpty { Text(about).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.7) }
+                }
+                if !size.isAccessibilitySize { Spacer(minLength: 0) }
+            }
+            end
+        }
+    }
+}
+
+// MARK: Jobs
+
+// @spec CLI-JOB-001, CLI-JOB-002, CLI-JOB-003, CLI-JOB-004, CLI-JOB-007, CLI-JOB-009, CLI-JOB-018
+private struct JobsView: View {
+    let page: JobsPage, tap: (Tap) async -> Bool
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    @State private var fresh = FreshKeys(since: -.infinity)
+    @State private var touched: (at: Double, offer: JobOffer)?
+    @State private var starting = false
+    @State private var started = 0
+    private static var now: Double { ProcessInfo.processInfo.systemUptime }
+    var body: some View {
+        if let closed = page.closed { Closed(text: closed) } else {
+            VStack(spacing: 8) {
+                (size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                    ForEach(page.slots.indices, id: \.self) { slot(page.slots[$0], $0) }
+                }.burst(started, .sea)
+                ForEach(page.offers.indices, id: \.self) { offer(page.offers[$0]) }
+                kinds
+            }.onChange(of: page.offers.map(\.item)) { fresh.since = Self.now }
+        }
+    }
+    @ViewBuilder private func slot(_ s: JobSlot, _ i: Int) -> some View {
+        if let item = s.item, let name = s.name {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) { Sprite(Art.work(item.rawValue), 21, tint: .sea); Text(name).lineLimit(1).minimumScaleFactor(0.6) }
+                Text(fineSpan(s.seconds ?? 0)).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.6)
+                Text(s.pays ?? "").font(.pixel(19)).lineLimit(1).minimumScaleFactor(0.6)
+                Meter(share: s.share, color: .sea)
+            }.padding(8).frame(maxWidth: .infinity, minHeight: 104, alignment: .leading).background(Color.deck).border(Color.sea, width: 2)
+                .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(s.spoken).accessibilityIdentifier("job.running." + item.rawValue)
+        } else {
+            Text("Free").foregroundStyle(Color.faint).padding(8).frame(maxWidth: .infinity, minHeight: 104)
+                .overlay { Rectangle().strokeBorder(Color.edge, style: .init(lineWidth: 2, dash: [6, 4])) }
+                .accessibilityLabel(s.spoken).accessibilityIdentifier("job.slot.\(i + 1)")
+        }
+    }
+    private func offer(_ o: JobOffer) -> some View {
+        let cycles = o.pays.hasSuffix(" Cycles")
+        return Line(art: Art.work(o.item.rawValue), hue: .sea, name: o.name, about: span(o.seconds) + " at most") {
+            HStack(spacing: 8) {
+                VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(cycles ? String(o.pays.dropLast(7)) : o.pays.replacingOccurrences(of: " of ", with: " ")).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
+                        if cycles { Sprite("coin", 16) }
+                    }
+                    if let n = o.insights { HStack(spacing: 4) { Text("+\(n)").foregroundStyle(Color.violet); Sprite("gem", 16) } }
+                }.font(.pixel(20)).frame(minWidth: size.isAccessibilitySize ? nil : 138, maxWidth: size.isAccessibilitySize ? .infinity : 138, alignment: size.isAccessibilitySize ? .leading : .trailing)
+                    .accessibilityHidden(true)
+                Button(o.busy ? "Busy" : "Start") { start(o) }
+                    .buttonStyle(ArcadeKey(color: .sea) { down in if down { touched = (Self.now, o) } })
+                    .disabled(o.busy).accessibilityLabel((o.busy ? "Busy. " : "Start ") + o.spoken).accessibilityIdentifier("job.start." + o.item.rawValue)
+            }
+        }.padding(8).frame(maxWidth: .infinity, minHeight: 80, maxHeight: size.isAccessibilitySize ? nil : 80).background(Color.raised).border(Color.edge, width: 2)
+            .accessibilityElement(children: .contain)
+    }
+    private func start(_ now: JobOffer) {
+        // A quick tap acts before its touch is told, and then the offer on screen is the one that was meant.
+        let touch = touched ?? (Self.now, now)
+        touched = nil
+        guard !starting, fresh.accepts(touch: touch.at) else { return }
+        starting = true
+        Task {
+            if await tap(.startJob(touch.offer.item, pay: touch.offer.pay)) { fresh.since = Self.now; started += 1 }
+            starting = false
+        }
+    }
+    private var kinds: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 4), count: size.isAccessibilitySize ? 5 : max(1, page.kinds.count)), spacing: 6) {
+            ForEach(page.kinds, id: \.item) { k in
+                Sprite(Art.work(k.item.rawValue), 21, tint: k.done > 0 ? .sea : Color.dull).frame(maxWidth: .infinity, minHeight: 30)
+                    .overlay(alignment: .bottomTrailing) { if k.done > 0 { Sprite("check", 16) } }
+                    .accessibilityElement().accessibilityLabel(k.spoken).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("job.kind." + k.item.rawValue)
+            }
+        }
+    }
+}
+
+// MARK: Challenge
+
+// @spec CLI-JOB-010, CLI-JOB-011
+private struct ChallengeView: View {
+    let page: ChallengePage, name: (Item) -> String, show: () -> Void
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    var body: some View {
+        if let closed = page.closed { Closed(text: closed) } else {
+            VStack(spacing: 8) {
+                VStack(spacing: 10) {
+                    Sprite("peak", 86, tint: .gold)
+                    Text(page.name).font(.pixel(28)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                    Meter(share: page.share).padding(.top, 2)
+                    HStack {
+                        Text("\(Int(page.share * 100))%"); Spacer(minLength: 8)
+                        Text(page.done ? "Done" : page.seconds.map { "About " + Brief.wait($0) } ?? "")
+                    }.font(.pixel(21)).foregroundStyle(Color.faint)
+                }.card(.gold).accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
+                    .accessibilityLabel("\(page.name). " + (page.done ? "Done." : "\(Int(page.share * 100))% done." + (page.seconds.map { " About \(Words.span($0)) left." } ?? ""))).accessibilityIdentifier("challenge")
+                if !page.done { ForEach(page.faster, id: \.self) { line in
+                    HStack(spacing: 8) { Sprite(line.hasPrefix("Overclock") ? "bolt" : "stack", 21, tint: line.hasPrefix("Overclock") ? .gold : .sea); Text(line).font(.pixel(21)) }.card().accessibilityElement(children: .combine)
+                } }
+                if !page.leads.isEmpty {
+                    Text(page.done ? "It led to" : "Then choose one").font(.pixel(19)).foregroundStyle(Color.faint).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                    (size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                        ForEach(page.leads, id: \.self) { item in
+                            Button(action: show) {
+                                VStack(spacing: 6) { Sprite(Art.work(item.rawValue), 26, tint: .violet); Text(name(item)).font(.pixel(19)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+                                    .padding(8).frame(maxWidth: .infinity, minHeight: 84, maxHeight: size.isAccessibilitySize ? nil : .infinity).background(Color.deck).border(Color.edge, width: 2).contentShape(Rectangle())
+                            }.accessibilityLabel(name(item)).accessibilityHint("Shows what it does").accessibilityIdentifier("challenge.leads." + item.rawValue)
+                        }
+                    }.fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: Breakthroughs
+
+// @spec CLI-JOB-012, CLI-JOB-013, CLI-JOB-014, CLI-JOB-015
+private struct BreakthroughsView: View {
+    let page: BreakthroughsPage, tap: (Tap) async -> Bool
+    @State private var asked: (row: BreakthroughRow, offered: [Item])?
+    var body: some View {
+        VStack(spacing: 8) {
+            if let closed = page.closed { Closed(text: closed) }
+            if !page.open.isEmpty { Text("Choose one. It stays for good.").font(.pixel(19)).foregroundStyle(Color.faint).frame(maxWidth: .infinity, alignment: .leading) }
+            ForEach(page.open, id: \.item) { row in
+                VStack(alignment: .leading, spacing: 5) {
+                    Line(art: Art.work(row.item.rawValue), hue: .violet, name: row.name, about: row.about) {
+                        Button("Choose") { asked = (row, page.open.map(\.item)) }.buttonStyle(ArcadeKey(color: .violet)).accessibilityLabel("Choose " + row.spoken).accessibilityIdentifier("breakthrough.choose." + row.item.rawValue)
+                    }
+                    ForEach(row.changes, id: \.value) { ChangeRow(change: $0) }
+                }.card().accessibilityElement(children: .contain)
+            }
+            ForEach(page.chosen, id: \.item) { row in
+                Line(art: Art.work(row.item.rawValue), hue: .violet, name: row.name, about: row.about) { Sprite("check", 32) }.card(.violet)
+                    .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel("Chosen. " + row.spoken).accessibilityIdentifier("breakthrough.chosen." + row.item.rawValue)
+            }
+            if page.open.isEmpty {
+                ForEach(page.others, id: \.item) { row in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Line(art: Art.work(row.item.rawValue), hue: .faint, name: row.name, about: row.about) { EmptyView() }
+                        if let next = row.next { Text(next).font(.pixel(18)).foregroundStyle(Color.gold) }
+                    }.card().accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(row.spoken).accessibilityIdentifier("breakthrough.other." + row.item.rawValue)
+                }
+            }
+        }
+        .ask(asked.map { "Choose \($0.row.name)?" } ?? "", Binding { asked != nil } set: { if !$0 { asked = nil } }, detail: asked?.row.question, detailID: "breakthrough.question",
+             (asked.map { a in [Answer("Choose", "breakthrough.confirm") { Task { if await tap(.breakthrough(a.row.item, offered: a.offered)) { Knock.reward() } } }] } ?? []) + [Answer("Cancel", "breakthrough.cancel", .other)])
+        .onChange(of: page.open.map(\.item)) { asked = nil }
+    }
+}
+
+// MARK: Automation
+
+/// Every tap is saved at once, and the switches show what is saved.
+// @spec CLI-AUTO-001, CLI-AUTO-002, CLI-AUTO-003, CLI-AUTO-004, CLI-AUTO-005, CLI-AUTO-006, CLI-AUTO-007, CLI-AUTO-010, CLI-AUTO-011
+private struct AutomationView: View {
+    let page: AutomationPage, openSkill: (Item) -> Void, tap: (Tap) async -> Bool
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    @State private var last: Task<Void, Never>?
+    var body: some View {
+        VStack(spacing: 8) {
+            if let idle = page.idle { Text(idle).font(.pixel(21)).frame(maxWidth: .infinity, alignment: .leading).card(.gold).accessibilityIdentifier("automation.idle") }
+            if let closed = page.closed { Closed(text: closed) }
+            ForEach(page.rows, id: \.kind) { row in
+                if let needs = row.needs {
+                    Button { openSkill(needs.item) } label: {
+                        HStack(spacing: 8) {
+                            Sprite("lock", 21, tint: .faint)
+                            Text(row.name).foregroundStyle(Color.faint); Spacer(minLength: 4)
+                            Text(needs.name).font(.pixel(20)).foregroundStyle(Color.violet).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6); Sprite("arrow", 16)
+                        }.frame(minHeight: 36).card().contentShape(Rectangle())
+                    }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel("\(row.name). \(row.line)").accessibilityHint("Shows the skill").accessibilityIdentifier("automation.skill." + needs.item.rawValue)
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Ends {
+                            HStack(spacing: 8) { Sprite(["orders": "hammer", "nextJob": "stack", "overclock": "bolt"][row.kind.rawValue] ?? "loop", 21); Text(row.name).font(.pixel(24)) }
+                        } end: { Text(row.line).font(.pixel(19)).foregroundStyle(Color.faint) }
+                            .accessibilityElement(children: .combine).accessibilityIdentifier("automation." + row.kind.rawValue)
+                        switch row.kind {
+                        case .orders: if let o = page.orders { orders(o) }
+                        case .nextJob: if let on = page.nextJob { toggle("Start the next job", on, "automation.next") { .nextJob($0) } }
+                        case .overclock: EmptyView()
+                        }
+                    }.card()
+                }
+            }
+        }
+    }
+    @ViewBuilder private func orders(_ o: OrderSettings) -> some View {
+        toggle("Parts", o.parts, "automation.parts") { .orders(.parts($0)) }
+        toggle("Upgrades", o.upgrades, "automation.upgrades") { .orders(.upgrades($0)) }
+        toggle("Designs", o.designs, "automation.designs") { .orders(.designs($0)) }
+        Text("Cycles to keep").font(.pixel(20)).foregroundStyle(Color.faint).padding(.top, 4)
+        (size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 4))) {
+            ForEach(OrdersPanel.reserves, id: \.self) { bps in
+                Button(Words.percent(bps)) { send(.orders(.reserve(bps))) }.buttonStyle(Chip(on: bps == o.reserveBps, color: .sky))
+                    .accessibilityLabel("Keep \(Words.percent(bps)) of your Cycles").accessibilityAddTraits(bps == o.reserveBps ? .isSelected : []).accessibilityIdentifier("automation.keep.\(bps)")
+            }
+        }
+    }
+    private func toggle(_ title: String, _ on: Bool, _ id: String, _ make: @escaping (Bool) -> Tap) -> some View {
+        Toggle(title, isOn: Binding { on } set: { send(make($0)) }).toggleStyle(PixelToggle()).accessibilityValue(on ? "On" : "Off").accessibilityIdentifier(id)
+    }
+    /// One after the other, in the order of the taps.
+    // @spec CLI-AUTO-008
+    private func send(_ t: Tap) {
+        let before = last
+        last = Task { await before?.value; _ = await tap(t) }
+    }
+}
+#endif

@@ -8,7 +8,7 @@ public struct HubTile: Sendable, Equatable { public var system: HubSystem, name:
 /// The card above the tiles. `marks` has one entry for each stage of the rules and says whether it is reached.
 public struct HubGoal: Sendable, Equatable { public var name: String, threshold: Amount?, share: Double, brings: String, marks: [Bool], spoken: String }
 /// One slot for a job. Everything is missing while it is free.
-public struct JobSlot: Sendable, Equatable { public var spoken: String, item: Item? = nil, name: String? = nil, seconds: Int? = nil, pays: String? = nil }
+public struct JobSlot: Sendable, Equatable { public var spoken: String, item: Item? = nil, name: String? = nil, seconds: Int? = nil, pays: String? = nil, share = 0.0 }
 /// `pay` is what the engine's quote says, in thousandths of a Cycle or of a second. `insights` is missing once the kind is done.
 public struct JobOffer: Sendable, Equatable { public var item: Item, name: String, seconds: Int, pay: String, pays: String, insights: Int?, busy: Bool, spoken: String }
 public struct JobKind: Sendable, Equatable { public var item: Item, name: String, done: Int, spoken: String }

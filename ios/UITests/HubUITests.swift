@@ -43,7 +43,7 @@ import XCTest
     }
     // @spec CLI-HUB-011
     func testTheGoalLeadsToTheListOfStages() {
-        let app = scenario("hub.closed"); app.go("tab.hub"); app.says("hub.goal", "Data Center II", "Networking")
+        let app = scenario("hub.closed"); app.go("tab.hub"); app.says("hub.goal", "Data Center step 2", "Networking")
         app.go("hub.goal"); app.show("page"); app.says("page", "Edge Network")
     }
     // @spec CLI-HUB-009, CLI-HUB-008
@@ -67,7 +67,7 @@ import XCTest
     // @spec CLI-JOB-013
     func testABreakthroughAsksOnce() {
         let app = scenario("hub.choice"); app.go("tab.hub"); app.says("hub.tile.breakthroughs", "ready"); app.go("hub.tile.breakthroughs", "breakthrough.choose.photonic")
-        app.says("breakthrough.question", "Photonic links"); app.go("breakthrough.cancel"); app.absent("breakthrough.question"); app.show("breakthrough.choose.photonic")
+        app.says("breakthrough.question", "stays for good"); app.go("breakthrough.cancel"); app.absent("breakthrough.question"); app.show("breakthrough.choose.photonic")
         app.go("breakthrough.choose.photonic", "breakthrough.confirm"); app.show("breakthrough.chosen.photonic"); app.absent("breakthrough.choose.stacked")
     }
     // @spec CLI-AUTO-001, CLI-AUTO-005, CLI-AUTO-011

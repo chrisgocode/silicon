@@ -67,6 +67,31 @@ import XCTest
         XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), ids.filter { $0 != "plan.row.lowPower" })
     }
 
+    // @spec CLI-EDIT-001, CLI-EDIT-002, CLI-EDIT-004, CLI-EDIT-006, CLI-EDIT-007, CLI-EDIT-009, CLI-EDIT-019, CLI-EDIT-024, CLI-EDIT-027
+    func testAPlanThatCannotBeSavedStaysOpenAsItWas() {
+        let app = scenario("planWriteFails")
+        app.go("tab.lab", "plan.edit")
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'plan.row.'"))
+        app.go("plan.earlier.lowPower")
+        let mine = rows.allElementsBoundByIndex.map(\.identifier)
+        app.go("plan.cancel")
+        app.show("keepEditing", "discard")
+        app.go("keepEditing")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), mine)
+        app.go("plan.save")
+        // The first write is slow and fails. Until then nothing on the page answers.
+        app.buttons["plan.cancel"].coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+        app.show("plan.error")
+        app.absent("discard")
+        XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), mine)
+        app.go("plan.save")
+        app.show("plan.edit")
+        app.go("plan.edit")
+        XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), mine)
+    }
+
     // @spec CLI-TREE-001, CLI-TREE-002, CLI-TREE-003, CLI-TREE-004, CLI-TREE-005
     func testOlderRulesStayPlayableUntilSyncSuppliesSkills() {
         for version in 1...3 {
@@ -173,66 +198,35 @@ import XCTest
 }
 
 @MainActor final class OrderJourneyTests: XCTestCase {
-    // @spec CLI-EDIT-001, CLI-EDIT-002, CLI-EDIT-003, CLI-EDIT-004, CLI-EDIT-009, CLI-EDIT-019, CLI-EDIT-021, CLI-EDIT-025
-    func testKeepEditingDoesNotAuthorizeOrdersDuringAnAbsence() {
+    // @spec CLI-AUTO-002, CLI-AUTO-006, CLI-AUTO-007, CLI-AUTO-009
+    func testEveryTapIsSavedAndHoldsForTheAbsence() {
         let app = scenario("ordersOffHourAway")
-        app.go("tab.skills", "orders.edit", "orders.parts", "tab.skills")
-        app.show("keepEditing", "discard")
+        app.go("tab.hub", "hub.tile.automation")
+        XCTAssertEqual(app.element("automation.parts").value as? String, "Off")
+        app.go("automation.parts", "automation.keep.2500")
+        XCTAssertTrue(app.element("automation.parts").wait(for: \.isHittable, toEqual: true, timeout: 3))
+        XCTAssertEqual(app.element("automation.parts").value as? String, "On")
+        XCTAssertTrue(app.element("automation.keep.2500").isSelected)
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertTrue(app.element("keepEditing").wait(for:\.isHittable,toEqual:true,timeout:3))
-        // The return window stands in front of the tab that was left.
-        app.go("keepEditing")
-        app.says("return.orders", "off")
-        app.show("return.summary", "orders.skipped")
-        app.go("continue")
-        app.show("orders.parts")
-        XCTAssertEqual(app.element("orders.parts").value as? String, "1")
-        XCUIDevice.shared.press(.home)
-        app.activate()
-        app.go("continue")
-        XCTAssertTrue(app.element("tab.build").wait(for:\.isHittable,toEqual:true,timeout:3))
-        app.go("tab.build", "discard")
-        XCTAssertTrue(app.buttons["tab.build"].isSelected)
-        app.go("tab.skills", "orders.edit")
-        XCTAssertEqual(app.element("orders.parts").value as? String, "0")
-    }
-
-    // @spec CLI-EDIT-013, CLI-EDIT-022, CLI-EDIT-023, CLI-EDIT-026
-    func testReviewAppliesAllFourValuesOnlyAgainstTheDisplayedBase() {
-        let app = scenario("twiceReplacedOrders")
-        app.go("tab.skills", "orders.edit", "orders.parts", "orders.keep.2500")
-        app.says("orders.reserve", "25")
-        // The two remote changes arrive during Done and the first Apply, respectively.
-        app.go("orders.done")
-        app.says("orders.current", "10")
-        app.says("orders.proposed", "25")
-        app.show("discard")
-        app.go("orders.apply")
-        app.says("orders.current", "75")
-        app.go("orders.apply")
-        app.show("orders.edit")
+        app.show("return.summary"); app.go("continue")
+        // The page is still open, and leaving asks nothing.
+        XCTAssertEqual(app.element("automation.parts").value as? String, "On")
+        app.go("tab.build"); XCTAssertTrue(app.buttons["tab.build"].isSelected)
         app.resumeSave()
-        app.go("tab.skills", "orders.edit")
-        app.says("orders.reserve", "25")
-        for (id, value) in [("parts", "1"), ("upgrades", "0"), ("designs", "0")] {
-            XCTAssertEqual(app.element("orders." + id).value as? String, value)
-        }
+        app.go("tab.hub", "hub.tile.automation")
+        XCTAssertEqual(app.element("automation.parts").value as? String, "On")
+        XCTAssertTrue(app.element("automation.keep.2500").isSelected)
     }
-
-    // @spec CLI-EDIT-006, CLI-EDIT-007, CLI-EDIT-024, CLI-EDIT-027
-    func testNavigationWaitsForTheWriteAndFailureLeavesTheDraftEditable() {
-        let app = scenario("slowFirstOrderWriteFails")
-        app.go("tab.skills", "orders.edit", "orders.parts", "orders.done")
-        app.disabled("orders.done")
-        app.absent("discard")
-        app.go("tab.build")
-        app.show("orders.error", "orders.retry")
-        XCTAssertTrue(app.element("tab.skills").isSelected)
-        XCTAssertEqual(app.element("orders.parts").value as? String, "1")
-        app.go("orders.retry")
-        app.resumeSave()
-        app.go("tab.skills", "orders.edit")
-        XCTAssertEqual(app.element("orders.parts").value as? String, "1")
+    // @spec CLI-AUTO-007
+    func testATapThatCannotBeSavedShowsTheSavedValueAgain() {
+        let app = scenario("orderWriteFails")
+        app.go("tab.hub", "hub.tile.automation")
+        let before = app.element("automation.upgrades").frame
+        app.go("automation.parts"); app.says("offer.changed", "Not saved")
+        XCTAssertEqual(app.element("automation.parts").value as? String, "Off")
+        XCTAssertEqual(app.element("automation.upgrades").frame, before)
+        app.go("save.warning"); app.go("offer.changed", "automation.parts")
+        XCTAssertEqual(app.element("automation.parts").value as? String, "On")
     }
 }

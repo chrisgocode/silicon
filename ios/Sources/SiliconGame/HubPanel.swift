@@ -63,7 +63,7 @@ private struct Desk {
         guard opened else { return JobsPage(closed: "Jobs pay Cycles, Insights or lab time and open with \(Words.name(c.tasks.from)).") }
         let running = n.tasks.running.map { r in
             let k = kind(r.item), seconds = left(r), pay = pays(k, Digits.over1M(r.pay, tasks.pay)), name = k?.name ?? Words.name(r.item)
-            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay)
+            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay, share: share(r.done, r.size))
         }
         let free = max(0, tasks.slots - running.count)
         let offers = try onOffer.compactMap { k -> JobOffer? in
@@ -118,7 +118,7 @@ private struct Desk {
         var page = BreakthroughsPage(); let offered = offered
         page.open = try offered.map { b in
             var r = row(b); r.changes = Change.all(try machine.quote(Move(kind: "chooseBreakthrough", item: b.item))).filter { $0.before != $0.after }
-            r.question = "\(b.name)? " + (undone == nil ? "A later update brings the next choice." : "The others come back with the next Challenge.")
+            r.question = "It stays for good. " + (undone == nil ? "A later update brings the next choice." : "The others come back with the next Challenge.")
             r.spoken += r.changes.map { " \($0.text)." }.joined()
             return r
         }
@@ -179,8 +179,8 @@ extension AutomationPage {
             if has(.nextJob) { nextJob = s.tasks.auto }
             if orders.map({ $0.parts || $0.upgrades || $0.designs }) == true || nextJob == true || has(.overclock) { return }
         }
-        idle = "The machine does nothing by itself."
-        if !rows.contains(where: { $0.needs == nil }) { closed = "The machine works by itself while you are away once you learn a skill for it." }
+        if rows.contains(where: { $0.needs == nil }) { idle = "The machine does nothing by itself." }
+        else { closed = "The machine works by itself while you are away once you learn a skill for it." }
     }
 }
 extension HubGoal {

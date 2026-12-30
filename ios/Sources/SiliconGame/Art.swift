@@ -4,14 +4,27 @@ import Foundation
 // @spec CLI-LAY-023
 enum Art {
     private static let own = [
-        "core": "chip", "memory": "ram", "supply": "plug", "clock": "clock", "branch": "fork", "vector": "twin", "balancing": "scale", "bandwidth": "fast", "prefetch": "fetch", "cache": "stack", "correction": "shield",
+        "core": "chip", "memory": "ram", "supply": "plug", "link": "link", "clock": "clock", "branch": "fork", "vector": "twin", "balancing": "scale", "bandwidth": "fast", "prefetch": "fetch", "cache": "stack", "correction": "shield",
         "regulator": "gear", "cooler": "fan", "capacitor": "plates", "voltage": "pulse", "standby": "moon", "hotswap": "loop",
-        "parallelism": "lanes", "lithography": "mask", "lowPower": "leaf", "pipelining": "pipe", "cooling": "snow", "distributed": "nodes"
+        "fiber": "pulse", "hypervisor": "grid", "routing": "lanes", "edgeCache": "save", "smartGrid": "nodes", "decoding": "tune", "learningRate": "up",
+        "parallelism": "lanes", "lithography": "mask", "lowPower": "leaf", "pipelining": "pipe", "cooling": "snow", "distributed": "nodes", "networkTheory": "link", "quantumAlgorithms": "crystal"
     ]
     private static let raised = [
-        "core": "chip", "memory": "ram", "supply": "plug", "production": "up", "operations": "wave", "cycles": "coin", "away": "moon", "awaySeconds": "moon", "overclock": "bolt", "overclockSeconds": "bolt", "overclockLength": "bolt",
+        "core": "chip", "memory": "ram", "supply": "plug", "link": "link", "production": "up", "operations": "wave", "cycles": "coin", "away": "moon", "awaySeconds": "moon", "overclock": "bolt", "overclockSeconds": "bolt", "overclockLength": "bolt",
         "partPrices": "hammer", "researchTime": "flask", "levels": "plus"
     ]
+    // @spec CLI-LAY-023, CLI-JOB-007, CLI-TREE-022
+    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop"]
+    private static let learned = [
+        "dense": "chip", "wide": "grid", "planes": "ram", "masks": "up", "twin": "twin", "scaling": "wave", "longBurst": "clock", "hotBurst": "fire", "nightMode": "moon", "recovery": "battery", "deepSleep": "night", "redline": "bolt",
+        "labs": "flask", "notes": "book", "refinement": "lab", "secondLab": "tune", "quick": "fast", "thorough": "crystal", "orders": "bot", "autoclock": "loop", "tuning": "link", "rhythm": "gear", "autopilot": "target", "teamwork": "star",
+        "lanes": "lanes", "secondJob": "stack", "reputation": "shield", "autoJobs": "autojob", "bundles": "bundle", "priority": "pulse"
+    ]
+    private static let work = ["weather": "leaf", "traffic": "lanes", "search": "target", "proteins": "nodes", "crash": "shield", "speech": "wave", "primes": "grid", "galaxies": "star", "medicine": "flask", "photonic": "link", "stacked": "grid", "errorFree": "shield"]
+    static func system(_ s: HubSystem) -> String { hub[s]! }
+    static func skill(_ id: String) -> String { learned[id] ?? "grid" }
+    /// A job or a Breakthrough.
+    static func work(_ id: String) -> String { work[id] ?? "grid" }
     /// An entry that this app has never heard of shows what it raises.
     static func symbol(_ id: String, raises: String = "") -> String { own[id] ?? raised[raises] ?? "grid" }
 }

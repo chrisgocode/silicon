@@ -50,7 +50,7 @@ struct StageLadder: View {
 /// Stages that were reached, or a move to new rules. Opened from the stage notice on Machine.
 // @spec CLI-UI-028, CLI-UI-029, CLI-UI-031, CLI-UI-032
 struct StageCard: View {
-    let card: Card, close: () -> Void
+    let card: Card, open: (HubSystem) -> Void, tree: () -> Void, close: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if card.kind == .newRules { Text("New rules").font(.pixel(28)).foregroundStyle(Color.gold).accessibilityAddTraits(.isHeader) }
@@ -61,6 +61,12 @@ struct StageCard: View {
                     if !stage.opens.isEmpty { line("lock", "Opens " + Words.list(stage.opens), "Opens " + Words.list(stage.opens)) }
                 }.card()
             }
+            // @spec CLI-UI-131, CLI-UI-132
+            if card.kind == .stages, let away = card.away { line("moon", "Works for up to \(away) while away", "The machine now works for up to \(away) while you are away") }
+            ForEach(card.links, id: \.self) { system in
+                key(Art.system(system), system.color, "Open " + system.name, "card.link." + system.rawValue) { open(system) }
+            }
+            ForEach(card.branches, id: \.self) { name in key("tree", nil, "\(name.capitalized) skills", "card.branch") { tree() } }
             if card.kind == .newRules { Text(card.text).font(.pixel(21)) }
             else {
                 if let paid = card.insights { line("gem", "+" + Words.insights(paid), "You received " + Words.insights(paid)) }
@@ -68,6 +74,9 @@ struct StageCard: View {
             }
             Button("Continue", action: close).buttonStyle(ArcadeKey(color: .sea, wide: true)).accessibilityIdentifier("card.close")
         }.accessibilityElement(children: .contain).accessibilityIdentifier("card.details")
+    }
+    private func key(_ art: String, _ hue: Color?, _ text: String, _ id: String, _ work: @escaping () -> Void) -> some View {
+        Button(action: work) { HStack(spacing: 8) { Sprite(art, 21, tint: hue); Text(text); Spacer(minLength: 0); Sprite("arrow", 16) } }.buttonStyle(ArcadeKey(color: hue ?? .violet, filled: false, wide: true)).accessibilityIdentifier(id)
     }
     private func line(_ icon: String, _ text: String, _ spoken: String) -> some View {
         HStack(spacing: 8) { Sprite(icon, 21); Text(text) }.accessibilityElement(children: .ignore).accessibilityLabel(spoken).accessibilityAddTraits(.isStaticText)

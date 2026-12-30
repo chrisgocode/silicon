@@ -3,7 +3,7 @@ import SwiftUI
 
 struct BuildState {
     var visible: [String:[Item]] = [:]
-    var earlyDesigns = false, filter = "open", openOrder: [Upgrade] = []
+    var filter = "open", openOrder: [Upgrade] = []
     var positions: [String:Item] = [:]
     var offsets: [String:CGFloat] = [:]
     mutating func focus(_ item: Item?, in key: String) {
@@ -12,9 +12,24 @@ struct BuildState {
     }
     var error: (Item,String)?
 }
+extension Need {
+    // @spec CLI-UI-126
+    var owns: String { has?.short ?? String(owned) }
+    var asks: String { wanted?.short ?? String(count) }
+    var lacks: String {
+        if met { return "0" }
+        if let has, let wanted { return Amount(Digits.subtract(wanted.exact, has.exact)).short }
+        return String(count - owned)
+    }
+    var met: Bool { if let has, let wanted { Digits.atLeast(has.exact, wanted.exact) } else { owned >= count } }
+}
 struct Workbench: View {
     let game: Game
+    /// Designs has a tab of its own with the same tiles.
+    let designs: Bool
     @Binding var state: BuildState
+    /// Leads to a part in Build.
+    var build: (Item) -> Void = { _ in }
     @SwiftUI.Environment(\.dynamicTypeSize) var size
     @State private var details: Upgrade?
     @State private var pressed: Upgrade?
@@ -22,9 +37,11 @@ struct Workbench: View {
     @State private var showBatches = false
     @State private var bought: [Item: Int] = [:]
     var panel: Panel { game.screen.panel }
-    var groups: [PartGroup] { panel.sections.isEmpty ? [.compute,.designs] : panel.sections.map(\.section) }
-    var group: PartGroup { panel.sections.isEmpty ? (state.earlyDesigns ? .designs : .compute) : game.screen.section ?? .compute }
-    var section: SectionPanel? { panel.sections.first { $0.section == group } ?? (group == .designs ? panel.designs : nil) }
+    /// Empty until a stage divides the machine into sections.
+    // @spec CLI-UI-033, CLI-UI-127
+    var groups: [PartGroup] { panel.sections.map(\.section).filter { $0 != .designs } }
+    var group: PartGroup { designs ? .designs : groups.first { $0 == game.screen.section } ?? .compute }
+    var section: SectionPanel? { designs ? panel.workshop : panel.sections.first { $0.section == group } }
     var key: String { group == .designs ? state.filter : group.rawValue }
     var rows: [Upgrade] {
         guard group == .designs else { return section?.rows ?? panel.upgrades }
@@ -43,11 +60,20 @@ struct Workbench: View {
     // @spec CLI-NAV-006, CLI-NAV-007, CLI-NAV-008, CLI-LAY-009, CLI-LAY-014, CLI-BUY-005, CLI-BUY-006, CLI-BUY-021
     var body: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 2) {
-                ForEach(groups,id:\.self) { g in
-                    let label = panel.sections.isEmpty && g == .compute ? "Parts" : g.rawValue.capitalized
-                    let mine = panel.sections.first { $0.section == g } ?? (g == .designs ? panel.designs : nil)
-                    chip(label,"section."+g.rawValue,g == group,mark: mine?.affordable == true) { select(g) }
+            // @spec CLI-UI-128, CLI-UI-037
+            if !designs && !groups.isEmpty {
+                HStack(spacing: 2) {
+                    ForEach(groups,id:\.self) { g in
+                        let mine = panel.sections.first { $0.section == g }, hue = Color(hex: Palette.section(g))
+                        Button { select(g) } label: {
+                            VStack(spacing: 0) {
+                                HStack(spacing: 4) { if !size.isAccessibilitySize { Sprite(["compute": "chip", "memory": "ram", "power": "plug", "network": "link"][g.rawValue]!, 16, tint: hue) }; Text(g.rawValue.capitalized).font(.pixel(19)) }
+                                Text("\(mine?.share ?? 0)%").font(.pixel(16)).foregroundStyle(Color.faint)
+                            }
+                        }.buttonStyle(Chip(on: g == group, color: hue, mark: mine?.affordable == true))
+                            .accessibilityLabel("\(g.rawValue.capitalized), \(mine?.share ?? 0)% of production").accessibilityValue(mine?.affordable == true ? "You can afford something here" : "")
+                            .accessibilityIdentifier("section."+g.rawValue).accessibilityAddTraits(g == group ? .isSelected : [])
+                    }
                 }
             }
             if group == .designs {
@@ -116,9 +142,8 @@ struct Workbench: View {
         Button(text, action: action).buttonStyle(Chip(on: on, mark: mark)).accessibilityValue(mark ? "You can afford something here" : "").accessibilityIdentifier(id).accessibilityAddTraits(on ? .isSelected : [])
     }
     func select(_ g: PartGroup) {
-        if group != g { state.openOrder = []; pressed = nil }
-        state.earlyDesigns = g == .designs
-        if g == .designs && state.filter != "open" { game.selectSection(g) } else { game.show(g) }
+        if group != g { pressed = nil }
+        game.show(g)
     }
     // @spec CLI-BUY-007, CLI-BUY-009, CLI-BUY-014, CLI-BUY-015
     @ViewBuilder var footer: some View {
@@ -147,10 +172,10 @@ struct Workbench: View {
                     if !closed { Text(Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea) }
                 }.frame(maxWidth: .infinity, minHeight: closed ? 26 : 48, maxHeight: closed ? nil : .infinity, alignment: .topLeading).contentShape(Rectangle())
             }.accessibilityIdentifier((built ? "built." : coming ? "closed." : "detail.") + id)
-                .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owned) owned, \(max(0,$0.count-$0.owned)) missing" }.joined(separator:", "))
+                .accessibilityLabel(u.spoken + " " + u.needs.map { "\($0.owns) owned, \($0.lacks) missing" }.joined(separator:", "))
             if group != .designs {
                 HStack(spacing: 6) {
-                    Text("Lv \(u.level)").font(.pixel(18)).foregroundStyle(Color.sky).accessibilityIdentifier("owned."+id)
+                    Text("Lv " + (u.owned?.short ?? String(u.level))).font(.pixel(18)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.sky).accessibilityIdentifier("owned."+id)
                     if let d = u.doubles { Meter(share: d.share, color: .sky); Text("×2").font(.pixel(18)).foregroundStyle(Color.faint).accessibilityHidden(true) }
                 }
             }
@@ -159,13 +184,12 @@ struct Workbench: View {
                 Text(u.brief ?? Brief.gain(u)).font(.pixel(19)).foregroundStyle(Color.sea).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("effect."+id)
                 // Beside a tile with more text the gap stands above the key and not between name and effect.
                 Spacer(minLength: 0)
-                ForEach(u.needs.filter { $0.count > $0.owned },id:\.item) { need in
+                ForEach(u.needs.filter { !$0.met },id:\.item) { need in
                     Button {
-                        let g = PartGroup.allCases.first { $0.items.contains(need.item) } ?? .compute
-                        select(g); state.focus(need.item,in:key)
+                        build(need.item)
                     } label: {
-                        HStack(spacing: 4) { Text("\(Words.name(need.item.rawValue)) \(need.owned)/\(need.count)").font(.pixel(20)); Spacer(minLength: 0); Sprite("arrow", 16) }
-                    }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityLabel("\(Words.name(need.item.rawValue)), \(need.owned) of \(need.count). Build \(need.count-need.owned) more").accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
+                        HStack(spacing: 4) { Text("\(Words.name(need.item.rawValue)) \(need.owns)/\(need.asks)").font(.pixel(20)); Spacer(minLength: 0); Sprite("arrow", 16) }
+                    }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityLabel("\(Words.name(need.item.rawValue)), \(need.owns) of \(need.asks)").accessibilityHint("Shows where to build more").accessibilityIdentifier("shortage."+id+"."+need.item.rawValue)
                 }
             }
         }.padding(9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(coming ? Color.raised : Color.edge,width:2).burst(bought[u.item] ?? 0, .gold)
@@ -194,12 +218,12 @@ struct Workbench: View {
             }
         } label: {
             Group {
-                if let price = u.price, !installed { PriceTag(price: price, wait: panel.wait(for: price), count: u.levels) }
+                if let price = u.price, !installed { PriceTag(price: price, wait: panel.wait(for: price), count: u.count.map { Amount($0).short } ?? String(u.levels)) }
                 else { Text(installed ? "Installed" : "Max") }
             }.frame(minHeight: 36)
         }.buttonStyle(ArcadeKey(wide:true,onPress:{ pressed = $0 ? u : nil }))
             .disabled(installed || pending.contains(u.item) || !u.available)
-            .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \(u.levels) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
+            .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \(u.count.map(Words.grouped) ?? String(u.levels)) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
             .accessibilityValue(installed || u.available || u.price == nil ? "" : PriceTag.spoken(panel.wait(for: u.price)))
     }
     /// What an entry does, without repeating what its tile says about the price.
@@ -213,12 +237,12 @@ struct Workbench: View {
                     .accessibilityLabel(u.spoken).accessibilityAddTraits(.isHeader).accessibilityIdentifier("exact")
                 Text(Brief.gain(u)).font(.pixel(24)).foregroundStyle(Color.sea).multilineTextAlignment(.center).accessibilityIdentifier("effect")
                 Rectangle().fill(Color.edge).frame(height: 2)
-                if group != .designs { fact("Level", Words.grouped(String(u.level)), "contribution") }
+                if group != .designs { fact("Level", Words.grouped(u.owned?.exact ?? String(u.level)), "contribution") }
                 if let now = u.now { fact("Total so far", now.replacing(" now", with: ""), "worth") }
                 if let g = u.growing { fact("Now", "+" + Words.percent(g.now), "worth"); if let most = g.most { fact("Most", "+" + Words.percent(most), "most") } }
-                if let d = u.doubles { fact("Doubles at", Words.grouped(String(d.at)), "milestone"); fact("Still missing", Words.grouped(String(d.missing)), "missing") }
+                if let d = u.doubles { fact("Doubles at", d.goal.isEmpty ? Words.grouped(String(d.at)) : d.goal, "milestone"); fact("Still missing", d.left.isEmpty ? Words.grouped(String(d.missing)) : d.left, "missing") }
                 if let stronger = u.strengthens { fact("Also raises", stronger, "strengthens") }
-                ForEach(u.needs, id: \.item) { n in fact(Words.name(n.item.rawValue), "\(n.owned)/\(n.count)", "need." + n.item.rawValue) }
+                ForEach(u.needs, id: \.item) { n in fact(Words.name(n.item.rawValue), "\(n.owns)/\(n.asks)", "need." + n.item.rawValue) }
             }
         } keys: {
             Button("Close") { details = nil }.buttonStyle(ArcadeKey(color: .sky, wide: true)).accessibilityIdentifier("back")

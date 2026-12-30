@@ -7,9 +7,11 @@ public struct GameScreen: View {
     public var body: some View { Console(game: game, calm: calm == true).font(.pixel()).scrollIndicators(.hidden).id(game.screen.saveId) }
 }
 private enum Destination: String {
-    case machine, build, lab, skills
-    var sprite: String { switch self { case .machine: "monitor"; case .build: "hammer"; case .lab: "flask"; case .skills: "tree" } }
-    var color: Color { switch self { case .machine: .sky; case .build: .gold; case .lab: .sea; case .skills: .violet } }
+    case machine, build, designs, hub, lab, skills
+    var sprite: String { switch self { case .machine: "monitor"; case .build: "hammer"; case .designs: "mask"; case .hub: "chip"; case .lab: "flask"; case .skills: "tree" } }
+    var color: Color { switch self { case .machine, .hub: .sky; case .build: .gold; case .designs: .coral; case .lab: .sea; case .skills: .violet } }
+    /// Both show the live picture above half a page of tiles.
+    var shop: Bool { self == .build || self == .designs }
 }
 // @spec CLI-LAY-006, CLI-NAV-029, CLI-PIC-026, CLI-UI-113
 // Reserve space for the actual card, wrapped text and actions before sizing the room.
@@ -69,11 +71,8 @@ private struct Console: View {
     @AccessibilityFocusState var caller: Page?
     @ScaledMetric(relativeTo: .body) private var textScale = 1.0
     @State var selectedSkill: Item?
-    @State var editingOrders = false
-    enum Departure: Equatable {
-        case tab(Destination), profile
-    }
-    @State var departure: Departure?
+    /// The page of a system inside the Hub. Nil is the page of tiles.
+    @State var system: HubSystem?
     @State var seen = 1.0
     /// Lights up Ops/s for a moment after a purchase.
     @State var gained = false
@@ -87,10 +86,10 @@ private struct Console: View {
         return summary
     }
     var welcome: ReturnSummary? {
-        guard sheet == nil, departure == nil, lastAbsence != summaryClosed else { return nil }
+        guard sheet == nil, lastAbsence != summaryClosed else { return nil }
         return lastAbsence
     }
-    var covered: Bool { sheet != nil || welcome != nil || departure != nil }
+    var covered: Bool { sheet != nil || welcome != nil }
     var visible: Bool { phase == .active && sheet == nil && welcome == nil }
     /// Pages close in place, and VoiceOver returns to what opened them.
     // @spec CLI-NAV-011, CLI-LAY-013
@@ -104,7 +103,7 @@ private struct Console: View {
     var body: some View {
         GeometryReader { g in
             let split = UIDevice.current.userInterfaceIdiom == .pad && g.size.width >= 760 && !textSize.isAccessibilitySize && tab != .machine
-            let compactBuild = tab == .build && !split && !textSize.isAccessibilitySize && g.size.height >= 520
+            let compactBuild = tab.shop && !split && !textSize.isAccessibilitySize && g.size.height >= 520
             let show = split || tab == .machine || compactBuild
             VStack(spacing: 0) {
                 header
@@ -112,7 +111,7 @@ private struct Console: View {
                     playArea(area.size, split: split, compactBuild: compactBuild)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .overlay(alignment: .top) {
-                            if tab == .build, let (item, text) = build.error {
+                            if tab.shop, let (item, text) = build.error, (p.workshop.map { $0.rows + $0.closed + $0.built }?.contains { $0.item == item } == true) == (tab == .designs) {
                                 purchaseFeedback(item, text)
                             } else if let refusal {
                                 Feedback(refusal, id: "refusal") { self.refusal = nil }
@@ -140,11 +139,6 @@ private struct Console: View {
                     .onAppear { AccessibilityNotification.ScreenChanged().post() }
             } else if let summary = welcome {
                 ReturnDialog(summary: summary, dismiss: { summaryClosed = summary }) { returnLinks(summary) }
-            } else if let target = departure {
-                DialogCard(title: "Discard changes?", detail: nil, detailID: "", answers: [
-                    Answer("Keep editing", "keepEditing"),
-                    Answer("Discard", "discard", .danger) { game.discardOrders(); leave(target) }
-                ], choose: { departure = nil; $0.work() }, escape: { departure = nil })
             }
         }
         .background(Color.wafer.ignoresSafeArea()).foregroundStyle(Color.ink)
@@ -193,35 +187,47 @@ private struct Console: View {
     @ViewBuilder var task: some View {
         switch tab {
         case .machine: EmptyView()
-        case .build: Workbench(game: game, state: $build)
+        case .build: Workbench(game: game, designs: false, state: $build)
+        case .designs:
+            if s.state.stateVersion < 3 { olderRules("Designs") } else { Workbench(game: game, designs: true, state: $build) { item in
+                let group = p.sections.first { $0.section != .designs && $0.rows.contains { $0.item == item } }?.section ?? .compute
+                go(.build); game.show(group); build.focus(item, in: group.rawValue)
+            } }
+        case .hub: HubRoom(game: game, system: $system, stages: { sheet = .stage }, openSkill: open)
         case .lab:
             if p.projects.isEmpty && p.research == nil { locked("Lab", p.progress) }
-            else { Laboratory(game: game, selected: $selectedProject, offset: $labOffset, focusRequest: labRequest, moving: visible && motion.moves, plan: { sheet = .plan }, openSkill: { skill in
-                selectedSkill = skill
-                go(.skills)
-                game.show(skill: skill)
-            }, tap: tap) }
+            else { Laboratory(game: game, selected: $selectedProject, offset: $labOffset, focusRequest: labRequest, moving: visible && motion.moves, plan: { sheet = .plan }, openSkill: open, tap: tap) }
         case .skills:
-            if s.state.stateVersion < 4 { olderRules }
-            else if let tree = s.tree { Board(game:game, tree:tree, selected:$selectedSkill, editing:$editingOrders, offset:$skillOffset) { project in
+            if s.state.stateVersion < 4 { olderRules("Skills") }
+            else if let tree = s.tree { Board(game:game, tree:tree, selected:$selectedSkill, offset:$skillOffset, openHub: open, openProject: { project in
                 selectedProject = project
                 labOffset = 0
                 labRequest += 1
                 go(.lab)
-            } }
+            }) }
             else { locked("Skills", p.firstAward ?? p.progress) }
         }
     }
-    // @spec CLI-TREE-001, CLI-TREE-002, CLI-TREE-003, CLI-TREE-004, CLI-TREE-005
-    var olderRules: some View {
-        VStack {
-            Text("Skills need newer game rules. You can keep playing offline.").multilineTextAlignment(.center).accessibilityIdentifier("skills.rules")
+    // @spec CLI-TREE-001, CLI-TREE-002, CLI-TREE-003, CLI-TREE-004, CLI-TREE-005, CLI-UI-133
+    func olderRules(_ what: String) -> some View {
+        let id = what.lowercased()
+        return VStack {
+            Text("\(what) need newer game rules. You can keep playing offline.").multilineTextAlignment(.center).accessibilityIdentifier(id + ".rules")
             if s.notices.contains(where: { if case .updateRequired = $0 { true } else { false } }) {
-                Text("Update SILICON to continue.").accessibilityIdentifier("skills.update")
+                Text("Update SILICON to continue.").accessibilityIdentifier(id + ".update")
             } else {
-                Button("Sync now") { Task { try? await game.syncNow(); game.openSkills() } }.buttonStyle(ArcadeKey()).accessibilityIdentifier("skills.sync")
+                Button("Sync now") { Task { try? await game.syncNow(); if tab == .skills { game.openSkills() } } }.buttonStyle(ArcadeKey()).accessibilityIdentifier(id + ".sync")
             }
         }.padding()
+    }
+    /// The page of one system, from anywhere.
+    // @spec CLI-HUB-014, CLI-AUTO-001
+    func open(_ page: HubSystem) { go(.hub); system = page }
+    // @spec CLI-UI-119, CLI-AUTO-005
+    func open(_ skill: Item) {
+        selectedSkill = skill
+        go(.skills)
+        game.show(skill: skill)
     }
     // @spec CLI-NAV-004, CLI-TREE-006
     func locked(_ title: String, _ goal: Progress?) -> some View {
@@ -232,36 +238,13 @@ private struct Console: View {
                 .buttonStyle(ArcadeKey(color: tab.color, filled: false)).accessibilityIdentifier("prerequisite")
         }.padding()
     }
-    // @spec CLI-NAV-006, CLI-NAV-007, CLI-NAV-008, CLI-EDIT-025
+    // @spec CLI-NAV-006, CLI-NAV-007, CLI-NAV-008, CLI-HUB-001
     func go(_ next: Destination) {
         guard next != tab else { return }
-        request(.tab(next))
-    }
-    // @spec CLI-EDIT-001, CLI-EDIT-009, CLI-EDIT-025, CLI-EDIT-027
-    func request(_ next: Departure) {
-        if tab == .skills {
-            if let saving = game.savingOrders {
-                Task {
-                    await saving.value
-                    if game.view.orders == nil && !game.reviewOrders { leave(next) }
-                }
-                return
-            }
-            if game.view.orders != nil {
-                game.reviewOrders = true
-                departure = next; return
-            }
-        }
-        leave(next)
-    }
-    func leave(_ target: Departure) {
-        guard case .tab(let next) = target else { sheet = .profile; return }
-        if tab == .skills {
-            editingOrders = false
-            Task { if tab != .skills { await game.closeSkills() } }
-        }
-        if tab == .build { game.finishBrowsing(); build.openOrder = [] }
+        if tab == .skills { Task { if tab != .skills { await game.closeSkills() } } }
+        if tab == .designs { game.finishBrowsing(); build.openOrder = [] }
         refusal = nil
+        system = nil
         tab = next
         if next == .skills { game.openSkills() }
     }
@@ -270,28 +253,30 @@ private struct Console: View {
     var tabs: some View {
         HStack(spacing: 2) {
             // @spec CLI-NAV-032
-            ForEach([Destination.build, .lab, .skills], id: \.self) { dest in
+            ForEach([Destination.build, .designs, .hub, .lab, .skills], id: \.self) { dest in
                 let active = dest == tab
                 let summary = dest == .skills ? p.skills : nil
                 // @spec CLI-UI-083, CLI-UI-084, CLI-UI-114
-                let fresh = !active && (dest == .build ? p.workshop?.isNew : summary?.isNew) == true
-                let ready = switch dest { case .build: p.designReady; case .lab: p.labReady; default: summary?.affordable == true }
-                let can = switch dest { case .build: "Design ready"; case .lab: "Slot free"; default: "Can learn" }
+                let fresh = !active && (dest == .designs ? p.workshop?.isNew : summary?.isNew) == true
+                let waiting = dest == .hub ? s.hub.waiting : 0
+                let ready = switch dest { case .designs: p.designReady; case .lab: p.labReady; case .hub: waiting > 0; default: summary?.affordable == true }
+                let can = switch dest { case .designs: "Design ready"; case .lab: "Slot free"; case .hub: "\(waiting) waiting"; default: "Can learn" }
+                let middle = dest == .hub
                 Button { go(active ? .machine : dest) } label: {
                     VStack(spacing: 1) {
-                        let slot: CGFloat? = textSize.isAccessibilitySize ? nil : 30
-                        HStack(spacing: 2) {
-                            ZStack { if ready && !fresh { Plus() } }.frame(width: 16, height: 16).accessibilityHidden(true).frame(width: slot, alignment: .trailing)
-                            if !(fresh && textSize.isAccessibilitySize) { Sprite(dest.sprite, 28) }
-                            ZStack {
-                                if fresh { Text("NEW").font(.pixel(15)).lineLimit(1).minimumScaleFactor(0.35).foregroundStyle(Color.gold) }
-                            }.frame(width: slot, alignment: .leading)
-                        }.frame(height: 28)
-                        Text(dest.rawValue.capitalized).font(.pixel(22)).lineLimit(1).minimumScaleFactor(0.38)
-                            .foregroundStyle(active ? Color.white : Color(hex:0xe5def6))
-                    }.frame(maxWidth: .infinity, minHeight: 62, maxHeight: .infinity).contentShape(Rectangle())
-                    .background(active ? Color.deck : Color.shade)
-                    .overlay(alignment: .top) { Rectangle().fill(active ? dest.color : Color.edge).frame(height: 3) }
+                        Sprite(dest.sprite, middle ? 34 : 28, tint: middle ? (active ? .shade : .sky) : dest == .designs ? .coral : nil).frame(height: middle ? 34 : 28)
+                        Text(dest.rawValue.capitalized).font(.pixel(21)).lineLimit(1).minimumScaleFactor(0.38)
+                            .foregroundStyle(active ? middle ? Color.shade : .white : Color(hex:0xe5def6))
+                    }.padding(.horizontal, 2).frame(maxWidth: .infinity, minHeight: 62, maxHeight: .infinity).contentShape(Rectangle())
+                    // The frame of the Hub reaches the end of the screen like the color in it.
+                    .background { Rectangle().fill(active ? middle ? Color.sky : .deck : middle ? Color(hex: 0x1b2a42) : .shade).overlay { if middle { Rectangle().strokeBorder(Color.sky, lineWidth: 3) } }.ignoresSafeArea(edges: .bottom) }
+                    .overlay(alignment: .top) { if !middle { Rectangle().fill(active ? dest.color : Color.edge).frame(height: 3) } }
+                    // The mark lies in the corner, so nothing else moves when it comes.
+                    .overlay(alignment: .topTrailing) {
+                        Group {
+                            if waiting > 0 { Text("\(waiting)").tag(.still(15)) } else if fresh { Text("NEW").tag(.still(14), 2) } else if ready { Plus() }
+                        }.padding(.top, 5).padding(.trailing, waiting > 0 ? 5 : 1).accessibilityHidden(true)
+                    }
                 }.accessibilityIdentifier("tab." + dest.rawValue)
                     .accessibilityLabel(dest.rawValue.capitalized)
                     .accessibilityValue([summary?.text, ready ? can : nil, fresh ? "New" : nil].compactMap { $0 }.joined(separator: ". "))
@@ -312,7 +297,7 @@ private struct Console: View {
             if s.state.insights > 0 { stat("gem","Insights", Amount(String(s.state.spendable)),"insights",.violet, spoken: Words.insights(s.state.spendable)) }
             // Always there, so that a warning moves no counter.
             ZStack { warnings }.frame(width: 44, height: 44)
-            Button { request(.profile) } label: {
+            Button { sheet = .profile } label: {
                 Sprite(portraitKey,40).frame(width: 44,height: 44).contentShape(Rectangle())
                     // The spinner covers the portrait, so the counters do not move.
                     .overlay { if s.held != nil { Color.shade.opacity(0.7); HeldRow().allowsHitTesting(false) } }
@@ -341,8 +326,8 @@ private struct Console: View {
             warning("Recovery", "recovery") { sheet = .account }
         } else if !s.offers.isEmpty {
             warning("Account", "reviewAccount") { sheet = .account }
-        } else if let c = s.card, tab == .lab || tab == .skills {
-            // Build and Machine show it on the picture.
+        } else if let c = s.card, tab == .hub || tab == .lab || tab == .skills {
+            // Machine, Build and Designs show it on the picture.
             warning(c.spoken, "card", "star") { sheet = .card }
         }
     }
@@ -373,10 +358,18 @@ private struct Console: View {
                         Button { go(.build) } label: { HStack { Sprite("hammer"); Text("Build parts"); Spacer(); Sprite("arrow",16) } }
                             .buttonStyle(ArcadeKey(color:.sky,filled:false,wide:true)).accessibilityIdentifier("startingParts")
                     } else {
-                        // @spec CLI-LAY-016
-                        Button { labRequest += 1; go(.lab) } label: {
-                            HStack { Sprite("flask"); Text(labStatus).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7); Spacer(minLength: 0); Sprite("arrow",16) }
-                        }.buttonStyle(ArcadeKey(color:.sea,filled:false,wide:true)).accessibilityLabel(labSpoken).accessibilityIdentifier("lab.shortcut")
+                        // @spec CLI-LAY-016, CLI-HUB-014, CLI-HUB-015
+                        (textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                            Button { labRequest += 1; go(.lab) } label: {
+                                HStack(spacing: 6) { Sprite("flask", 21); Text(labStatus).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6); Spacer(minLength: 0); if p.waiting == nil { Sprite("arrow",16) } }
+                            }.buttonStyle(ArcadeKey(color:.sea,filled:false,wide:true)).accessibilityLabel(labSpoken).accessibilityIdentifier("lab.shortcut")
+                            if let key = p.waiting {
+                                let hue = key.system == .jobs ? Color.sea : .violet
+                                Button { open(key.system) } label: {
+                                    HStack(spacing: 6) { Sprite(Art.system(key.system), 21, tint: hue); Text(key.text).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6); Spacer(minLength: 0) }
+                                }.buttonStyle(ArcadeKey(color: key.seconds == nil ? hue : .ink, filled: false, wide: true)).accessibilityLabel(key.spoken).accessibilityIdentifier("hub.shortcut")
+                            }
+                        }
                     }
                     // Only the first rules have a limit, and there the line is always present.
                     if let limit = p.limitingText { Text(limit).foregroundStyle(Color.faint) }
@@ -420,19 +413,7 @@ private struct Console: View {
             let w = g.size.width, h = g.size.height
             ZStack {
                 let fit = max(w / 192,h / 154), unit = tab == .machine ? fit : max(fit, roomUnit)
-                LoopArt(key: p.overclock.active ? "hot" : "room", playing: visible && seen > 0 && motion.brightens)
-                    .frame(width:192*unit,height:154*unit)
-                if let picture = p.picture {
-                    // The circuit is the rack's live diagnostic display. The two fans and terminal remain visible.
-                    let server = picture.stage == .server
-                    MachineView(live:live,picture:picture,width:unit * (server ? 23 : 44),drawn:visible && seen > 0,motion:motion)
-                        .background(Color.shade)
-                        .overlay { Rectangle().strokeBorder(Color.edge,lineWidth:unit) }
-                        .offset(x:unit * (server ? 50 : -15),y:unit * (server ? 5 : -17))
-                    if !picture.marks.isEmpty {
-                        Marks(live:live,marks:picture.marks,drawn:visible && seen > 0).frame(width:unit*42).offset(x:-15*unit,y:7*unit)
-                    }
-                }
+                SceneView(live: live, present: Surroundings(of: s.state), picture: p.picture, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
             }.frame(width:w,height:h,alignment:.top).clipped().allowsHitTesting(false)
                 .onChange(of: g.size, initial: true) { if tab == .machine { roomUnit = max(w / 192, h / 154) } }.accessibilityHidden(true)
                 .onGeometryChange(for: Double.self) { proxy in
@@ -443,6 +424,18 @@ private struct Console: View {
             .contentShape(Rectangle())
             .accessibilityElement(children:.ignore).accessibilityAddTraits(.isImage).accessibilityIdentifier("picture")
             .accessibilityLabel(p.spoken["picture"] ?? stage).accessibilityValue(motion.moves ? "" : "still")
+            #if DEBUG
+            .overlay {
+                // Only for the test that nothing covers the machine.
+                if ProcessInfo.processInfo.arguments.contains("-uiTest") {
+                    GeometryReader { g in
+                        let fit = max(g.size.width / 192, g.size.height / 154), unit = tab == .machine ? fit : max(fit, roomUnit), box = Surroundings(of: s.state).screen
+                        Color.clear.frame(width: box.width * unit, height: box.height * unit).accessibilityElement().accessibilityLabel("Screen").accessibilityIdentifier("picture.screen")
+                            .offset(x: g.size.width / 2 + (box.x - 96) * unit, y: box.y * unit)
+                    }.allowsHitTesting(false)
+                }
+            }
+            #endif
     }
     var boost: some View {
         let o = p.overclock
@@ -452,7 +445,7 @@ private struct Console: View {
             HStack {
                 // Drawn dark on gold and light on the flat key.
                 Sprite("bolt").colorMultiply(available ? .shade : .white)
-                Text("OVERCLOCK " + o.brief).font(.pixel(26)); Spacer(minLength: 0)
+                Text("OVERCLOCK " + o.brief).font(.pixel(26)); Spacer(minLength: 10)
                 Text(o.active ? span(o.seconds) + " left" : o.ready ? span(o.lasts) : "Ready in " + span(o.seconds))
             }.lineLimit(1).minimumScaleFactor(0.5).frame(minHeight: 44)
         }.buttonStyle(ArcadeKey(color: o.active ? .sea : .gold, filled: available, wide: true, lit: o.active))
@@ -502,7 +495,7 @@ private struct Console: View {
                     Group {
                         switch page {
                         case .messages: MessageList(messages:s.messages, notices:s.notices)
-                        case .card: if let card = s.card { StageCard(card:card) { game.closeCard(); close() } }
+                        case .card: if let card = s.card { StageCard(card:card, open: { game.closeCard(); close(); open($0) }, tree: { game.closeCard(); close(); go(.skills) }) { game.closeCard(); close() } }
                         default: StageLadder(panel:p, state:s.state, stages:game.rules?.catalog.stages ?? [])
                         }
                     }.page()
@@ -512,10 +505,6 @@ private struct Console: View {
     }
     // @spec CLI-TIME-011, CLI-NAV-009, CLI-NAV-010, CLI-NAV-023, CLI-NAV-024, CLI-NAV-025, CLI-NAV-031, CLI-BUY-025
     @ViewBuilder func returnLinks(_ a: ReturnSummary) -> some View {
-        if game.skippedOrders, let orders = a.effectiveOrders {
-            Text("Auto orders · " + orders.descriptionForPlayer).accessibilityIdentifier("return.orders")
-            Text("Unsaved edits skipped").foregroundStyle(Color.gold).accessibilityIdentifier("orders.skipped")
-        }
         // What happened leads to where the player can answer it.
         // @spec CLI-NAV-025
         if a.overheated, a.cappedSeconds > 0 {
@@ -527,30 +516,29 @@ private struct Console: View {
         if !a.completed.isEmpty {
             returnKey("flask", a.completed.count == 1 ? "1 Lab level done" : "\(a.completed.count) Lab levels done", .sea, "return.lab") { go(.lab); summaryClosed = a }
         }
+        if let jobs = a.jobs { returnKey("stack", jobs, .sea, "return.jobs") { open(.jobs); summaryClosed = a } }
+        if let challenge = a.challenge { returnKey("star", challenge, .gold, "return.challenge") { open(.breakthroughs); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }
         ForEach(a.designs.prefix(3),id:\.self) { id in
             returnKey("bot", missing.contains(id) ? "No longer available" : "Built " + (game.rules?.catalog.name(id) ?? Words.name(id)), .sea, missing.contains(id) ? "target.changed" : "return."+id) {
-                let list = p.designs ?? p.sections.first { $0.section == .designs }
+                let list = p.workshop
                 let built = list?.built.contains { $0.item.rawValue == id } == true
                 guard built || p.openDesigns.contains(id) else { missing.insert(id); return }
-                build.earlyDesigns = true
                 build.filter = built ? "built" : "open"
                 build.focus(Item(id),in:build.filter)
-                game.selectSection(.designs)
-                go(.build)
+                go(.designs)
                 summaryClosed = a
             }.disabled(missing.contains(id))
         }
         if a.designs.count > 3 {
             returnKey("bot", "\(a.designs.count - 3) more built", .sea, "return.designs") {
-                build.earlyDesigns = true; build.filter = "built"
-                game.selectSection(.designs); go(.build); summaryClosed = a
+                build.filter = "built"; go(.designs); summaryClosed = a
             }
         }
     }
     private func returnKey(_ art: String, _ text: String, _ hue: Color, _ id: String, spoken: String? = nil, _ work: @escaping () -> Void) -> some View {
         Button(action: work) {
-            HStack(spacing: 10) { Sprite(art, 21); Text(text).multilineTextAlignment(.leading); Spacer(minLength: 0); Sprite("arrow", 16) }
+            HStack(spacing: 10) { Sprite(art, 21); Text(text).lineLimit(textSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.6).multilineTextAlignment(.leading); Spacer(minLength: 0); Sprite("arrow", 16) }
         }.buttonStyle(ArcadeKey(color: hue, filled: false, wide: true)).accessibilityLabel(spoken ?? text).accessibilityIdentifier(id)
     }
     // @spec CLI-SAVE-002, CLI-SAVE-003, CLI-UI-008

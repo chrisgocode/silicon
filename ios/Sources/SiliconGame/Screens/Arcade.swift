@@ -4,6 +4,9 @@ import CoreText
 
 extension Color {
     static let gold = Color(hex: 0xffd267), sea = Color(hex: 0x60f1c0), violet = Color(hex: 0xc097ff)
+    /// Something that is not open yet: its line, its symbol and its ground.
+    static let dim = Color(hex: 0x3a3357), dull = Color(hex: 0x6b628c), closed = Color(hex: 0x1b182e)
+    static let coral = Color(hex: 0xff9d7a), pink = Color(hex: 0xff9bd2)
     static let sky = Color(hex: 0x6fdcff), deck = Color(hex: 0x211d36), edge = Color(hex: 0x554c73), shade = Color(hex: 0x090818)
 }
 extension Font {
@@ -15,13 +18,20 @@ extension Font {
         _ = registered
         return .custom("Jersey10-Regular", size: size, relativeTo: .body)
     }
+    /// For a mark in a corner, whose room does not grow with the text.
+    static func still(_ size: CGFloat) -> Font {
+        _ = registered
+        return .custom("Jersey10-Regular", fixedSize: size)
+    }
 }
 /// A symbol at the size nearest to the wanted one at which every pixel of it covers whole pixels of the screen.
 // @spec CLI-PIC-055, CLI-LAY-023
 struct Sprite: View {
     let key: String, size: CGFloat?
+    /// Drawn in one color instead of its own.
+    var tint: Color? = nil
     @SwiftUI.Environment(\.displayScale) private var scale
-    init(_ key: String, _ size: CGFloat? = 26) { self.key = key; self.size = size }
+    init(_ key: String, _ size: CGFloat? = 26, tint: Color? = nil) { self.key = key; self.size = size; self.tint = tint }
     private static let cache = NSCache<NSString, UIImage>()
     static func available(_ key: String) -> Bool {
         #if DEBUG
@@ -40,7 +50,7 @@ struct Sprite: View {
     var body: some View {
         let art = image, cells = max(1, art.size.width * art.scale)
         let side = size.map { max(1, ($0 * scale / cells).rounded()) * cells / scale }
-        Image(uiImage: art).renderingMode(.original).resizable().interpolation(.none)
+        Image(uiImage: art).renderingMode(tint == nil ? .original : .template).resizable().interpolation(.none).foregroundStyle(tint ?? .white)
             .frame(width: side, height: side).accessibilityHidden(true)
     }
 }
@@ -95,7 +105,7 @@ struct Chip: ButtonStyle {
             .foregroundStyle(on ? Color.ink : Color.faint)
             .background(on || configuration.isPressed ? Color.raised : Color.deck)
             .overlay(alignment: .bottom) { if on { Rectangle().fill(color).frame(height: 4) } }
-            .overlay(alignment: .topTrailing) { if mark { Color.sea.frame(width: 6, height: 6).padding(5) } }
+            .overlay(alignment: .bottomTrailing) { if mark { Color.sea.frame(width: 6, height: 6).padding(.trailing, 6).padding(.bottom, 9) } }
             .border(on ? Color.edge : Color.shade, width: 2)
             .animation(nil, value: configuration.isPressed)
     }
@@ -126,11 +136,11 @@ struct PixelToggle: ToggleStyle {
 // @spec CLI-UI-115
 struct PriceTag: View {
     let price: Amount, wait: Int?
-    var count = 1
+    var count = "1"
     var body: some View {
         HStack(spacing: 4) {
             Sprite("coin", 16); Text(price.short)
-            if count > 1 { Text("×\(count)").font(.pixel(17)) }
+            if count != "1" { Text("×\(count)").font(.pixel(17)) }
             if let wait { Sprite("clock", 16).padding(.leading, 3); Text(Brief.wait(wait)).font(.pixel(18)) }
         }.lineLimit(1).minimumScaleFactor(0.5)
     }
@@ -180,6 +190,11 @@ struct Burst: ViewModifier {
     }
 }
 extension View { func burst(_ count: Int, _ color: Color) -> some View { modifier(Burst(count: count, color: color)) } }
+extension Text {
+    /// A word or number in the corner of a tab or tile.
+    // @spec CLI-UI-114, CLI-HUB-008
+    func tag(_ font: Font = .pixel(15), _ inset: CGFloat = 5) -> some View { self.font(font).lineLimit(1).foregroundStyle(Color.shade).padding(.horizontal, inset).padding(.vertical, 1).background(Color.gold) }
+}
 /// The green plus that says that something can be had here.
 // @spec CLI-UI-114
 struct Plus: View {
@@ -202,6 +217,25 @@ struct Ends<Start: View, End: View>: View {
     var body: some View {
         if size.isAccessibilitySize { VStack(alignment: .leading, spacing: 4) { start; end }.frame(maxWidth: .infinity, alignment: .leading) }
         else { HStack(spacing: spacing) { start; Spacer(minLength: 0); end } }
+    }
+}
+/// Things in a line that go on below where they no longer fit.
+// @spec CLI-TREE-031
+struct Wrapping: Layout {
+    var spacing: CGFloat = 8, line: CGFloat = 4
+    private func rows(_ views: Subviews, _ width: CGFloat) -> (places: [CGPoint], sizes: [CGSize], height: CGFloat) {
+        var places: [CGPoint] = [], sizes: [CGSize] = [], x: CGFloat = 0, y: CGFloat = 0, tall: CGFloat = 0
+        for v in views {
+            let s = v.sizeThatFits(.init(width: width, height: nil))
+            if x > 0, x + s.width > width { x = 0; y += tall + line; tall = 0 }
+            places.append(CGPoint(x: x, y: y)); sizes.append(s); x += s.width + spacing; tall = max(tall, s.height)
+        }
+        return (places, sizes, y + tall)
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { let w = proposal.width ?? 320; return CGSize(width: w, height: rows(subviews, w).height) }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let r = rows(subviews, bounds.width)
+        for (i, v) in subviews.enumerated() { v.place(at: CGPoint(x: bounds.minX + r.places[i].x, y: bounds.minY + r.places[i].y), proposal: .init(r.sizes[i])) }
     }
 }
 /// Three squares that light up in turn. Appears only once something takes noticeably long, so nothing flickers.

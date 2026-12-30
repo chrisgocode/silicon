@@ -11,13 +11,15 @@ private struct StillClock: DeviceClock {
 extension Environment {
     public mutating func prepareJourney(_ name: String) throws {
         try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
-        if ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
+        if ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","planWriteFails","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
         if name.hasPrefix("changeDuringPress.") || name == "returnBoundary" { clock = StillClock() }
         if JourneyService.handles(name) {
             clock = StillClock()
             transport = JourneyService(name)
             connection = { .wifi }
         }
+        // The scenarios of the Hub play by the newest rules, and the others by those they were written for.
+        if !name.hasPrefix("hub.") { catalogs = { Array(try Catalog.bundled().prefix(5)) } }
         if name.hasPrefix("oldRules.") || name == "incompatibleBuild" {
             let version = Int(name.suffix(1)) ?? 3
             catalogs = { Array(try Catalog.bundled().prefix(version)) }
@@ -28,12 +30,13 @@ extension Environment {
 extension Game {
     public func seedJourney(_ name: String) async throws {
         if name == "incompatibleBuild" { try await store.require(build:environment.build+1) }
-        if case let .skills(book) = rules?.catalog {
-            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","swapEnds","swapTakenOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","twiceReplacedOrders","slowFirstOrderWriteFails"]
+        if let rules, let book = rules.catalog.growth {
+            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","swapEnds","swapTakenOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","orderWriteFails","planWriteFails"]
             if server.contains(name) || name.hasPrefix("changeDuringPress.") {
                 try await seedMachine(store,book:book,name:name)
             }
         }
+        if name.hasPrefix("hub."), let c = rules?.catalog.networks { try await seedHub(c, name) }
         let source = store
         switch name {
         case "changeDuringPress.target":
@@ -65,7 +68,7 @@ extension Game {
             let fresh = screen.state
             try await source.change { $0.state.unlocks.removeAll { $0.feature == "server" } }
             afterBackground = { [weak self] in
-                guard let self, case .skills(let book) = self.rules?.catalog else { throw NotNow.gone }
+                guard let self, let book = self.rules?.catalog.growth else { throw NotNow.gone }
                 try await self.seedMachine(source,book:book,name:"frozenServer")
                 self.afterBackground = { [weak self] in
                     try await source.removeJourneyRegulator()
@@ -81,7 +84,7 @@ extension Game {
                 try await source.change { $0.mark -= 60; $0.continuous -= 60 }
             }
         case "cappedReturnWithNewCopper","removeCopperOnReportLink":
-            guard case .skills(let book) = rules?.catalog, let order = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "orders" }) else { throw NotNow.gone }
+            guard let book = rules?.catalog.growth, let order = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "orders" }) else { throw NotNow.gone }
             let initial = screen.state
             try await source.change { r in
                 r.state.cores = 4
@@ -95,21 +98,12 @@ extension Game {
             if name == "removeCopperOnReportLink" { try await source.change { $0.state = initial } }
         case "otherSaveFurther":
             await source.showOtherSave()
-        case "twiceReplacedOrders":
-            beforeOrderWrite = { [weak self] in
-                do { try await source.change { $0.state.orders.reserveBps = 1000 } }
-                catch { assertionFailure("Unable to commit the first remote order change") }
-                self?.beforeOrderWrite = {
-                    do { try await source.change { $0.state.orders.reserveBps = 7500 } }
-                    catch { assertionFailure("Unable to commit the second remote order change") }
-                }
-            }
         case "replaceSiblingDuringConfirmation":
             beforeDecision = { try await source.replaceJourneySibling() }
         case "swapTakenOnConfirm":
             beforeDecision = { try await source.change { $0.state.rebuild = false } }
         case "durationChangesOnPress":
-            guard case .skills(let book) = rules?.catalog, let lab = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "labs" }) else { throw NotNow.gone }
+            guard let book = rules?.catalog.growth, let lab = book.tree.flatMap(\.places).joined().first(where:{ $0.item == "labs" }) else { throw NotNow.gone }
             beforeDecision = {
                 try await source.change { $0.state.skills.append(.init(item:lab.item,cost:lab.cost,bonuses:lab.effects.map(\.bonus))) }
             }
@@ -149,26 +143,27 @@ extension Game {
             try await store.change { $0.state.cycles = "500" }
             await store.failNextEntry("buy")
         }
-        if name == "slowFirstOrderWriteFails" {
-            await store.failNextEntry("setOrders")
-            beforeOrderWrite = { try? await Task.sleep(for:.seconds(2)) }
+        if name == "planWriteFails" {
+            beforeDecision = { try? await Task.sleep(for: .seconds(2)) }
+            await store.failNextEntry("planOn")
         }
+        if name == "orderWriteFails" { await store.failNextEntry("setOrders") }
         if let service = environment.transport as? JourneyService {
             let session = Vault.Session(.init(profileId:"journey",deviceId:"device",sessionId:"session",linked:true,accessToken:"fake",refreshToken:"fake"))
             try Vault(store:environment.secrets).keep(session,for:screen.saveId)
             try await store.signedIn(session)
-            let data = try Catalog.bundled().last!
+            let data = try Catalog.bundled()[4]
             let latest = try Rules(engine:environment.engine,catalog:data)
             var state = await store.record.state
-            if name.hasPrefix("oldRules."), case .skills(let book) = latest.catalog {
+            if name.hasPrefix("oldRules."), let book = latest.catalog.growth {
                 var env = environment
-                env.catalogs = { try Catalog.bundled() }
+                env.catalogs = { try Array(Catalog.bundled().prefix(5)) }
                 let other = try Store(creating:env.directory.appendingPathComponent("remote.sqlite"),saveId:newId(),session:nil,offset:nil,environment:env)
                 try await seedMachine(other,book:book,name:"threeInsights")
                 state = await other.record.state
             }
             var earlier = state
-            if name == "slowUploadThenSlowRestore", case .skills(let book) = latest.catalog {
+            if name == "slowUploadThenSlowRestore", let book = latest.catalog.growth {
                 let other = try Store(creating:environment.directory.appendingPathComponent("archive.sqlite"),saveId:newId(),session:nil,offset:nil,environment:environment)
                 try await seedMachine(other,book:book,name:"threeInsights")
                 earlier = await other.record.state
@@ -188,7 +183,28 @@ extension Game {
         if name == "frozenOverclock" { _ = await tap(.overclock) }
     }
 
-    private func seedMachine(_ store:Store, book:SkillsCatalog, name:String) async throws {
+    /// A machine on the rules with jobs. `hub.jobs` has two job slots and no job, `hub.closed` stands one step after Data Center, `hub.choice` can choose its first Breakthrough, and `hub.skills` has every branch open and nothing learned.
+    private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
+        let g = Growth(c), stage = ["hub.closed": "dataCenter", "hub.choice": "quantumComputer"][name] ?? "edgeNetwork"
+        let rungs = g.ladder, count = rungs.firstIndex { $0.stage == stage && $0.number == 1 }! + 1, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)]
+        let parts = ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000"][stage] ?? "3000000000000000000"
+        try await store.change { r in
+            var s = r.state
+            s.operations = rungs[count - 1].operations; s.steps = count; s.insights = name == "hub.skills" ? 200 : rungs.prefix(count).reduce(0) { $0 + $1.insights }
+            s.speed = passed.reduce("1") { Digits.times($0, $1.speed) }; s.priceLevel = passed.reduce("1") { Digits.times($0, $1.prices) }
+            s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
+            s.rebuild = true; s.goal = .init(feature: next.feature, operations: next.operations); s.cycles = String(repeating: "9", count: 60)
+            var n = MachineState.Networks(); n.cores = parts; n.memory = parts; n.supplies = parts; n.links = parts; n.tasks.auto = true
+            if name == "hub.choice" { n.challengesDone = c.challenges.map(\.item) }
+            else if let one = c.challenges.first(where: { s.has($0.from) }) { n.challenge = .init(item: one.item, goal: one.operations + "000", done: "0") }
+            s.networks = n
+            let learned = name == "hub.jobs" ? ["lanes", "secondJob"] : []
+            s.skills = g.skills.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) }
+            r.state = s; r.pictured = stage; r.since = .init(tick: 0, operations: s.operations)
+        }
+    }
+
+    private func seedMachine(_ store:Store, book:Growth, name:String) async throws {
         let early = name == "threeInsights"
         let stages = Array(book.stages.prefix { $0.feature != (early ? "processor" : "supercomputer") })
         let ladder = book.ladder.prefix { $0.stage != (early ? "processor" : "server") || (!early && $0.number == 1 && $0.stage == "server") }
@@ -219,10 +235,10 @@ extension Game {
                 s.jobs = [.init(startId:"first",feature:"parallelism",level:5,dueTick:5,paid:"1",bonusBps:500),
                           .init(startId:"second",feature:"lithography",level:1,dueTick:5,paid:"1",bonusBps:500)]
             }
-            if name == "planEligibilityChanges" { s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == book.planSkill }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) } }
+            if ["planEligibilityChanges","planWriteFails"].contains(name) { s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == book.planSkill }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) } }
             if name == "longBuild" {
                 s.cores = 100; s.memory = 100
-                s.designs = book.designs.filter { ["copper","bus","trench"].contains($0.item) }.map { .init(item:$0.item,bonus:$0.bonus) }
+                s.designs = book.goods.designs.filter { ["copper","bus","trench"].contains($0.item) }.map { .init(item:$0.item,bonus:$0.effects[0].bonus) }
             }
             if name.lowercased().contains("order") {
                 s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == "orders" }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) }
@@ -253,7 +269,7 @@ extension Game {
             let other = try bind(grace,proven:false)
             let file = environment.directory.appendingPathComponent("saves/"+other+".sqlite")
             let second = try Store(creating:file,saveId:other,session:nil,offset:nil,environment:environment)
-            guard case .skills(let book) = rules?.catalog else { throw NotNow.gone }
+            guard let book = rules?.catalog.growth else { throw NotNow.gone }
             try await seedMachine(second,book:book,name:"frozenServer")
             try await open(save:other)
             let vault = Vault(store:environment.secrets)
@@ -270,7 +286,7 @@ extension Game {
             let other = try bind(grace,proven:false)
             let file = environment.directory.appendingPathComponent("saves/"+other+".sqlite")
             let second = try Store(creating:file,saveId:other,session:nil,offset:nil,environment:environment)
-            guard case .skills(let book) = rules?.catalog else { throw NotNow.gone }
+            guard let book = rules?.catalog.growth else { throw NotNow.gone }
             try await seedMachine(second,book:book,name:"frozenServer")
             beforeSwitch = { [weak self] in
                 self?.beforeSwitch = { try await Task.sleep(for:.seconds(2)) }
@@ -289,7 +305,7 @@ extension Game {
             reloadProfile()
             switch name {
             case "twoEditedMatchesThenThirdAndDuplicate":
-                guard case .skills(let book) = rules?.catalog else { throw NotNow.gone }
+                guard let book = rules?.catalog.growth else { throw NotNow.gone }
                 let file = environment.directory.appendingPathComponent("saves/"+second+".sqlite")
                 let other = try Store(creating:file,saveId:second,session:nil,offset:nil,environment:environment)
                 try await seedMachine(other,book:book,name:"frozenServer")

@@ -2,22 +2,22 @@ import XCTest
 
 @MainActor final class TabJourneyTests: XCTestCase {
     // @spec CLI-NAV-001, CLI-NAV-002, CLI-NAV-003, CLI-NAV-005, CLI-NAV-029, CLI-REV-018, CLI-LAY-003, CLI-LAY-008, CLI-BUY-021, CLI-UI-034
-    func testFirstSessionHasThreeNamedTabsAndAPathToTheFirstPurchase() {
+    func testFirstSessionHasFiveNamedTabsAndAPathToTheFirstPurchase() {
         let app = launch()
         app.show("picture", "stage", "message", "progress", "cycles", "rate", "portrait", "overclock")
         app.absent("sync", "cloud", "strip")
         if app.frame.width < 700 { app.absent("buy.core") }
         XCTAssertEqual(app.images["picture"].frame.midX, app.frame.midX, accuracy: 2)
         let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab.'")).allElementsBoundByIndex
-        XCTAssertEqual(tabs.map(\.identifier), ["tab.build", "tab.lab", "tab.skills"])
-        for (button, name) in zip(tabs, ["Build", "Lab", "Skills"]) {
+        XCTAssertEqual(tabs.map(\.identifier), ["tab.build", "tab.designs", "tab.hub", "tab.lab", "tab.skills"])
+        for (button, name) in zip(tabs, ["Build", "Designs", "Hub", "Lab", "Skills"]) {
             XCTAssertTrue(button.isHittable && button.label.contains(name))
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         }
         app.go("startingParts")
-        app.show("buy.core", "buy.memory", "section.designs")
-        app.absent("batch", "batch.max", "section.power")
+        app.show("buy.core", "buy.memory")
+        app.absent("batch", "batch.max", "section.power", "section.designs", "section.network")
         app.says("buy.core", "1")
         app.resumeSave()
         app.show("picture")
@@ -33,11 +33,11 @@ import XCTest
         XCTAssertLessThan(first.maxX, second.minX)
         XCTAssertEqual(first.midY, second.midY, accuracy: 2)
         if app.frame.width < 700 {
-            let top = app.element("section.compute").frame.minY, bottom = app.buttons["tab.build"].frame.minY
-            XCTAssertEqual(top, (bottom + app.element("portrait").frame.maxY) / 2, accuracy: 14)
-            XCTAssertLessThanOrEqual(app.images["picture"].frame.maxY, top)
+            let edge = app.images["picture"].frame.maxY, bottom = app.buttons["tab.build"].frame.minY
+            XCTAssertEqual(edge, (bottom + app.element("portrait").frame.maxY) / 2, accuracy: 14)
+            XCTAssertLessThanOrEqual(edge, app.element("detail.core").frame.minY)
         }
-        for tab in ["tab.build", "tab.lab", "tab.skills"] {
+        for tab in ["tab.build", "tab.designs", "tab.hub", "tab.lab", "tab.skills"] {
             if tab != "tab.build" { app.go(tab) }
             XCTAssertTrue(app.buttons[tab].isSelected)
             app.go(tab)
@@ -49,7 +49,7 @@ import XCTest
     // @spec CLI-LAY-018
     func testDesignsUseTheSameTwoColumns() {
         let app = scenario("longBuild")
-        app.go("tab.build", "section.designs")
+        app.go("tab.designs")
         for (filter, prefix) in [("open", "buy."), ("open", "closed."), ("built", "built.")] {
             app.go("designs." + filter)
             let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
@@ -100,14 +100,16 @@ import XCTest
         for id in ["section.power", "cycles", "rate", "portrait", "tab.build"] {
             XCTAssertTrue(app.element(id).isHittable, id)
         }
-        app.go("section.designs", "designs.built")
+        app.go("tab.designs", "designs.built")
         app.absent("batch", "batch.max")
         let built = bring("built.bus", in: app).frame.minY
         app.go("designs.open", "designs.built")
         XCTAssertEqual(app.element("built.bus").frame.minY, built, accuracy: 2)
-        app.go("tab.lab", "tab.build")
+        app.go("tab.lab", "tab.designs")
         XCTAssertTrue(app.buttons["designs.built"].isSelected)
-        app.go("section.power", "tab.build", "tab.build")
+        app.go("tab.build")
+        XCTAssertTrue(app.buttons["section.power"].isSelected)
+        app.go("tab.build", "tab.build")
         XCTAssertEqual(settledTop(row), y, accuracy: 2)
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -276,7 +278,7 @@ import XCTest
     // @spec CLI-BUY-007, CLI-BUY-012, CLI-BUY-013, CLI-BUY-014, CLI-BUY-015, CLI-BUY-023
     func testDoubleTapCannotLandOnTheNextDesign() {
         let app = scenario("oneOpenSlowCommit")
-        app.go("tab.build", "section.designs", "designs.open")
+        app.go("tab.designs", "designs.open")
         app.says("buy.copper", "Cycles")
         let button = app.element("buy.copper"), frame = button.frame
         button.doubleTap()
@@ -299,7 +301,7 @@ import XCTest
     // @spec CLI-BUY-008, CLI-BUY-009, CLI-BUY-020, CLI-NAV-009, CLI-UI-054
     func testShortageOpensThePartWithoutBuyingIt() {
         let app = launch()
-        app.go("tab.build", "section.designs", "designs.open")
+        app.go("tab.designs", "designs.open")
         app.says("closed.copper", "core", "4", "1", "3")
         app.show("effect.copper")
         app.go("shortage.copper.core")

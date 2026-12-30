@@ -30,8 +30,7 @@ import XCTest
         let app = reach("server")
         tap("card", in: app)
         tap("card.close", in: app)
-        tap("tab.build", in: app)
-        tap("section.designs", in: app)
+        tap("tab.designs", in: app)
         _ = bring("closed.copper", in: app)
         sleep(1)
         try audit(app)
@@ -77,7 +76,7 @@ import XCTest
         tap("tab.build", in: app)
         tap("batch", in: app)
         tap("batch.next", in: app)
-        tap("section.designs", in: app)
+        tap("tab.designs", in: app)
         for id in ["closed.copper", "closed.bus", "designs.more"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         try audit(app, for: [.dynamicType, .textClipped])
     }
@@ -123,8 +122,7 @@ import XCTest
     // @spec CLI-UI-053
     func testTheFirstDesignIsBesideTheStartingPair() {
         let app = launch()
-        tap("tab.build", in: app)
-        tap("section.designs", in: app)
+        tap("tab.designs", in: app)
         XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'closed.'")).count, 1)
         XCTAssertFalse(bring("closed.copper", in: app).label.isEmpty)
     }
@@ -148,20 +146,20 @@ import XCTest
         if app.buttons["branch.automation"].exists { tap("branch.automation", in: app) }
         tap("skill.orders", in: app)
         bring("learn.orders", in: app).tap()
-        tap("orders.edit", in: app)
-        _ = bring("orders.reserve", in: app)
+        tap("skill.settings", in: app)
+        _ = bring("automation.keep.7500", in: app)
         sleep(1)
         try audit(app)
     }
-    // @spec CLI-UI-107, CLI-UI-098
+    // @spec CLI-UI-107, CLI-AUTO-002
     func testTheSkillTreeWorksAtTheLargestTextSize() throws {
         let app = openTree(largestText)
         XCTAssertFalse(bring("tree.next", in: app).label.isEmpty)
         tap("branch.automation", in: app)
         for id in ["skill.autoclock", "skill.teamwork"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         app.go("skill.orders", "learn.orders")
-        app.go("orders.edit")
-        for id in ["orders.parts", "orders.upgrades", "orders.designs", "orders.reserve"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
+        app.go("skill.settings")
+        for id in ["automation.parts", "automation.upgrades", "automation.designs", "automation.keep.2500"] { XCTAssertFalse(bring(id, in: app).label.isEmpty) }
         try audit(app, for: [.dynamicType, .textClipped])
     }
     // @spec CLI-UI-107, CLI-UI-086

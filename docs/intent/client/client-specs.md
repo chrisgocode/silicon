@@ -80,7 +80,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-SYNC-022**: If the signed app transaction is unavailable, then the app shall not ask StoreKit for it again within one hour unless the player taps the retry, and shall say when a tapped retry fails.
 - [x] **CLI-SYNC-023**: If StoreKit has not answered within two seconds, or within one minute after a tapped retry, then the app shall treat the signed app transaction as unavailable and shall use it if it arrives before the first upload.
 - [x] **CLI-SYNC-024**: The app shall use the decision wait that the last bootstrap response stated, and 30 seconds until a response has stated one.
-- [x] **CLI-SYNC-025**: When leaving the app, signing out, erasing the open save or opening a different save, the app shall immediately attempt to send eligible unsent decisions subject to CLI-SYNC-003, CLI-ACCT-023 and CLI-ACCT-006, taking the background snapshot after the local order outcome and active interval closure under CLI-UI-099 and CLI-EDIT-019.
+- [x] **CLI-SYNC-025**: When leaving the app, signing out, erasing the open save or opening a different save, the app shall immediately attempt to send eligible unsent decisions subject to CLI-SYNC-003, CLI-ACCT-023 and CLI-ACCT-006, and taking the background snapshot after closing the active interval under CLI-EDIT-019.
 - [x] **CLI-SYNC-026**: While sending decisions before a sign-out, an erasure or a change of save, the app shall wait no longer than three seconds.
 - [x] **CLI-SYNC-027**: If the signed app transaction is unavailable and the machine started no more than 120 seconds before the profile was registered, then the app shall send the first upload limited to the registration time without asking.
 - [x] **CLI-SYNC-028**: When the player chooses to sync without the App Store check, the app shall state the play time, Operations and Cycles that would be removed, or that purchases or unlocks need the missing time, and shall send nothing until the player confirms.
@@ -293,31 +293,20 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Editors and automatic orders
 
-- [x] **CLI-EDIT-001**: When a plan, order or profile editor opens, the app shall hold only one draft bound to its owner and starting values, including the machine for gameplay edits.
+- [x] **CLI-EDIT-001**: When a plan or profile editor opens, the app shall hold only one draft bound to its owner and starting values, including the machine for gameplay edits.
 - [x] **CLI-EDIT-002**: If a request to leave an editor, including opening a second editor, would discard unsubmitted changes, then the app shall require a choice to keep editing or discard before proceeding.
 - [x] **CLI-EDIT-003**: When the player chooses to discard edits, the app shall continue to the requested destination without submitting the draft.
 - [x] **CLI-EDIT-004**: When the player chooses to keep editing, the app shall retain the draft and its focus.
 - [x] **CLI-EDIT-005**: The app shall commit a plan or profile draft only on its explicit Save or Confirm action.
 - [x] **CLI-EDIT-006**: While a local editor submission is pending, the app shall prevent repeated confirmation or discard of the submitted draft as if still unsubmitted.
 - [x] **CLI-EDIT-007**: If a recoverable editor write fails while its owner and binding remain valid, then the app shall retain the draft for explicit retry with a visible error and the previous committed state intact.
-- [x] **CLI-EDIT-009**: When the app enters the background without terminating, the app shall retain unfinished drafts in memory subject to the order decision in CLI-UI-099.
+- [x] **CLI-EDIT-009**: When the app enters the background without terminating, the app shall retain unfinished drafts in memory.
 - [x] **CLI-EDIT-010**: When relaunching after termination, the app shall restore only committed editor values.
 - [x] **CLI-EDIT-011**: When adopted state changes plan eligibility, the app shall refresh the plan editor against the current machine.
 - [x] **CLI-EDIT-012**: If an adoption invalidates an editor, then the app shall close it with an explanation without submitting its draft.
-- [x] **CLI-EDIT-013**: If adopted plan values or the base of an order draft change while edits still differ from committed values, then the editor shall show the current and proposed values for a new explicit choice.
-- [x] **CLI-EDIT-014**: When opening the orders editor, the app shall capture the machine, generation, rules, order skill and committed settings as the draft base.
-- [x] **CLI-EDIT-015**: When processing Done or background entry for orders, the app shall compare the base of CLI-EDIT-014 inside the serialized command path without treating ordinary production ticks as base changes.
-- [x] **CLI-EDIT-016**: If an order draft matches the committed settings, then the app shall mark it clean without recording a decision.
-- [x] **CLI-EDIT-017**: While order changes await review or retry, the app shall block automatic submission of that draft.
-- [x] **CLI-EDIT-018**: When Done and background entry overlap or background entry repeats for the same draft revision, the app shall use one submission result regardless of how many callbacks arrive.
-- [x] **CLI-EDIT-019**: When background entry skips or fails to commit an order change, the app shall close active time under CLI-TIME-003 independently of the edit, subject to CLI-TIME-004 if the marker cannot be persisted.
-- [x] **CLI-EDIT-020**: When settling an absence, the app shall use the settings committed before the absence under ECO-AUTO-005 and ECO-AUTO-018 regardless of later draft approval.
-- [x] **CLI-EDIT-021**: When returning after automatic orders ran or an order change was skipped, the app shall report the effective configuration and any known reason for skipping the change even when all committed switches were off.
-- [x] **CLI-EDIT-022**: When reviewing retained order changes, the app shall offer Apply against the current base or Discard.
-- [x] **CLI-EDIT-023**: If the base changes again before Apply executes, then the app shall require review against the new base under CLI-EDIT-013 without recording the prior submission.
+- [x] **CLI-EDIT-013**: If adopted plan values change while edits still differ from committed values, then the editor shall show the current and proposed values for a new explicit choice.
+- [x] **CLI-EDIT-019**: When the app enters the background, the app shall close active time under CLI-TIME-003 whatever is being edited or saved, subject to CLI-TIME-004 if the marker cannot be persisted.
 - [x] **CLI-EDIT-024**: When a player explicitly retries a failed editor write still valid under CLI-EDIT-007, the app shall treat the retry as a new attempt after the prior failure is known.
-- [x] **CLI-EDIT-025**: If the app backgrounds while a discard prompt covers the order editor, then the app shall withhold the changed draft from automatic submission until reviewed Apply or Discard, even after Keep editing.
-- [x] **CLI-EDIT-026**: When a player applies reviewed order changes against a valid base, the app shall replace the entire displayed switch and reserve configuration in one decision under CLI-UI-099.
 - [x] **CLI-EDIT-027**: While a local editor write is outstanding, the app shall defer requested navigation out of that editor until success or return control to the editable draft on failure.
 - [x] **CLI-EDIT-028**: If adopted state makes a project in an otherwise valid plan draft unavailable, then the app shall flag that entry and block Save until the player removes it or reloads the current plan.
 
@@ -362,8 +351,6 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-JOB-019**: While lab time is left over, Lab shall show how much there is and that the next project uses it, and the message of a job that paid lab time while no project ran shall say that it is kept.
 
 ## Automation on one page
-
-These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI-109, CLI-EDIT-014 to CLI-EDIT-018, CLI-EDIT-020 to CLI-EDIT-023, CLI-EDIT-025 and CLI-EDIT-026 describe that editor. They hold until this page is built and are then removed. The parts of CLI-SYNC-025, CLI-EDIT-001, CLI-EDIT-009, CLI-EDIT-013 and CLI-EDIT-019 that name orders end with it, and the rest of them stays.
 
 - [ ] **CLI-AUTO-001**: The app shall offer the settings for what the machine does by itself only on the Automation page of the Hub, and the card of a skill that brings one of them shall lead there once it is learned.
 - [ ] **CLI-AUTO-002**: While the player has Automatic orders, the page shall offer a switch each for parts, upgrades and designs, and a reserve of 0, 10, 25, 50 or 75%.
@@ -474,8 +461,6 @@ These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI
 - [x] **CLI-UI-093**: When showing a skill that can be swapped in, the app shall name the skill that it replaces and show each value that the swap changes for this machine before and after, from the engine's quote under ECO-CON-027 (rebuild), and nothing that stays the same.
 - [x] **CLI-UI-094**: When Swap is tapped, the app shall request confirmation naming both skills and the stage that brings the next swap, or that this is the last one for now, before changing any skill.
 - [x] **CLI-UI-096**: While a choice is made and no rebuild is available, Skills shall keep Swap off and name the stage that brings the next one under ECO-REB-002, or show only the skill that locks the other when no stage remains.
-- [x] **CLI-UI-098**: While the player has Automatic orders, Skills shall offer a separate editor with parts, upgrades and designs switches, a reserve of 0, 10, 25, 50 or 75%, whether orders are on and, for VoiceOver, a sentence describing the result.
-- [x] **CLI-UI-099**: When the player chooses Done or Apply in the order editor or the app enters the background with a changed eligible order draft, the app shall commit that draft once before time away subject to the base check, review, retry and write failure rules in CLI-EDIT-007, CLI-EDIT-013 through CLI-EDIT-018 and CLI-EDIT-025.
 - [x] **CLI-UI-100**: When a rule 4 machine reaches one or more steps while the app is open, the app shall name the highest and the Insights paid in one line and announce it to VoiceOver, and shall add the Insights to the card of CLI-UI-028 (stages reached) if a stage was reached with them.
 - [x] **CLI-UI-101**: When the app adopts a save whose steps were reached on another device under the same rule version, the app shall show no message for those steps.
 - [x] **CLI-UI-102**: While research is running, Lab shall list each running level separately in start order with its project and time left, including parallel levels of one project.
@@ -485,8 +470,6 @@ These requirements replace the editor for orders. CLI-UI-098, CLI-UI-099, CLI-UI
 - [x] **CLI-UI-106**: The app shall take the names of branches and skills and the shape of the tree from the catalog, so that a new branch or skill appears without a new version of the app.
 - [x] **CLI-UI-107**: While the skill tree is shown, the app shall keep every part of it usable at the largest text size and with VoiceOver, read the places from top to bottom with their state, and give no meaning by line or color alone.
 - [x] **CLI-UI-108**: If the cost of a skill changes or the machine can no longer learn it between showing it and the tap or the confirmation, then the app shall learn nothing and show the skill as it is now.
-- [x] **CLI-UI-109**: If the same machine adopts changed state during an order edit, then the app shall preserve the draft only if the order skill survives, subject to CLI-EDIT-012 through CLI-EDIT-017.
-- [x] **CLI-UI-110**: If all three switches for orders are off, then the app shall show automatic orders as off and tell VoiceOver that nothing will be ordered.
 - [x] **CLI-UI-111**: When updating any view, the app shall reject results from another session or machine, a superseded view request or a snapshot older than the one already shown.
 - [x] **CLI-UI-112**: The app shall show every screen, system sheet, keyboard and its launch screen in dark colors, whatever appearance the device is set to.
 - [x] **CLI-UI-113**: The app shall give its own text and symbols a contrast of at least 7 to 1 on the background they stand on and at least 4.5 to 1 on filled controls.

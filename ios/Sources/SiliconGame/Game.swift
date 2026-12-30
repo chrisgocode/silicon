@@ -195,7 +195,7 @@ import Observation
         next.panel.mark(seen: seenDesigns, insights: seenInsights)
         let sections = next.panel.sections
         // The first look goes to where something can be bought. After that only the player switches.
-        if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.affordable } ?? sections.first)?.section }
+        if !sections.contains(where: { $0.section == section }) { section = (sections.first { $0.affordable && $0.section != .designs } ?? sections.first)?.section }
         next.section = section
         if browsingOpen { looked.formUnion(next.panel.openDesigns) }
         next.offers = next.offers.union(extra).subtracting(dismissed)
@@ -339,7 +339,7 @@ import Observation
         closed = card; screen.card = nil
         Task { try? await store.close(card); if closed == card { closed = nil } }
     }
-    // @spec CLI-SYNC-025, CLI-UI-099
+    // @spec CLI-SYNC-025
     public func enterBackground() async {
         let source = store, endpoint = courier
         leaveDesigns()

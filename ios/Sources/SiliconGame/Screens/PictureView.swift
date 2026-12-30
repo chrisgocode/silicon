@@ -39,32 +39,33 @@ import SwiftUI
     private func draw(_ ink: Ink, _ c: CGContext, _ one: Double, _ scale: Double, _ contrast: Bool, _ inside: Bool) {
         c.saveGState(); defer { c.restoreGState() }
         // Lines inside a small machine are thin, so they are brighter.
-        let tone = color(Palette.line(ink.layer)), box = ink.box.rect
+        let tone = color(Palette.line(ink.layer)), box = ink.box.rect, form = Contour(ink)
         var opacity = ink.opacity
         if case .line = ink.style, inside { opacity = max(0.6, opacity) }
         c.setStrokeColor(tone); c.setFillColor(tone); c.setAlpha(opacity); turn(ink, c)
         switch ink.style {
-        case .solid: c.setAlpha(opacity * 0.92); c.fill(box)
+        case .solid: c.setAlpha(opacity * 0.92); fill(form, c); if form.drawn { c.setAlpha(opacity); stroke(form, 1.2 * one, c) }
         case .line(let width): trace(ink.points, c); c.setLineWidth(max(width, 0.8 * one)); c.strokePath()
         case .dashed(let closed):
             c.setLineWidth(one); c.setLineDash(phase: 0, lengths: [3 * one, 3 * one])
-            if ink.points.isEmpty { c.stroke(box, width: one) } else { trace(ink.points, c); c.strokePath() }
+            if ink.points.isEmpty { stroke(form, one, c) } else { trace(ink.points, c); c.strokePath() }
             if closed > 0, closed < 1 { // The part of the outline that is already closed.
-                trace([Point(x: box.minX, y: box.minY), Point(x: box.maxX, y: box.minY), Point(x: box.maxX, y: box.maxY), Point(x: box.minX, y: box.maxY), Point(x: box.minX, y: box.minY)], c)
-                c.setAlpha(1); c.setLineWidth(1.6 * one); c.setLineDash(phase: 0, lengths: [2 * (box.width + box.height) * closed, 1e4]); c.strokePath()
+                c.setAlpha(1); c.setLineDash(phase: 0, lengths: [form.length * closed, 1e4]); stroke(form, 1.6 * one, c)
             }
         case .hatched where !ink.points.isEmpty: // A line whose width is not used.
             c.setAlpha(0.8); trace(ink.points, c); c.setLineWidth(10); c.replacePathWithStrokedPath(); let area = c.path!; c.clip(); hatch(area.boundingBox, ink.layer, c, one)
         case .hatched:
-            c.setAlpha(opacity * 0.13); c.fill(box)
-            if box.width / one >= 7 { c.saveGState(); c.clip(to: box); c.setAlpha(opacity * 0.55); hatch(box, ink.layer, c, one); c.restoreGState() }
-            c.setAlpha(opacity); c.stroke(box, width: 1.2 * one)
+            c.setAlpha(opacity * (form.drawn ? 0.55 : 0.13)); fill(form, c)
+            if box.width / one >= 7 { c.saveGState(); c.addPath(form.inner); c.clip(); c.setAlpha(opacity * 0.55); hatch(box, ink.layer, c, one); c.restoreGState() }
+            c.setAlpha(opacity); stroke(form, 1.2 * one, c)
         case .machine(let stage):
             let width = box.width / one
             if width >= 13 { nested(stage, width, scale, contrast).draw(in: box) } else { c.setAlpha(0.35); c.fill(box) }
             c.setAlpha(contrast ? 1 : 0.8); c.stroke(box, width: 1.2 * one)
         }
     }
+    private func fill(_ f: Contour, _ c: CGContext) { c.addPath(f.inner); c.fillPath() }
+    private func stroke(_ f: Contour, _ width: Double, _ c: CGContext) { c.addPath(f.outline); c.setLineWidth(width); c.strokePath() }
     private func nested(_ stage: MachineStage, _ width: Double, _ scale: Double, _ contrast: Bool) -> UIImage {
         let key = Key(stage: stage, pixels: Int((width * scale).rounded()), contrast: contrast)
         if let made = small[key] { return made }
@@ -83,6 +84,34 @@ import SwiftUI
         let b = ink.box.rect; c.translateBy(x: b.midX, y: b.midY); c.rotate(by: ink.turn); c.translateBy(x: -b.midX, y: -b.midY)
     }
     private func color(_ hex: UInt32) -> CGColor { UIColor(Color(hex: hex)).cgColor }
+}
+/// The outline of a place and the part of it that is filled. A box is whole, a cell half full, power two bars and a node a ring, so each can be told at four points without its color.
+// @spec CLI-PIC-069
+private struct Contour {
+    let outline: CGPath, inner: CGPath, length: Double, drawn: Bool
+    init(_ ink: Ink) {
+        let b = ink.box.rect, whole = CGPath(rect: b, transform: nil)
+        drawn = ink.shape != nil && ink.shape != .box
+        switch ink.shape {
+        case .cell:
+            outline = whole; length = 2 * (b.width + b.height)
+            inner = CGPath(rect: CGRect(x: b.minX, y: b.midY, width: b.width, height: b.height / 2), transform: nil)
+        case .bars:
+            // Beside each other along the longer side, with a gap that stays open when it is small.
+            let bars = CGMutablePath(), wide = b.width >= b.height, w = wide ? b.width * 0.38 : b.width, h = wide ? b.height : b.height * 0.38
+            bars.addRect(CGRect(x: b.minX, y: b.minY, width: w, height: h)); bars.addRect(CGRect(x: b.maxX - w, y: b.maxY - h, width: w, height: h))
+            outline = bars; inner = bars; length = 2 * (w + h)
+        case .ring:
+            let hole = b.insetBy(dx: b.width * 0.3, dy: b.height * 0.3), band = CGMutablePath()
+            outline = CGPath(ellipseIn: b, transform: nil); length = .pi * (b.width + b.height) / 2
+            band.addEllipse(in: b); band.addPath(CGPath(ellipseIn: hole, transform: nil).reversed()); inner = band
+        default: outline = whole; inner = whole; length = 2 * (b.width + b.height)
+        }
+    }
+}
+private extension CGPath {
+    /// Turned around, so that the winding rule leaves the hole of a ring open.
+    func reversed() -> CGPath { UIBezierPath(cgPath: self).reversing().cgPath }
 }
 private extension Box { var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) } }
 
@@ -217,7 +246,7 @@ struct MachineView: View {
             default: continue
             }
             let light = max(0, sin(time * (0.9 + Double(i * 7 % 5) * 0.18) + Double(i) * 2.4))
-            c.opacity = light * light * light * 0.22 * share; draw(ink, &c) { c, box in c.fill(Path(box), with: .color(Color(hex: Palette.line(ink.layer)))) }
+            c.opacity = light * light * light * 0.22 * share; draw(ink, &c) { c, _ in c.fill(Path(Contour(ink).inner), with: .color(Color(hex: Palette.line(ink.layer)))) }
         }
         c.opacity = 1
     }
@@ -233,7 +262,7 @@ struct MachineView: View {
                 c.opacity = light
                 if ink.points.isEmpty { draw(ink, &c) { c, box in
                     c.stroke(Path(box.insetBy(dx: -open, dy: -open)), with: .color(.white), lineWidth: line)
-                    if a.target != .machine { c.opacity = light * 0.35; c.fill(Path(box), with: .color(Color(hex: Palette.line(ink.layer)))) }
+                    if a.target != .machine { c.opacity = light * 0.35; c.fill(Path(Contour(ink).inner), with: .color(Color(hex: Palette.line(ink.layer)))) }
                 } } else {
                     var path = Path(); path.addLines(ink.points.map { CGPoint(x: $0.x, y: $0.y) }); c.stroke(path, with: .color(.white), lineWidth: line + open)
                 }
@@ -271,7 +300,78 @@ struct Marks: View {
         }
     }
 }
-/// What the machine said last.
+/// Six lamps in the lower edge of the screen, for the last designs.
+// @spec CLI-PIC-011
+struct Lamps: View {
+    static let count = 6
+    let live: LiveMachine, marks: [Layer], unit: Double, drawn: Bool
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !drawn || !live.awake)) { t in
+            let time = drawn && live.awake ? t.date.timeIntervalSinceReferenceDate : .infinity, new = live.arrivals.now(at: time).compactMap { a in if case .mark(let i) = a.target { (i, a.progress) } else { nil } }
+            Canvas { c, _ in
+                for i in 0..<Self.count {
+                    let box = CGRect(x: Double(i) * 6 * unit, y: 0, width: 4 * unit, height: 3 * unit)
+                    c.fill(Path(box), with: .color(i < marks.count ? marks[i].line : .shade.opacity(0.75)))
+                    if let (_, p) = new.last(where: { $0.0 == i }) { c.stroke(Path(box), with: .color(.white.opacity(min(1, (1 - p) * 3))), lineWidth: Arrivals.line) }
+                }
+            }
+        }.frame(width: 34 * unit, height: 3 * unit).accessibilityHidden(true).accessibilityIgnoresInvertColors()
+    }
+}
+/// The place around the machine with the machine's picture on its screen. While a zoom leads to another place, blocks close over the scene and open on the next one.
+// @spec CLI-PIC-065, CLI-PIC-066, CLI-PIC-067, CLI-PIC-068, CLI-PIC-071
+struct SceneView: View {
+    let live: LiveMachine, present: Surroundings, picture: Picture?, overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
+    /// With less motion the machine changes at once and its place fades.
+    @State private var fade: (change: SceneChange, began: Double)?
+    private var change: SceneChange? {
+        guard let show = live.show, case .zooming(let from, let to) = show.phase else { return nil }
+        let change = SceneChange(from: Surroundings(from), to: Surroundings(to))
+        return change.from == change.to ? nil : change
+    }
+    private var shown: Surroundings { live.show.map { Surroundings($0.stage) } ?? present }
+    var body: some View {
+        ZStack {
+            if let change, let show = live.show {
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !drawn)) { t in moment(change.at(show.done(at: t.date.timeIntervalSinceReferenceDate)), change) }
+            } else if let fade {
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !drawn)) { t in moment(fade.change.at((t.date.timeIntervalSinceReferenceDate - fade.began) / fade.change.seconds), fade.change) }
+            } else { place(shown) }
+        }
+        .frame(width: Double(Surroundings.width) * unit, height: Double(Surroundings.height) * unit)
+        .onChange(of: shown) { old, new in
+            guard !motion.moves else { return }
+            fade = (SceneChange(from: old, to: new, fades: true), LiveMachine.now)
+            Task { try? await Task.sleep(for: .seconds(0.4)); fade = nil }
+        }
+    }
+    @ViewBuilder private func moment(_ m: SceneChange.Moment, _ change: SceneChange) -> some View {
+        place(m.shown)
+        if m.opacity > 0 { place(change.to).opacity(m.opacity) }
+        if !m.covered.isEmpty {
+            Canvas { c, _ in
+                var blocks = Path()
+                for n in m.covered { blocks.addRect(CGRect(x: Double(n % SceneChange.columns) * 8 * unit, y: Double(n / SceneChange.columns) * 8 * unit, width: 8 * unit, height: 8 * unit)) }
+                c.fill(blocks, with: .color(.shade))
+            }
+        }
+    }
+    private func place(_ s: Surroundings) -> some View {
+        let box = s.screen
+        return LoopArt(key: s.loop(overclock: overclock), playing: playing)
+            .frame(width: Double(Surroundings.width) * unit, height: Double(Surroundings.height) * unit)
+            .overlay(alignment: .topLeading) {
+                if let picture {
+                    MachineView(live: live, picture: picture, width: box.width * unit, drawn: drawn, motion: motion)
+                        .background(Color.shade)
+                        .overlay { if s == .room { Rectangle().strokeBorder(Color.edge, lineWidth: unit) } }
+                        .offset(x: box.x * unit, y: box.y * unit)
+                    if s != .room { Lamps(live: live, marks: picture.marks, unit: unit, drawn: drawn).offset(x: (box.x + box.width - 34) * unit, y: (box.y + box.height + 3) * unit) }
+                    else if !picture.marks.isEmpty { Marks(live: live, marks: picture.marks, drawn: drawn).frame(width: 42 * unit).offset(x: (box.x + 1) * unit, y: (box.y + box.height + 1) * unit) }
+                }
+            }
+    }
+}
 /// Everything after which a machine on screen has to look again.
 struct Watched: Equatable {
     let save: String, picture: Picture?, from: MachineStage?, motion: PictureMotion, seen: Double

@@ -5,14 +5,14 @@ import SwiftUI
 /// The copper contacts carry Power. Red marks the gate where they meet and violet is what leaves it.
 typealias Layer = Ink.Layer
 extension Layer {
-    init(_ group: PartGroup) { self = switch group { case .compute: .metal; case .memory: .diffusion; case .power: .contact; case .designs: .output } }
+    init(_ group: PartGroup) { self = switch group { case .compute: .metal; case .memory: .diffusion; case .power: .contact; case .network: .link; case .designs: .output } }
     init(_ item: Item) { self.init(PartGroup.allCases.first { $0.items.contains(item) } ?? .designs) }
     /// For controls with white text on them.
     var fill: Color { Color(hex: Palette.fill(self)) }
     /// For lines, symbols and links on the background.
     var line: Color { Color(hex: Palette.line(self)) }
     /// The slope of the hatching, so the layers differ without color too.
-    var slope: Double { switch self { case .metal: 1; case .diffusion: -1; case .contact: 0; case .gate: 0.4; case .output: 2; case .cool: -2 } }
+    var slope: Double { switch self { case .metal: 1; case .diffusion: -1; case .contact: 0; case .gate: 0.4; case .output: 2; case .cool: -2; case .link: -0.4; case .lab: 4 } }
 }
 extension Color {
     init(hex: UInt32) { self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }

@@ -85,8 +85,9 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         let (_, g) = try await Phone.networker(state), tile = try g.tile(.automation)
         #expect(tile.closed == (line == nil) && !tile.ready)
         if let line { #expect(tile.line == line) }
-        #expect((g.screen.hub.automation.idle == nil) == (line == "On"), "the page agrees with the tile")
-        if line != "On" { #expect(says(g.screen.hub.automation.idle, "nothing by itself")) }
+        #expect((g.screen.hub.automation.idle == nil) == (line != "Off"), "the page agrees with the tile")
+        if line == "Off" { #expect(says(g.screen.hub.automation.idle, "nothing by itself")) }
+        #expect((g.screen.hub.automation.closed == nil) == (line != nil), "a closed page says it once")
     }
     // @spec CLI-HUB-007, CLI-HUB-008
     @Test func theTileOfBreakthroughsCountsTheChosenOnes() async throws {
@@ -359,7 +360,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
     // @spec CLI-JOB-013
     @Test(arguments: [false, true]) func chooseAsksOnceAndSaysWhenTheOthersComeBack(_ further: Bool) async throws {
         let c = further ? longer : networks, (p, g) = try await Phone.networker(thinking(c), c), row = try #require(g.screen.hub.breakthroughs.open.first)
-        #expect(says(row.question, "Photonic links?", further ? "next Challenge" : "later update") && !says(row.question, further ? "later update" : "next Challenge"))
+        #expect(says(row.question, "for good", further ? "next Challenge" : "later update") && !says(row.question, further ? "later update" : "next Challenge"))
         #expect(await g.tap(.breakthrough(row.item, offered: g.screen.hub.breakthroughs.open.map(\.item))) == .saved)
         #expect(g.screen.state.networks?.breakthroughs == [.init(item: "photonic", bonuses: [60_000])])
         await p.sync(g)

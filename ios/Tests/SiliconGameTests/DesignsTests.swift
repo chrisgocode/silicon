@@ -519,8 +519,8 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         p.become(building("register") { $0.memory = 3 }); await p.connect(g) // A closed one says what it would give.
         #expect(try g.section(.designs).closed.first { $0.item == Item("bus") }?.growing?.most == 20_000)
     }
-    // @spec CLI-UI-052
-    @Test func theGameOpensOnDesignsWhenOnlyTheyAreAffordable() async throws {
+    // @spec CLI-UI-038, CLI-UI-052
+    @Test func buildOpensOnComputeWhenOnlyADesignIsAffordable() async throws {
         // Copper wiring costs 9,600 Cycles here and everything else more.
         let s = building("register") { $0.cores = 100; $0.memory = 100; $0.upgrades = [bought("clock", 5), bought("bandwidth", 5)]; $0.cycles = "10000" }
         let (p, first) = try await Phone.builder(s)
@@ -528,12 +528,11 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
         let g = try await p.launch()
         #expect(g.screen.panel.sections.map(\.affordable) == [false, false, true])
         #expect(try says(g.section(.designs).spoken, "afford"))
-        #expect(g.screen.section == .designs)
+        #expect(g.screen.section == .compute)
+        g.show(.designs)
         #expect(try await g.take(Item("copper")) == .saved)
         await p.play(g, 5)
         #expect(g.screen.section == .designs)
-        g.show(.compute); await p.play(g, 60)
-        #expect(g.screen.section == .compute)
     }
     // @spec CLI-UI-061
     @Test func aDesignIsBoughtOnceWhateverTheAmount() async throws {
