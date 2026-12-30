@@ -26,10 +26,10 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
     // @spec CLI-HUB-002, CLI-HUB-003
     @Test(arguments: [("dataCenter", [true, true, true]), ("edgeNetwork", [false, true, true]), ("computeGrid", [false, true, true]), ("quantumComputer", [false, false, true])]) func everySystemKeepsItsPlaceAndSaysWhatOpensIt(_ stage: String, _ closed: [Bool]) async throws {
         let (_, g) = try await Phone.networker(networked(stage)), tiles = g.screen.hub.tiles
-        #expect(tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation])
-        #expect(tiles.map(\.name) == ["Jobs", "Challenge", "Breakthroughs", "Automation"])
-        #expect(tiles.map(\.closed) == closed + [true], "no skill of automation is learned yet")
-        for (tile, opens) in zip(tiles, ["Edge Network", "Quantum Computer", "First Challenge", "Skills"]) where tile.closed {
+        #expect(tiles.map(\.system) == HubSystem.allCases)
+        #expect(tiles.map(\.name) == ["Jobs", "Challenge", "Breakthroughs", "Automation", "Companions"])
+        #expect(tiles.map(\.closed) == closed + [true, true], "no skill of automation is learned yet, and these rules have no companions")
+        for (tile, opens) in zip(tiles, ["Edge Network", "Quantum Computer", "First Challenge", "Skills", "sync"]) where tile.closed {
             #expect(says(tile.line, opens) && tile.share == nil && !tile.ready, "\(tile)")
             #expect(says(tile.spoken, tile.name, opens))
         }
@@ -40,14 +40,14 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         let (p, g) = try await Phone.learner(learning("server") { $0.skills = knows("orders") }), tiles = g.screen.hub.tiles
         #expect(tiles.map(\.system) == HubSystem.allCases)
         for tile in tiles.prefix(3) { #expect(tile.closed && says(tile.line, "next sync"), "\(tile)") }
-        #expect(tiles.last.map { !$0.closed && $0.line == "On" } == true)
+        #expect(tiles[3].line == "On" && !tiles[3].closed && tiles[4].closed && says(tiles[4].line, "next sync"))
         // The active rules need a newer app.
         p.cloud.catalogs[networks.catalogId] = reworked { $0.minimumBuild = 900 }
         p.cloud.bootstrap = ["active": p.cloud.reference(p.cloud.catalogs[networks.catalogId]!), "migratesFrom": ["machines.3"], "minimumBuild": 1]
         await p.connect(g)
         try #require(g.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
         for tile in g.screen.hub.tiles.prefix(3) { #expect(says(tile.line, "update") && !says(tile.line, "sync"), "\(tile)") }
-        #expect(g.screen.hub.tiles.count == 4)
+        #expect(g.screen.hub.tiles.count == 5)
     }
     // Pins: without skills a second adds exactly what a job needs for its length (economy, Jobs).
     // @spec CLI-HUB-005

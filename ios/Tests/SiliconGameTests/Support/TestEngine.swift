@@ -14,6 +14,8 @@ struct TestEngine: SimulationEngine {
     struct Move: Codable, Sendable, Equatable { var kind: String, item: String?, quotedCost: String?, ceiling: String?, levels: Int? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil, on: Bool? = nil
         /// From rule 5 on levels are text, because they pass what an Int holds.
         var count: String? = nil
+        /// From rule 7 on: whom a job trains.
+        var companion: String? = nil
     }
     struct Context: Codable { var mode = "solo", initialTick = 0, targetTick = 0, eventAllowance = 1_000_000 }
     struct Input: Codable { var context = Context(); var catalog: Catalog, state: MachineState?, events: [Event] }

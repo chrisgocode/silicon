@@ -1,11 +1,11 @@
 import XCTest
 
-// The scenarios begin with a machine on the newest rules, networks.2. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
+// The scenarios begin with a machine on the newest rules, awakening.1. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
 // Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open with 200 Insights and nothing learned.
 // These tests hold on every supported phone. Run them on one with 375 by 667 points as well as on the usual one.
 
 @MainActor private extension XCTestCase {
-    static let systems = ["jobs", "challenge", "breakthroughs", "automation"]
+    static let systems = ["jobs", "challenge", "breakthroughs", "automation", "companions"]
     /// The part of the screen between the counters and the tabs.
     func room(_ app: XCUIApplication) -> CGRect {
         let top = app.element("cycles").frame.maxY, bottom = app.buttons["tab.hub"].frame.minY
@@ -28,6 +28,7 @@ import XCTest
         let f = Self.systems.map { app.element("hub.tile.\($0)").frame }
         XCTAssertEqual(f[0].minY, f[1].minY, accuracy: 1); XCTAssertEqual(f[2].minY, f[3].minY, accuracy: 1); XCTAssertLessThan(f[0].maxY, f[2].minY)
         XCTAssertEqual(f[0].minX, f[2].minX, accuracy: 1); XCTAssertLessThan(f[0].maxX, f[1].minX); XCTAssertEqual(f[0].width, f[1].width, accuracy: 1)
+        XCTAssertLessThan(f[2].maxY, f[4].minY); XCTAssertEqual(f[4].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[4].maxX, f[1].maxX, accuracy: 1)
         for s in Self.systems {
             app.go("hub.tile.\(s)"); app.show("hub.page.\(s)"); app.absent("hub.goal")
             app.go("hub.back"); app.show("hub.goal")
@@ -37,7 +38,7 @@ import XCTest
     // @spec CLI-HUB-010, CLI-HUB-003
     func testAClosedSystemSaysOnItsPageWhatOpensIt() {
         let app = scenario("hub.closed"); app.go("tab.hub")
-        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge")] {
+        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge"), ("companions", "Artificial Intelligence")] {
             app.says("hub.tile.\(s)", opens); app.go("hub.tile.\(s)"); app.says("hub.closed", opens); app.go("hub.back")
         }
     }
@@ -92,6 +93,50 @@ import XCTest
         let f = Self.systems.map { bring("hub.tile.\($0)", in: app).frame }
         for one in f { XCTAssertEqual(one.minX, f[0].minX, accuracy: 1); XCTAssertGreaterThan(one.width, app.frame.width * 0.8) }
         bring("hub.tile.automation", in: app).tap(); app.show("hub.page.automation", "hub.back")
+    }
+}
+
+@MainActor final class CompanionsJourneyTests: XCTestCase {
+    private func starts(_ app: XCUIApplication) -> [XCUIElement] { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job.start.'")).allElementsBoundByIndex }
+    // @spec CLI-MATE-001, CLI-MATE-003, CLI-MATE-004, CLI-MATE-005, CLI-MATE-014, CLI-HUB-014
+    func testSomebodyNewIsMetOnAPageThatFits() {
+        let app = scenario("hub.mates"); app.says("hub.shortcut", "Meet Pulse"); app.go("hub.shortcut"); app.show("hub.page.companions")
+        app.says("companion.card", "Pulse", "level 1"); app.says("companion.line", "Now. Now.")
+        for id in ["companion.pulse", "companion.frost", "companion.dynamo", "companion.next", "companion.card", "companion.line", "pair.result.hotStart", "pair.result.coldRooms", "pair.choose.coldRooms"] { assertWhole(id, in: app) }
+        let places = ["pulse", "frost", "dynamo"].map { app.element("companion.\($0)").frame }
+        app.go("companion.dynamo"); app.says("companion.card", "Dynamo"); app.absent("pair.result.hotStart")
+        XCTAssertEqual(["pulse", "frost", "dynamo"].map { app.element("companion.\($0)").frame }, places)
+        app.go("hub.back"); XCTAssertFalse(app.element("hub.tile.companions").label.contains("Meet"))
+    }
+    // @spec CLI-MATE-006, CLI-MATE-007, CLI-MATE-008
+    func testAPairAsksOnce() {
+        let app = scenario("hub.mates"); app.go("hub.shortcut", "pair.choose.coldRooms"); app.says("pair.question", "new stage")
+        app.go("pair.cancel"); app.show("pair.choose.hotStart"); app.go("pair.choose.coldRooms", "pair.confirm")
+        app.absent("pair.choose.coldRooms", "pair.choose.hotStart", "pair.result.hotStart"); app.says("pair.result.coldRooms", "Chosen")
+        app.go("companion.frost"); app.says("pair.result.coldRooms", "Chosen")
+    }
+    // @spec CLI-JOB-020, CLI-JOB-021
+    func testWhileEverySlotIsBusyTheNextJobIsChosen() {
+        let app = scenario("hub.at.generalIntelligence"); app.go("tab.hub", "hub.tile.jobs")
+        let before = starts(app).map(\.frame); XCTAssertEqual(before.count, 3)
+        for i in 0..<2 { let count = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'job.running.'")); starts(app)[i].tap(); XCTAssertTrue(count.element(boundBy: i).waitForExistence(timeout: 3)); RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.7)) }
+        for one in starts(app) { XCTAssertTrue(one.isEnabled); XCTAssertTrue(one.label.contains("next free slot"), one.label) }
+        starts(app)[2].tap()
+        let waits = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'It starts next'")).firstMatch; XCTAssertTrue(waits.waitForExistence(timeout: 3))
+        XCTAssertEqual(starts(app).map(\.frame.minY), before.map(\.minY), "offers keep their places")
+    }
+    // @spec CLI-MATE-014
+    func testLargestTextKeepsAPairTogether() {
+        let app = scenario("hub.mates", largestText); bring("hub.shortcut", in: app).tap(); app.show("hub.page.companions")
+        let a = app.element("companion.pulse").frame, b = app.element("companion.frost").frame
+        XCTAssertEqual(a.minX, b.minX, accuracy: 1); XCTAssertGreaterThan(b.minY, a.minY); XCTAssertGreaterThan(a.width, app.frame.width * 0.8)
+        XCTAssertTrue(bring("companion.card", in: app).exists)
+    }
+    // @spec CLI-PIC-065, CLI-PIC-067, CLI-PIC-074
+    func testTheLastStageShowsItsPictureAndItsGuests() {
+        let app = scenario("hub.at.planetaryComputer"); for id in ["stage", "progress", "picture", "message", "overclock", "lab.shortcut", "hub.shortcut"] { assertWhole(id, in: app) }
+        app.go("tab.hub", "hub.tile.companions"); for one in ["dynamo", "frost", "pulse", "hunch", "chorus", "quirk", "atlas", "echo", "void"] { assertWhole("companion.\(one)", in: app) }
+        app.absent("companion.next"); assertWhole("companion.card", in: app)
     }
 }
 

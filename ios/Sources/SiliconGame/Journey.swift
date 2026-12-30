@@ -184,22 +184,33 @@ extension Game {
     }
 
     /// A machine on the rules with jobs. `hub.jobs` has two job slots and no job, `hub.closed` stands one step after Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open and nothing learned.
+    /// `hub.at.<stage>` has just reached the stage and met everybody, `hub.mates` stands in General Intelligence with somebody to meet.
     private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
-        let g = Growth(c), stage = ["hub.closed": "dataCenter", "hub.choice": "quantumComputer"][name] ?? "edgeNetwork"
-        let rungs = g.ladder, count = name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == 1 }! + 1, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)]
-        let parts = ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000"][stage] ?? "3000000000000000000"
+        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence"][name] ?? "edgeNetwork"
+        let rungs = g.ladder, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)], late = i > c.stages.firstIndex { $0.feature == "neuralNetwork" }!
+        let count = name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
+        // About half of what the picture of the stage has places for.
+        let zeros = ["dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53][stage] ?? 12
+        let parts = "3" + String(repeating: "0", count: zeros)
         try await store.change { r in
             var s = r.state
             s.operations = rungs[count - 1].operations; s.steps = count; s.insights = name == "hub.skills" ? 200 : rungs.prefix(count).reduce(0) { $0 + $1.insights }
             s.speed = passed.reduce("1") { Digits.times($0, $1.speed) }; s.priceLevel = passed.reduce("1") { Digits.times($0, $1.prices) }
             s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
-            s.rebuild = true; s.goal = .init(feature: next.feature, operations: next.operations); s.cycles = String(repeating: "9", count: 60)
-            var n = MachineState.Networks(); n.cores = parts; n.memory = parts; n.supplies = parts; n.links = parts; n.tasks.auto = true
+            s.rebuild = true; s.goal = .init(feature: next.feature, operations: next.operations); s.cycles = String(repeating: "9", count: late ? 110 : 60)
+            var n = s.networks ?? .init(); n.cores = parts; n.memory = parts; n.supplies = parts; n.links = parts; n.tasks.auto = true
             if name == "hub.choice" { n.challengesDone = c.challenges.map(\.item) }
-            else if let one = c.challenges.first(where: { s.has($0.from) }) { n.challenge = .init(item: one.item, goal: one.operations + "000", done: "0") }
+            else if let one = c.challenges.first(where: { s.has($0.from) }) {
+                if late { n.challengesDone = [one.item]; n.breakthroughs = c.breakthroughs.prefix(1).map { .init(item: $0.item, bonuses: $0.effects.map(\.bonus)) } } else { n.challenge = .init(item: one.item, goal: one.operations + "000", done: "0") }
+            }
+            if let mates = c.companions, late {
+                let here = mates.kinds.filter { k in rungs.prefix(count).contains { "\($0.stage).\($0.number)" == k.from } }
+                n.companions = here.enumerated().map { .init(item: $1.item, lessons: [130, 45, 25, 70, 30, 12, 65, 20, 5][$0]) }
+                r.met = Set((name == "hub.mates" ? here.dropLast() : here[...]).map(\.item))
+            }
             s.networks = n
             if name == "hub.stage" { s.operations = Digits.subtract(next.operations, "1") }
-            let learned = name == "hub.jobs" ? ["lanes", "secondJob"] : []
+            let learned = name == "hub.jobs" || late ? ["lanes", "secondJob"] : []
             s.skills = g.skills.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) }
             r.state = s; r.pictured = stage; r.since = .init(tick: 0, operations: s.operations)
         }

@@ -46,8 +46,8 @@ extension Filled {
         .generalIntelligence: [.compute: (13, 1.7e39, 4.3e42), .memory: (18, 1.1e39, 6.6e42), .power: (12, 1.1e39, 4.2e42), .network: (18, 1.1e39, 4.3e42)],
         .superintelligence: [.compute: (16, 4.3e42, 5e44), .memory: (16, 6.6e42, 6.8e44), .power: (12, 4.2e42, 6.4e44), .network: (14, 4.3e42, 5.5e44)],
         .autonomousFactory: [.compute: (11, 5e44, 3.5e48), .memory: (20, 6.8e44, 3.8e48), .power: (12, 6.4e44, 4.2e48), .network: (12, 5.5e44, 3.8e48)],
-        .planetaryNetwork: [.compute: (15, 3.5e48, 4.6e52), .memory: (16, 3.8e48, 5.1e52), .power: (12, 4.2e48, 5.1e52), .network: (21, 3.8e48, 5.1e52)],
-        .planetaryComputer: [.compute: (17, 4.6e52, 1.6e55), .memory: (24, 5.1e52, 1.8e55), .power: (16, 5.1e52, 1.8e55), .network: (16, 5.1e52, 3.2e55)]
+        .planetaryNetwork: [.compute: (15, 3.5e48, 3.7e51), .memory: (16, 3.8e48, 4.1e51), .power: (12, 4.2e48, 4.4e51), .network: (21, 3.8e48, 6.3e51)],
+        .planetaryComputer: [.compute: (17, 3.7e51, 2.5e55), .memory: (24, 4.1e51, 2.8e55), .power: (16, 4.4e51, 2.8e55), .network: (16, 6.3e51, 3.2e55)]
     ]
 }
 /// A main line in points of the picture. `used` is narrower than `width` only under rule 1.

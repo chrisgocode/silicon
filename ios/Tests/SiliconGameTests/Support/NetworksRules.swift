@@ -43,9 +43,11 @@ enum NetworksRules {
 
 private func shared(_ name: String) -> [CorpusCase] { try! JSONDecoder().decode([CorpusCase].self, from: Data(contentsOf: repository.appendingPathComponent("engine/corpus/\(name).json"))) }
 private func rules(_ from: [CorpusCase]) -> NetworksCatalog { struct Input: Decodable { var catalog: NetworksCatalog }; return try! JSONDecoder().decode(Input.self, from: Data(from[0].input.utf8)).catalog }
-let networkCorpus = shared("networks-1"), fixedCorpus = shared("networks-2")
+let networkCorpus = shared("networks-1"), fixedCorpus = shared("networks-2"), awakeCorpus = shared("awakening-1")
 /// networks.1 and networks.2, taken from the shared corpus. A test app may use both.
 let rising = rules(networkCorpus), steady: NetworksCatalog = { var c = rules(fixedCorpus); c.minimumBuild = rising.minimumBuild; return c }()
+/// awakening.1, from the shared corpus too.
+let awake: NetworksCatalog = { var c = rules(awakeCorpus); c.minimumBuild = rising.minimumBuild; return c }()
 /// The rules that the tests of the Hub, jobs and four sections play by. `scripts/test-app.sh` runs them a second time with fixed prices.
 let playsFixed = ProcessInfo.processInfo.environment["SILICON_RULES"] == "networks.2"
 let networks = playsFixed ? steady : rising
@@ -60,13 +62,20 @@ func networked(_ stage: String, _ step: Int = 1, _ c: NetworksCatalog = networks
     s.speed = passed.reduce("1") { Digits.times($0, $1.speed) }; s.priceLevel = passed.reduce("1") { Digits.times($0, $1.prices) }
     s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
     s.rebuild = i >= 2; s.goal = .init(feature: next.feature, operations: next.operations)
-    var parts = ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000", "computeGrid": "5000000000000000", "quantumComputer": "3000000000000000000", "neuralNetwork": "20000000000000000000000"][stage] ?? "1000"
+    let late = ["artificialIntelligence": 29, "generalIntelligence": 33, "superintelligence": 36, "autonomousFactory": 39, "planetaryNetwork": 43, "planetaryComputer": 46]
+    var parts = late[stage].map { "3" + String(repeating: "0", count: $0) } ?? ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000", "computeGrid": "5000000000000000", "quantumComputer": "3000000000000000000", "neuralNetwork": "20000000000000000000000"][stage] ?? "1000"
     // Without rising prices a player owns far more of them.
     if c.ruleVersion > 5 { parts += "0000000" }
     var n = MachineState.Networks(); n.cores = parts; n.memory = parts; n.supplies = i >= 2 ? parts : "0"; n.links = s.has("dataCenter") ? parts : "0"; n.tasks.auto = true
     s.networks = n
     // The first Challenge runs from its stage on.
     if let first = c.challenges.first(where: { s.has($0.from) }) { s.networks!.challenge = .init(item: first.item, goal: first.operations + "000", done: "0") }
+    if let mates = c.companions {
+        let reached = Set(all.prefix(count).map { "\($0.stage).\($0.number)" })
+        s.networks!.companions = mates.kinds.filter { reached.contains($0.from) }.map { .init(item: $0.item, lessons: 0) }; s.networks!.pairs = []; s.networks!.exchange = false
+        // The first Challenge was over long before the first of them comes.
+        if s.has("artificialIntelligence") { s.networks!.challenge = nil; s.networks!.challengesDone = [c.challenges[0].item]; s.networks!.breakthroughs = [.init(item: c.breakthroughs[0].item, bonuses: c.breakthroughs[0].effects.map(\.bonus))] }
+    }
     change(&s)
     return s
 }

@@ -17,7 +17,7 @@ const run = (name, command) => new Promise(done => {
   })
 })
 // The quick ones first, so a typing mistake shows within seconds.
-await Promise.all([run('requirements', 'npm run --silent trace'), run('types', 'npm run --silent typecheck')])
+await Promise.all([run('requirements', 'npm run --silent trace'), run('types', 'npm run --silent typecheck'), run('pictures', 'node scripts/sprites.mjs --check && node scripts/scenes.mjs --check')])
 const long = [['server and engine tests', 'npx vitest run --silent=passed-only']], app = 'scripts/test-app.sh'
 if (process.platform === 'linux' && existsSync(app)) long.push(['app logic tests', `bash ${app}`])
 else results.push({ name: 'app logic tests', result: 'not run here', time: '' })

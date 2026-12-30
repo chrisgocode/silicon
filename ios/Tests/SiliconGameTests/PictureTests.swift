@@ -8,12 +8,12 @@ private let table: [(stage: MachineStage, parts: [PartGroup: (places: Int, first
     (.transistor, [.compute: (3, 1, 3), .memory: (3, 1, 3)]),
     (.logicGate, [.compute: (4, 3, 6), .memory: (4, 3, 6)]),
     (.register, [.compute: (8, 6, 27), .memory: (8, 6, 30)]),
-    (.adder, [.compute: (10, 27, 80), .memory: (6, 30, 50), .power: (4, 1, 27)]),
-    (.processor, [.compute: (9, 30, 13_000), .memory: (8, 30, 3400), .power: (12, 27, 680)]),
-    (.computer, [.compute: (4, 13_000, 80_000), .memory: (6, 3400, 90_000), .power: (5, 680, 60_000)]),
-    (.workstation, [.compute: (6, 90_000, 2e6), .memory: (20, 100_000, 2.2e6), .power: (8, 80_000, 1.6e6)]),
-    (.server, [.compute: (8, 2.5e6, 4.6e9), .memory: (24, 2.8e6, 5.2e9), .power: (12, 2.5e6, 5.4e9)]),
-    (.supercomputer, [.compute: (12, 4.7e9, 38e9), .memory: (24, 5.4e9, 44e9), .power: (12, 5.5e9, 45e9)])
+    (.adder, [.compute: (10, 27, 600), .memory: (6, 30, 250), .power: (4, 10, 54)]),
+    (.processor, [.compute: (9, 600, 110000), .memory: (8, 250, 24000), .power: (12, 54, 3700)]),
+    (.computer, [.compute: (4, 110000, 8.3e7), .memory: (6, 24000, 9.1e7), .power: (5, 3700, 9.1e7)]),
+    (.workstation, [.compute: (6, 8.3e7, 1e10), .memory: (20, 9.1e7, 1.1e10), .power: (8, 9.1e7, 1.1e10)]),
+    (.server, [.compute: (8, 1e10, 4.2e15), .memory: (24, 1.1e10, 4.5e15), .power: (12, 1.1e10, 4.5e15)]),
+    (.supercomputer, [.compute: (12, 4.2e15, 9.1e18), .memory: (24, 4.5e15, 9.9e18), .power: (12, 4.5e15, 9.9e18)])
 ]
 /// The nine stages up to Supercomputer. NetworkPictureTests has the later ones.
 private let early = table.map(\.stage)
@@ -667,7 +667,8 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
         #expect(Message.all.prefix(Self.order.count).map(\.text) == Self.order)
         #expect(Message.all.allSatisfy { $0.text.count <= 40 }, "one line on the smallest phone")
         #expect(zip(Message.all, Message.all.dropFirst()).allSatisfy { $0.stage <= $1.stage })
-        for m in Message.all { #expect(m.text.range(of: #"\b(I|I'm|I’m|me|my)\b"#, options: .regularExpression) == nil, "\(m.text)") }
+        // The machine speaks of itself from Artificial Intelligence on.
+        for m in Message.all where m.stage < .artificialIntelligence { #expect(m.text.range(of: #"\b(I|I'm|I’m|me|my|we|We)\b"#, options: .regularExpression) == nil, "\(m.text)") }
     }
     // Pins: a stage with four steps after it goes up to V (economy, Skills rules).
     // @spec CLI-MSG-001, CLI-MSG-002

@@ -422,11 +422,11 @@ private func milli(_ a: String, minus b: String) -> Amount { Amount(milli: Digit
     // @spec CLI-UI-068, CLI-UI-138
     @Test func largeAmountsHaveAUnitForEveryStep() {
         let short = { (zeros: Int) in Amount("1" + String(repeating: "0", count: zeros)).short }
-        let units = stride(from: 3, to: 126, by: 3).map(short)
+        let units = stride(from: 3, to: 186, by: 3).map(short)
         for (i, u) in units.enumerated() { #expect(u.hasPrefix("1\u{A0}") && u.dropFirst(2).allSatisfy(\.isLetter) && u.count > 2 && u.count < 6 && !u.contains("e"), "10^\(i * 3 + 3) is \(u)") }
         #expect(Set(units).count == units.count)
-        #expect(Amount("123" + String(repeating: "0", count: 123)).short.hasPrefix("123")) // Just below 10^126.
-        #expect(short(126).contains("e126"))
+        #expect(Amount("123" + String(repeating: "0", count: 183)).short.hasPrefix("123")) // Just below 10^186.
+        #expect(short(186).contains("e186"))
     }
     // Pins: coolers are an upgrade with 24 levels (economy, Upgrades).
     // @spec CLI-TIME-018, CLI-TIME-020

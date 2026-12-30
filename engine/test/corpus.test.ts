@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
+import * as A from './awakening-support'
 import * as D from './designs-support'
 import { gentle } from './gentle-support'
 import * as M from './machines-support'
@@ -257,7 +258,38 @@ collect('networks-2', put => {
   ask('a project', { ...large('server', 12), cycles: rich }, { kind: 'startResearch', item: 'cooling' })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2'])('pinned corpus %s', name => {
+collect('awakening-1', put => {
+  const { boost, done, gone, knows, own, wait } = N, { at, awake, edited, join, later, mates, rung, train } = A
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = awake) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `a${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), before = (step: string) => String(BigInt(rung(step).operations) - 1n)
+  const large = (step: string, zeros: number, changes: Parameters<typeof at>[1] = {}) => at(step, { cycles: n('5', 90), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), upgrades: [own('clock', 40), own('cooler', 24)], research: [done('parallelism', 9)], skills: knows('lanes', 'secondJob', 'autoJobs'), ...changes })
+  const everyone = mates(['dynamo', 70], ['frost', 20], ['pulse', 65], ['hunch', 19], ['chorus', 400], ['quirk', 6], ['atlas', 61], ['echo', 0], ['void', 199])
+  history('new machine', [])
+  for (const step of ['artificialIntelligence.1', 'artificialIntelligence.3', 'generalIntelligence.1', 'planetaryComputer.5']) {
+    const all = A.rungs, i = all.findIndex(r => r.id === step), earlier = all[i - 1]!
+    history(`${step} and who comes with it`, [wait(1), wait(100), gone(4000)], large(earlier.id, 33, { operations: before(step), cycles: '777' }))
+  }
+  history('a job for a companion and the next one', [train('weather', 'frost'), later('proteins', 'dynamo', 5), later('primes', undefined, 5), wait(4000), gone(30_000)], large('generalIntelligence.2', 38))
+  history('days of automatic jobs', [train('primes', 'dynamo'), gone(200_000), wait(5)], large('superintelligence.2', 42, { companions: everyone.slice(0, 5) }))
+  history('Overclock with Pulse, research running', [boost(), wait(30)], large('generalIntelligence.3', 38, { companions: everyone.slice(0, 5), jobs: [{ startId: 'j', feature: 'cooling', level: 1, dueTick: 90_000, paid: '5', bonusBps: 500 }] }))
+  history('results of pairs and an exchange', [join('coldRooms'), join('goodGuess', undefined, 5), join('hotStart', 0, 9), wait(20)], large('planetaryNetwork.2', 50, { companions: everyone, exchange: true }))
+  history('a stage makes an exchange free', [wait(1), wait(5)], large('superintelligence.5', 42, { operations: before('autonomousFactory.1') }))
+  history('orders with Atlas', [gone(50_000), wait(3)], large('planetaryComputer.2', 54, { companions: everyone, skills: knows('orders', 'lanes', 'secondJob', 'autoJobs'), orders: { parts: true, upgrades: true, designs: false, reserveBps: 1000 } }))
+  for (const stage of ['register', 'supercomputer', 'computeGrid', 'neuralNetwork']) history(`entering from networks.2 at ${stage}`, [wait(1), gone(9000)], { ...F.at(stage), tick: 50, cycles: '7' })
+  history('entering from foundation.1', [wait(1)], machine({ tick: 50, operations: '5999000', cycles: '5000', cores: 30, memory: 20, researchLevel: 1, researchBonusBps: 500, repeatCeiling: '900', unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')].map(u => ({ ...u, catalogId: 'foundation.1' })) }))
+  history('entering from machines.4', [wait(1), gone(9000)], { ...K.at('supercomputer', { tick: 50, cycles: '777', cores: 9_000_000, memory: 8_000_000, supplies: 9_500_000, designs: D.built('copper', 'sleep'), skills: K.knows('dense', 'masks') }) })
+  history('a companion that is not there', [train('weather', 'void')], large('artificialIntelligence.2', 33))
+  history('a next job that is not on offer', [later('harmony')], large('generalIntelligence.5', 38))
+  history('a later list with other strengths', [wait(1)], large('artificialIntelligence.5', 33), edited(c => { c.catalogId = 'awakening.2'; c.companions!.kinds[0]!.effects[0]!.bonus = 900 }))
+  history('a choice of pairs under networks.2 is refused', [join('coldRooms')], F.at('neuralNetwork'), F.fixed)
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: awake, state, action })
+  ask('a level of Clock speed at the end', large('planetaryComputer.5', 57, { companions: everyone }), { kind: 'buy', item: 'clock', levels: '1' })
+  ask('as many cores as the balance pays for', large('superintelligence.1', 42), { kind: 'buy', item: 'core', levels: '1' })
+  ask('a job', large('generalIntelligence.2', 38), { kind: 'startTask', item: 'weather', companion: 'pulse' })
+  ask('a result of a pair', large('generalIntelligence.2', 38), { kind: 'choosePair', item: 'coldRooms' })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

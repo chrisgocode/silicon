@@ -6,12 +6,14 @@ private let rich = String(repeating: "9", count: 60)
 @MainActor private func told(_ g: Game) -> [String] { g.screen.notices.compactMap { if case .rulesChanged(let what) = $0 { what.joined(separator: "\n") } else { nil } } }
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct FixedPrices {
-    // Pins: the newest catalog in the app is the published one (content, distribution).
+    // Pins: every catalog with fixed prices in the app is the published one (content, distribution).
     // @spec CAT-DIST-007
     @Test func theAppShipsTheRulesWithFixedPricesAsPublished() throws {
-        let published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/networks.2.json"))
-        #expect(try digest(Catalog.bundled().last!) == digest(published))
-        #expect(try digest(canonical(JSONDecoder().decode(NetworksCatalog.self, from: published))) == digest(published), "reading and writing it changes nothing")
+        for (id, shipped) in zip(["networks.2", "awakening.1"], try Catalog.bundled().suffix(2)) {
+            let published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/\(id).json"))
+            #expect(try digest(shipped) == digest(published), "\(id)")
+            #expect(try digest(canonical(JSONDecoder().decode(NetworksCatalog.self, from: published))) == digest(published), "reading and writing \(id) changes nothing")
+        }
     }
     // Pins: a first Core costs 40 and a player starts with 100 Cycles (economy, Fixed prices).
     // @spec CLI-UI-137, CLI-UI-136

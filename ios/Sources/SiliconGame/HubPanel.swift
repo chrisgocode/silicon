@@ -168,7 +168,8 @@ private struct Desk {
     private func tile(_ page: JobsPage) -> HubTile {
         guard page.closed == nil else { return closed(.jobs, Words.name(c.tasks.from)) }
         let ready = page.slots.contains { $0.item == nil }
-        guard let first = n.tasks.running.min(by: { left($0) < left($1) }) else { return HubTile(system: .jobs, name: "Jobs", line: "Choose one", ready: true, spoken: "Jobs, ready. Choose one.") }
+        // The job that a companion does beside the slots ends none of them.
+        guard let first = n.tasks.running.filter({ kind($0.item)?.by == nil }).min(by: { left($0) < left($1) }) else { return HubTile(system: .jobs, name: "Jobs", line: "Choose one", ready: true, spoken: "Jobs, ready. Choose one.") }
         let time = left(first)
         return HubTile(system: .jobs, name: "Jobs", line: span(time), share: share(first.done, first.size), ready: ready, spoken: "Jobs\(ready ? ", ready" : ""). \(kind(first.item)?.name ?? "A job") ends in \(Words.span(time)).")
     }
@@ -320,7 +321,7 @@ extension WaitingKey {
     // @spec CLI-HUB-014
     init?(_ hub: Hub, seen: Bool) {
         guard hub.jobs.closed == nil, !hub.jobs.slots.isEmpty else { return nil }
-        let choice = !hub.breakthroughs.open.isEmpty, free = hub.jobs.slots.contains { $0.item == nil }, first = hub.jobs.slots.filter { $0.item != nil }.min { $0.seconds ?? 0 < $1.seconds ?? 0 }
+        let choice = !hub.breakthroughs.open.isEmpty, free = hub.jobs.slots.contains { $0.item == nil }, first = hub.jobs.slots.filter { $0.item != nil && !$0.own }.min { $0.seconds ?? 0 < $1.seconds ?? 0 }
         if let meet = hub.meet, !(choice && !seen) { self.init(system: .companions, text: meet, seconds: nil, spoken: "Hub. \(meet).") }
         else if choice && !seen || choice && !free { self.init(system: .breakthroughs, text: "Breakthrough", seconds: nil, spoken: "Hub. A Breakthrough can be chosen.") }
         else if free { self.init(system: .jobs, text: "Choose a job", seconds: nil, spoken: "Hub. Choose a job.") }
