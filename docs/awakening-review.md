@@ -62,8 +62,8 @@ Everything stays as it is, prices too. What you have already earned counts at on
 | The app's logic | 496 tests, and 63 of them again with the rules before Awakening |
 | The screens | All 87 screen tests in Xcode Cloud, build 30000031 |
 | The app with the real server code | Two phones, a bad connection, three random games with 8 or 9 companions, and an older save that moves while a second phone follows |
-| Staging | The new rules are active. A trial save from the version you have now moved to them, and was deleted afterwards |
-| Backup | Taken 30 minutes before the switch. Nobody had played in the five hours before it, and nobody played in between |
+| Staging | The new rules are active. A trial save on the rules your guest save has (`machines.4`) moved to them, and was deleted afterwards |
+| Backup | Taken 30 minutes before the switch. Nobody had played in the last 4.8 hours before it, and nobody played in between |
 | Requirements | 1,578 active, none without a test or other evidence |
 | Pictures | All six stages, Companions, Jobs, Hub and Build looked at on two iPhone sizes |
 
