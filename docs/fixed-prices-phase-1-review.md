@@ -1,13 +1,13 @@
 # Prices that no longer rise with a stage · Phase 1 review
 
-**Status: waiting for your approval.** Nothing in the game has changed. Six agents worked on this: one read Orbivore, one looked at eight other games, one measured the game of today, one designed and simulated the new numbers, one worked out the change in the code, and one tried to break the proposal.
+**Status: waiting for your approval.** Nothing in the game has changed. Six agents worked on this: one read Orbivore, one looked at nine other games, one measured the game of today, one designed and simulated the new numbers, one worked out the change in the code, and one tried to break the proposal.
 
 ## Were you right?
 
 | Your suspicion | Finding |
 |---|---|
-| Orbivore does not do this | **Right.** No price there depends on the stage. It rises only when you buy. Seven other games that were checked do the same in normal play. One game, Widget Inc., had a rule like ours. Players disliked it and its developer removed it |
-| It makes the game feel slower | **Right.** A stage promises 100 times the production and raises every price, and your Cycles, 80 times. What is left is 1.25 times, about as much as one hour of normal play. After Supercomputer you can even buy less per visit than before |
+| Orbivore does not do this | **Right.** No price there depends on the stage. It rises only when you buy. Eight other games that were checked do the same in normal play. A ninth, Widget Inc., had a rule like ours. Players disliked it and its developer removed it |
+| It makes the game feel slower | **Right.** A stage promises 100 times the production and raises every price, and your Cycles, 80 times. What is left is 1.25 times, about as much as one hour of normal play. The first visits after Supercomputer even bring fewer levels than a usual visit |
 
 The rule is not the only cause. Late Server and early Supercomputer also drag because their goals are far away and Supercomputer opens nothing new to buy.
 
@@ -50,7 +50,7 @@ The rule is not the only cause. Late Server and early Supercomputer also drag be
 - Nothing you own is taken away. Production, Cycles and Operations are at least as high after the move as before.
 - A stage gives 10 instead of 100 in the new list, so the difference comes back as more parts.
 - The next step is reached at once, and your balance buys far more than before, because every old price falls.
-- Tested with 17 simulated saves from the first minutes to day 15: all of them finish sooner than without the move. In five of them single steps come up to three hours later. Phase 6 has to remove that.
+- Tested with 17 simulated saves from the first minutes to day 15: all of them finish sooner than without the move. In four of them single steps come up to three hours later, and the critic found one with five hours. The finished version has to remove that.
 
 ## What it takes
 
