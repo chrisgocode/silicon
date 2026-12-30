@@ -16,8 +16,8 @@ import XCTest
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         }
         app.go("startingParts")
-        app.show("buy.core", "buy.memory")
-        app.absent("batch", "batch.max", "section.power", "section.designs", "section.network")
+        app.show("buy.core", "buy.memory", "batch.max")
+        app.absent("batch", "section.power", "section.designs", "section.network")
         app.says("buy.core", "1")
         app.resumeSave()
         app.show("picture")
@@ -303,7 +303,7 @@ import XCTest
     func testShortageOpensThePartWithoutBuyingIt() {
         let app = launch()
         app.go("tab.designs", "designs.open")
-        app.says("closed.copper", "core", "4", "1", "3")
+        app.says("closed.copper", "core", "2", "1")
         app.show("effect.copper")
         app.go("shortage.copper.core")
         XCTAssertTrue(app.element("buy.core").isHittable)
