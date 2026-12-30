@@ -35,7 +35,7 @@ let total = 0, old = 0
 for (const [stage, name] of Object.entries(names)) {
   const rest = []
   for (const hot of [false, true]) for (let f = 0; f < 8; f++) {
-    const c = new Canvas(); SCENES[stage](c, f, hot)
+    const c = new Canvas(); SCENES[stage](c, (f + 1) % 8, hot) // The largest change of some loops is from the last drawing to the first, so the frames start at the second (CLI-PIC-068).
     const data = png(c.pixels), file = new URL(`${name}${hot ? 'Hot' : ''}${f}.png`, folder); total += data.length
     if (process.argv.includes('--check')) { try { if (!readFileSync(file).equals(data)) old++ } catch { old++ } } else writeFileSync(file, data)
     if (!hot) rest.push(c.pixels); else { const part = from => { let n = 0, all = 0; for (let i = from; i < W * H; i++) { all++; if (c.pixels[i] !== rest[f][i]) n++ } return n / all }; if (part(0) < 0.02) { console.error(`${name} ${f}: Overclock changes only ${(part(0) * 100).toFixed(1)}%`); process.exitCode = 1 } }

@@ -40,13 +40,16 @@ Regular player, days until each point, played with the real engine:
 
 | Check | Result |
 |---|---|
-| Engine | 1,242 of 1,242 passed, with 450 random games against the separate slow calculator |
-| Pace | 297 of 297 passed, with the real engine and every daily routine |
-| Server | 1,303 of 1,303 passed |
-| App, logic | 533 of 533 passed. One test failed once in a full run and then passed in two more full runs and six times alone. It was late on a busy computer. The Hub, jobs and sections run on the old and the new list |
+| Engine, pace and server | 2,844 tests in one run, with 450 random games against the separate slow calculator and every daily routine. All passed but four about pictures, which are corrected below and pass now |
+| App, logic | 537 of 537 passed, twice in a row. The sync tests also passed nine times on a single slowed-down core |
 | Screens | 82 of 82 passed in Xcode Cloud. The first run failed on two tests that still expected the old list. Both are corrected |
 | Real app against the real server code | Two phones moved a networks.1 save to fixed prices and stayed in step. Random play got through 11 stages |
 | Requirements | 1,482 active: 1,462 have a test, 20 need other evidence. 19 are still open, all from earlier work ([Evidence](evidence.md)) |
+
+## Two mistakes the last run found
+
+- **A phone could stop syncing for good.** One phone sent a purchase just after another device had moved the save to newer rules. What was bought after that was still written the old way, and every later sync failed on it. Nothing was lost. It came with the Hub version. A failing test had shown it before, and I had wrongly put that down to a busy computer. It is corrected and has three tests of its own. Builds up to 30000027 still have it.
+- **Four backgrounds missed the drawing rules (CLI-PIC-068).** The loops now start one frame later, and in the lab room the inside edges of the rack glow under Overclock. My runs for the Hub had left this test out.
 
 ## What changed from the approved proposal
 

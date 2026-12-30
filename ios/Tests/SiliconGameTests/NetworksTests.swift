@@ -224,20 +224,24 @@ private func fifth(_ s: MachineState) -> MachineState {
         #expect(!asked.isEmpty && asked.allSatisfy { $0.build == "77" }, "\(asked.map(\.build))")
     }
     /// A phone on the live rules with one decision that waits, while another device has moved the save.
-    private func behind(to c: NetworksCatalog = networks, known: Bool = true, frozen: Bool = false, tap: @MainActor (Game) async throws -> TapOutcome) async throws -> (Phone, Game) {
+    /// Where the first decision is when another device moves the save: still on this phone, sent into a dead connection, or on its way and confirmed afterwards.
+    enum Way: CaseIterable { case waits, tried, arrives }
+    private func behind(to c: NetworksCatalog = networks, known: Bool = true, way: Way = .waits, tap: @MainActor (Game) async throws -> TapOutcome) async throws -> (Phone, Game) {
         let (p, g) = try await Phone.learner(learning("computer", 1, live) { $0.cycles = String(repeating: "9", count: 24); $0.cores = 5000; $0.memory = 5000; $0.supplies = 5000 }, live)
         if known { p.offerNetworks(c, from: []); p.ships = [foundation, machines, designs, live, c]; p.cloud.catalogs[live.catalogId] = live }
-        let now = known ? try await p.launch() : g; await now.idle(); if known { await p.connect(now) }
+        p.cloud.syncSeconds = way == .tried ? 0 : 15
+        let now = known ? try await p.launch() : g; await now.idle(); await p.connect(now)
         p.connection = .none; await p.play(now, 20)
-        #expect(try await tap(now) == .saved); if frozen { await p.sync(now) }; await p.play(now, 10)
+        #expect(try await tap(now) == .saved); if way == .tried { await p.sync(now) }; await p.play(now, 10)
         try p.cloud.moveElsewhere(p.save.id, to: c); p.cloud.forget()
+        if way == .arrives { p.connection = .wifi; p.clock.advance(6); await now.idle(); try #require(p.cloud.uploadsSent.count == 1) }
         return (p, now)
     }
     private func ten(_ g: Game) async throws -> TapOutcome { g.buy(.ten); return try await g.take(.core) }
-    /// With `frozen` the decision was on its way when the connection broke. It may be asked about once more, because the server could have it.
+    /// A decision that was sent may be asked about once more, because the server could have it.
     // @spec CLI-SYNC-035
-    @Test(arguments: [false, true]) func aSaveThatNeedsANewerBuildKeepsItsPlay(_ frozen: Bool) async throws {
-        let (p, g) = try await behind(to: reworked { $0.minimumBuild = 900 }, known: false, frozen: frozen, tap: ten), kept = g.screen.state
+    @Test(arguments: Way.allCases) func aSaveThatNeedsANewerBuildKeepsItsPlay(_ way: Way) async throws {
+        let (p, g) = try await behind(to: reworked { $0.minimumBuild = 900 }, known: false, way: way, tap: ten), kept = g.screen.state
         await p.connect(g)
         #expect(mustUpdate(g) && g.screen.state.stateVersion == 4 && g.screen.state.cores == kept.cores && Digits.atLeast(g.screen.state.operations, kept.operations))
         let sent = Set(p.cloud.uploadsSent.compactMap(\.key)).count; #expect(sent <= 1, "at most the one that was under way"); p.cloud.forget()
@@ -257,6 +261,17 @@ private func fifth(_ s: MachineState) -> MachineState {
         #expect(sent.body["catalogId"] as? String == networks.catalogId && sent.position == p.save.revision - 1)
         #expect(p.decided.count == 1 && p.decided[0]["levels"] as? String == "10" && p.contractProblems.isEmpty)
     }
+    /// The first decision is confirmed on the moved save, and one made before that answer still waits.
+    // @spec CLI-SYNC-036
+    @Test func aDecisionMadeWhileAnotherIsConfirmedIsRewrittenToo() async throws {
+        let (p, g) = try await behind(tap: ten)
+        p.cloud.hold("POST /v1/replays"); p.connection = .wifi; p.clock.advance(6)
+        try await until { p.cloud.uploadsSent.count == 1 }
+        #expect(try await ten(g) == .saved && g.screen.state.stateVersion == 4)
+        p.cloud.release("POST /v1/replays"); await g.idle(); await p.connect(g)
+        #expect(g.screen.state.networks?.cores == "5020" && g.screen.status == .synced && p.save.conflicts.isEmpty)
+        #expect(p.save.state.networks?.cores == "5020" && p.decided.map { "\($0["levels"]!)" } == ["10", "10"] && p.decided[1]["levels"] is String && p.contractProblems.isEmpty)
+    }
     // Pins: a design that was built meanwhile cannot be built again (economy, Designs).
     // @spec CLI-SYNC-036
     @Test func aDecisionThatNoLongerFitsGoesUpInItsFirstForm() async throws {
@@ -266,6 +281,19 @@ private func fifth(_ s: MachineState) -> MachineState {
         let sent = try #require(p.cloud.uploadsSent.last)
         #expect(sent.body["catalogId"] as? String == live.catalogId && sent.position == base)
         #expect(p.decided.count == 2 && p.decided[0]["levels"] as? Int == 10 && p.decided[1]["item"] as? String == "copper" && p.contractProblems.isEmpty)
+    }
+    /// The first decision was confirmed on the moved save. The design that comes after it was built elsewhere, so the further save stays.
+    // @spec CLI-SYNC-036, CLI-REV-019
+    @Test func aLaterDecisionThatNoLongerFitsDoesNotStopTheSync() async throws {
+        let (p, g) = try await behind(tap: ten)
+        p.cloud.adjust = { $0.networks!.designs = [.init(item: "copper", bonuses: [20_000])] }
+        p.cloud.hold("POST /v1/replays"); p.connection = .wifi; p.clock.advance(6)
+        try await until { p.cloud.uploadsSent.count == 1 }
+        #expect(try await g.take(Item("copper")) == .saved)
+        p.cloud.release("POST /v1/replays"); await g.idle(); await p.connect(g); await p.sync(g)
+        #expect(g.screen.state.networks?.cores == "5010" && g.screen.status == .synced && p.save.conflicts.isEmpty && p.contractProblems.isEmpty)
+        #expect(try await ten(g) == .saved); await p.connect(g)
+        #expect(p.save.state.networks?.cores == "5020" && g.screen.status == .synced)
     }
     // @spec CLI-SYNC-037
     @Test func aDecisionThatIsSentAgainKeepsItsBytes() async throws {

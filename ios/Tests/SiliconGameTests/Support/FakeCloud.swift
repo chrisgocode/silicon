@@ -253,7 +253,7 @@ final class FakeCloud: Transport, @unchecked Sendable {
     private func replay(_ s: Sent, _ save: inout Save, _ device: String) -> Response {
         let b = s.body, id = b["uploadId"] as! String, index = b["chunkIndex"] as! Int
         if let done = outcomes[id] { return Response(status: 200, headers: headers(), body: done) }
-        if save.revision == 0, (b["base"] as! JSON)["revision"] as! Int == 0, index == 0 {
+        if save.anchor == nil, save.revision == 0, (b["base"] as! JSON)["revision"] as! Int == 0, index == 0 {
             let proven = b["appTransaction"] != nil && b["deviceVerificationId"] != nil && acceptsProof
             guard b["startedAt"] != nil, proven || b["limitToRegistration"] as? Bool == true else { return fail(409, "downloadProofRequired", namesRegistration ? ["registeredAt": iso(save.registered)] : [:]) }
             if !proven, let start = date(b["startedAt"]), start < save.registered { removed = Int(save.registered.timeIntervalSince(start).rounded(.up)); limited = true }

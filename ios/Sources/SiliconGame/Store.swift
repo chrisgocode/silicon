@@ -527,7 +527,9 @@ actor Store {
         try settle()
         let head = try JSONDecoder().decode(Checkpoint.self, from: raw), rules = try Self.rules(head.catalog.catalogId, db, environment), now = clock.continuous, server = heard.server + (now - heard.continuous)
         var tail = try through.map { try rows("where n > ? order by n", $0) } ?? [], mark = record.mark, continuous = record.continuous, gap = 0
-        if rewriting { for i in tail.indices { tail[i].entry.action = tail[i].entry.action.written(for: rules) } }
+        // An upload can be confirmed on a save that another device has moved meanwhile. What was decided after it takes the form of the new rules too. @spec CLI-SYNC-036
+        let rewritten = try rewriting || rules.countsInText && !self.rules.countsInText && !tail.isEmpty && rows("where n > ? and frozen = 1", through!).isEmpty
+        if rewritten { for i in tail.indices { tail[i].entry.action = tail[i].entry.action.written(for: rules) } }
         let anchor = instant(head.anchor)
         if let anchor {
             let available = max(0, Int(server.timeIntervalSince(anchor).rounded(.down)))
@@ -559,7 +561,7 @@ actor Store {
             if let finishing { try db.rows("delete from request where kind = ?", finishing) }
             if puttingAside || (finishing == "restore" && decisions() > 0) { try putAside() }
             if let through { try db.rows("delete from journal where n <= ?", through); try db.rows("delete from upload where last <= ?", through) } else { try db.rows("delete from journal"); try db.rows("delete from upload") }
-            for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n); if rewriting { try db.rows("update journal set action = ? where n = ?", compact(t.entry.action), t.n) } }
+            for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n); if rewritten { try db.rows("update journal set action = ? where n = ?", compact(t.entry.action), t.n) } }
             if gap > 0 { try append(rest) }
             try keep(raw, head)
             if r.state.operations != state.operations { r.since = .init(tick: state.tick, operations: state.operations) }
