@@ -35,3 +35,14 @@ test('a player with the earlier table layout plays on as before', async () => {
   expect(await layout()).toBe(0)
   await Device.guest().then(async n => expect(await runInDurableObject(player(n.profileId), async (_o, state) => state.storage.sql.exec(`select count(*) as n from sqlite_master where sql like '%without rowid%'`).one().n)).toBeGreaterThan(10))
 })
+
+// Player objects made before rule 5 have no place for decisions that were left out.
+// @spec OPS-ENV-003, OPS-ENV-006
+test('a player from before rule 5 plays on, and its receipts still answer', async () => {
+  const d = await Device.guest(), first = [active(10), buy('core', '40')]
+  await d.play(...first)
+  await runInDurableObject(player(d.profileId), async (_o, state) => { state.storage.sql.exec('drop table leftOut') })
+  const later = [active(5), buy('memory', '30')]
+  await d.play(...later)
+  for (const e of [...first, ...later]) expect(got(await d.call('GET', `/v1/decisions/${e.eventId}`), 200)).toMatchObject({ status: 'accepted' })
+})

@@ -375,6 +375,23 @@ describe('two devices under rule 5', () => {
     combined(later, base, [3, job('weather')], [12, know('longBurst')], [2488, know('dense')], [112, job('traffic')], [4])
     expect(await receipt(ipad, own.events[0]!)).toMatchObject({ status: 'accepted' })
   })
+  // @spec MCH-MERGE-026
+  test('a job that was left out counts as accepted once the player keeps the version that has it', async () => {
+    const { outcome, base, phone, ipad, old, theirs } = await diverge([[3, job('weather')], [2500, know('dense')]], [[5, job('weather')], [10, know('longBurst')]], network)
+    expect(outcome.status).toBe('committed')
+    expect(await receipt(ipad, theirs[0]!)).toMatchObject({ status: 'leftOut', reason: 'locked' })
+    // Both buy the same Core now, which nobody can combine.
+    await phone.sync(); const now = (await phone.sync()).head
+    expect(await phone.upload(tell(now.state, [40, get('core')]).events, { base: now.position, catalogId: 'networks.1' })).toMatchObject({ status: 'committed' })
+    const own = tell(tell(base, [5, job('weather')], [10, know('longBurst')]).state, [2600, get('core')]), later = await ipad.upload(own.events, { base: old.position, catalogId: 'networks.1' })
+    expect(later.status).toBe('review')
+    const shown = await ipad.conflict(later.conflictId)
+    expect(shown.proposed.state).toEqual(own.state)
+    expect(await receipt(ipad, theirs[0]!)).toMatchObject({ status: 'leftOut' })
+    expect(await ipad.finish(await ipad.resolve(shown, 'proposed'))).toMatchObject({ status: 'succeeded' })
+    const kept = await receipt(ipad, theirs[0]!)
+    expect(kept.status).toBe('accepted'); expect(kept.reason).toBeUndefined()
+  })
   // Pins: a device that adopted the combined save does not build on the left-out decision any more.
   // @spec MCH-UP-020
   test('a device that adopted the combination goes on without the job that was left out', async () => {
@@ -465,5 +482,24 @@ describe('two devices on different catalogs', () => {
     expect(archives[0].branch).toMatchObject({ catalog: { catalogId: 'networks.2' }, state: choice === 'cloud' ? form : cloud.state })
     // The history itself stays as it was sent.
     for (const e of theirs.events) expect(got(await ipad.call('GET', `/v1/decisions/${e.eventId}`), 200)).toMatchObject({ status: choice === 'cloud' ? 'archived' : 'accepted', catalogId: 'networks.1' })
+  })  // An older version that was archived before the move comes back, while the phone plays on under the newer rules.
+  // @spec MCH-CONF-018
+  test('a restored version with older rules is shown under the later ones beside a device that has moved', async () => {
+    await staff.publish(quick5)
+    const { phone, ipad } = await pair({ catalogId: 'networks.1', play: tell(undefined, ...grid).events }), base: NetworksState = phone.head.state, old = ipad.head
+    clock.advance(20_000)
+    await phone.upload(tell(base, [5, get('core')]).events)
+    const theirs = tell(base, [8, get('core', 2)]), clash = await ipad.upload(theirs.events, { base: old.position, catalogId: 'networks.1' })
+    expect(await ipad.finish(await ipad.resolve(await ipad.conflict(clash.conflictId), 'cloud'))).toMatchObject({ status: 'succeeded' })
+    const [archive] = got(await ipad.call('GET', '/v1/archives'), 200).items
+    await phone.sync(); await staff.publish(c); await migrate(phone, 'networks.2')
+    const seen = (await phone.sync()).head
+    await ipad.finish(await ipad.call('POST', `/v1/archives/${archive.archiveId}/restore`, { expected: (await ipad.sync()).head.position }))
+    expect((await ipad.sync()).head).toMatchObject({ catalog: { catalogId: 'networks.1' }, state: theirs.state })
+    const mine = story<NetworksState>(c, seen.state, [7, know('dense')]), o = await phone.upload(mine.events, { base: seen.position, catalogId: 'networks.2' })
+    expect(o.status).toBe('review')
+    const shown = await phone.conflict(o.conflictId)
+    expect(shown.cloud).toMatchObject({ catalog: { catalogId: 'networks.2' } }); expect(shown.cloud.state).toEqual(worth5([], theirs.state, c))
+    expect(shown.proposed).toMatchObject({ catalog: { catalogId: 'networks.2' }, state: mine.state })
   })
 })

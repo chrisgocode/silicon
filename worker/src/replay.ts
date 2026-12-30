@@ -2,7 +2,8 @@ import { DAY, iso, type Core, type Evaluated, type Row, type State } from './cor
 import { digest, newId, type Position } from './crypto'
 import { Problem, alert, accepted, canonical, ok, problemBody, type Extra, type Reply } from './http'
 import type { Principal } from './access'
-import { clamp, combine, firstDifference, keepsAll, toEvents, trace, type Body, type Item, type Trace } from './timeline'
+import { samePrices } from './rules'
+import { clamp, combine, firstDifference, keepsAll, spare, toEvents, trace, type Body, type Item, type Trace } from './timeline'
 import { readBackup } from './work'
 
 /** What one slice may cost at most: 128 decisions and 512 scheduled boundaries. An evaluation stops after ALLOWANCE of them. */
@@ -18,14 +19,15 @@ export interface Task { id: number; upload: string | null; conflict: string | nu
 export interface Branch { branchId: string; deviceName: string; state: State; catalog: { catalogId: string; digest: string }; purchaseCount: number; eligible: boolean; reason?: string }
 interface Comparison { comparisonId: string; comparedAt: string; expected: Position; common: Position; cloud: Branch; proposed: Branch; bounded?: Branch; choices: string[]; claimedSeconds: number; availableSeconds?: number; firstAffectedEvent?: string; lastSyncAt: string; reason: string }
 /** What a choice would make current, worked out when the comparison was made. */
-interface Results { proposed: { anchor: number; trimmed: number }; bounded?: { anchor: number; trimmed: number }; readyAt?: number }
+interface Results { proposed: { anchor: number; trimmed: number }; bounded?: { anchor: number; trimmed: number }; readyAt?: number; again?: string[] }
 export interface Conflict { id: string; device: string; base: string; uploads: string; status: 'open' | 'closed'; comparison: string | null; results: string | null; withdrawn: number; due: number | null }
 
+type Moved = { claimed?: State; bounded?: State; cloud?: State }
 type PassName = 'claimed' | 'bounded' | 'cloud' | 'union'
 interface Outcome { state: State; refused?: { item: number; reason: string } }
 /** Everything a replay needs to continue in another slice, or after the object was restarted. */
 interface Plan {
-  goal: 'commit' | 'verify'; head: string | null; common: string; base: string; uploads: string[]; conflict?: string; why?: 'generation' | 'migration'
+  goal: 'commit' | 'verify'; head: string | null; common: string; base: string; uploads: string[]; conflict?: string; why?: 'generation' | 'migration'; over?: boolean
   anchor: number; available: number; claimed: number; pages: Partial<Record<PassName, number>>; pass: PassName; page: number; at: { state: State; tick: number; continuation?: unknown }; done: Partial<Record<PassName, Outcome>>
 }
 interface Chunk { uploadId: string; base: Position; catalogId: string; chunkIndex: number; final: boolean; startedAt?: string; events: (Body & { eventId: string; sequence: number })[] }
@@ -168,9 +170,9 @@ export class Replays {
   /** What became of one event. */
   // @spec MCH-RUN-010, OPS-BAK-006
   private receipt(id: string, u: Upload, body: string | undefined) {
-    const at = u.status === 'committed' ? this.core.row(u.checkpoint!)! : undefined, action = body && JSON.parse(body).action
-    const status = at ? 'accepted' : u.status === 'rejected' || u.status === 'archived' ? u.status : 'pending', problem = u.problem ? (JSON.parse(u.problem) as { extra: Extra; event?: string }) : undefined
-    return { eventId: id, uploadId: u.id, status, catalogId: u.catalog, ...(at && action?.quotedCost ? { price: action.quotedCost } : {}), ...(at ? { position: this.core.position(at) } : {}), ...(problem?.event === id && problem.extra.reason ? { reason: problem.extra.reason } : {}) }
+    const left = u.status === 'committed' ? this.core.one<{ reason: string }>('select reason from leftOut where id = ?', id)?.reason : undefined, at = u.status === 'committed' && !left ? this.core.row(u.checkpoint!)! : undefined, action = body && JSON.parse(body).action
+    const status = left ? 'leftOut' : at ? 'accepted' : u.status === 'rejected' || u.status === 'archived' ? u.status : 'pending', problem = u.problem ? (JSON.parse(u.problem) as { extra: Extra; event?: string }) : undefined
+    return { eventId: id, uploadId: u.id, status, catalogId: u.catalog, ...(at && action?.quotedCost ? { price: action.quotedCost } : {}), ...(at ? { position: this.core.position(at) } : {}), ...(left ? { reason: left } : {}), ...(problem?.event === id && problem.extra.reason ? { reason: problem.extra.reason } : {}) }
   }
   async decision(id: string): Promise<Reply> {
     const known = (await this.stored([id])).get(id)
@@ -215,7 +217,7 @@ export class Replays {
     const items: Omit<Item, 'action'>[] = []
     for (const r of rows) {
       let tick = (JSON.parse(this.core.row(r.parent ?? r.id)!.state) as State).tick
-      for (const { body } of this.core.all<{ body: string }>('select body from edge where checkpoint = ? order by page', r.id)) for (const [id, delta, active] of JSON.parse(body) as [string | null, number, number][]) items.push({ id, tick: tick += delta, active: active === 1 })
+      for (const { body } of this.core.all<{ body: string }>('select body from edge where checkpoint = ? order by page', r.id)) for (const [id, delta, active, left] of JSON.parse(body) as [string | null, number, number, string?][]) items.push({ id, tick: tick += delta, active: active === 1, ...(left ? { left } : {}) })
     }
     const known = await this.stored(items.flatMap(i => i.id ?? []))
     return items.map(i => ({ ...i, action: i.id === null ? { kind: 'wait' } : JSON.parse(known.get(i.id)!.body).action }))
@@ -231,11 +233,13 @@ export class Replays {
     // The device's branch: its save, what it confirmed after that, what is held, then the new history.
     const before = this.chain(base), beforeIds = new Set(before.map(r => r.id)), tip = head.generation === base.generation ? head : core.one<Row>(`select * from checkpoint where generation = ? and alias is null and kind <> 'known' order by revision desc limit 1`, base.generation) ?? base
     const cloud = this.chain(tip), shared = cloud.find(r => beforeIds.has(r.id)), sent = uploads.flatMap(u => this.ids(u.id)), known = await this.stored(sent)
-    let common = shared ?? base
-    const after = shared ? cloud.slice(0, cloud.indexOf(shared)).reverse() : [], ahead = await this.history(after), repeated = new Set(sent)
+    // This side moved to other rules by itself, and the confirmed save took another way since. Its decisions only make sense under the rules it moved to.
+    const pivot = shared && before.slice(0, before.findIndex(r => r.id === shared.id)).find(r => r.kind === 'migration')
+    let common = pivot ?? shared ?? base
+    const after = shared ? cloud.slice(0, cloud.indexOf(shared)).reverse() : [], ahead = pivot ? [] : await this.history(after), repeated = new Set(sent)
     const own = new Set((await this.owners(ahead)).filter(([, d]) => d === device).map(([id]) => id)), mine = (await this.history(before.slice(0, before.findIndex(r => r.id === common.id)).reverse()))
     const already = new Set([...mine.map(i => i.id)])
-    let items = [...mine, ...ahead.filter(i => i.id !== null && own.has(i.id) && !repeated.has(i.id) && !already.has(i.id))], tick = items.at(-1)?.tick ?? (JSON.parse(base.state) as State).tick
+    let items = [...mine, ...ahead.filter(i => i.id !== null && own.has(i.id) && !repeated.has(i.id) && !already.has(i.id)).map(({ left: _, ...i }) => i as Item)], tick = items.at(-1)?.tick ?? (JSON.parse(base.state) as State).tick
     const later = new Set(ahead.map(i => i.id))
     for (const id of sent) {
       const k = known.get(id)!, b = JSON.parse(k.body) as Body
@@ -244,9 +248,9 @@ export class Replays {
       items.push({ id, tick: tick += b.deltaSeconds, active: b.activity === 'active', action: b.action })
     }
     // Whatever both sides share exactly is not a difference.
-    for (const r of after) {
+    for (const r of pivot ? [] : after) {
       const part = r.kind === 'replay' ? await this.history([r]) : undefined
-      if (!part || part.some((i, n) => items[n]?.id !== i.id || items[n]!.tick !== i.tick || items[n]!.active !== i.active)) break
+      if (!part || part.some((i, n) => items[n]?.id !== i.id || items[n]!.tick !== i.tick || items[n]!.active !== i.active || items[n]!.left !== i.left)) break
       items = items.slice(part.length); common = r
     }
     if (!items.length) return 'confirmed'
@@ -254,9 +258,10 @@ export class Replays {
     const start = JSON.parse(common.state) as State, source = uploads[0]!, now = last ? last.accepted! : Date.now()
     const anchor = common.anchor ?? Math.max(source.downloaded ?? source.accepted!, Math.min(source.started ?? source.accepted!, source.accepted!))
     const stalled = last ? last.rollback === 1 : now < (core.get<number>('clock') ?? 0)
-    const why = goal === 'verify' ? undefined : head.generation !== base.generation || !shared ? 'generation' as const : cloud.slice(0, cloud.indexOf(common)).some(r => r.kind === 'migration') ? 'migration' as const : undefined
+    const why = goal === 'verify' ? undefined : head.generation !== base.generation || !shared ? 'generation' as const : pivot || cloud.slice(0, cloud.indexOf(common)).some(r => r.kind === 'migration') ? 'migration' as const : undefined
+    const since = cloud.slice(0, cloud.indexOf(common)), over = why === 'migration' && !pivot && since.every(r => ['migration', 'replay'].includes(r.kind)) && (await this.history(since)).every(i => i.action.kind === 'wait')
     run.plan = {
-      goal, head: goal === 'verify' ? null : head.id, common: common.id, base: base.id, uploads: uploads.map(u => u.id), ...(join ? { conflict: join.id } : {}), ...(why ? { why } : {}),
+      goal, head: goal === 'verify' ? null : head.id, common: common.id, base: base.id, uploads: uploads.map(u => u.id), ...(join ? { conflict: join.id } : {}), ...(why && !over ? { why } : {}), ...(over ? { over } : {}),
       anchor, available: stalled ? 0 : Math.max(0, Math.floor((now - anchor) / 1000)), claimed: items.at(-1)!.tick - start.tick, pages: {}, pass: 'claimed', page: 0, at: { state: start, tick: start.tick }, done: {}
     }
     run.write('claimed', items)
@@ -304,6 +309,13 @@ export class Replays {
         plan.at = { state: r.state, tick: page.at(-1)!.tick }
         if (++plan.page === plan.pages[plan.pass]) end = { state: r.state }
       } else end = { state: plan.at.state, refused: { item: plan.page * PAGE + (r.result === 'reject' ? r.index : 0), reason: r.result === 'reject' ? r.reason : r.cause } }
+      if (end?.refused && plan.pass === 'union' && spare(run.all('union'), end.refused.item, end.refused.reason)) {
+        const items = run.all('union'), i = items[end.refused.item]!, start = JSON.parse(this.core.row(plan.common)!.state) as State
+        i.left = end.refused.reason
+        run.write('union', items)
+        Object.assign(plan, { page: 0, at: { state: start, tick: start.tick } })
+        continue
+      }
       if (end) {
         plan.done[plan.pass] = end
         const next = await this.next(run)
@@ -324,7 +336,7 @@ export class Replays {
     if (last === 'bounded' && this.disputed(run)) return undefined
     if (last === 'union') return undefined
     if (last !== 'cloud') {
-      if (p.why || p.head === p.common) return undefined
+      if (p.why || p.over || p.head === p.common) return undefined
       const cloud = this.chain(this.core.head())
       run.write('cloud', await this.history(cloud.slice(0, cloud.findIndex(r => r.id === p.common)).reverse()))
       return 'cloud'
@@ -334,6 +346,20 @@ export class Replays {
   }
   /** Whether removing time that has not passed would change what happened. */
   private disputed = (run: Run) => { const b = run.plan!.done.bounded; return b !== undefined && (b.refused !== undefined || firstDifference(run.traces('claimed'), run.traces('bounded')) !== undefined) }
+
+  /** Which of two catalogs a save can move to from the other. */
+  private async later(from: string, to: string): Promise<string | undefined> {
+    if (from === to) return undefined
+    const { results } = await this.core.env.DB.prepare('select target from transition where (source = ?1 and target = ?2) or (source = ?2 and target = ?1)').bind(from, to).all<{ target: string }>()
+    return results.some(r => r.target === to) ? to : results[0]?.target
+  }
+  /** A state under other rules, without any time passing. New prices need the player's consent, so automatic spending stops unless research costs the same. */
+  async move(state: State, from: string, to: string): Promise<State> {
+    const { repeatCeiling: _, plan, ...rest } = state as State & { plan?: { order: string[] } }, catalog = (await this.core.catalog(to)).body
+    const moved = await this.core.evaluate({ catalog, events: [], state: (plan && samePrices((await this.core.catalog(from)).body, catalog, plan.order) ? { ...rest, plan } : rest) as State, start: state.tick })
+    if (moved.result !== 'complete') throw new Problem('unsupportedVersion', { catalogId: to })
+    return moved.state
+  }
 
   // ---- Outcomes --------------------------------------------------------------------------------------------------
 
@@ -345,22 +371,25 @@ export class Replays {
       if (!claimed.refused) await this.verified(lastUpload!, claimed.state, p.anchor + p.claimed * 1000)
       return
     }
+    const from = core.row(p.common)!.catalog, to = core.head().catalog, target = p.over || p.why ? await this.later(from, to) : undefined, carry = async (o?: Outcome) => o && !o.refused && target === to ? await this.move(o.state, from, to) : undefined
+    const moved: Moved = { claimed: await carry(p.done.claimed), bounded: await carry(p.done.bounded), ...(target === from && from !== to ? { cloud: await this.move(JSON.parse(core.head().state), to, from) } : {}) }
     core.atomic(() => {
       // Nothing may have changed since the plan was made. The lock keeps it so, and these checks prove it.
       if (core.head().id !== p.head) return run.reset()
       if (lastUpload && core.one('select 1 from fence where session = ?', lastUpload.session)) return this.release(lastUpload.id, 'expired')
       if (claimed.refused && lastUpload) return this.refuse(run, lastUpload)
       if (this.stopped(core.row(p.common)!.catalog) && lastUpload) { this.drop('id', run.task.id); return this.hold(lastUpload, 'catalogDisabled') }
-      const disputed = this.disputed(run), pass: PassName | undefined = claimed.refused || disputed || p.why ? undefined : p.head === p.common ? (p.done.bounded ? 'bounded' : 'claimed')
-        : !p.done.union!.refused && keepsAll(run.traces('union'), (p.done.union!.state as { boost?: { startId: string } }).boost?.startId, run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
-      if (pass && !this.stopped(core.row(p.common)!.catalog)) return this.commit(run, pass)
+      const disputed = this.disputed(run), pass: PassName | undefined = claimed.refused || disputed || p.why ? undefined : p.head === p.common || p.over ? (p.done.bounded ? 'bounded' : 'claimed')
+        : !p.done.union!.refused && keepsAll(run.traces('union'), (p.done.union!.state as { boost?: { startId: string } }).boost?.startId, new Set(run.all('union').filter(i => i.left).map(i => i.id)), run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
+      if (p.why === 'migration' && lastUpload && run.all('claimed').every(i => i.action.kind === 'wait')) return this.repeatOnly(run.task)
+      if (pass && !this.stopped(core.row(p.common)!.catalog)) return this.commit(run, pass, moved)
       // Nobody has to choose between a decision and time alone, also when automatic orders of both cannot be combined.
       const quiet = (branch: PassName) => run.all(branch).every(i => i.action.kind === 'wait'), pending: PassName = p.done.bounded ? 'bounded' : 'claimed'
       if (lastUpload && p.done.union) {
         if (quiet(pending)) return this.repeatOnly(run.task)
-        if (quiet('cloud')) return this.commit(run, pending)
+        if (quiet('cloud')) return this.commit(run, pending, moved)
       }
-      this.compare(run, disputed)
+      this.compare(run, disputed, moved)
     })
   }
   /** The uploaded history adds nothing: it was confirmed before, or holds nothing but time. */
@@ -377,13 +406,15 @@ export class Replays {
   }
   /** Makes a replayed history the confirmed save. */
   // @spec MCH-RUN-006, MCH-TIME-002, MCH-TIME-009, MCH-MERGE-002, MCH-CONF-015
-  private commit(run: Run, pass: PassName) {
-    const { core } = this, p = run.plan!, items = run.all(pass), common = core.row(p.common)!, start = (JSON.parse(common.state) as State).tick, uploads = p.uploads.map(id => this.upload(id)!), last = uploads.at(-1)!
+  private commit(run: Run, pass: PassName, moved: Moved) {
+    const { core } = this, before = core.head(), p = run.plan!, items = run.all(pass), common = core.row(p.common)!, start = (JSON.parse(common.state) as State).tick, uploads = p.uploads.map(id => this.upload(id)!), last = uploads.at(-1)!
     if (common.anchor === null) core.run('update checkpoint set anchor = ? where anchor is null and alias is null', p.anchor)
-    const head = core.publish({
+    let head = core.publish({
       kind: 'replay', catalog: common.catalog, state: p.done[pass]!.state, anchor: p.anchor + (items.at(-1)!.tick - start) * 1000, deviceName: last.deviceName, parent: common.id, generation: common.generation, revision: core.head().revision + 1,
       items, start, purchases: purchases(run.traces(pass))
     })
+    const after = p.over && moved[pass as 'claimed']
+    if (after) head = core.publish({ kind: 'migration', catalog: before.catalog, state: after, anchor: head.anchor, deviceName: last.deviceName, parent: head.id, generation: head.generation, revision: head.revision + 1 })
     for (const u of uploads) this.settle(u, head, u === last ? Math.max(0, p.claimed - p.available) : 0)
     if (p.conflict) this.end(p.conflict)
     this.drop('id', run.task.id)
@@ -411,21 +442,21 @@ export class Replays {
   }
   /** Keeps both histories and records exactly what the player can choose. */
   // @spec MCH-TIME-005, MCH-MERGE-004, MCH-MERGE-006, MCH-CONF-001, MCH-CONF-002, MCH-CONF-007, MCH-CONF-009, MCH-CONF-011, MCH-CONF-016, MCH-CONF-017, MCH-UP-017
-  private compare(run: Run, disputed: boolean) {
+  private compare(run: Run, disputed: boolean, moved: Moved) {
     const { core } = this, p = run.plan!, head = core.head(), common = core.row(p.common)!, uploads = p.uploads.map(id => this.upload(id)!), last = uploads.at(-1)!, catalog = core.save(common).catalog, stopped = this.stopped(catalog.catalogId)
-    const claimed = p.done.claimed!, bounded = p.done.bounded, trimmed = Math.max(0, p.claimed - p.available), path = this.chain(head), at = path.findIndex(r => r.id === common.id)
-    const branch = (o: Outcome, pass: PassName, reason?: string): Branch => ({ branchId: newId('b'), deviceName: last.deviceName, state: o.state, catalog, purchaseCount: purchases(run.traces(pass)), eligible: !reason, ...(reason ? { reason } : {}) })
+    const claimed = p.done.claimed!, bounded = p.done.bounded, trimmed = Math.max(0, p.claimed - p.available), path = this.chain(head), ours = new Set(this.chain(common).map(r => r.id)), at = path.findIndex(r => ours.has(r.id))
+    const branch = (o: Outcome, pass: PassName, reason?: string): Branch => ({ branchId: newId('b'), deviceName: last.deviceName, state: moved[pass as 'claimed'] ?? o.state, catalog: moved[pass as 'claimed'] ? core.save(head).catalog : catalog, purchaseCount: purchases(run.traces(pass)), eligible: !reason, ...(reason ? { reason } : {}) })
     const barred = stopped ? 'catalogDisabled' : claimed.refused?.reason, short = bounded && !disputed
     const proposed = short ? branch(bounded, 'bounded', barred) : branch(claimed, 'claimed', barred ?? (disputed ? 'insufficientTime' : undefined)), smaller = disputed && !bounded!.refused && !stopped ? branch(bounded!, 'bounded') : undefined
     const items = run.all('claimed'), clash = disputed ? (bounded!.refused ? items[bounded!.refused.item]?.id : firstDifference(run.traces('claimed'), run.traces('bounded'))) : p.done.union?.refused ? run.all('union')[p.done.union.refused.item]?.id : p.done.union ? firstDifference(run.traces('cloud'), run.traces('union')) : items[0]!.id
     const id = p.conflict ?? newId('f'), readyAt = disputed ? p.anchor + p.claimed * 1000 : undefined
     const comparison: Comparison = {
       comparisonId: newId('v'), comparedAt: iso(Date.now()), expected: core.position(head), common: core.position(common),
-      cloud: { branchId: head.id, deviceName: head.deviceName, state: JSON.parse(head.state), catalog: core.save(head).catalog, purchaseCount: (at < 0 ? path : path.slice(0, at)).reduce((n, r) => n + r.purchases, 0), eligible: true },
+      cloud: { branchId: head.id, deviceName: head.deviceName, state: moved.cloud ?? JSON.parse(head.state), catalog: moved.cloud ? catalog : core.save(head).catalog, purchaseCount: (at < 0 ? path : path.slice(0, at)).reduce((n, r) => n + r.purchases, 0), eligible: true },
       proposed, ...(smaller ? { bounded: smaller } : {}), choices: ['cloud', ...(proposed.eligible ? ['proposed'] : []), ...(smaller ? ['bounded'] : []), 'recheck'],
       claimedSeconds: p.claimed, availableSeconds: p.available, ...(clash ? { firstAffectedEvent: clash } : {}), lastSyncAt: iso(head.at), reason: p.why ?? (disputed ? 'clock' : 'divergence')
     }
-    const results: Results = { proposed: { anchor: p.anchor + (short ? p.available : p.claimed) * 1000, trimmed: short ? trimmed : 0 }, ...(smaller ? { bounded: { anchor: p.anchor + p.available * 1000, trimmed } } : {}), ...(readyAt ? { readyAt } : {}) }
+    const results: Results = { proposed: { anchor: p.anchor + (short ? p.available : p.claimed) * 1000, trimmed: short ? trimmed : 0 }, ...(smaller ? { bounded: { anchor: p.anchor + p.available * 1000, trimmed } } : {}), ...(readyAt ? { readyAt } : {}), again: core.leftOut(items.flatMap(i => i.id ?? [])) }
     core.run(`insert into conflict(id, device, base, uploads, status, comparison, results, withdrawn, due) values (?, ?, ?, ?, 'open', ?, ?, 0, ?)
       on conflict(id) do update set uploads = excluded.uploads, comparison = excluded.comparison, results = excluded.results, withdrawn = 0, due = excluded.due`,
       id, last.device, p.base, JSON.stringify(p.uploads), JSON.stringify(comparison), JSON.stringify(results), readyAt && !stopped ? readyAt : null)
@@ -461,7 +492,7 @@ export class Replays {
     if (won && this.stopped(chosen.catalog.catalogId)) throw new Problem('retired', { catalogId: chosen.catalog.catalogId })
     core.atomic(() => {
       const next = core.publish({ kind: 'choice', catalog: chosen.catalog.catalogId, state: chosen.state, anchor: won ? won.anchor : head.anchor, deviceName: chosen.deviceName, generation: head.generation + 1, revision: 0, purchases: chosen.purchaseCount })
-      if (won) { for (const u of uploads) this.settle(u, next, u === uploads.at(-1) ? won.trimmed : 0); this.archive(v.cloud) } else {
+      if (won) { core.regain(results.again ?? []); for (const u of uploads) this.settle(u, next, u === uploads.at(-1) ? won.trimmed : 0); this.archive(v.cloud) } else {
         core.run(`update upload set status = 'archived' where id in (${marks(uploads.length)})`, ...uploads.map(u => u.id))
         this.archive(v.bounded ?? v.proposed, v.bounded ? undefined : results.readyAt, uploads.map(u => u.id))
       }

@@ -2,12 +2,12 @@
 
 export interface Body { action: { kind: string; [other: string]: unknown }; activity: 'active' | 'away'; deltaSeconds: number }
 /** A decision at an exact tick. `active` describes the time that led up to it. A combined history can need a pause without an ID. */
-export interface Item { id: string | null; tick: number; active: boolean; action: Body['action'] }
+export interface Item { id: string | null; tick: number; active: boolean; action: Body['action']; left?: string }
 export interface EngineEvent { action: Body['action']; activity: 'active' | 'away'; deltaSeconds: number; eventId: string }
 
 export function toEvents(items: Item[], start: number): EngineEvent[] {
   let tick = start
-  return items.map((i, n) => { const deltaSeconds = i.tick - tick; tick = i.tick; return { action: i.action, activity: i.active ? 'active' : 'away', deltaSeconds, eventId: i.id ?? `pause.${n}` } })
+  return items.map((i, n) => { const deltaSeconds = i.tick - tick; tick = i.tick; return { action: i.left ? { kind: 'wait' } : i.action, activity: i.active ? 'active' : 'away', deltaSeconds, eventId: i.left ? `left.${n}` : i.id ?? `pause.${n}` } })
 }
 /** Limits every tick, keeping the order. */
 export const clamp = (items: Item[], last: number): Item[] => items.map(i => i.tick > last ? { ...i, tick: last } : i)
@@ -35,16 +35,26 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 
 /** What an effect did, without when it happened. */
 export interface Trace { key: string; source: string; kind: string }
-export const trace = (e: { kind: string; sourceId: string; targetId: string; level: number; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level, e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
+export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
+const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished'])
+/** Without what jobs and Challenges do by themselves. A job that paid lab time can also move the end of a project. */
+export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished'); return all.filter(t => !FREE.has(t.kind) && !(lab && t.kind === 'jobFinished')) }
+/** Whether a decision may be left out of a combined history for this reason. */
+export const spare = (all: Item[], at: number, reason: string): boolean => {
+  const { kind, item } = all[at]!.action as { kind: string; item?: string }
+  return kind === 'startTask' ? reason === 'locked' || reason === 'slotBusy' : kind === 'setOrders' || kind === 'setAutoTasks' ? reason === 'locked' : kind === 'chooseBreakthrough' && reason === 'maxLevel' && all.slice(0, at).some(i => i.action.kind === kind && i.action.item === item)
+}
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */
 // @spec MCH-TIME-004, MCH-TIME-015
 export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
+  [a, b] = [plain(a), plain(b)]
   for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i]?.key !== b[i]?.key) return (a[i] ?? b[i])!.source
   return undefined
 }
 /** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage, a step or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. */
 // @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-MERGE-011, MCH-MERGE-013, MCH-MERGE-014, MCH-MERGE-016, MCH-MERGE-017
-export function keepsAll(combined: Trace[], running: string | undefined, ...branches: Trace[][]): boolean {
+export function keepsAll(combined: Trace[], running: string | undefined, left: Set<string | null>, ...branches: Trace[][]): boolean {
+  combined = combined.filter(t => !FREE.has(t.kind)); branches = branches.map(b => plain(b).filter(t => !left.has(t.source)))
   const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().filter(t => t.kind !== 'boostEnded' || t.source !== running).map(t => t.key))
   return !rebuiltApart(branches) && [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'step', 'grant', 'boostEnded', 'jobFinished'].includes(t.kind))
 }

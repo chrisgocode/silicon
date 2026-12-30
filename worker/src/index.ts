@@ -68,11 +68,13 @@ async function answer(route: Route, request: Request, env: Env, params: Record<s
   if (ACCOUNT[route.id]) return ACCOUNT[route.id]!(call)
   if (route.id === 'job' && params.jobId!.startsWith('w-')) return { ...await access.job(env, call.principal.player, params.jobId!), status: 200 }
 
+  const named = route.id === 'sync' ? request.headers.get('Silicon-Build') : null
+  if (named !== null && !/^[1-9]\d{0,11}$/.test(named)) throw new Problem('badInput')
   const { principal, body } = call, proven = body?.appTransaction ? await access.downloadLimit(env, principal.created, body.appTransaction, body.deviceVerificationId ?? '') : undefined
   // @spec MCH-TIME-014
   const downloaded = proven ?? (body?.limitToRegistration ? principal.created : undefined)
   if (body) { delete body.appTransaction; delete body.deviceVerificationId; delete body.limitToRegistration }
-  return playerObject(env, principal.player).call(route.id, principal, { params, query: call.query, body, key, bodyDigest: call.bodyDigest, ...(downloaded === undefined ? {} : { downloaded }) }) as Promise<Reply>
+  return playerObject(env, principal.player).call(route.id, principal, { params, query: call.query, body, key, bodyDigest: call.bodyDigest, ...(downloaded === undefined ? {} : { downloaded }), ...(named === null ? {} : { build: Number(named) }) }) as Promise<Reply>
 }
 
 /** Requests and server errors by minute, kept in memory and added to D1 at most once a minute. */

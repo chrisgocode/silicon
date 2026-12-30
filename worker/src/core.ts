@@ -10,6 +10,9 @@ import type { Save } from './work'
 export const DAY = 86_400_000
 export const iso = (ms: number) => new Date(ms).toISOString()
 
+/** Decisions that a combined history left out. Player objects made before rule 5 get this table when they are next used. */
+// @spec OPS-ENV-003
+const LEFT_OUT = 'create table leftOut (id text primary key, reason text not null) strict, without rowid;'
 /**
  * Every index is a billed row, so a table has no hidden row number unless it counts up or is read in the order it was filled.
  * Player objects made on staging before 22 December 2026 keep hidden row numbers in every table. All statements work with both.
@@ -21,6 +24,7 @@ create table catalog (id text primary key, digest text not null, body text not n
 create table checkpoint (id text primary key, generation integer not null, revision integer not null, parent text, kind text not null, catalog text not null, state text not null, anchor integer, at integer not null, deviceName text not null, purchases integer not null default 0, alias text, origin text) strict, without rowid;
 create index checkpoint_position on checkpoint(generation, revision);
 create table edge (checkpoint text not null, page integer not null, body text not null, primary key (checkpoint, page)) strict, without rowid;
+${LEFT_OUT}
 create table stream (generation integer not null, device text not null, next integer not null, primary key (generation, device)) strict, without rowid;
 create table upload (
   number integer primary key autoincrement, id text not null unique, device text not null, deviceName text not null, session text not null, base text not null, catalog text not null, status text not null, reason text,
@@ -64,7 +68,10 @@ export class Core {
   // @spec MCH-POS-008
   atomic<T>(work: () => T): T { return this.ctx.storage.transactionSync(work) }
   /** Storage can vanish while the object is alive, so this looks every time. */
-  prepare() { if (!this.one(`select 1 from sqlite_master where name = 'meta'`)) this.atomic(() => this.run(SCHEMA)) }
+  prepare() {
+    const tables = this.all<{ name: string }>(`select name from sqlite_master where name in ('meta', 'leftOut')`)
+    if (tables.length < 2) this.atomic(() => this.run(tables.length ? LEFT_OUT : SCHEMA))
+  }
   get<T>(key: string): T | undefined { const r = this.one<{ value: string }>('select value from meta where key = ?', key); return r && JSON.parse(r.value) }
   set(key: string, value: unknown) { if (value === undefined) this.run('delete from meta where key = ?', key); else this.run('insert or replace into meta(key, value) values (?, ?)', key, JSON.stringify(value)) }
 
@@ -114,6 +121,14 @@ export class Core {
   next = (generation: number, device: string) => this.one<{ next: number }>('select next from stream where generation = ? and device = ?', generation, device)?.next ?? 1
   advance(device: string, next: number) { this.run('insert into stream(generation, device, next) values (?, ?, ?) on conflict do update set next = max(next, excluded.next)', this.head().generation, device, next) }
 
+  /** Of these decisions, those that a combined history left out. */
+  leftOut(ids: string[]): string[] {
+    if (!this.one('select 1 from leftOut limit 1')) return []
+    return ids.filter(id => this.one('select 1 from leftOut where id = ?', id))
+  }
+  /** Decisions that a later save holds after all. */
+  // @spec MCH-MERGE-026
+  regain(ids: string[]) { for (const id of this.leftOut(ids)) this.run('delete from leftOut where id = ?', id) }
   /** Makes a save current. Call inside a transaction, after every check. */
   // @spec MCH-POS-001, MCH-POS-002, MCH-POS-003, OPS-DEL-001, OPS-BAK-001, OPS-BAK-003
   publish(o: { kind: Row['kind']; catalog: string; state: unknown; anchor: number | null; deviceName: string; parent?: string; generation: number; revision: number; origin?: Position; items?: Item[]; start?: number; purchases?: number; id?: string }): Row {
@@ -121,7 +136,9 @@ export class Core {
     this.run('insert into checkpoint(id, generation, revision, parent, kind, catalog, state, anchor, at, deviceName, purchases, origin) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id, o.generation, o.revision, o.parent ?? null, o.kind, o.catalog, canonical(o.state), o.anchor, now, o.deviceName, o.purchases ?? 0, o.origin ? JSON.stringify(o.origin) : null)
     let tick = o.start ?? 0
-    const items = (o.items ?? []).map(i => { const d = i.tick - tick; tick = i.tick; return [i.id, d, i.active ? 1 : 0] })
+    const items = (o.items ?? []).map(i => { const d = i.tick - tick; tick = i.tick; return [i.id, d, i.active ? 1 : 0, ...(i.left ? [i.left] : [])] })
+    this.regain((o.items ?? []).flatMap(i => i.left ? [] : i.id ?? []))
+    for (const i of o.items ?? []) if (i.left) this.run('insert or replace into leftOut(id, reason) values (?, ?)', i.id, i.left)
     for (let i = 0; i < items.length; i += 1024) this.run('insert into edge(checkpoint, page, body) values (?, ?, ?)', id, i / 1024, JSON.stringify(items.slice(i, i + 1024)))
     this.set('head', id)
     if (o.kind !== 'genesis') {

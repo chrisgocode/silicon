@@ -6,10 +6,9 @@ import type { Env } from './env'
 import { Problem, canonical, failure, ok, type Reply } from './http'
 import { Recovery } from './recovery'
 import { Replays, type Task, type Upload } from './replay'
-import { samePrices } from './rules'
 import { audit, backoff, readBackup, writeFile, type Benefit, type Save } from './work'
 
-export interface Input { params: Record<string, string>; query: Record<string, string>; body: any; key: string; bodyDigest: string; downloaded?: number }
+export interface Input { params: Record<string, string>; query: Record<string, string>; body: any; key: string; bodyDigest: string; downloaded?: number; build?: number }
 type Operation = (p: Principal, i: Input) => Reply | Promise<Reply>
 const MINUTE = 60_000
 
@@ -90,7 +89,7 @@ export class Player extends DurableObject<Env> {
   }
 
   private readonly operations: Record<string, Operation> = {
-    sync: p => this.sync(p),
+    sync: (p, i) => this.sync(p, i.build),
     submit: (p, i) => this.core.once('submit', i, () => this.replays.submit(p, i.body, i.downloaded, n => this.spend('decisions', n, 2048))),
     replay: (p, i) => this.replays.status(this.find(i.params.uploadId!), p),
     receipts: (p, i) => { const u = this.find(i.params.uploadId!); return this.page(p, i, `receipts ${u.id}`, (after, size) => this.replays.receipts(u, after, size)) },
@@ -117,8 +116,10 @@ export class Player extends DurableObject<Env> {
     return ok({ items: r.items, ...(r.next === undefined ? {} : { nextCursor: cursor.make(this.env, scope, r.next) }) })
   }
   // @spec MCH-POS-004, MCH-POS-005, MCH-TIME-003, MCH-PROOF-009
-  private sync(p: Principal): Reply {
-    const { core } = this, head = core.head(), last = core.get<{ generation: number; from: Position }>('recovered'), ids = (query: string) => core.all<{ id: string }>(query).map(r => r.id)
+  private async sync(p: Principal, build: number | undefined): Promise<Reply> {
+    const { core } = this, { minimumBuild } = (await core.catalog(core.head().catalog)).body
+    if ((build ?? ((JSON.parse(core.head().state) as { stateVersion: number }).stateVersion >= 5 ? 0 : Infinity)) < minimumBuild) throw new Problem('unsupportedVersion', { requiredBuild: minimumBuild })
+    const head = core.head(), last = core.get<{ generation: number; from: Position }>('recovered'), ids = (query: string) => core.all<{ id: string }>(query).map(r => r.id)
     return ok({
       head: core.view(head, p.device), ...(last?.generation === head.generation ? { recoveredFrom: last.from } : {}), serverTime: iso(Date.now()),
       benefits: core.all<Parameters<typeof grant>[0]>('select * from benefit order by rowid').map(grant),
@@ -132,12 +133,9 @@ export class Player extends DurableObject<Env> {
     if (body.target.catalogId !== policy.active || body.target.digest !== policy.digest) throw new Problem('unsupportedVersion', { catalogId: policy.active })
     if (head.catalog === policy.active) return ok(core.view(head, p.device))
     if (!await this.env.DB.prepare('select 1 from transition where source = ? and target = ?').bind(head.catalog, policy.active).first()) throw new Problem('unsupportedVersion', { catalogId: policy.active })
-    // New prices need the player's consent, so automatic spending stops here unless research costs the same.
-    const { repeatCeiling: _, plan, ...rest } = JSON.parse(head.state) as State & { plan?: unknown }, catalog = (await core.catalog(policy.active)).body
-    const state = (plan && samePrices((await core.catalog(head.catalog)).body, catalog) ? { ...rest, plan } : rest) as State, moved = await core.evaluate({ catalog, events: [], state, start: state.tick })
-    if (moved.result !== 'complete') throw new Problem('unsupportedVersion', { catalogId: policy.active })
+    const state = await this.replays.move(JSON.parse(head.state) as State, head.catalog, policy.active)
     const next = core.atomic(() => {
-      const row = core.publish({ kind: 'migration', catalog: policy.active, state: moved.state, anchor: head.anchor, deviceName: head.deviceName, parent: head.id, generation: head.generation, revision: head.revision + 1 })
+      const row = core.publish({ kind: 'migration', catalog: policy.active, state, anchor: head.anchor, deviceName: head.deviceName, parent: head.id, generation: head.generation, revision: head.revision + 1 })
       this.replays.moved()
       return row
     })
