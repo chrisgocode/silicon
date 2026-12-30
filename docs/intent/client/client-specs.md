@@ -288,7 +288,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-TREE-028**: When a new branch or step arrives with a catalog, the board shall leave every other branch in its place.
 - [ ] **CLI-TREE-029**: While the catalog in force has fewer than six branches, the board shall leave the free directions without a name.
 - [ ] **CLI-TREE-030**: While the open save uses rules in which no branch splits, Skills shall show the board of those rules with the places in a row.
-- [ ] **CLI-TREE-031**: When a card shows values before and after under CLI-UI-089, it shall write them in one line where they fit and shall not repeat the effect in words.
+- [ ] **CLI-TREE-031**: When a card shows values before and after under CLI-UI-089, it shall write them in one line where they fit, shall leave out a value that reads the same before and after, and shall give the effect in words only if no value is left.
 - [ ] **CLI-TREE-032**: While a phone of 375 by 667 points is held upright at the default text size, Skills shall show the board of networks.1 with the whole card of every one of its skills below it.
 
 ## Editors and automatic orders

@@ -292,7 +292,8 @@ import XCTest
         XCUIDevice.shared.press(.home)
         app.activate()
         app.show("buy.trench")
-        XCTAssertEqual(app.element("installed.copper").frame.minY, frame.minY, accuracy: 1)
+        // iOS may still be growing the app back from its icon.
+        XCTAssertEqual(settledTop(app.element("installed.copper")), frame.minY, accuracy: 1)
         XCTAssertFalse(app.element("buy.trench").frame.intersects(app.element("installed.copper").frame))
         app.go("designs.built", "designs.open")
         app.absent("installed.copper")

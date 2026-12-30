@@ -46,3 +46,16 @@ Cloudflare reported 43.1 MB for all player objects after the test, almost all of
 - Two phones racing one player. That needs two real Apple sign-ins.
 - A distant player. The test ran close to Cloudflare, not at the 80 ms round trip in the design. Several round trips at 80 ms would add well under a second.
 - Whether Cloudflare's memory figure includes the engine's own WebAssembly memory. It is reported separately as zero.
+
+## Late machines, 30 December 2026
+
+`node scripts/load-test.mjs late 8 20` ran on temporary resources of its own. Eight players at Neural Network, with numbers of about a hundred digits, each sent 20 uploads of 128 decisions, eight uploads at a time.
+
+| CPU | Half within | 95% within | Limit for 95% |
+|---|---|---|---|
+| The engine alone, for 128 decisions | 10 ms | 19 ms | 30 ms |
+| The whole call to the player object, storage included | 23 ms | 40 ms | none |
+
+- All 160 uploads were confirmed, half within 230 ms and 95% within 293 ms. No request failed.
+- The engine alone was measured by a Worker that does nothing but evaluate four recorded uploads, as the player object does: 78 calls sampled by Cloudflare's log, cold starts included.
+- The first measurement missed the limit: 36 ms for half of the whole calls and 64 ms for 95%. The engine worked out every bonus again for each decision. It now keeps each factor until something it depends on changes, and keeps fractions short. The same 48 recorded evaluations give the same bytes in 5.3 ms instead of 12.8 ms.

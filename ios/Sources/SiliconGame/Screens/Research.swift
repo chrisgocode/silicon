@@ -257,8 +257,9 @@ struct Board: View {
                     .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(name.locked ? "\(tree.branches[i].name). Opens with \(name.text)" : name.text)
                     .accessibilityValue("\(tree.branches[i].learned) learned" + (tree.branches[i].canLearn ? ". You can learn a skill here" : "")).accessibilityIdentifier("count." + name.branch)
             }
+            let choices = tree.branches.flatMap(\.places).filter { $0.skills.count > 1 }.map { Words.either($0.skills.map(\.name)) }
             ForEach(board.ors.indices, id: \.self) { i in
-                Text("or").font(.pixel(16)).foregroundStyle(Color.faint).padding(.horizontal, 2).background(Color.closed).position(x: board.ors[i].x, y: board.ors[i].y).accessibilityHidden(true)
+                Text("or").font(.pixel(16)).foregroundStyle(Color.faint).padding(.horizontal, 2).background(Color.closed).accessibilityLabel(choices[i]).position(x: board.ors[i].x, y: board.ors[i].y)
             }
             ForEach(board.spots, id: \.item) { spot in if let row = rows[spot.item] { place(row, spot, look(spot.item)) } }
         }.frame(width: board.width, height: board.height).background(Color.closed).frame(maxWidth: .infinity)

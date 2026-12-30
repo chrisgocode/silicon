@@ -149,7 +149,7 @@ struct Skills {
         }
         let plans = c.planSkill == skill.item, sooner = way.dropLast().contains { $0.contains { $0.effects.contains { $0.raises == "autoOverclock" } } }
         let about = skill.effects.map { $0.raises == "autoOverclock" && sooner ? "Overclock starts by itself more often while you are away" : Words.about($0.raises, $0.bonus, $0.grows) }.joined(separator: ". ") + (plans ? ". It also brings automatic research" : "")
-        let changes = q.map { Change.all($0).filter { $0.before != $0.after } } ?? [], note = note(skill)
+        let changes = q.map { Change.all($0).filter { $0.was != $0.now } } ?? [], note = note(skill) // A change too small to see says nothing, so the words take its place.
         let question = standing == .available && !others.isEmpty ? "Learn \(skill.name)? You can only choose one: \(Words.either([skill.name] + others))." : nil
         let spoken = ([skill.name, about, "\(standing == .learned ? "Cost" : "Costs") \(Words.insights(price))", status] + changes.map(\.text) + [note].compactMap { $0 }).map { $0 + "." }.joined(separator: " ")
         return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, forfeited: way.last!.filter { $0.item != skill.item }.map { Item($0.item) }, swap: swap?.swap, spoken: spoken,

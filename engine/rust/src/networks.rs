@@ -1,6 +1,8 @@
 //! Rule version 5, networks: numbers of parts without a practical limit, a fourth part, branches that split, tasks (jobs to
 //! the player), a Grand Challenge and Breakthroughs. Everything else is as under rule 4.
 
+use std::cell::RefCell;
+
 use num_bigint::BigUint;
 
 use crate::Fault;
@@ -12,6 +14,8 @@ use crate::skills::{self, first_orders, points};
 pub type EvaluateNetworks<S> = EvaluateInput<NetworksCatalog, S, NetworksMove, NetworksState>;
 
 const ONE: u64 = 10_000;
+/// How many things an effect can raise.
+const KINDS: usize = NetworkRaises::AutoTasks as usize + 1;
 const MOST_RESERVE: u64 = 9000;
 /// The most levels of upgrades that one automatic order buys.
 const MOST_ORDERED: usize = 100;
@@ -140,6 +144,8 @@ struct Rules<'a> {
     skills: Vec<Place<'a>>,
     /// The first stage that brings a rebuild, which is the one that opens power.
     rebuilds: usize,
+    /// Whether a factor can grow with a part, by what it raises.
+    growing: [bool; KINDS],
 }
 impl<'a> Rules<'a> {
     // @spec ECO-PATH-002
@@ -188,6 +194,14 @@ impl<'a> Rules<'a> {
                 ladder.push(Rung { stage: &s.feature, number: index as u64 + 1, goal: amount(operations)? * 1000u32, insights });
             }
         }
+        let mut growing = [false; KINDS];
+        for e in effects().filter(|e| e.grows.as_ref().is_some_and(|g| matches!(g.with, NetworkGrower::Core | NetworkGrower::Memory | NetworkGrower::Supply | NetworkGrower::Link))) {
+            growing[e.raises as usize] = true;
+        }
+        // These two are part of every other factor.
+        if growing[NetworkRaises::Levels as usize] || growing[NetworkRaises::Projects as usize] {
+            growing = [true; KINDS];
+        }
         let power = c.parts.iter().find(|p| p.item == NetworkPart::Supply).and_then(|p| p.from.as_ref());
         Ok(Rules {
             catalog: c,
@@ -199,7 +213,7 @@ impl<'a> Rules<'a> {
             projects: amounts(c.research.iter().map(|p| &p.base_cost).collect())?,
             milestones: numbers(c.milestones.iter().collect())?,
             challenges: numbers(c.challenges.iter().map(|x| &x.operations).collect())?.into_iter().map(|n| n * 1000u32).collect(),
-            ladder, skills,
+            growing, ladder, skills,
             rebuilds: power.and_then(|f| c.stages.iter().position(|s| s.feature == *f)).unwrap_or(0),
         })
     }
@@ -311,6 +325,12 @@ struct Networks<'a> {
     tasks: Vec<Work>,
     trial: Option<Trial>,
     pace: Option<Pace>,
+    /// The place in the rules of every learned skill, in the order of the state.
+    known: Vec<Option<usize>>,
+    /// Every factor worked out since something that it depends on changed, by what it raises.
+    factors: RefCell<[Option<Ratio>; KINDS]>,
+    /// Whether everything owned is known to stand in the order of the catalog.
+    sorted: bool,
 }
 /// The first level of a project that is neither finished nor running, and its price.
 struct Next {
@@ -356,7 +376,8 @@ impl<'a> Networks<'a> {
         if !sound {
             return Err(Fault::InvalidState);
         }
-        Ok(Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, pace: None })
+        let known = s.skills.iter().map(|k| rules.skill(&k.item)).collect();
+        Ok(Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, pace: None, known, factors: RefCell::default(), sorted: false })
     }
     /// If the goal a machine is heading for has risen, the machine grows by the same factor, and the factor is returned.
     // @spec ECO-TASK-016, ECO-CHAL-007
@@ -458,12 +479,34 @@ impl<'a> Networks<'a> {
     }
     fn sort(&mut self) {
         let rules = self.rules;
-        self.s.upgrades.sort_by_key(|u| rules.upgrade(&u.item));
-        self.s.designs.sort_by_key(|d| rules.design(&d.item));
-        self.s.research.sort_by_key(|r| rules.project(&r.feature));
-        self.s.skills.sort_by_key(|k| rules.skill(&k.item));
-        self.s.breakthroughs.sort_by_key(|b| rules.breakthrough(&b.item));
-        self.s.tasks.finished.sort_by_key(|f| rules.kind(&f.item));
+        self.s.upgrades.sort_by_cached_key(|u| rules.upgrade(&u.item));
+        self.s.designs.sort_by_cached_key(|d| rules.design(&d.item));
+        self.s.research.sort_by_cached_key(|r| rules.project(&r.feature));
+        self.s.skills.sort_by_cached_key(|k| rules.skill(&k.item));
+        self.s.breakthroughs.sort_by_cached_key(|b| rules.breakthrough(&b.item));
+        self.s.tasks.finished.sort_by_cached_key(|f| rules.kind(&f.item));
+        // Whatever is owned changes only together with its order.
+        self.known = self.s.skills.iter().map(|k| rules.skill(&k.item)).collect();
+        *self.factors.get_mut() = Default::default();
+        self.sorted = true;
+    }
+    /// An upgrade got stronger. Only what it raises is worked out again, unless that is part of every other factor.
+    fn stronger(&mut self, raises: NetworkRaises) {
+        let factors = self.factors.get_mut();
+        if matches!(raises, NetworkRaises::Levels | NetworkRaises::Projects) {
+            *factors = Default::default();
+        } else {
+            factors[raises as usize] = None;
+        }
+    }
+    /// The only way to change a count. What grows with a part is worked out again.
+    fn set(&mut self, part: NetworkPart, count: BigUint) {
+        self.counts[part as usize] = count;
+        for (factor, grows) in self.factors.get_mut().iter_mut().zip(self.rules.growing) {
+            if grows {
+                *factor = None;
+            }
+        }
     }
     /// Everything that changes a rate also has an effect, so the pace is worked out again only then.
     fn emit(&mut self, source: &str, kind: &str, target: &str, cost: Option<&BigUint>, level: u64) {
@@ -511,8 +554,8 @@ impl<'a> Networks<'a> {
     /// What the learned skills give to one kind of bonus, one entry for each effect.
     fn taught(&self, raises: NetworkRaises) -> Vec<BigUint> {
         let mut all = vec![];
-        for own in &self.s.skills {
-            let Some(i) = self.rules.skill(&own.item) else { continue };
+        for (own, known) in self.s.skills.iter().zip(&self.known) {
+            let &Some(i) = known else { continue };
             let effects = self.rules.skills[i].rule.effects.iter().zip(&own.bonuses).filter(|(e, _)| e.raises == raises);
             all.extend(effects.map(|(e, &bonus)| self.grown(e, bonus, Some(&own.item))));
         }
@@ -536,12 +579,20 @@ impl<'a> Networks<'a> {
     }
     /// Each entry is a factor of its own, and nothing is rounded.
     fn factor(&self, raises: NetworkRaises) -> Ratio {
+        if let Some(known) = &self.factors.borrow()[raises as usize] {
+            return known.clone();
+        }
+        let fresh = self.multiplied(raises);
+        self.factors.borrow_mut()[raises as usize] = Some(fresh.clone());
+        fresh
+    }
+    fn multiplied(&self, raises: NetworkRaises) -> Ratio {
         let [upgrades, projects, others] = self.owned(raises);
         let mut all = Ratio::whole(1u32);
         if matches!(raises, NetworkRaises::PartPrices | NetworkRaises::ResearchTime) {
             // The release service keeps every discount far from the whole price. One point always stays, so nothing divides by zero.
             for points in upgrades.into_iter().chain(projects).chain(others) {
-                all = all.times(&Ratio(ONE - points.min((ONE - 1).into()), ONE.into()));
+                all = all.times(&share(ONE - points.min((ONE - 1).into())));
             }
             return all;
         }
@@ -551,10 +602,10 @@ impl<'a> Networks<'a> {
             }
             let by = if raises == strengthened { Ratio::whole(1u32) } else { self.factor(strengthened) };
             for points in entries {
-                all = all.times(&Ratio(&by.1 * ONE + &by.0 * points, &by.1 * ONE));
+                all = all.times(&if by.1 == by.0 { share(points + ONE) } else { Ratio(&by.1 * ONE + &by.0 * points, &by.1 * ONE) });
             }
         }
-        others.into_iter().fold(all, |all, points| all.times(&Ratio(points + ONE, ONE.into())))
+        others.into_iter().fold(all, |all, points| all.times(&share(points + ONE)))
     }
     fn seconds(&self, raises: NetworkRaises) -> BigUint {
         self.owned(raises).into_iter().flatten().sum()
@@ -957,11 +1008,16 @@ impl<'a> Networks<'a> {
     fn install(&mut self, item: Item, levels: &BigUint) -> Result<(), Fault> {
         let c = self.rules.catalog;
         match item {
-            Item::Part(i) => self.counts[c.parts[i].item as usize] += levels,
+            Item::Part(i) => self.set(c.parts[i].item, self.count(c.parts[i].item) + levels),
             Item::Upgrade(i) => {
                 let (rule, levels) = (&c.upgrades[i], small(levels.clone())?);
                 let after = |bonus| points(rule.bonus, rule.compounds.is_some(), bonus, levels).ok_or(Fault::NumericLimit);
                 match self.s.upgrades.iter_mut().find(|u| u.item == rule.item) {
+                    Some(u) if self.sorted => {
+                        (u.level, u.bonus) = (u.level + levels, after(u.bonus)?);
+                        self.stronger(rule.raises);
+                        return Ok(());
+                    }
                     Some(u) => (u.level, u.bonus) = (u.level + levels, after(u.bonus)?),
                     None => self.s.upgrades.push(Installed { bonus: after(0)?, item: rule.item.clone(), level: levels }),
                 }
@@ -1057,7 +1113,7 @@ impl<'a> Networks<'a> {
             let cores = self.count(NetworkPart::Core).clone();
             if cores > *self.count(part.item) {
                 self.note(&stage.feature, "grant", name(part.item)).owned = Some(cores.to_string());
-                self.counts[part.item as usize] = cores;
+                self.set(part.item, cores);
             }
         }
         Ok(())
@@ -1198,6 +1254,15 @@ impl<'a> Networks<'a> {
         *rest -= price;
         self.change(|m| m.install(item, levels))
     }
+}
+/// So many of the 10,000 points of a whole, in lowest terms. The value is the same, and what is multiplied with it stays short.
+fn share(points: BigUint) -> Ratio {
+    let Ok(n) = u64::try_from(&points) else { return Ratio(points, ONE.into()) };
+    let (mut a, mut b) = (n, ONE);
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    Ratio((n / a).into(), (ONE / a).into())
 }
 /// Something owned, with the bonuses that the catalog gives it now.
 fn bank(item: &str, effects: &[NetworkEffect]) -> Banked {
