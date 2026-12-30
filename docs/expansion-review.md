@@ -65,7 +65,7 @@ Everything stays as it is, prices too. What you have already earned counts at on
 |---|---|
 | Rules, pace and server | 3,290 tests. One full run passed 3,289. The other one had an outdated version list. It is corrected, now follows the published rules by itself, and passed when repeated, but the full run was not repeated |
 | Random games | The engine and a separate calculator give the same result |
-| The app's logic | All tests, and the 63 most important ones again with older rules |
+| The app's logic | All tests, and 63 of them again with older rules |
 | The screens | All 91 screen tests in Xcode Cloud, build 30000033. The Hub, companion and outpost tests also on a small iPhone |
 | The app with the real server code | Two phones, a bad connection and three random games with 3 or 4 outposts |
 | Staging | The new rules are active. A trial save on `machines.4` moved to them and was deleted afterwards. An app that is too old is told to update and can go on playing |
