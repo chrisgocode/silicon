@@ -235,9 +235,7 @@ describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machin
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
-    // The calculator wrote the cases of rule 5 before its engine existed, and it counts no income intervals.
-    const own = (s: string) => name === 'networks-1' ? s.replace(/"incomeIntervals":\d+/, '"incomeIntervals":0') : s
-    expect(own(text(engine[c.call](bytes(c.input))))).toBe(c.output)
+    expect(text(engine[c.call](bytes(c.input)))).toBe(c.output)
   })
   // The calculator does not skip quiet time, so it cannot count income intervals. Everything else must match.
   // @spec ECO-CON-017

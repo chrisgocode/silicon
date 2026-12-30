@@ -479,13 +479,20 @@ A purchase of 10^20 parts costs as much work as one of ten, because the price is
 
 | Stage | Threshold, step I | Step II | Step III | Step IV | Step V | Speed × | Prices × | Insights for each step |
 |---|---|---|---|---|---|---|---|---|
-| Data Center | 9.7 × 10^49 | 5.1 × 10^52 | 9.8 × 10^53 | 1.3 × 10^55 | 7.6 × 10^55 | 100 | 80 | 6 |
-| Edge Network | 7.1 × 10^56 | 9 × 10^59 | 7.4 × 10^60 | 1.3 × 10^62 | 1.2 × 10^63 | 100 | 80 | 5 |
-| Compute Grid | 10^64 | 3.6 × 10^67 | 4.5 × 10^68 | 3.4 × 10^69 | 2.8 × 10^70 | 100 | 80 | 4 |
-| Quantum Computer | 2.1 × 10^71 | 2.3 × 10^75 | 1.5 × 10^78 | 3 × 10^80 | 7.6 × 10^81 | 100 | 80 | 2 |
-| Neural Network | 2.9 × 10^83 | 2.5 × 10^88 | 4 × 10^90 | 10^95 | 4.8 × 10^96 | 250 | 200 | 1 |
+| Data Center | 7.5 × 10^49 | 5.8 × 10^52 | 6 × 10^53 | 8.7 × 10^54 | 10^56 | 100 | 80 | 6 |
+| Edge Network | 5.6 × 10^56 | 7.4 × 10^59 | 1.1 × 10^61 | 10^62 | 1.3 × 10^63 | 100 | 80 | 5 |
+| Compute Grid | 6.3 × 10^63 | 2.2 × 10^67 | 4.5 × 10^68 | 3.5 × 10^69 | 5.7 × 10^70 | 100 | 80 | 4 |
+| Quantum Computer | 3.6 × 10^71 | 1.1 × 10^76 | 1.4 × 10^78 | 6.1 × 10^80 | 1.3 × 10^82 | 100 | 80 | 2 |
+| Neural Network | 5.3 × 10^83 | 5.4 × 10^88 | 3.2 × 10^90 | 4.3 × 10^95 | 2.2 × 10^97 | 250 | 200 | 1 |
 
-The stages of machines.4 keep their thresholds, steps and factors. A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
+The stages of machines.4 keep their factors, and those up to Workstation also their thresholds and steps. **Server and Supercomputer open sooner.** With their old goals Server took a regular player four days in which little new happened. Now it takes three and Supercomputer less than two.
+
+| Shortened stage | Threshold, step I | Step II | Step III | Step IV | Step V |
+|---|---|---|---|---|---|
+| Server | 4.3 × 10^29 | 4.4 × 10^39 | 10^42 | 1.5 × 10^43 | 10^44 |
+| Supercomputer | 3.4 × 10^44 | 1.4 × 10^47 | 5.5 × 10^47 | 3.8 × 10^48 | 10^49 |
+
+A stage can carry **awaySeconds**. Compute Grid has 14,400, so the allowance is the base, plus the coolers, plus those of every reached stage: twelve hours with all coolers. A machine that is away when it reaches Compute Grid keeps the allowance of that absence, as always.
 
 Server and Supercomputer pay 5 Insights for each step instead of 4. A save that has passed them gets the difference with the move. The steps up to Supercomputer V then pay 68, enough for the whole of the first four branches, so nobody has to choose between finishing them and starting Networking. In the trial a player who put Networking first needed a third longer before. Now the order makes no difference. The first two stages of the era pay the most, so the Networking branch fills while links are new. Neural Network pays only one Insight for each step. The next era brings the next branch, and until then more of them would have nothing to buy.
 
@@ -495,38 +502,38 @@ Upgrades compound and grow by 13 tenths, up to 1,000 levels, like those of machi
 
 | Section | Upgrade | From | Base | Raises | Each level |
 |---|---|---|---|---|---|
-| Network | Fiber optics | Data Center | 1.9 × 10^35 | link | 200 |
-| Compute | Virtualization | Data Center | 1.9 × 10^35 | operations | 150 |
-| Network | Smart routing | Edge Network | 2.6 × 10^40 | link | 200 |
-| Memory | Edge cache | Edge Network | 2.6 × 10^40 | cycles | 100 |
-| Network | Smart grid | Compute Grid | 2 × 10^47 | production | 100 |
-| Network | Faster decoding | Quantum Computer | 5.3 × 10^50 | production | 150 |
-| Network | Learning rate | Neural Network | 2.4 × 10^60 | production | 200 |
+| Network | Fiber optics | Data Center | 1.7 × 10^35 | link | 200 |
+| Compute | Virtualization | Data Center | 1.7 × 10^35 | operations | 150 |
+| Network | Smart routing | Edge Network | 1.5 × 10^40 | link | 200 |
+| Memory | Edge cache | Edge Network | 1.5 × 10^40 | cycles | 100 |
+| Network | Smart grid | Compute Grid | 4.2 × 10^45 | production | 100 |
+| Network | Faster decoding | Quantum Computer | 10^51 | production | 150 |
+| Network | Learning rate | Neural Network | 2.3 × 10^59 | production | 200 |
 
 **A design can have two effects**, as a skill can. With four sections a design for one part alone matters by only 5 to 9%. Most of those for parts therefore strengthen two sections at once.
 
 | Design | From | Needs | Base | Raises | Bonus |
 |---|---|---|---|---|---|
-| Backbone | Data Center | 8.1 × 10^11 links | 8.3 × 10^34 | link | 35,000 |
-| Blade servers | Data Center | 1.9 × 10^12 cores, 2.3 × 10^12 memory | 9.2 × 10^37 | core and memory | 30,000 each |
-| Cold aisles | Data Center | 6.4 × 10^12 supplies | 2.1 × 10^39 | core and supply | 30,000 each |
-| Cloud region | Data Center | 3.1 × 10^13 cores, 1.8 × 10^13 memory, 1.8 × 10^13 supplies, 1.5 × 10^13 links | 5.4 × 10^40 | production | 4,000 |
-| Edge nodes | Edge Network | 4.2 × 10^13 links | 10^42 | memory and link | 30,000 each |
-| Battery banks | Edge Network | 1.2 × 10^14 supplies | 7.2 × 10^42 | memory and supply | 30,000 each |
-| Content delivery | Edge Network | 3.2 × 10^14 links, 9.7 × 10^14 memory | 4.2 × 10^44 | cycles | 10,000 |
-| Equipment leasing | Edge Network | 9.8 × 10^14 cores, 10^15 supplies | 6.7 × 10^45 | partPrices | 5,500 |
-| Accelerator cards | Compute Grid | 3.1 × 10^15 cores | 1.9 × 10^47 | core and supply | 40,000 each |
-| Shared grid | Compute Grid | 1.6 × 10^16 links | 3.8 × 10^48 | production | 5,000 |
-| Volunteer computing | Compute Grid | 5.2 × 10^16 cores, 3.9 × 10^16 links | 5 × 10^49 | away | 6,000 |
-| Distributed storage | Compute Grid | 1.1 × 10^17 memory | 6 × 10^50 | cycles | 10,000 |
-| Qubit array | Quantum Computer | 3.9 × 10^17 cores | 3.7 × 10^52 | core and memory | 60,000 each |
-| Entangled links | Quantum Computer | 2.1 × 10^18 links | 9.8 × 10^55 | supply and link | 30,000 each |
-| Cryostat | Quantum Computer | 2.4 × 10^19 supplies | 1.8 × 10^58 | overclock | 10,000 |
-| Surface code | Quantum Computer | 8.4 × 10^19 cores, 9.2 × 10^19 memory | 6.6 × 10^59 | production | 12,000 |
-| Deep layers | Neural Network | 5.3 × 10^20 cores | 2.5 × 10^62 | production | 16,000 |
-| Synapses | Neural Network | 10^21 links | 3.2 × 10^62 | memory and link | 40,000 each |
-| Self-wiring | Neural Network | 8 × 10^20 cores, 8.7 × 10^20 memory, 8.5 × 10^20 supplies, 1.1 × 10^21 links | 8.2 × 10^63 | production | 20,000 |
-| Reward signals | Neural Network | 4.3 × 10^22 memory | 2.5 × 10^68 | cycles | 70,000 |
+| Backbone | Data Center | 9.9 × 10^11 links | 1.8 × 10^35 | link | 35,000 |
+| Blade servers | Data Center | 1.6 × 10^12 cores, 1.8 × 10^12 memory | 5.9 × 10^37 | core and memory | 30,000 each |
+| Cold aisles | Data Center | 5.1 × 10^12 supplies | 10^39 | core and supply | 30,000 each |
+| Cloud region | Data Center | 2.8 × 10^13 cores, 2.1 × 10^13 memory, 2.1 × 10^13 supplies, 2.1 × 10^13 links | 5.6 × 10^40 | production | 4,000 |
+| Edge nodes | Edge Network | 4.7 × 10^13 links | 7.1 × 10^41 | memory and link | 30,000 each |
+| Battery banks | Edge Network | 1.4 × 10^14 supplies | 9.6 × 10^42 | memory and supply | 30,000 each |
+| Content delivery | Edge Network | 3.5 × 10^14 links, 7.6 × 10^14 memory | 1.6 × 10^44 | cycles | 10,000 |
+| Equipment leasing | Edge Network | 10^15 cores, 1.3 × 10^15 supplies | 6.4 × 10^44 | partPrices | 5,500 |
+| Accelerator cards | Compute Grid | 3.2 × 10^15 cores | 8.2 × 10^46 | core and supply | 40,000 each |
+| Shared grid | Compute Grid | 1.5 × 10^16 links | 5.2 × 10^48 | production | 5,000 |
+| Volunteer computing | Compute Grid | 5.1 × 10^16 cores, 3.6 × 10^16 links | 5.2 × 10^49 | away | 6,000 |
+| Distributed storage | Compute Grid | 1.4 × 10^17 memory | 1.2 × 10^51 | cycles | 10,000 |
+| Qubit array | Quantum Computer | 4.3 × 10^17 cores | 4.6 × 10^52 | core and memory | 60,000 each |
+| Entangled links | Quantum Computer | 3.3 × 10^18 links | 10^56 | supply and link | 30,000 each |
+| Cryostat | Quantum Computer | 2.4 × 10^19 supplies | 2.3 × 10^57 | overclock | 10,000 |
+| Surface code | Quantum Computer | 1.2 × 10^20 cores, 1.3 × 10^20 memory | 1.2 × 10^60 | production | 12,000 |
+| Deep layers | Neural Network | 6.5 × 10^20 cores | 6.8 × 10^62 | production | 16,000 |
+| Synapses | Neural Network | 1.5 × 10^21 links | 2.9 × 10^63 | memory and link | 40,000 each |
+| Self-wiring | Neural Network | 9.1 × 10^20 cores, 1.3 × 10^21 memory, 8.8 × 10^20 supplies, 2.5 × 10^21 links | 3.5 × 10^64 | production | 20,000 |
+| Reward signals | Neural Network | 5.5 × 10^22 memory | 7.3 × 10^68 | cycles | 70,000 |
 
 | Project | From | Level n costs, before the price level | Level n takes | Raises | Each level | Levels |
 |---|---|---|---|---|---|---|
@@ -619,7 +626,7 @@ A finished job leaves the list, pays at that tick and raises the count of its ki
 
 ### The Grand Challenge
 
-The First Thought starts by itself with Quantum Computer. Its goal is 1.5 × 10^79 of normal production, counted as for a job with Overclock twice, but without taskWork. Every job that finishes meanwhile adds 0.5% of the goal. It counts only in paid time and never loses anything. The state copies the goal at the start, so a later catalog cannot move it away. Only the factor of a moving goal multiplies both the goal and the work done.
+The First Thought starts by itself with Quantum Computer. Its goal is 2 × 10^79 of normal production, counted as for a job with Overclock twice, but without taskWork. Every job that finishes meanwhile adds 0.5% of the goal. It counts only in paid time and never loses anything. The state copies the goal at the start, so a later catalog cannot move it away. Only the factor of a moving goal multiplies both the goal and the work done.
 
 Challenges run one at a time in catalog order. If a later one opens while the one before still runs, it starts on the tick after that one is done. For a regular player The First Thought takes just under two days and ends about half a day before Neural Network.
 
@@ -658,7 +665,7 @@ A version 4 state enters at zero elapsed time:
 
 1. Copy everything, learned skills included. Numbers of parts become Amounts and the bonus of a design becomes a list of one. There are no links, jobs, Challenge or Breakthroughs. Automatic jobs are on.
 2. **Keep the plan**, because every project in it has the same price and levels in networks.1. The new projects do not join by themselves.
-3. Compare goals as always. No goal of machines.4 moves, so the factor is 1. A machine that had reached Supercomputer now heads for Data Center.
+3. Compare goals as always. No goal of machines.4 rises, so the factor is 1. The goals of Server and Supercomputer are lower now, and a machine that has already passed one gets it at once. A machine that had reached Supercomputer now heads for Data Center.
 4. Unlock every stage whose threshold is met, in catalog order with all its factors, and pay the steps. The grant of links happens with Data Center, whether the stage is reached now or later.
 5. New milestones count from now on. They only multiply.
 
@@ -668,10 +675,10 @@ A version 1, 2 or 3 state first enters rule 4 as described above, with the thres
 
 | Waited until day | Operations | Enters at | Rest of the era |
 |---|---|---|---|
-| 14 | 10^50 | Data Center I | 9.2 days |
-| 30 | 10^52 | Data Center I | 9.2 days |
-| 60 | 10^53 | Data Center III | 6.9 days |
-| 120 | 10^55 | Data Center IV | 5.4 days |
+| 14 | 10^52 | Data Center I | 9.7 days |
+| 30 | 10^53 | Data Center II | 8 days |
+| 60 | 10^54 | Data Center III | 6.9 days |
+| 120 | 10^55 | Data Center IV | 4.9 days |
 
 ### Worked example of a job
 

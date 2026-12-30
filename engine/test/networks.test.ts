@@ -71,6 +71,7 @@ describe('rule version 5', () => {
     expect(under('Links', 'Part|From').map(r => r.slice(0, 2)).concat([[...rules.matchAll(/\| 30 × \(n − 1\)² \| ([\d,]+) Operations/g)].map(m => amount(m[1]!))])).toEqual([['Link', 'Data Center'], [String(networks.parts[3]!.rate)]])
     expect(under('Stages', 'Stage|Threshold').map(([name, ...cells]) => ({ feature: feature(name!), operations: cells.slice(0, 5).map(c => amount(c)), speed: Number(cells[5]), prices: Number(cells[6]), insights: Number(cells[7]) }))).toEqual(fresh.map(s => ({ feature: s.feature, operations: [s.operations, ...s.steps.map(x => x.operations)], speed: s.speed, prices: s.prices, insights: s.insights })))
     expect(fresh.every(s => s.steps.every(x => x.insights === s.insights))).toBe(true)
+    expect(under('Stages', 'Shortened stage|Threshold').map(([name, ...cells]) => [feature(name!), ...cells.map(amount)])).toEqual(networks.stages.slice(6, 8).map(s => [s.feature, s.operations, ...s.steps.map(x => x.operations)]))
     expect(rules).toContain('Compute Grid has 14,400'); expect(networks.stages.filter(s => s.awaySeconds).map(s => [s.feature, s.awaySeconds])).toEqual([['computeGrid', 14_400]])
     expect(under('Upgrades, designs and projects', 'Section|Upgrade').map(r => [r[1], r[2], amount(r[3]!), r[4], numbers(r[5]!)[0]])).toEqual(networks.upgrades.slice(14).map(u => [u.name, title(u.from), u.baseCost, u.raises, u.bonus]))
     const parts: Record<string, string> = { cores: 'core', memory: 'memory', supplies: 'supply', links: 'link' }
@@ -103,7 +104,10 @@ describe('rule version 5', () => {
   // Everything that the section does not name is as in machines.4.
   // @spec ECO-VER-023
   test('nothing else differs from machines.4', () => {
-    expect(networks.stages.slice(0, 8).map(({ insights: _, steps, ...s }) => ({ ...s, steps: steps.map(x => x.operations) }))).toEqual(gentle.stages.map(({ insights: _, steps, ...s }) => ({ ...s, steps: steps.map(x => x.operations) })))
+    const factors = (s: { feature: string; speed: number; prices: number }) => [s.feature, s.speed, s.prices]
+    expect(networks.stages.slice(0, 8).map(factors)).toEqual(gentle.stages.map(factors))
+    // The two that the section shortens only open sooner.
+    for (const [i, s] of networks.stages.slice(0, 8).entries()) expect(BigInt(s.operations)).toBeLessThanOrEqual(BigInt(gentle.stages[i]!.operations))
     expect(networks.stages.slice(0, 6)).toEqual(gentle.stages.slice(0, 6))
     expect(networks.upgrades.slice(0, 14)).toEqual(gentle.upgrades)
     expect(networks.designs.slice(0, 23).map(d => [d.item, d.effects, d.needs.map(n => [n.item, Number(n.count)]), d.baseCost, d.from])).toEqual(gentle.designs.map(d => [d.item, [{ raises: d.raises, bonus: d.bonus, ...(d.grows ? { grows: d.grows } : {}) }], d.needs.map(n => [n.item, n.count]), d.baseCost, d.from]))
@@ -493,11 +497,19 @@ describe('moving a save to rule 5', () => {
     const higher = play([], { state: old('server', { goal: { feature: 'supercomputer', operations: String(BigInt(goalOf('supercomputer').operations) / 4n) }, operations: before(String(BigInt(goalOf('supercomputer').operations) / 4n)) }) })
     expect(higher.effects.map(x => [x.kind, x.level]).slice(0, 1)).toEqual([['goal', 4]]); expect(higher.state.unlocks.at(-1)!.feature).toBe('server')
   })
+  // @spec ECO-GOAL-004, ECO-MOVE-031
+  test('a machine that is past a goal that came down gets that stage at once', () => {
+    const [server, last] = [gentle.stages[6]!, gentle.stages[7]!], s = old('server', { goal: { feature: last.feature, operations: last.operations }, operations: goalOf('supercomputer').operations, cycles: '7', steps: steps().findIndex(x => x.id === 'server.5') + 1 })
+    expect(BigInt(server.operations) < BigInt(s.operations) && BigInt(s.operations) < BigInt(last.operations)).toBe(true)
+    const r = play([], { state: s })
+    expect(r.effects.map(x => [x.kind, x.targetId])).toEqual([['unlock', 'supercomputer'], ['steps', 'supercomputer']])
+    expect(r.state).toMatchObject({ operations: s.operations, cycles: String(7 * 80), speed: at('supercomputer').speed, goal: goalOf('dataCenter') })
+  })
   // @spec ECO-MOVE-032
   test('a save of any earlier version moves in one evaluation', () => {
     const saves = [machine({ tick: 3, cycles: '500', operations: '20000', cores: 9, memory: 8, unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')] }), M.at('workstation', { cores: 900, memory: 800, supplies: 950, coolers: 3 }), D.at('server', { cores: 900_000, memory: 800_000, supplies: 700_000, designs: D.built('copper') })]
     for (const state of saves) {
-      const goals = { ...gentle, catalogId: 'networks.1' }, four = K.play([], { state, catalog: goals }), { state: r, effects } = play([], { state }), direct = play([], { state: four.state })
+      const goals = { ...gentle, catalogId: 'networks.1', stages: gentle.stages.map((s, i) => ({ ...networks.stages[i]!, insights: s.insights, steps: networks.stages[i]!.steps.map((x, k) => ({ ...x, insights: s.steps[k]!.insights })) })) }, four = K.play([], { state, catalog: goals }), { state: r, effects } = play([], { state }), direct = play([], { state: four.state })
       expect(r).toEqual(direct.state)
       expect(r.stateVersion).toBe(5); expect(effects.every(x => x.tick === state.tick)).toBe(true)
       expect(effects.map(x => x.kind)).toEqual([...four.effects.map(x => x.kind), ...direct.effects.map(x => x.kind)])
@@ -508,7 +520,8 @@ describe('moving a save to rule 5', () => {
   test('no save becomes weaker', () => {
     const own4 = (stage: string) => old(stage, { cores: 90_000, memory: 80_000, supplies: 70_000, ...much, upgrades: ['clock', 'cooler', 'capacitor', 'voltage'].map(i => ({ item: i, level: 4, bonus: 700 })), designs: D.built('copper', 'heatsink', 'trench'), research: [done('parallelism', 9)], skills: K.knows('dense', 'longBurst', 'hotBurst', 'nightMode', 'labs', 'orders') })
     for (const stage of ['workstation', 'server', 'supercomputer']) {
-      const s = own4(stage), was = K.present(s, gentle), is = present(after([], { state: s }))
+      const at = gentle.stages.findIndex(x => x.feature === stage), heading = gentle.stages[Math.min(at + 1, 7)]!
+      const s = { ...own4(stage), goal: { feature: heading.feature, operations: heading.operations }, operations: gentle.stages[at]!.operations }, was = K.present(s, gentle), is = present(after([], { state: s }))
       for (const [a, b] of [[was.rates.operationsMilli, is.rates.operationsMilli], [was.rates.cyclesMilli, is.rates.cyclesMilli], [was.away.rates.cyclesMilli, is.away.rates.cyclesMilli]]) expect(BigInt(b!)).toBeGreaterThanOrEqual(BigInt(a!))
       expect(is.away.seconds).toBeGreaterThanOrEqual(was.away.seconds); expect(is.overclock.seconds).toBeGreaterThanOrEqual(was.overclock.seconds); expect(is.overclock.opsBps).toBeGreaterThanOrEqual(was.overclock.opsBps)
     }

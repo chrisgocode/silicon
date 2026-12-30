@@ -61,7 +61,7 @@ describe('moving from machines.4', () => {
   test('a machine that waited longer enters later, with at least three days of the era before it', () => {
     const { steps } = watch4(16, []), waited = [14, 30, 60, 120], { states } = watch4(Math.ceil(steps[EVE]! / DAY) + 121, waited.map(days => steps[EVE]! + days * DAY))
     const entries = states.map(state => {
-      const game = play({ state, days: Math.ceil(state.tick / DAY) + 40 }), came = Object.entries(game.steps).filter(([, at]) => at <= state.tick + 1).length
+      const game = play({ state, days: Math.ceil(state.tick / DAY) + 40 }), came = play({ state, days: 0 }).state.steps
       return { came, days: ((game.steps[LAST] ?? Infinity) - state.tick) / DAY }
     })
     expect(entries).toHaveLength(4)

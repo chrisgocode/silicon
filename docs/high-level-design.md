@@ -30,7 +30,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Computer | 160 quadrillion | × 100 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
 | | Workstation | 27 sextillion | × 100 | Pipelining and cooling theory. Vector units and standby power |
 | | Server | 430 octillion | × 250 | The largest jump of the era. Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 1.2 quattuordecillion | × 100 | The end of the era |
+| | Supercomputer | 340 tredecillion | × 100 | The end of the era |
 | **Networks** | Data Center | about 10^50 | × 100 | **Network**, a fourth section made of links |
 | | Edge Network | about 10^57 | × 100 | **Jobs**: choose one of three, and the machine does it beside everything else |
 | | Compute Grid | about 10^64 | × 100 | **Twelve hours alone** instead of eight, free with the stage |
@@ -96,7 +96,7 @@ It starts right after Supercomputer V and takes a regular player about ten days,
 
 **Part counts need more room.** A machine of the Networks era owns a quadrillion of a part by its third stage, which is the most that the rules allow today. The new rule version keeps these counts the way it keeps Cycles, without a limit in practice.
 
-**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: after a wait of 60 days almost seven days of it are left, after 120 days more than five.
+**A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: after a wait of 60 days almost seven days of it are left, after 120 days almost five.
 
 ### The living picture
 

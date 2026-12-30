@@ -12,42 +12,47 @@ const design = (item: string, name: string, from: string, needs: Partial<Record<
 const skill = (item: string, name: string, cost: number, ...effects: NetworkEffect[]): NetworkSkill => ({ item, name, cost, effects })
 /** Each new stage with the goals of its steps, speed, prices and the Insights of every step. */
 const goals: [string, string[], number, number, number][] = [
-  ['dataCenter', [e(97, 48), e(51, 51), e(98, 52), e(13, 54), e(76, 54)], 100, 80, 6],
-  ['edgeNetwork', [e(71, 55), e(9, 59), e(74, 59), e(13, 61), e(12, 62)], 100, 80, 5],
-  ['computeGrid', [e(1, 64), e(36, 66), e(45, 67), e(34, 68), e(28, 69)], 100, 80, 4],
-  ['quantumComputer', [e(21, 70), e(23, 74), e(15, 77), e(3, 80), e(76, 80)], 100, 80, 2],
-  ['neuralNetwork', [e(29, 82), e(25, 87), e(4, 90), e(1, 95), e(48, 95)], 250, 200, 1]
+  ['dataCenter', [e(75, 48), e(58, 51), e(6, 53), e(87, 53), e(1, 56)], 100, 80, 6],
+  ['edgeNetwork', [e(56, 55), e(74, 58), e(11, 60), e(1, 62), e(13, 62)], 100, 80, 5],
+  ['computeGrid', [e(63, 62), e(22, 66), e(45, 67), e(35, 68), e(57, 69)], 100, 80, 4],
+  ['quantumComputer', [e(36, 70), e(11, 75), e(14, 77), e(61, 79), e(13, 81)], 100, 80, 2],
+  ['neuralNetwork', [e(53, 82), e(54, 87), e(32, 89), e(43, 94), e(22, 96)], 250, 200, 1]
 ]
+/** Server and Supercomputer open sooner than in machines.4, so each lasts about three days at most. */
+const sooner: Record<string, string[]> = {
+  server: [e(43, 28), e(44, 38), e(1, 42), e(15, 42), e(1, 44)],
+  supercomputer: [e(34, 43), e(14, 46), e(55, 46), e(38, 47), e(1, 49)]
+}
 const upgrades: NetworksCatalog['upgrades'] = ([
-  ['fiber', 'Fiber optics', 'dataCenter', e(19, 34), 'link', 200],
-  ['hypervisor', 'Virtualization', 'dataCenter', e(19, 34), 'operations', 150],
-  ['routing', 'Smart routing', 'edgeNetwork', e(26, 39), 'link', 200],
-  ['edgeCache', 'Edge cache', 'edgeNetwork', e(26, 39), 'cycles', 100],
-  ['smartGrid', 'Smart grid', 'computeGrid', e(2, 47), 'production', 100],
-  ['decoding', 'Faster decoding', 'quantumComputer', e(53, 49), 'production', 150],
-  ['learningRate', 'Learning rate', 'neuralNetwork', e(24, 59), 'production', 200]
+  ['fiber', 'Fiber optics', 'dataCenter', e(17, 34), 'link', 200],
+  ['hypervisor', 'Virtualization', 'dataCenter', e(17, 34), 'operations', 150],
+  ['routing', 'Smart routing', 'edgeNetwork', e(15, 39), 'link', 200],
+  ['edgeCache', 'Edge cache', 'edgeNetwork', e(15, 39), 'cycles', 100],
+  ['smartGrid', 'Smart grid', 'computeGrid', e(42, 44), 'production', 100],
+  ['decoding', 'Faster decoding', 'quantumComputer', e(1, 51), 'production', 150],
+  ['learningRate', 'Learning rate', 'neuralNetwork', e(23, 58), 'production', 200]
 ] as const).map(([item, name, from, baseCost, raises, bonus]) => ({ item, name, raises, from, baseCost, growth: 13, bonus, limit: 1000, compounds: true }))
 const designs: NetworksCatalog['designs'] = [
-  design('backbone', 'Backbone', 'dataCenter', { link: e(81, 10) }, e(83, 33), { raises: 'link', bonus: 35_000 }),
-  design('blades', 'Blade servers', 'dataCenter', { core: e(19, 11), memory: e(23, 11) }, e(92, 36), { raises: 'core', bonus: 30_000 }, { raises: 'memory', bonus: 30_000 }),
-  design('aisles', 'Cold aisles', 'dataCenter', { supply: e(64, 11) }, e(21, 38), { raises: 'core', bonus: 30_000 }, { raises: 'supply', bonus: 30_000 }),
-  design('cloud', 'Cloud region', 'dataCenter', { core: e(31, 12), memory: e(18, 12), supply: e(18, 12), link: e(15, 12) }, e(54, 39), { raises: 'production', bonus: 4_000 }),
-  design('edgeNodes', 'Edge nodes', 'edgeNetwork', { link: e(42, 12) }, e(1, 42), { raises: 'memory', bonus: 30_000 }, { raises: 'link', bonus: 30_000 }),
-  design('batteries', 'Battery banks', 'edgeNetwork', { supply: e(12, 13) }, e(72, 41), { raises: 'memory', bonus: 30_000 }, { raises: 'supply', bonus: 30_000 }),
-  design('delivery', 'Content delivery', 'edgeNetwork', { link: e(32, 13), memory: e(97, 13) }, e(42, 43), { raises: 'cycles', bonus: 10_000 }),
-  design('leasing', 'Equipment leasing', 'edgeNetwork', { core: e(98, 13), supply: e(1, 15) }, e(67, 44), { raises: 'partPrices', bonus: 5_500 }),
-  design('accelerators', 'Accelerator cards', 'computeGrid', { core: e(31, 14) }, e(19, 46), { raises: 'core', bonus: 40_000 }, { raises: 'supply', bonus: 40_000 }),
-  design('federation', 'Shared grid', 'computeGrid', { link: e(16, 15) }, e(38, 47), { raises: 'production', bonus: 5_000 }),
-  design('volunteers', 'Volunteer computing', 'computeGrid', { core: e(52, 15), link: e(39, 15) }, e(5, 49), { raises: 'away', bonus: 6_000 }),
-  design('storage', 'Distributed storage', 'computeGrid', { memory: e(11, 16) }, e(6, 50), { raises: 'cycles', bonus: 10_000 }),
-  design('qubitArray', 'Qubit array', 'quantumComputer', { core: e(39, 16) }, e(37, 51), { raises: 'core', bonus: 60_000 }, { raises: 'memory', bonus: 60_000 }),
-  design('entangled', 'Entangled links', 'quantumComputer', { link: e(21, 17) }, e(98, 54), { raises: 'supply', bonus: 30_000 }, { raises: 'link', bonus: 30_000 }),
-  design('cryostat', 'Cryostat', 'quantumComputer', { supply: e(24, 18) }, e(18, 57), { raises: 'overclock', bonus: 10_000 }),
-  design('surfaceCode', 'Surface code', 'quantumComputer', { core: e(84, 18), memory: e(92, 18) }, e(66, 58), { raises: 'production', bonus: 12_000 }),
-  design('layers', 'Deep layers', 'neuralNetwork', { core: e(53, 19) }, e(25, 61), { raises: 'production', bonus: 16_000 }),
-  design('synapses', 'Synapses', 'neuralNetwork', { link: e(1, 21) }, e(32, 61), { raises: 'memory', bonus: 40_000 }, { raises: 'link', bonus: 40_000 }),
-  design('selfWiring', 'Self-wiring', 'neuralNetwork', { core: e(8, 20), memory: e(87, 19), supply: e(85, 19), link: e(11, 20) }, e(82, 62), { raises: 'production', bonus: 20_000 }),
-  design('rewards', 'Reward signals', 'neuralNetwork', { memory: e(43, 21) }, e(25, 67), { raises: 'cycles', bonus: 70_000 })
+  design('backbone', 'Backbone', 'dataCenter', { link: e(99, 10) }, e(18, 34), { raises: 'link', bonus: 35_000 }),
+  design('blades', 'Blade servers', 'dataCenter', { core: e(16, 11), memory: e(18, 11) }, e(59, 36), { raises: 'core', bonus: 30_000 }, { raises: 'memory', bonus: 30_000 }),
+  design('aisles', 'Cold aisles', 'dataCenter', { supply: e(51, 11) }, e(1, 39), { raises: 'core', bonus: 30_000 }, { raises: 'supply', bonus: 30_000 }),
+  design('cloud', 'Cloud region', 'dataCenter', { core: e(28, 12), memory: e(21, 12), supply: e(21, 12), link: e(21, 12) }, e(56, 39), { raises: 'production', bonus: 4_000 }),
+  design('edgeNodes', 'Edge nodes', 'edgeNetwork', { link: e(47, 12) }, e(71, 40), { raises: 'memory', bonus: 30_000 }, { raises: 'link', bonus: 30_000 }),
+  design('batteries', 'Battery banks', 'edgeNetwork', { supply: e(14, 13) }, e(96, 41), { raises: 'memory', bonus: 30_000 }, { raises: 'supply', bonus: 30_000 }),
+  design('delivery', 'Content delivery', 'edgeNetwork', { link: e(35, 13), memory: e(76, 13) }, e(16, 43), { raises: 'cycles', bonus: 10_000 }),
+  design('leasing', 'Equipment leasing', 'edgeNetwork', { core: e(1, 15), supply: e(13, 14) }, e(64, 43), { raises: 'partPrices', bonus: 5_500 }),
+  design('accelerators', 'Accelerator cards', 'computeGrid', { core: e(32, 14) }, e(82, 45), { raises: 'core', bonus: 40_000 }, { raises: 'supply', bonus: 40_000 }),
+  design('federation', 'Shared grid', 'computeGrid', { link: e(15, 15) }, e(52, 47), { raises: 'production', bonus: 5_000 }),
+  design('volunteers', 'Volunteer computing', 'computeGrid', { core: e(51, 15), link: e(36, 15) }, e(52, 48), { raises: 'away', bonus: 6_000 }),
+  design('storage', 'Distributed storage', 'computeGrid', { memory: e(14, 16) }, e(12, 50), { raises: 'cycles', bonus: 10_000 }),
+  design('qubitArray', 'Qubit array', 'quantumComputer', { core: e(43, 16) }, e(46, 51), { raises: 'core', bonus: 60_000 }, { raises: 'memory', bonus: 60_000 }),
+  design('entangled', 'Entangled links', 'quantumComputer', { link: e(33, 17) }, e(1, 56), { raises: 'supply', bonus: 30_000 }, { raises: 'link', bonus: 30_000 }),
+  design('cryostat', 'Cryostat', 'quantumComputer', { supply: e(24, 18) }, e(23, 56), { raises: 'overclock', bonus: 10_000 }),
+  design('surfaceCode', 'Surface code', 'quantumComputer', { core: e(12, 19), memory: e(13, 19) }, e(12, 59), { raises: 'production', bonus: 12_000 }),
+  design('layers', 'Deep layers', 'neuralNetwork', { core: e(65, 19) }, e(68, 61), { raises: 'production', bonus: 16_000 }),
+  design('synapses', 'Synapses', 'neuralNetwork', { link: e(15, 20) }, e(29, 62), { raises: 'memory', bonus: 40_000 }, { raises: 'link', bonus: 40_000 }),
+  design('selfWiring', 'Self-wiring', 'neuralNetwork', { core: e(91, 19), memory: e(13, 20), supply: e(88, 19), link: e(25, 20) }, e(35, 63), { raises: 'production', bonus: 20_000 }),
+  design('rewards', 'Reward signals', 'neuralNetwork', { memory: e(55, 21) }, e(73, 67), { raises: 'cycles', bonus: 70_000 })
 ]
 /** The place that opens each place of a branch. */
 const openers: Record<string, number[]> = { architecture: [0, 1, 2, 1, 4], efficiency: [0, 1, 1, 2, 3], intelligence: [0, 1, 2, 1, 4], automation: [0, 1, 1, 2, 3] }
@@ -71,7 +76,7 @@ export const networks: NetworksCatalog = {
   ],
   stages: [
     // Server and Supercomputer pay five Insights for each step, so the first four branches are complete when Networking opens.
-    ...stages.map(s => ['server', 'supercomputer'].includes(s.feature) ? { ...s, insights: 5, steps: s.steps.map(x => ({ ...x, insights: 5 })) } : s),
+    ...stages.map(s => sooner[s.feature] ? { ...s, operations: sooner[s.feature]![0]!, insights: 5, steps: sooner[s.feature]!.slice(1).map(operations => ({ operations, insights: 5 })) } : s),
     ...goals.map(([feature, [operations, ...steps], speed, prices, insights]) => ({ feature, operations: operations!, speed, prices, insights, ...(feature === 'computeGrid' ? { awaySeconds: 14_400 } : {}), steps: steps.map(operations => ({ operations, insights })) }))
   ],
   tree: [...tree.map(b => ({ ...b, after: openers[b.branch]!, places: b.places.map(p => p.map(s => ({ ...s, effects: s.effects.map((x, i) => i || !stronger[s.item] ? x : { ...x, bonus: stronger[s.item]! }) }))) })), networking],
@@ -81,7 +86,7 @@ export const networks: NetworksCatalog = {
     kinds: ([['weather', 'Weather', 'short', 'cycles'], ['traffic', 'Traffic', 'short', 'cycles'], ['search', 'Web search', 'short', 'labTime'], ['proteins', 'Proteins', 'medium', 'labTime'], ['crash', 'Crash test', 'medium', 'cycles'], ['speech', 'Speech', 'medium', 'cycles'], ['primes', 'Primes', 'long', 'cycles'], ['galaxies', 'Galaxies', 'long', 'cycles'], ['medicine', 'Medicine', 'long', 'labTime']] as const)
       .map(([item, name, length, pays]) => ({ item, name, length, pays, insights: 1 }))
   },
-  challenges: [{ item: 'firstThought', name: 'The First Thought', from: 'quantumComputer', operations: e(15, 78), taskBps: 50 }],
+  challenges: [{ item: 'firstThought', name: 'The First Thought', from: 'quantumComputer', operations: e(2, 79), taskBps: 50 }],
   breakthroughs: [
     { item: 'photonic', name: 'Photonic links', from: 'firstThought', effects: [{ raises: 'link', bonus: 60_000 }] }, { item: 'stacked', name: 'Stacked circuits', from: 'firstThought', effects: [{ raises: 'doublings', bonus: 560 }] },
     { item: 'errorFree', name: 'Error-free qubits', from: 'firstThought', effects: [{ raises: 'taskPay', bonus: 15_000 }, { raises: 'taskWork', bonus: 10_000 }] }
