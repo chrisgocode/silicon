@@ -1,6 +1,6 @@
 # Expansion · Review
 
-**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000034. Waiting for your review.** The [idea](expansion-phase-1-review.md) was approved before. The audit, requirements, tests and code were done in one go, as agreed.
+**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000034. Approved on 30 December 2026.** The [idea](expansion-phase-1-review.md) was approved before. The audit, requirements, tests and code were done in one go, as agreed.
 
 ## What you get
 
