@@ -1,0 +1,141 @@
+import XCTest
+
+// The scenarios begin with a machine on networks.1. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
+// Data Center, `hub.choice` can choose its first Breakthrough, and `hub.skills` has every branch open with 200 Insights and nothing learned.
+// These tests hold on every supported phone. Run them on one with 375 by 667 points as well as on the usual one.
+
+@MainActor private extension XCTestCase {
+    static let systems = ["jobs", "challenge", "breakthroughs", "automation"]
+    /// The part of the screen between the counters and the tabs.
+    func room(_ app: XCUIApplication) -> CGRect {
+        let top = app.element("cycles").frame.maxY, bottom = app.buttons["tab.hub"].frame.minY
+        return CGRect(x: 0, y: top, width: app.frame.width, height: bottom - top)
+    }
+    /// The whole element can be seen without scrolling, and nothing cuts its text.
+    func assertWhole(_ id: String, in app: XCUIApplication, line: UInt = #line) {
+        app.show(id, line: line); let f = app.element(id).frame
+        XCTAssertTrue(room(app).insetBy(dx: 0, dy: -1).contains(f), "\(id) \(f) is not whole in \(room(app))", line: line)
+        XCTAssertTrue(app.element(id).isHittable, "\(id) is covered", line: line)
+    }
+}
+
+@MainActor final class HubJourneyTests: XCTestCase {
+    // @spec CLI-HUB-001, CLI-HUB-002, CLI-HUB-010, CLI-HUB-012
+    func testTheTilesFitAndTheTabAlwaysOpensThem() {
+        let app = scenario("hub.jobs"); app.go("tab.hub")
+        assertWhole("hub.goal", in: app)
+        for s in Self.systems { assertWhole("hub.tile.\(s)", in: app) }
+        let f = Self.systems.map { app.element("hub.tile.\($0)").frame }
+        XCTAssertEqual(f[0].minY, f[1].minY, accuracy: 1); XCTAssertEqual(f[2].minY, f[3].minY, accuracy: 1); XCTAssertLessThan(f[0].maxY, f[2].minY)
+        XCTAssertEqual(f[0].minX, f[2].minX, accuracy: 1); XCTAssertLessThan(f[0].maxX, f[1].minX); XCTAssertEqual(f[0].width, f[1].width, accuracy: 1)
+        for s in Self.systems {
+            app.go("hub.tile.\(s)"); app.show("hub.page.\(s)"); app.absent("hub.goal")
+            app.go("hub.back"); app.show("hub.goal")
+        }
+        app.go("hub.tile.jobs", "tab.lab", "tab.hub"); app.show("hub.goal"); app.absent("hub.page.jobs")
+    }
+    // @spec CLI-HUB-010, CLI-HUB-003
+    func testAClosedSystemSaysOnItsPageWhatOpensIt() {
+        let app = scenario("hub.closed"); app.go("tab.hub")
+        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge")] {
+            app.says("hub.tile.\(s)", opens); app.go("hub.tile.\(s)"); app.says("hub.closed", opens); app.go("hub.back")
+        }
+    }
+    // @spec CLI-HUB-011
+    func testTheGoalLeadsToTheListOfStages() {
+        let app = scenario("hub.closed"); app.go("tab.hub"); app.says("hub.goal", "Data Center II", "Networking")
+        app.go("hub.goal"); app.show("page"); app.says("page", "Edge Network")
+    }
+    // @spec CLI-HUB-009, CLI-HUB-008
+    func testAJobChangesNoTilesPlace() {
+        let app = scenario("hub.jobs"); app.go("tab.hub"); app.says("hub.tile.jobs", "ready")
+        let before = Self.systems.map { app.element("hub.tile.\($0)").frame }
+        app.go("hub.tile.jobs", "job.start.weather"); app.show("job.running.weather"); app.go("hub.back")
+        XCTAssertEqual(Self.systems.map { app.element("hub.tile.\($0)").frame }, before)
+    }
+    // @spec CLI-JOB-018, CLI-JOB-004
+    func testADoubleTapStartsOneJob() {
+        let app = scenario("hub.jobs"); app.go("tab.hub", "hub.tile.jobs")
+        let running = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'job.running.'")), starts = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job.start.'"))
+        let places = starts.allElementsBoundByIndex.map(\.frame); XCTAssertEqual(places.count, 3)
+        app.element("job.start.weather").doubleTap(); app.show("job.running.weather")
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.7)); XCTAssertEqual(running.count, 1)
+        XCTAssertEqual(starts.allElementsBoundByIndex.map(\.frame), places, "offers keep their places")
+        starts.firstMatch.tap(); XCTAssertTrue(running.element(boundBy: 1).waitForExistence(timeout: 3))
+        for i in 0..<3 { XCTAssertFalse(starts.element(boundBy: i).isEnabled) }
+    }
+    // @spec CLI-JOB-013
+    func testABreakthroughAsksOnce() {
+        let app = scenario("hub.choice"); app.go("tab.hub"); app.says("hub.tile.breakthroughs", "ready"); app.go("hub.tile.breakthroughs", "breakthrough.choose.photonic")
+        app.says("breakthrough.question", "Photonic links"); app.go("breakthrough.cancel"); app.absent("breakthrough.question"); app.show("breakthrough.choose.photonic")
+        app.go("breakthrough.choose.photonic", "breakthrough.confirm"); app.show("breakthrough.chosen.photonic"); app.absent("breakthrough.choose.stacked")
+    }
+    // @spec CLI-AUTO-001, CLI-AUTO-005, CLI-AUTO-011
+    func testALearnedSkillLeadsToItsSetting() {
+        let app = scenario("hub.skills"); app.go("tab.hub", "hub.tile.automation"); app.says("automation.idle", "nothing by itself")
+        app.go("automation.skill.orders"); XCTAssertTrue(app.element("skill.orders").isSelected)
+        app.absent("orders.edit"); app.go("learn.orders", "skill.settings"); app.show("hub.page.automation", "automation.parts"); app.absent("automation.idle")
+        app.go("automation.parts"); XCTAssertEqual(app.element("automation.parts").value as? String, "Off")
+    }
+    // @spec CLI-HUB-012, CLI-HUB-010
+    func testLargestTextStandsInOneColumn() {
+        let app = scenario("hub.jobs", largestText); app.go("tab.hub")
+        let f = Self.systems.map { bring("hub.tile.\($0)", in: app).frame }
+        for one in f { XCTAssertEqual(one.minX, f[0].minX, accuracy: 1); XCTAssertGreaterThan(one.width, app.frame.width * 0.8) }
+        bring("hub.tile.automation", in: app).tap(); app.show("hub.page.automation", "hub.back")
+    }
+}
+
+@MainActor final class NetworksOnThePhoneTests: XCTestCase {
+    // @spec CLI-HUB-014, CLI-HUB-015
+    func testMachineShowsEverythingWithoutScrolling() {
+        let app = scenario("hub.jobs")
+        for id in ["stage", "progress", "picture", "message", "overclock", "lab.shortcut", "hub.shortcut"] { assertWhole(id, in: app) }
+        let lab = app.element("lab.shortcut").frame, hub = app.element("hub.shortcut").frame
+        XCTAssertEqual(lab.minY, hub.minY, accuracy: 1); XCTAssertEqual(lab.width, hub.width, accuracy: 1); XCTAssertEqual(lab.height, hub.height, accuracy: 1)
+        app.says("hub.shortcut", "Choose a job"); app.go("hub.shortcut"); app.show("hub.page.jobs")
+    }
+    // @spec CLI-UI-128, CLI-UI-127
+    func testFourSectionsStandInOneRow() {
+        let app = scenario("hub.jobs"); app.go("tab.build")
+        let f = ["compute", "memory", "power", "network"].map { id -> CGRect in assertWhole("section.\(id)", in: app); app.says("section.\(id)", id, "%"); return app.element("section.\(id)").frame }
+        for (a, b) in zip(f, f.dropFirst()) { XCTAssertEqual(a.minY, b.minY, accuracy: 1); XCTAssertLessThanOrEqual(a.maxX, b.minX + 1); XCTAssertEqual(a.width, b.width, accuracy: 2) }
+        app.go("section.network"); app.show("buy.link")
+    }
+    // @spec CLI-NAV-002, CLI-NAV-032, CLI-HUB-001
+    func testFiveTabsStandForEverySave() {
+        for name in ["hub.jobs", "hub.closed", "oldRules.1", "threeInsights"] {
+            let app = scenario(name), tabs = ["build", "designs", "hub", "lab", "skills"].map { app.buttons["tab.\($0)"] }
+            for (t, title) in zip(tabs, ["Build", "Designs", "Hub", "Lab", "Skills"]) { XCTAssertTrue(t.exists && t.isHittable, "\(name) \(title)"); XCTAssertTrue(t.label.contains(title)) }
+            XCTAssertEqual(tabs.map(\.frame.minX), tabs.map(\.frame.minX).sorted()); app.terminate()
+        }
+        let app = scenario("hub.jobs"); app.go("tab.hub", "hub.tile.jobs", "tab.hub"); app.show("message"); app.absent("hub.page.jobs", "hub.goal")
+    }
+    // @spec CLI-UI-133
+    func testDesignsOfOldRulesSayWhatIsMissing() {
+        for version in 1...2 {
+            let app = scenario("oldRules.\(version)"); app.go("tab.designs"); app.says("designs.rules", "newer game rules", "offline"); app.absent("designs.empty")
+            app.go("designs.sync"); app.absent("designs.rules"); app.terminate()
+        }
+    }
+    // @spec CLI-PIC-065, CLI-PIC-067
+    func testNothingCoversTheScreenInTheScene() {
+        let app = scenario("hub.jobs")
+        for tab in ["machine", "tab.build", "tab.designs"] {
+            if tab != "machine" { app.go(tab) }
+            app.show("picture", "picture.screen"); let screen = app.element("picture.screen").frame, scene = app.element("picture").frame.intersection(room(app))
+            XCTAssertTrue(scene.insetBy(dx: -1, dy: -1).contains(screen), "\(tab): \(screen) in \(scene)"); XCTAssertGreaterThan(screen.width, 100)
+            for other in app.buttons.allElementsBoundByIndex where other.exists && !["picture", "picture.screen"].contains(other.identifier) { XCTAssertFalse(other.frame.insetBy(dx: 1, dy: 1).intersects(screen), "\(tab): \(other.identifier) covers the screen") }
+        }
+    }
+    // @spec CLI-TREE-032, CLI-TREE-024, CLI-TREE-025
+    func testEveryCardStandsWholeBelowTheBoard() {
+        let app = scenario("hub.skills"); app.go("tab.skills"); assertWhole("tree.board", in: app)
+        let initial = app.element("insights").label, skills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'skill.' AND identifier != 'skill.detail'")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(skills.count, 30)
+        for id in skills { app.go(id); assertWhole("skill.detail", in: app); XCTAssertGreaterThanOrEqual(app.element("skill.detail").frame.minY, app.element("tree.board").frame.maxY - 1, id) }
+        app.go("skill.priority"); app.says("skill.detail", "3 skills", "59 Insights"); app.go("skill.toward")
+        XCTAssertTrue(app.element("skill.lanes").isSelected); XCTAssertEqual(app.element("insights").label, initial)
+        app.absent("learned.lanes")
+    }
+}

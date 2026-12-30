@@ -21,6 +21,7 @@ These active requirements cannot be proved by an automated test on a computer. S
 | ECO-PERF-004 | **Shown.** 566 KiB and 8 ms on staging ([report](staging-load-test.md)) | 22 December 2026 |
 | ECO-PERF-005 | At most 15 MB reported with eight uploads in flight. Still to confirm that this includes the engine's own memory ([report](staging-load-test.md)) | Before release |
 | ECO-PERF-006 | The recorded comparison results, checked before an engine is used in production | First staging deployment |
+| ECO-PERF-009 | The load test on staging with a machine at Neural Network: CPU of a call that replays 128 ordinary decisions, at the 95th percentile | Rules with networks on staging |
 | OPS-ENV-003 | A migration rehearsal in staging in which the old and new versions read the same data | First storage change |
 | OPS-DR-016 | A timed recovery of one test player in staging | Before release, then as scheduled |
 | OPS-PERF-001 | 171 ms for 95% of purchases, close to Cloudflare. Still to measure with two phones racing one player and an 80 ms round trip ([report](staging-load-test.md)) | Before release |

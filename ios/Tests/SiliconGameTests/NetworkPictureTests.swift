@@ -159,15 +159,15 @@ private func area(_ b: Box) -> Double { b.width * b.height }
 }
 
 /// Numbers from the drawings of the design: where the screen with the picture hangs in each scene. Its height follows from the shape of the picture.
-private let screens: [(Scene, x: Double, y: Double, width: Double)] = [(.hall, 69, 27, 54), (.road, 69, 30, 54), (.orbit, 69, 28, 54), (.cold, 46, 22, 54), (.mind, 69, 29, 54)]
+private let screens: [(Surroundings, x: Double, y: Double, width: Double)] = [(.hall, 69, 27, 54), (.road, 69, 30, 54), (.orbit, 69, 28, 54), (.cold, 46, 22, 54), (.mind, 69, 29, 54)]
 
 @Suite struct ScenesAroundTheMachine {
     // Pins: one scene for each stage from Data Center on (client, Scenes).
     // @spec CLI-PIC-065
     @Test func everyStageHasItsScene() {
-        for s in networks.stages { let i = names.firstIndex(of: s.feature); #expect(Scene(of: networked(s.feature)) == (i.map { screens[$0].0 } ?? .room), "\(s.feature)") }
-        #expect(Scene(of: MachineState()) == .room)
-        #expect(Scene(of: networked("neuralNetwork") { $0.unlocks.append(.init(feature: "dream", source: "dream", catalogId: "later", tick: 0)) }) == .mind, "a stage this app does not know keeps the last scene")
+        for s in networks.stages { let i = names.firstIndex(of: s.feature); #expect(Surroundings(of: networked(s.feature)) == (i.map { screens[$0].0 } ?? .room), "\(s.feature)") }
+        #expect(Surroundings(of: MachineState()) == .room)
+        #expect(Surroundings(of: networked("neuralNetwork") { $0.unlocks.append(.init(feature: "dream", source: "dream", catalogId: "later", tick: 0)) }) == .mind, "a stage this app does not know keeps the last scene")
     }
     // Pins: Machine and Build show the middle 145 pixels, and the screen hangs in the upper half (client, Scenes).
     // @spec CLI-PIC-065, CLI-PIC-067
@@ -176,25 +176,26 @@ private let screens: [(Scene, x: Double, y: Double, width: Double)] = [(.hall, 6
             let b = scene.screen
             #expect(b.x == x && b.y == y && b.width == width && abs(b.height - (width * Picture.height / Picture.width).rounded()) <= 1, "\(scene) \(b)")
         }
-        for scene in Scene.allCases {
-            let b = scene.screen, edge = Double(Scene.width - 145) / 2
-            #expect(b.width >= 40 && b.height > 30 && b.x >= edge && b.x + b.width <= Double(Scene.width) - edge && b.y >= 0 && b.y + b.height <= Double(Scene.height) / 2, "\(scene) \(b)")
+        for scene in Surroundings.allCases {
+            let b = scene.screen, edge = Double(Surroundings.width - 145) / 2
+            #expect(b.width >= 40 && b.height > 30 && b.x >= edge && b.x + b.width <= Double(Surroundings.width) - edge && b.y >= 0 && b.y + b.height <= Double(Surroundings.height) / 2, "\(scene) \(b)")
         }
     }
     // @spec CLI-PIC-068, CLI-PIC-070
     @Test func everySceneHasItsFrames() throws {
         let folder = repository.appendingPathComponent("ios/Sources/SiliconGame/Resources/Arcade"); var added = 0, all: Set<String> = []
-        for scene in Scene.allCases { for over in [false, true] {
-            let frames = scene.frames(overclock: over); #expect(frames.count == 8 && Set(frames).count == 8, "\(scene)"); all.formUnion(frames)
+        for scene in Surroundings.allCases { for over in [false, true] {
+            let frames = scene.frames(overclock: over); let name = scene == .room ? (over ? "hot" : "room") : scene.rawValue + (over ? "Hot" : "")
+            #expect(frames == (0..<8).map { "\(name)\($0)" }, "\(scene)"); all.formUnion(frames)
             for f in frames {
                 let file = folder.appendingPathComponent("\(f).png"), data = try? Data(contentsOf: file); #expect(data != nil, "\(f).png")
                 if let data, data.count > 24 {
-                    #expect(data[16..<24].map { Int($0) } == [0, 0, 0, Scene.width, 0, 0, 0, Scene.height], "\(f) has whole pixels")
+                    #expect(data[16..<24].map { Int($0) } == [0, 0, 0, Surroundings.width, 0, 0, 0, Surroundings.height], "\(f) has whole pixels")
                     if scene != .room { added += data.count }
                 }
             }
         } }
-        #expect(all.count == Scene.allCases.count * 16, "no frame serves twice"); #expect(added > 0 && added <= 1_000_000)
+        #expect(all.count == Surroundings.allCases.count * 16, "no frame serves twice"); #expect(added > 0 && added <= 1_000_000)
     }
     // Pins: the change takes as long as the zoom and jumps at half of it (client, Scenes).
     // @spec CLI-PIC-066
@@ -220,9 +221,9 @@ private let screens: [(Scene, x: Double, y: Double, width: Double)] = [(.hall, 6
     }
     // @spec CLI-PIC-071
     @Test @MainActor func aSaveFromElsewhereShowsItsSceneAtOnce() async throws {
-        let (p, g) = try await Phone.networker(networked("dataCenter")); #expect(Scene(of: g.screen.state) == .hall)
+        let (p, g) = try await Phone.networker(networked("dataCenter")); #expect(Surroundings(of: g.screen.state) == .hall)
         if let s = MachineStage(rawValue: "dataCenter") { await g.pictured(s) }
         await p.show(networked("quantumComputer"), g)
-        #expect(Scene(of: g.screen.state) == .cold && g.screen.zoomFrom == nil, "nothing passes through the scenes between")
+        #expect(Surroundings(of: g.screen.state) == .cold && g.screen.zoomFrom == nil, "nothing passes through the scenes between")
     }
 }

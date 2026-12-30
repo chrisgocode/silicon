@@ -43,11 +43,11 @@ public struct WaitingKey: Sendable, Equatable { public var system: HubSystem, te
 public enum OrderChange: Sendable, Equatable { case parts(Bool), upgrades(Bool), designs(Bool), reserve(Int) }
 
 /// The place around the picture of the machine. The stages up to Supercomputer share the lab room.
-public enum Scene: String, Sendable, CaseIterable { case room, hall, road, orbit, cold, mind
+public enum Surroundings: String, Sendable, CaseIterable { case room, hall, road, orbit, cold, mind
     /// Every scene has this many whole pixels, and this part of them is seen in Build and Designs as well as on Machine.
     public static let width = 192, height = 154
 }
-extension Scene {
+extension Surroundings {
     /// The scene of the highest stage of this machine that the app knows.
     init(of s: MachineState) { self = .room }
     /// Where the screen with the machine's picture hangs, in pixels of the scene.
@@ -57,9 +57,9 @@ extension Scene {
 }
 /// How a scene gives way to the next one during a zoom.
 struct SceneChange: Equatable {
-    var from: Scene, to: Scene, fades = false
+    var from: Surroundings, to: Surroundings, fades = false
     /// `covered` holds the blocks that hide the scene, counted by rows of 24. `shown` is the scene below them, with its screen, and `opacity` that of the next scene in a fade.
-    struct Moment: Equatable { var covered: Set<Int>, shown: Scene, opacity: Double }
+    struct Moment: Equatable { var covered: Set<Int>, shown: Surroundings, opacity: Double }
     /// Each block has 8 by 8 pixels. The lowest row is cut off.
     static let columns = 24, rows = 20
     var seconds: Double { 0 }
