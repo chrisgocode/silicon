@@ -251,7 +251,7 @@ class Mind {
   offers() {
     const { c, s } = this, done = (item: string) => s.tasks.finished.find(f => f.item === item)?.count ?? 0
     return !this.has(c.tasks.from) ? [] : c.tasks.lengths.flatMap(({ length, seconds }) => {
-      const free = c.tasks.kinds.filter(k => k.length === length && !k.by && !s.tasks.running.some(r => r.item === k.item)), least = free.reduce<(typeof free)[number] | undefined>((a, b) => a && done(a.item) <= done(b.item) ? a : b, undefined)
+      const free = c.tasks.kinds.filter(k => k.length === length && !k.by && (!k.from || this.has(k.from)) && !s.tasks.running.some(r => r.item === k.item)), least = free.reduce<(typeof free)[number] | undefined>((a, b) => a && done(a.item) <= done(b.item) ? a : b, undefined)
       return least ? [{ ...least, seconds }] : []
     }).sort((a, b) => a.seconds - b.seconds)
   }

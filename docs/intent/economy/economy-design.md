@@ -910,6 +910,8 @@ A companion with level L needs L × `every` more lessons for the next one. So le
 
 The decision to start a job names the companion. A decision without one, as an older app wrote it, trains the face. The engine accepts any companion that is there: two devices can show other faces after a sync, and a job that the player started must not get lost for that.
 
+**A new kind of job may wait for its stage.** With `from` a kind names the stage from which it is on offer. Before that it is as if the catalog did not have it, so the jobs of the earlier eras stay as they were. Only a catalog of rule 7 may use it.
+
 ### The next job
 
 By this era a free slot is rare, because jobs start by themselves. A new decision, **nextTask**, names a kind on offer and a companion, and works while every slot is busy. The machine keeps one such choice. A later one replaces it. While it waits its kind is no longer on offer for automatic jobs. As soon as a slot is free, the chosen job starts at the end of the next paid second, before any automatic one, also while the app is open.
@@ -942,6 +944,87 @@ Each step of the era pays 1 Insight and a result costs 6. A player who has bough
 ### Stages, upgrades, designs and projects
 
 <!-- awakening-tables -->
+| Stage | Speed × | Step I | Step II | Step III | Step IV | Step V |
+|---|---|---|---|---|---|---|
+| Artificial Intelligence | 10 | 3.6 × 10^105 | 8.6 × 10^108 | 2.8 × 10^112 | 5.5 × 10^114 | 4 × 10^116 |
+| General Intelligence | 10 | 5.1 × 10^117 | 3.6 × 10^121 | 4.5 × 10^124 | 7.9 × 10^126 | 2 × 10^128 |
+| Superintelligence | 10 | 1.1 × 10^129 | 2.1 × 10^131 | 1.4 × 10^133 | 1.3 × 10^134 | 1.2 × 10^135 |
+| Autonomous Factory | 10 | 3.3 × 10^135 | 1.1 × 10^138 | 2.8 × 10^140 | 1.1 × 10^142 | 3.3 × 10^143 |
+| Planetary Network | 10 | 5.4 × 10^144 | 1.1 × 10^148 | 8.4 × 10^150 | 4.6 × 10^152 | 4.1 × 10^154 |
+| Planetary Computer | 10 | 1.1 × 10^156 | 2 × 10^160 | 2.3 × 10^163 | 2.8 × 10^166 | 4 × 10^168 |
+
+Every step pays 1 Insight. The First Choice needs 1.2 × 10^145 Operations, and each job that finishes counts 0.5% of that.
+
+| Upgrade | From | Raises | First level | Each level | Limit |
+|---|---|---|---|---|---|
+| Artificial neurons | Artificial Intelligence | core | 2.6 × 10^103 | 210 | 650 |
+| Deep learning | General Intelligence | operations | 4.4 × 10^115 | 100 | 850 |
+| Context window | General Intelligence | memory | 4.4 × 10^115 | 320 | 650 |
+| Fusion power | Superintelligence | supply | 7.6 × 10^125 | 335 | 650 |
+| Robot workers | Autonomous Factory | cycles | 9.4 × 10^131 | 100 | 1,000 |
+| Laser links | Planetary Network | operations | 3.8 × 10^141 | 260 | 850 |
+| Planetary clock | Planetary Computer | production | 5.4 × 10^151 | 150 | 1,000 |
+
+Prices rise by 30% for each level and bonuses compound, as for the upgrades before them. The limits keep the stored points exact. **Ten older upgrades reach their last level between 10^118 and 10^127 Cycles.** So Compute, Memory and Power each get a new one just before or after that. Network keeps growing with Fiber optics and Smart routing.
+
+| Design | From | Needs | Price | Raises |
+|---|---|---|---|---|
+| Attention | Artificial Intelligence | 4.3 × 10^36 supplies | 1.7 × 10^109 | core 9,000, supply 81,000 |
+| Embeddings | Artificial Intelligence | 1.1 × 10^38 cores | 3.5 × 10^112 | production 5,400 |
+| Chain of thought | Artificial Intelligence | 3 × 10^38 links | 1.7 × 10^114 | cycles 7,500 |
+| World model | General Intelligence | 7.5 × 10^39 memory | 7.1 × 10^118 | memory 36,000, link 9,000 |
+| Common sense | General Intelligence | 6.3 × 10^41 cores, 6.6 × 10^41 memory | 5.8 × 10^123 | production 6,000 |
+| Curiosity | General Intelligence | 2 × 10^42 links | 1.5 × 10^125 | production 6,000 |
+| Self-repair | Superintelligence | 1.1 × 10^43 supplies | 9 × 10^128 | supply 280,000 |
+| Self-improvement | Superintelligence | 1.5 × 10^44 cores | 8.1 × 10^130 | production 7,000 |
+| Robot arms | Autonomous Factory | 7.9 × 10^44 cores, 1.1 × 10^45 supplies | 6.3 × 10^133 | partPrices 6,500 |
+| Assembly line | Autonomous Factory | 9.2 × 10^46 memory | 6.2 × 10^137 | production 7,500 |
+| Solar farms | Autonomous Factory | 3.4 × 10^47 supplies | 2.6 × 10^139 | cycles 7,000, supply 50,000 |
+| Satellites | Planetary Network | 4.4 × 10^48 links | 2.4 × 10^144 | link 54,000 |
+| Ocean cables | Planetary Network | 5.6 × 10^50 links, 3 × 10^50 memory | 9.9 × 10^148 | link 50,000 |
+| Mantle power | Planetary Computer | 5.6 × 10^51 supplies, 5 × 10^51 cores | 4 × 10^153 | production 18,000 |
+| One machine | Planetary Computer | 5.5 × 10^53 cores, 6.1 × 10^53 memory, 6.1 × 10^53 supplies, 1.4 × 10^54 links | 1.5 × 10^159 | production 28,000 |
+
+**Each section leads for a while.** Compute leads in Artificial Intelligence, Memory in General Intelligence, Power from Superintelligence to Autonomous Factory and Network after it. The section that a design improves is chosen for that. Without it one section would make everything and the upgrades of the others would be worth nothing.
+
+| Project | From | Raises | Each level | First level | Seconds | Levels |
+|---|---|---|---|---|---|---|
+| Learning theory | Artificial Intelligence | production | 340 | 5.3 × 10^102 | 3,600 | 20 |
+| Theory of mind | Superintelligence | cycles | 400 | 1.5 × 10^125 | 3,600 | 20 |
+| Robotics | Autonomous Factory | production | 400 | 1.8 × 10^131 | 3,600 | 20 |
+| Planet engineering | Planetary Network | production | 500 | 7.7 × 10^140 | 3,600 | 20 |
+
+Distributed computing stays the last project of the list, because it never ends.
+
+| Companion | Raises, at level 1 |
+|---|---|
+| Dynamo | production 700 |
+| Frost | production 25 for every cooler |
+| Pulse | overclockLabs 4,200 |
+| Hunch | cycles 260 for every running project |
+| Chorus | ownTask 700 |
+| Quirk | production 50 for every new design |
+| Atlas | refunds 1,900 |
+| Echo | taskPay 800 |
+| Void | production 170 for every new step |
+
+`every` is 20 lessons and `levelBps` is 1,000. A companion ends the era near level 9.
+
+| Pair | Result | Raises |
+|---|---|---|
+| Pulse and Frost | Hotter Overclock | overclock 3,800 |
+|  | Cold rooms | production 115 for every cooler |
+| Hunch and Quirk | Good guesses | researchTime 7,500 |
+|  | Wild ideas | production 330 for every new design |
+| Dynamo and Atlas | Mass production | partPrices 6,700 |
+|  | Full speed | production 5,600 |
+| Echo and Chorus | In step | taskWork 10,000 |
+|  | Encore | taskPay 10,000 |
+
+Joined minds raises companions by 4,500 and production by 7,600. With companions alone it would be worth much less than the older two.
+
+Jobs get one more kind of each length: Translation (short), Robot walk (medium) and Climate (long). Translation opens with Artificial Intelligence, Robot walk with Autonomous Factory and Climate with Planetary Network. All pay Cycles, and 1 Insight the first time. Harmony, the job of Chorus, is a medium one that pays Cycles. Parts double five more times, at 10^36, 10^41, 10^46, 10^51 and 10^56, which is more than anybody owns on arrival. The limit of a part is 10^120.
+<!-- /awakening-tables -->
 
 ### The second Grand Challenge
 
@@ -967,7 +1050,7 @@ A state of version 1 to 5 first moves to [fixed prices](#entering-rule-6) with t
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
 
-**From rule 5 on one run is not enough.** A stage reached a few seconds after a visit instead of before it delays the next purchase by hours, and over the era that grows to a day. In the trial rounding the prices alone moved the end by a day. Every question is therefore asked on four calendars, with all visits 18 and 6 minutes earlier and later. The mean of the four differences counts. In these comparisons the player looks at the machine once a minute during a visit. The scripted player takes the longest job that ends before the next visit, or the shortest, and the Breakthrough that comes first in the catalog. Leaving out a skill keeps its Insights unspent from the moment it would have been learned.
+**From rule 5 on one run is not enough.** A stage reached a few seconds after a visit instead of before it delays the next purchase by hours, and over the era that grows to a day. In the trial rounding the prices alone moved the end by a day. Every question is therefore asked on four calendars, with all visits 18 and 6 minutes earlier and later. The mean of the four differences counts. In these comparisons the player looks at the machine once a minute during a visit. The scripted player takes the longest job that ends before the next visit, or the shortest, and the Breakthrough that comes first in the catalog. Under rule 7 this player takes the first result of each pair as soon as it can be paid, keeps it, and otherwise trains whoever is on the offer. Leaving out a skill keeps its Insights unspent from the moment it would have been learned.
 
 ## Extension boundaries
 
@@ -1029,7 +1112,7 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. By the end of the Networks era links make most of production in the trial. Whether the last stage needs a design for the other sections is decided in phase 5. Eras after Networks require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Amounts have at most 256 digits. How numbers go on after that is decided before the Expansion era is designed. Eras after Awakening require new data and approval before their mechanics become active.
 
 ## Relies on
 

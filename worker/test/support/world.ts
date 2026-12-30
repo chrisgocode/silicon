@@ -2,6 +2,7 @@ import { applyD1Migrations, createExecutionContext, createScheduledController, e
 import { afterEach, beforeEach, vi } from 'vitest'
 import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesCatalog, MachinesProposal, MachinesState, NetworksCatalog, NetworksEvent, NetworksState, SkillsCatalog, SkillsEvent, SkillsState, State } from '../../../engine/src/contract'
 import { designs } from '../../../engine/test/designs-support'
+import { shipped } from '../../../engine/test/fixed-support'
 import { networks, skillOf as skillOf5 } from '../../../engine/test/networks-support'
 import { skills, skillOf } from '../../../engine/test/skills-support'
 import { begin, boost, inputOf, machines, take, wait, type MachinesEvent } from '../../../engine/test/machines-support'
@@ -17,6 +18,8 @@ export { built, designs, done, edited, own } from '../../../engine/test/designs-
 export { allOrders, edited as edited4, knows, learn, rebuild, setOrders, skillOf, skills } from '../../../engine/test/skills-support'
 export { gentle } from '../../../engine/test/gentle-support'
 export { fixed } from '../../../engine/test/fixed-support'
+/** The published list of rule 7. */
+export const awakening = shipped('awakening.1')
 export { edited as edited5, networks, skillOf as skillOf5 } from '../../../engine/test/networks-support'
 export * from './api'
 export * from './providers'
@@ -136,6 +139,22 @@ export const steady = (original: NetworksCatalog, catalogId = 'networks.2'): Net
 }
 /** The quick list of rule 5 under rule 6. Its last stage changes speed alone. */
 export const quick6 = steady(quick5)
+/** Any list of rule 6 under rule 7, with the companions and jobs of awakening.1. The first one arrives with Edge Network, and all are there with Quantum Computer. */
+export const woken = (original: NetworksCatalog, catalogId = 'awakening.1'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 7, stateVersion: 7 }, new7 = structuredClone(awakening)
+  c.tasks.lengths.forEach((l, i) => { l.lessons = new7.tasks.lengths[i]!.lessons! })
+  c.tasks.kinds.push(new7.tasks.kinds.find(k => k.by)!)
+  const steps = ['edgeNetwork.1', 'edgeNetwork.1', 'edgeNetwork.3', 'edgeNetwork.4', 'computeGrid.1', 'computeGrid.2', 'computeGrid.4', 'quantumComputer.1', 'quantumComputer.1']
+  c.companions = new7.companions!
+  c.companions.kinds.forEach((k, i) => { k.from = steps[i]! })
+  c.companions.pairs.find(p => p.item === 'echoChorus')!.results[0]!.effects[0]!.bonus = 5000 // Its jobs are shorter.
+  return c
+}
+/** The quick list under rule 7. */
+export const quick7 = woken(quick6)
+export const train = (item: string, companion: string) => ({ kind: 'startTask' as const, item, companion })
+export const later = (item: string, companion?: string) => ({ kind: 'nextTask' as const, item, ...(companion ? { companion } : {}) })
+export const join = (item: string, quotedInsights = 6) => ({ kind: 'choosePair' as const, item, quotedInsights })
 /** Decisions of rules 4 to 6 as steps of a story. */
 export const know = (item: string) => ({ kind: 'learn' as const, item, quotedInsights: skillOf5(item).cost })
 export const job = (item: string) => ({ kind: 'startTask' as const, item })

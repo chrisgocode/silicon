@@ -34,17 +34,21 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 }
 
 /** What an effect did, without when it happened. */
-export interface Trace { key: string; source: string; kind: string }
-export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
-const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished'])
-/** Without what jobs and Challenges do by themselves. A job that paid lab time can also move the end of a project. */
-// @spec MCH-MERGE-019, MCH-MERGE-021
-export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished'); return all.filter(t => !FREE.has(t.kind) && !(lab && t.kind === 'jobFinished')) }
-/** Whether a decision may be left out of a combined history for this reason. */
-// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028
-export const spare = (all: Item[], at: number, reason: string): boolean => {
-  const { kind, item } = all[at]!.action as { kind: string; item?: string }
-  return kind === 'startTask' ? reason === 'locked' || reason === 'slotBusy' : kind === 'setOrders' || kind === 'setAutoTasks' ? reason === 'locked' : kind === 'chooseBreakthrough' && reason === 'maxLevel' && all.slice(0, at).some(i => i.action.kind === kind && i.action.item === item)
+/** `lab` marks an Overclock that paid lab time. */
+export interface Trace { key: string; source: string; kind: string; lab?: true }
+export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string; labSeconds?: number }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind, ...(e.kind === 'boostStarted' && e.labSeconds ? { lab: true as const } : {}) })
+const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel'])
+/** Without what jobs, Challenges and companions do by themselves. A job or an Overclock that paid lab time can also move the end of a project. */
+// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031
+export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished' || t.lab); return all.filter(t => !FREE.has(t.kind) && !(lab && t.kind === 'jobFinished')) }
+/** Whether a decision may be left out of a combined history for this reason. `pair` names the pair to which a result belongs. */
+// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033
+export const spare = (all: Item[], at: number, reason: string, pair: (result: string) => string | undefined = () => undefined): boolean => {
+  const { kind, item } = all[at]!.action as { kind: string; item?: string }, before = (same: (id: string) => boolean) => all.slice(0, at).some(i => i.action.kind === kind && same(i.action.item as string))
+  if (kind === 'startTask') return reason === 'locked' || reason === 'slotBusy'
+  if (kind === 'setOrders' || kind === 'setAutoTasks' || kind === 'nextTask') return reason === 'locked'
+  if (kind === 'choosePair') return ['maxLevel', 'priceChanged', 'locked'].includes(reason) && before(id => pair(id) === pair(item!))
+  return kind === 'chooseBreakthrough' && reason === 'maxLevel' && before(id => id === item)
 }
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */
 // @spec MCH-TIME-004, MCH-TIME-015, MCH-TIME-016

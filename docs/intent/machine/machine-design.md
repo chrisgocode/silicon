@@ -73,6 +73,9 @@ Replay each branch independently from the common checkpoint. Remove only a prove
 - **A job that the player started** must still be on offer in the union, because the offers follow from the jobs finished before it. Two starts fit only with two free slots and different kinds. A start without a place is left out.
 - **The same Breakthrough on both devices** counts once. Unlike a design it was not paid for twice. Two different ones for one open choice are a difference.
 - **A setting whose skill the union lacks** is left out. If both devices changed one, the later change counts.
+- **Companions, lessons and levels** follow from steps and finished jobs. The union calculates them anew, also those of a job that an older app started without naming a companion. The Cycles that a purchase gives back may differ too, because the price that was paid is the same.
+- **The next job** that both devices chose is the later one. If its kind is no longer on offer in the union, the choice is left out.
+- **A result of a pair** counts once for each pair. The earlier choice stays, and a later one on the other device is left out with its Insights unspent. Unlike a Breakthrough it can be exchanged, so nothing is lost that would be worth a question.
 
 What is left out stays in the record with the combination, and its receipt says leftOut. The device that made it still builds on it until it adopts the union. When its branch is [rebuilt](#replay-protocol) for a later upload, these decisions go back to their places. Otherwise a second start that was lawful there would look illegal, and the server would refuse everything after it.
 
@@ -87,7 +90,7 @@ Histories under different catalogs are never combined. Two cases need no choice 
 
 If both sides hold decisions, the comparison moves the older one to the newer rules at zero time. The app picks the save that is further along, and that is only fair when both speak the same language: under machines.4 no machine is past Supercomputer, however much it has done.
 
-**An app that cannot read the save.** State 5 writes the numbers of parts as text, which builds before Networks cannot decode. GET /v1/sync carries the build of the app. A build that is too old, or a request without one, gets 409 unsupportedVersion with the required build when the state has version 5. Installed apps know this answer: they stop, keep their play and ask for the update. Their pending decisions go up after it.
+**An app that cannot read the save.** State 5 writes the numbers of parts as text, which builds before Networks cannot decode, and builds before Awakening do not know companions. GET /v1/sync carries the build of the app. A build that is too old, or a request without one, gets 409 unsupportedVersion with the required build when the state has version 5 or later. Installed apps know this answer: they stop, keep their play and ask for the update. Their pending decisions go up after it.
 
 ### Comparisons and choices
 

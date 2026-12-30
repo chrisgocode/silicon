@@ -95,7 +95,7 @@ const working = (s: S, c: C) => 1 + Number(taught(s, c, 'taskSlots').reduce((a, 
 const doneTimes = (s: S, item: string) => s.tasks.finished.find(f => f.item === item)?.count ?? 0
 /** One kind of each length: the one done least often of those that do not run. The first in the catalog wins a draw. */
 const offers = (s: S, c: C, but?: string) => !has(s, c.tasks.from) ? [] : c.tasks.lengths.flatMap(({ length }) => {
-  const free = c.tasks.kinds.filter(k => k.length === length && !k.by && k.item !== but && !s.tasks.running.some(t => t.item === k.item)), least = Math.min(...free.map(k => doneTimes(s, k.item)))
+  const free = c.tasks.kinds.filter(k => k.length === length && !k.by && (!k.from || has(s, k.from)) && k.item !== but && !s.tasks.running.some(t => t.item === k.item)), least = Math.min(...free.map(k => doneTimes(s, k.item)))
   return free.filter(k => doneTimes(s, k.item) === least).slice(0, 1)
 })
 /** ECO-LESSON-004: whom each of these offers trains. */

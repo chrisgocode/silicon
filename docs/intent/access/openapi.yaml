@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.21
+  version: 1.0.0-draft.22
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -13,7 +13,7 @@ info:
     rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
     and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
     Rule 5 adds startTask, setAutoTasks and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
-    job. The name job already belongs to a running research project.
+    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:
@@ -4014,6 +4014,274 @@ components:
       required:
       - raises
       - bonus
+    CompanionEffect:
+      description: What a companion or a result of a pair does.
+      type: object
+      additionalProperties: false
+      properties:
+        raises:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - link
+          - production
+          - operations
+          - cycles
+          - away
+          - overclock
+          - overclockLength
+          - partPrices
+          - researchTime
+          - taskPay
+          - taskWork
+          - overclockLabs
+          - ownTask
+          - refunds
+          - companions
+        bonus:
+          description: Basis points. The bonus of one step if it grows.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        grows:
+          $ref: '#/components/schemas/CompanionGrowth'
+      required:
+      - raises
+      - bonus
+    BreakthroughEffect:
+      description: What a Breakthrough does. The words for companions only from rule 7 on.
+      type: object
+      additionalProperties: false
+      properties:
+        raises:
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - link
+          - production
+          - operations
+          - cycles
+          - away
+          - overclock
+          - overclockLength
+          - partPrices
+          - researchTime
+          - awaySeconds
+          - overclockSeconds
+          - levels
+          - doublings
+          - projects
+          - labs
+          - orders
+          - autoOverclock
+          - taskSlots
+          - autoTasks
+          - taskPay
+          - taskWork
+          - overclockLabs
+          - ownTask
+          - refunds
+          - companions
+        bonus:
+          description: In the units of a skill, and basis points for the words of companions. The bonus of one step if it grows.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        grows:
+          $ref: '#/components/schemas/CompanionGrowth'
+      required:
+      - raises
+      - bonus
+    CompanionGrowth:
+      type: object
+      additionalProperties: false
+      properties:
+        with:
+          description: The last four only from rule 7 on.
+          type: string
+          enum:
+          - core
+          - memory
+          - supply
+          - link
+          - research
+          - designs
+          - skills
+          - coolers
+          - running
+          - newDesigns
+          - newSteps
+        every:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        most:
+          description: The highest bonus it can reach. Required for a part.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - with
+      - every
+    Companion:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        from:
+          description: The step that brings it, such as artificialIntelligence.1.
+          $ref: '#/components/schemas/Id'
+        effects:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/CompanionEffect'
+      required:
+      - item
+      - name
+      - from
+      - effects
+    PairResult:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        cost:
+          description: Its price in Insights.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        effects:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/CompanionEffect'
+      required:
+      - item
+      - name
+      - cost
+      - effects
+    Pair:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        companions:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Id'
+        results:
+          description: The player takes one of the two.
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/PairResult'
+      required:
+      - item
+      - companions
+      - results
+    CompanionRules:
+      description: Only from rule 7 on, and required there. Level L is reached at every × L × (L − 1) ÷ 2 lessons.
+      type: object
+      additionalProperties: false
+      properties:
+        every:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        levelBps:
+          description: What each level above the first adds to the points of a companion.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        kinds:
+          description: In the order in which they arrive.
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/Companion'
+        pairs:
+          type: array
+          minItems: 0
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/Pair'
+      required:
+      - every
+      - levelBps
+      - kinds
+      - pairs
+    PresentCompanion:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        lessons:
+          description: Its level follows from them.
+          $ref: '#/components/schemas/Count'
+      required:
+      - item
+      - lessons
+    ChosenResult:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        cost:
+          description: The Insights it holds. An exchange keeps them.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        bonuses:
+          description: The bonus of each effect, in catalog order, when it was chosen or a better one from a later catalog.
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+      required:
+      - item
+      - cost
+      - bonuses
+    NextTask:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        companion:
+          $ref: '#/components/schemas/Id'
+        startId:
+          description: The ID of the decision that chose it.
+          $ref: '#/components/schemas/Id'
+      required:
+      - item
+      - startId
     SkillGrowth:
       type: object
       additionalProperties: false
@@ -4442,6 +4710,11 @@ components:
           type: integer
           minimum: 1
           maximum: 9007199254740991
+        lessons:
+          description: What it teaches the companion that it trains. Only from rule 7 on, and required there.
+          type: integer
+          minimum: 1
+          maximum: 1000000
       required:
       - length
       - seconds
@@ -4473,6 +4746,12 @@ components:
           type: integer
           minimum: 0
           maximum: 1000000
+        by:
+          description: The companion whose own task this is. It is never on offer. Only from rule 7 on.
+          $ref: '#/components/schemas/Id'
+        from:
+          description: The stage that opens it. Without one it comes with tasks. Only from rule 7 on.
+          $ref: '#/components/schemas/Id'
       required:
       - item
       - name
@@ -4551,7 +4830,7 @@ components:
           minItems: 1
           maxItems: 2
           items:
-            $ref: '#/components/schemas/SkillEffect'
+            $ref: '#/components/schemas/BreakthroughEffect'
         from:
           description: The Challenge that first offers it.
           $ref: '#/components/schemas/Id'
@@ -4673,6 +4952,8 @@ components:
           maxItems: 64
           items:
             $ref: '#/components/schemas/Breakthrough'
+        companions:
+          $ref: '#/components/schemas/CompanionRules'
         earlierGoals:
           description: The threshold of each stage under rule 3, for saves that enter from there. In stage order.
           type: array
@@ -5597,6 +5878,9 @@ components:
         pay:
           description: What it pays before bonuses, fixed at the start, in thousandths of a Cycle or of a second of lab time.
           $ref: '#/components/schemas/Amount'
+        companion:
+          description: Whom it trains. Only from state 7 on.
+          $ref: '#/components/schemas/Id'
       required:
       - item
       - startId
@@ -5641,6 +5925,12 @@ components:
         auto:
           description: Whether the machine starts tasks by itself while the player is away. It has no effect before a skill with autoTasks is learned.
           type: boolean
+        next:
+          description: What starts in the next free slot. Only from state 7 on.
+          $ref: '#/components/schemas/NextTask'
+        favorite:
+          description: The companion that the player chose last. Only from state 7 on.
+          $ref: '#/components/schemas/Id'
       required:
       - running
       - finished
@@ -5772,6 +6062,23 @@ components:
           maxItems: 16
           items:
             $ref: '#/components/schemas/BuiltDesign'
+        companions:
+          description: In catalog order. This, pairs and exchange only from state 7 on, and required there.
+          type: array
+          minItems: 0
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/PresentCompanion'
+        pairs:
+          description: The chosen results in catalog order.
+          type: array
+          minItems: 0
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/ChosenResult'
+        exchange:
+          description: Whether one result can be exchanged for the other of its pair now.
+          type: boolean
         plan:
           $ref: '#/components/schemas/Plan'
         unlocks:
@@ -6064,9 +6371,47 @@ components:
         item:
           description: One of the three kinds on offer now.
           $ref: '#/components/schemas/Id'
+        companion:
+          description: Whom it trains. Without it the one that the offer shows. Only from rule 7 on.
+          $ref: '#/components/schemas/Id'
       required:
       - kind
       - item
+    ChooseNextTask:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - nextTask
+        item:
+          $ref: '#/components/schemas/Id'
+        companion:
+          $ref: '#/components/schemas/Id'
+      required:
+      - kind
+      - item
+    ChoosePair:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - choosePair
+        item:
+          description: The result.
+          $ref: '#/components/schemas/Id'
+        quotedInsights:
+          description: Its cost, or 0 for an exchange.
+          type: integer
+          minimum: 0
+          maximum: 1000000
+      required:
+      - kind
+      - item
+      - quotedInsights
     SetAutoTasks:
       type: object
       additionalProperties: false
@@ -6118,6 +6463,8 @@ components:
       - $ref: '#/components/schemas/StartTask'
       - $ref: '#/components/schemas/SetAutoTasks'
       - $ref: '#/components/schemas/ChooseBreakthrough'
+      - $ref: '#/components/schemas/ChooseNextTask'
+      - $ref: '#/components/schemas/ChoosePair'
     LocalEvent:
       type: object
       additionalProperties: false

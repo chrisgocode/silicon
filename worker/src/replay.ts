@@ -2,7 +2,7 @@ import { DAY, iso, type Core, type Evaluated, type Row, type State } from './cor
 import { digest, newId, type Position } from './crypto'
 import { Problem, alert, accepted, canonical, ok, problemBody, type Extra, type Reply } from './http'
 import type { Principal } from './access'
-import { keepsPlan } from './rules'
+import { isNetworks, keepsPlan } from './rules'
 import { clamp, combine, firstDifference, keepsAll, spare, toEvents, trace, type Body, type Item, type Trace } from './timeline'
 import { readBackup } from './work'
 
@@ -309,7 +309,7 @@ export class Replays {
         plan.at = { state: r.state, tick: page.at(-1)!.tick }
         if (++plan.page === plan.pages[plan.pass]) end = { state: r.state }
       } else end = { state: plan.at.state, refused: { item: plan.page * PAGE + (r.result === 'reject' ? r.index : 0), reason: r.result === 'reject' ? r.reason : r.cause } }
-      if (end?.refused && plan.pass === 'union' && spare(run.all('union'), end.refused.item, end.refused.reason)) {
+      if (end?.refused && plan.pass === 'union' && spare(run.all('union'), end.refused.item, end.refused.reason, id => isNetworks(catalog) ? catalog.companions?.pairs.find(p => p.results.some(r => r.item === id))?.item : undefined)) {
         const items = run.all('union'), i = items[end.refused.item]!, start = JSON.parse(this.core.row(plan.common)!.state) as State
         i.left = end.refused.reason
         run.write('union', items)

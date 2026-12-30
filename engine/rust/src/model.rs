@@ -521,6 +521,9 @@ model! {
         /// The companion whose own task this is. It is never on offer.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub by: Option<String>,
+        /// The stage that opens it, from rule 7 on. Without one it comes with tasks.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
         pub insights: u64,
         pub item: String,
         pub length: TaskLength,

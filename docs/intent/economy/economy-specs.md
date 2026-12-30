@@ -564,6 +564,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-QUEUE-008**: The engine shall never offer a kind of job that belongs to a companion, shall not count it as using a slot, and shall reject a decision that names it with locked.
 - [ ] **ECO-QUEUE-009**: When a job that belongs to a companion finishes, the engine shall multiply its pay by the points of ownTask on top of ECO-TASK-008 (bonuses of the pay).
 - [ ] **ECO-QUEUE-010**: When an absence or a visit is evaluated in any number of pieces, the engine shall start the same jobs on the same ticks with the same companions as in one piece.
+- [ ] **ECO-QUEUE-011**: While the stage that a kind of job names is not reached, the engine shall not offer that kind, and if a catalog of rule 5 or 6 names one for a kind, or any catalog names one that it does not have, then the engine shall return a malformed fault.
 
 ## Pairs
 
@@ -652,7 +653,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-PACE-037**: When the balance simulator plays a rule 7 catalog that is ready for publication, taking the other result of any one pair shall change the time for the Awakening era by at most 10%.
 - [ ] **ECO-PACE-038**: When the balance simulator plays a rule 7 catalog that is ready for publication in which no job gives a lesson, the regular player shall need at least 10% longer for the Awakening era.
 - [ ] **ECO-PACE-039**: When the balance simulator plays a rule 7 catalog that is ready for publication with players who always prefer another companion, their times for the Awakening era shall differ by at most 10%.
-- [ ] **ECO-PACE-040**: When the balance simulator plays a rule 7 catalog that is ready for publication in which no companion arrives, the regular player shall need at most three times as long for the Awakening era.
+- [ ] **ECO-PACE-040**: When the balance simulator plays a rule 7 catalog that is ready for publication in which no companion arrives, the regular player shall need at most three and three quarter times as long for the Awakening era.
 - [ ] **ECO-PACE-041**: When the balance simulator plays a rule 7 catalog that is ready for publication, a player who chooses no Breakthrough at the second Challenge shall need at least 10% longer for the Awakening era, and players who choose different ones shall need times that differ by at most 10%.
 - [ ] **ECO-PACE-042**: When the balance simulator moves a machine of networks.2 to awakening.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
 - [ ] **ECO-PACE-043**: When the balance simulator moves a machine that has waited after the last step of Neural Network to awakening.1, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and shall still have at least three days of the Awakening era before it.

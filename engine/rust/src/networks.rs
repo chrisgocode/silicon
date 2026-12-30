@@ -240,7 +240,7 @@ impl<'a> Rules<'a> {
         let arrivals = c.companions.iter().flat_map(|m| &m.kinds).map(|k| ladder.iter().position(|r| format!("{}.{}", r.stage, r.number) == k.from).map(|i| i as u64 + 1).ok_or(Fault::Malformed)).collect::<Result<Vec<_>, _>>()?;
         // A companion that raised companions would raise itself. A pair needs its two, and a task of its own its companion.
         let known = |id: &String| c.companions.as_ref().is_some_and(|m| m.kinds.iter().any(|k| k.item == *id));
-        if c.companions.iter().any(|m| m.kinds.iter().any(|k| k.effects.iter().any(|e| e.raises == NetworkRaises::Companions)) || m.pairs.iter().any(|p| !p.companions.iter().all(known))) || c.tasks.kinds.iter().any(|k| k.by.as_ref().is_some_and(|id| !known(id))) {
+        if c.companions.iter().any(|m| m.kinds.iter().any(|k| k.effects.iter().any(|e| e.raises == NetworkRaises::Companions)) || m.pairs.iter().any(|p| !p.companions.iter().all(known))) || c.tasks.kinds.iter().any(|k| k.by.as_ref().is_some_and(|id| !known(id)) || k.from.as_ref().is_some_and(|f| c.companions.is_none() || !c.stages.iter().any(|s| s.feature == *f))) {
             return Err(Fault::Malformed);
         }
         let first = arrivals.iter().min().map_or(0, |&n| n as usize - 1);
@@ -1065,13 +1065,13 @@ impl<'a> Networks<'a> {
     /// One kind of each length: of those that do not run the one done least often, and the first on equal numbers.
     /// A kind that is chosen for the next free slot counts as running, unless the player looks. The task of a companion is
     /// never on offer.
-    // @spec ECO-TASK-011, ECO-QUEUE-004, ECO-QUEUE-008
+    // @spec ECO-TASK-011, ECO-QUEUE-004, ECO-QUEUE-008, ECO-QUEUE-011
     fn offers(&self, looking: bool) -> Vec<usize> {
         let c = &self.rules.catalog.tasks;
         if !self.reached(&c.from) {
             return vec![];
         }
-        c.lengths.iter().filter_map(|l| (0..c.kinds.len()).filter(|&k| c.kinds[k].length == l.length && c.kinds[k].by.is_none() && !self.tasks.iter().any(|t| t.kind == k) && (looking || self.s.tasks.next.as_ref().is_none_or(|n| n.item != c.kinds[k].item))).min_by_key(|&k| self.finished(k))).collect()
+        c.lengths.iter().filter_map(|l| (0..c.kinds.len()).filter(|&k| c.kinds[k].length == l.length && c.kinds[k].by.is_none() && c.kinds[k].from.as_ref().is_none_or(|f| self.reached(f)) && !self.tasks.iter().any(|t| t.kind == k) && (looking || self.s.tasks.next.as_ref().is_none_or(|n| n.item != c.kinds[k].item))).min_by_key(|&k| self.finished(k))).collect()
     }
     /// The companion that each of these offers trains, by its place among those that are there. All differ if there are enough.
     // @spec ECO-LESSON-004

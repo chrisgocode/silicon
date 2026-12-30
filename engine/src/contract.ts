@@ -259,8 +259,8 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
   tasks: {
     from: string; overclock: number
     lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number; lessons?: number }[]
-    /** `by` names the companion whose own job this is. It is never on offer. */
-    kinds: { item: string; name: string; length: TaskLength; pays: 'cycles' | 'labTime'; insights: number; by?: string }[]
+    /** `by` names the companion whose own job this is. It is never on offer. `from` names the stage that opens a kind later than the others, from rule 7 on. */
+    kinds: { item: string; name: string; length: TaskLength; pays: 'cycles' | 'labTime'; insights: number; by?: string; from?: string }[]
   }
   /** In the order in which they run, one at a time. */
   challenges: { item: string; name: string; from: string; operations: Amount; taskBps: number }[]

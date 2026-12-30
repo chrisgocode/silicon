@@ -53,7 +53,7 @@ export function randomGames(part: number, rule: 5 | 6 | 7 = 5) {
       })
       const joined = names.slice(1).map((name, i) => ({ item: `${names[i]}-${name}`, companions: [names[i]!, name], results: ['x', 'y'].map(x => ({ item: `${name}-${x}`, name: x, cost: up(p(3) ? 9 : 60), effects: effects(2) })) }))
       catalog.companions = { every: up(9), levelBps: up(3000), kinds: names.map(item => ({ item, name: item, from: pick(steps), effects: effects(2) })), pairs: joined }
-      catalog.tasks.lengths.forEach(l => { l.lessons = up(9) }); if (p(4)) catalog.tasks.kinds.push({ ...networks.tasks.kinds[0]!, item: 'own', length: pick(['short', 'medium'] as const), by: pick(names) })
+      catalog.tasks.lengths.forEach(l => { l.lessons = up(9) }); catalog.tasks.kinds.forEach(k => { if (!p(3)) k.from = pick(stages) }); if (p(4)) catalog.tasks.kinds.push({ ...networks.tasks.kinds[0]!, item: 'own', length: pick(['short', 'medium'] as const), by: pick(names) })
       if (p(2)) catalog.breakthroughs[0]!.effects = [{ raises: 'companions', bonus: up(9000) }]
     }
     const every = catalog.tree.flatMap(b => b.places.flat()); if (seed % 2) catalog.planSkill = every[seed % every.length]!.item
