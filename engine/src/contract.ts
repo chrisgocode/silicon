@@ -281,6 +281,8 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
     overclockFrom: string; layersFrom: string
     /** The seconds of every climb of the first layer, and of a later one, which begins with a climb to its own transistor. */
     climbs: number[]; layer: number[]
+    /** The share of the time of a job that pushes an outpost ahead. */
+    pushBps: number
     /** `from` names the step that opens a place. `bonus` is what each stage adds to production. */
     places: { item: string; name: string; from: string; cost: number; bonus: number }[]
   }

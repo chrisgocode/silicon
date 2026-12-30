@@ -272,7 +272,7 @@ impl<'a> Rules<'a> {
         let arrivals = c.companions.iter().flat_map(|m| &m.kinds).map(|k| steps(&k.from)).collect::<Result<Vec<_>, _>>()?;
         let openings = c.outposts.iter().flat_map(|o| &o.places).map(|p| steps(&p.from)).collect::<Result<Vec<_>, _>>()?;
         let stage = |id: &String| c.stages.iter().any(|s| s.feature == *id);
-        if c.outposts.as_ref().is_some_and(|o| o.climbs.is_empty() || o.layer.len() != o.climbs.len() + 1 || o.places.is_empty() || !stage(&o.layers_from) || !stage(&o.overclock_from)) {
+        if c.outposts.as_ref().is_some_and(|o| o.climbs.is_empty() || o.layer.len() != o.climbs.len() + 1 || o.places.is_empty() || o.push_bps == 0 || o.push_bps > ONE || !stage(&o.layers_from) || !stage(&o.overclock_from)) {
             return Err(Fault::Malformed);
         }
         // A companion that raised companions would raise itself. A pair needs its two, and a task of its own its companion.
@@ -1273,7 +1273,7 @@ impl<'a> Networks<'a> {
     }
     fn start_task(&mut self, kind: usize, id: String, companion: Option<String>) -> Result<(), Fault> {
         let Offer { seconds, size, pay } = self.offer(kind)?;
-        let push = (!self.outposts().is_empty()).then(|| self.lasts(&size, seconds));
+        let push = self.rules.outposts.filter(|_| !self.outposts().is_empty()).map(|o| (u128::from(self.lasts(&size, seconds)) * u128::from(o.push_bps)).div_ceil(u128::from(ONE)) as u64);
         self.note(&id, "taskStarted", &self.rules.catalog.tasks.kinds[kind].item).companion = companion.clone();
         self.tasks.push(Work { kind, start_id: id, seconds, size, done: BigUint::ZERO, pay, companion, push });
         Ok(())

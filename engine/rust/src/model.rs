@@ -590,6 +590,8 @@ model! {
         pub layers_from: String,
         pub overclock_from: String,
         pub places: Vec<PlaceRule>,
+        /// The share of the time of a job that pushes an outpost ahead.
+        pub push_bps: u64,
     }
     /// A copy that grows by itself, with the companion that leads it.
     pub struct Outpost {

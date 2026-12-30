@@ -1058,7 +1058,7 @@ Under rule 8 an amount can have 1,024 digits instead of 256, in the catalog, the
 
 ### Outposts
 
-A catalog of rule 8 lists the places in the order in which they open. Each has an ID, a name, the step that opens it, a cost in Insights and a share for each stage. The catalog also has the seconds of each climb of the first layer, 19 of them, those of every later layer, one more because its transistor is a stage too, the stage from which Overclock counts and the stage from which there are layers.
+A catalog of rule 8 lists the places in the order in which they open. Each has an ID, a name, the step that opens it, a cost in Insights and a share for each stage. The catalog also has the share of a job's time that counts as its push, the seconds of each climb of the first layer, 19 of them, those of every later layer, one more because its transistor is a stage too, the stage from which Overclock counts and the stage from which there are layers.
 
 **The decision openOutpost names a place and a companion.** The place opens with its step. The companion must be there and lead nothing else. The cost is held like that of a skill, and the share is banked. The step that opens a place pays at least its cost.
 
@@ -1072,9 +1072,9 @@ A catalog of rule 8 lists the places in the order in which they open. Each has a
 
 ### Pushes
 
-When a job starts while there is an outpost, the engine keeps the seconds that it would take from now on at most without Overclock: its size divided by the present work for each second, rounded up, and never more than its length. When the job finishes, these seconds go to one outpost: the one that the job's companion leads if it can grow, or else the one with the fewest climbs, the first on equal numbers. If none can grow, they are added to the spare seconds. Spare seconds go to the outpost with the fewest climbs at the end of the next credited second in which one can grow.
+When a job starts while there is an outpost, the engine keeps the seconds that it would take from now on at most without Overclock: its size divided by the present work for each second, rounded up, and never more than its length. The share of this time that the catalog names for pushes is the push. When the job finishes, these seconds go to one outpost: the one that the job's companion leads if it can grow, or else the one with the fewest climbs, the first on equal numbers. If none can grow, they are added to the spare seconds. Spare seconds go to the outpost with the fewest climbs at the end of the next credited second in which one can grow.
 
-The full length of the job would be simpler. But jobs become up to eight times as fast through skills and results, and the choice of a skill made weeks ago would decide how fast outposts grow.
+The full length of the job would be simpler. But jobs become up to eight times as fast through skills and results, and the choice of a skill made weeks ago would decide how fast outposts grow. The whole time would still be too much. Several jobs run side by side day and night, so in the trial they pushed by 200 hours a day while an outpost grows by 24.
 
 ### Changing a leader
 

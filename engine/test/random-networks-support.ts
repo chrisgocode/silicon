@@ -60,7 +60,7 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 = 5) {
         // Every companion leads with something plain, as a real list does.
         for (const k of catalog.companions.kinds) k.leads = Array.from({ length: up(2) }, () => { const raises = p(2) ? pick(['overclockLabs', 'ownTask', 'refunds', 'taskPay', 'taskWork'] as const) : pick(KINDS.filter(r => !off(r))); return { raises, bonus: up(900) } })
         const climbs = Array.from({ length: up(4) }, (_, i) => up(20) + 9 * i)
-        catalog.outposts = { overclockFrom: pick(stages.slice(0, 6)), layersFrom: pick(stages.slice(1, 7)), climbs, layer: [up(30), ...climbs.map(n => n + up(30))], places: ['orbit', 'moon', 'sun'].slice(0, up(3)).map(item => ({ item, name: item, from: pick(steps), cost: up(p(4) ? 5 : 50), bonus: up(3000) })) }
+        catalog.outposts = { overclockFrom: pick(stages.slice(0, 6)), layersFrom: pick(stages.slice(1, 7)), pushBps: up(10_000), climbs, layer: [up(30), ...climbs.map(n => n + up(30))], places: ['orbit', 'moon', 'sun'].slice(0, up(3)).map(item => ({ item, name: item, from: pick(steps), cost: up(p(4) ? 5 : 50), bonus: up(3000) })) }
         if (p(2)) catalog.breakthroughs[1]!.effects = [{ raises: 'outposts', bonus: up(9000) }, ...(p(2) ? [{ raises: 'production' as const, bonus: up(900) }] : [])]
       }
     }

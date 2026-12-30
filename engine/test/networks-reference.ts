@@ -555,7 +555,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   }
   const start = (item: string, startId: string, companion?: string) => {
     const { seconds, size, pay } = task(s, c, item), whom = companion ? { companion } : {}
-    s.tasks.running.push({ item, startId, seconds, size: String(size), done: '0', pay: String(pay), ...whom, ...(s.outposts?.length ? { push: Math.min(seconds, Number(ceil([size, work(s, c, false)]))) } : {}) })
+    s.tasks.running.push({ item, startId, seconds, size: String(size), done: '0', pay: String(pay), ...whom, ...(s.outposts?.length ? { push: Math.ceil(Math.min(seconds, Number(ceil([size, work(s, c, false)]))) * c.outposts!.pushBps / 10_000) } : {}) })
     emit({ sourceId: startId, kind: 'taskStarted', targetId: item, ...whom })
   }
   /** Pays jobs whose work is done, first started first. True if a Challenge ended. */
