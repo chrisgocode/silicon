@@ -6,7 +6,7 @@ export interface NetworksSetup {
   engine: Engine
   /** The published catalog, byte for byte. */
   catalog: Uint8Array
-  /** The machine to go on with, of rule 4 or 5. Without it the game begins with a new machine. */
+  /** The machine to go on with, of rule 4 or later. Without it the game begins with a new machine. */
   state?: NetworksState | SkillsState
   player?: Player
   /** Moves every visit of the calendar by so many hours. */
@@ -23,6 +23,10 @@ export interface NetworksSetup {
   jobs?: 'cycles' | 'labTime' | 'none'
   /** The Breakthrough to choose first, or none at all. */
   breakthrough?: string
+  /** The same for the Breakthrough of the second Challenge. */
+  second?: string
+  /** Rule 7: the companion whose jobs this player prefers, whether jobs teach anything, and whether any companion arrives. */
+  favorite?: string; lessons?: false; companions?: false
   /** `best` looks for the best value. `cheapest` always buys the cheapest thing on sale, `even` one of each in turn. */
   style?: 'best' | 'cheapest' | 'even'
 }
@@ -30,6 +34,7 @@ export interface NetworksSetup {
 export interface NetworksJourney {
   state: NetworksState
   reached: Record<string, number>; steps: Record<string, number>; learned: Record<string, number>; breakthroughs: Record<string, number>
+  companions: Record<string, number>; pairs: Record<string, number>
   /** Purchases of the player and of orders, and projects that started. */
   bought: Record<string, number[]>
   /** Every finished job, and those that the player started by hand. */
@@ -74,13 +79,24 @@ function lacking(c: NetworksCatalog, without: string): { catalog: NetworksCatalo
     b.places.splice(i, 1); b.after = after.filter((_, k) => k !== i).map(n => n === i + 1 ? up : n > i + 1 ? n - 1 : n)
   }
   if (left.some(s => s.item === c.planSkill)) delete catalog.planSkill
+  if (c.companions?.kinds.some(k => k.item === without)) leave(catalog, [without])
   return { catalog, left }
+}
+
+/** Takes companions out of a catalog, with their pairs and their own jobs. */
+function leave(c: NetworksCatalog, gone: string[]) {
+  const all = c.companions!
+  all.kinds = all.kinds.filter(k => !gone.includes(k.item)); all.pairs = all.pairs.filter(p => !p.companions.some(id => gone.includes(id)))
+  c.tasks.kinds = c.tasks.kinds.filter(k => !k.by || !gone.includes(k.by))
 }
 
 /** What the scripted player sees and wants. It only estimates. Prices are exact, or the engine would refuse them. */
 class Mind {
   readonly parts: NetworkPart[]
-  constructor(readonly c: NetworksCatalog, readonly s: NetworksState, readonly player: Player) { this.parts = c.parts.filter(p => this.has(p.from)).map(p => p.item) }
+  constructor(readonly c: NetworksCatalog, readonly s: NetworksState, readonly player: Player) { 
+    this.parts = c.parts.filter(p => this.has(p.from)).map(p => p.item)
+    this.era = Math.max(0, c.stages.findIndex(x => c.companions?.kinds.some(k => k.from.split('.')[0] === x.feature))); this.before = c.stages.slice(0, this.era).reduce((sum, x) => sum + 1 + x.steps.length, 0)
+  }
   has(stage?: string) { return stage === undefined || this.s.unlocks.some(u => u.feature === stage) }
   get owned(): Owned {
     const { s } = this
@@ -89,14 +105,33 @@ class Mind {
   private grown({ grows }: NetworkEffect, bonus: number, own: Owned) {
     if (!grows) return bonus
     const count = (list: string[]) => 1 + list.reduce((sum, item) => sum + (own[item] ?? 0), 0), { c, s } = this
+    if (grows.with === 'coolers') return bonus * Math.floor(count(c.upgrades.filter(u => u.raises === 'awaySeconds').map(u => u.item)) / grows.every)
+    if (grows.with === 'running') return bonus * Math.floor((s.jobs.length + 1) / grows.every)
+    if (grows.with === 'newDesigns') return bonus * Math.floor(count(c.designs.filter(d => this.recent(d.from)).map(d => d.item)) / grows.every)
+    if (grows.with === 'newSteps') return bonus * Math.floor(Math.max(1, s.steps - this.before) / grows.every)
     const have = grows.with === 'research' ? count(c.research.map(p => p.feature)) : grows.with === 'designs' ? count(c.designs.map(d => d.item)) : grows.with === 'skills' ? s.skills.length : own[grows.with] ?? 0
     return Math.min(grows.most ?? Infinity, bonus * Math.floor(have / grows.every))
   }
-  /** What learned skills and chosen Breakthroughs give. */
+  /** The first stage that brings a companion, and the steps before it. */
+  private readonly era: number; private readonly before: number
+  private recent(from?: string) { return this.c.stages.findIndex(x => x.feature === from) >= this.era }
+  /** What companions and the results of pairs give. */
+  private together(own: Owned): Points[] {
+    const { c: { companions: all, breakthroughs }, s } = this; if (!all || !s.companions?.length) return []
+    const results = all.pairs.flatMap(p => p.results).flatMap(r => { const mine = s.pairs!.find(o => o.item === r.item); return mine ? r.effects.map((e, i) => ({ raises: e.raises, points: this.grown(e, mine.bonuses[i]!, own) })) : [] })
+    const more = breakthroughs.filter(b => s.breakthroughs.some(o => o.item === b.item)).flatMap(b => b.effects).filter(e => e.raises === 'companions').reduce((f, e) => f * (1 + e.bonus / 10_000), 1)
+    return [...results, ...s.companions.flatMap(({ item, lessons }) => {
+      const level = Math.floor((1 + Math.sqrt(1 + 8 * lessons / all.every)) / 2 + 1e-9)
+      return all.kinds.find(k => k.item === item)!.effects.map(e => ({ raises: e.raises, points: this.grown(e, Math.floor(Math.floor(e.bonus * (10_000 + all.levelBps * (level - 1)) / 10_000) * more + 1e-9), own) }))
+    })]
+  }
+  /** What comes back from the price of an upgrade. */
+  back(price: bigint) { const points = this.together({}).filter(t => t.raises === 'refunds').reduce((sum, t) => sum + t.points, 0), all = big(10_000 + points); return price - (price * 10_000n + all - 1n) / all }
+  /** What learned skills, chosen Breakthroughs, companions and pairs give. */
   taught(own: Owned): Points[] {
     const { c, s } = this
     return [...skillsOf(c).map(k => [k, s.skills.find(m => m.item === k.item)] as const), ...c.breakthroughs.map(b => [b, s.breakthroughs.find(m => m.item === b.item)] as const)]
-      .flatMap(([{ effects }, mine]) => mine ? effects.map((e, i) => ({ raises: e.raises, points: this.grown(e, mine.bonuses[i]!, own) })) : [])
+      .flatMap(([{ effects }, mine]) => mine ? effects.map((e, i) => ({ raises: e.raises, points: this.grown(e, mine.bonuses[i]!, own) })) : []).concat(this.together(own))
   }
   number(raises: NetworkRaises) { return this.taught({}).filter(t => t.raises === raises).reduce((sum, t) => sum + t.points, 0) }
   private factors(own: Owned) {
@@ -130,6 +165,7 @@ class Mind {
     const push = (raises: NetworkRaises, refined: number, item: string | undefined, on: boolean, value: (o: Owned) => number, deps: string[]) => { const k = KEYS.indexOf(raises); if (k >= 0) entries.push({ k, mode: k >= 15 ? 0 : OFF.includes(raises) ? 1 : 2, refined, item, on, value, deps, points: on ? value(own) : 0 }) }
     const deps = (e: NetworkEffect) => !e.grows ? [] : e.grows.with === 'designs' ? ['*designs'] : [e.grows.with as string]
     for (const [{ effects }, mine] of [...skillsOf(c).map(k => [k, s.skills.find(m => m.item === k.item)] as const), ...c.breakthroughs.map(b => [b, s.breakthroughs.find(m => m.item === b.item)] as const)]) if (mine) effects.forEach((e, i) => push(e.raises, 0, undefined, true, o => this.grown(e, mine.bonuses[i]!, o), deps(e)))
+    this.together(own).forEach((t, i) => push(t.raises, 0, undefined, true, o => this.together(o)[i]!.points, this.s.companions!.length ? ['*designs', 'cooler'] : []))
     for (const d of c.designs) d.effects.forEach((e, i) => { const bonus = s.designs.find(o => o.item === d.item)?.bonuses[i] ?? e.bonus; push(e.raises, 0, d.item, !!own[d.item], o => this.grown(e, bonus, o), deps(e)) })
     for (const u of c.upgrades) { const has = s.upgrades.find(o => o.item === u.item); push(u.raises as NetworkRaises, 13, u.item, !!own[u.item], o => compounded(u, o[u.item]! - (has?.level ?? 0), has?.bonus), [u.item]) }
     for (const p of c.research) push(p.raises as NetworkRaises, 15, p.feature, !!own[p.feature], o => o[p.feature]! * p.bonusBps, [])
@@ -144,7 +180,7 @@ class Mind {
     for (const e of P.entries) {
       let on = e.on, points = e.points
       if (!on) { if (!e.item || !more[e.item]) continue; on = true; points = e.value(full) }
-      else if (e.deps.length && changed.length && (changed.includes(e.deps[0]!) || built && e.deps[0] === '*designs')) points = e.value(full)
+      else if (e.deps.length && changed.length && (e.deps.some(d => changed.includes(d)) || built && e.deps[0] === '*designs')) points = e.value(full)
       if (e.mode === 0) f[e.k]! += points
       else f[e.k]! *= e.mode === 1 ? 1 - points / 10_000 : 1 + points * (e.refined === 13 ? f[12]! : e.refined === 15 ? f[14]! : 1) / 10_000
     }
@@ -171,7 +207,7 @@ class Mind {
   }
   /** Whatever adds the most for its price, which the balance may not pay for yet: also the next doubling of a part, or a closed design with the parts it needs. */
   choice(): Choice | undefined {
-    const { c, s } = this, own = (this.plan ??= this.compile()).own, now = this.worth({}), level = Number(s.priceLevel), cheaper = this.factors(own).partPrices
+    const { c, s } = this, own = (this.plan ??= this.compile()).own, now = this.worth({}), level = Number(s.priceLevel), cheaper = this.factors(own).partPrices, kept = 1 / this.taught(own).filter(t => t.raises === 'refunds').reduce((f, t) => f * (1 + t.points / 10_000), 1)
     let best: { item: string; levels: number; each: number } | undefined
     const weigh = (item: string, levels: number, cost: number, more: Owned) => {
       const then = this.worth(more), gain = Math.max(then[0] - now[0], then[1] - now[1])
@@ -185,7 +221,7 @@ class Mind {
       weigh(p, step(n), cost(p, n + step(n)), { [p]: n + step(n) })
       if (next !== undefined && next <= n * 1.6 + 12) weigh(p, Math.min(step(n), next - n), cost(p, next), { [p]: next })
     }
-    for (const u of c.upgrades) { const n = own[u.item] ?? 0; if (this.has(u.from) && n < u.limit) weigh(u.item, 1, Number(u.baseCost) * (u.growth / 10) ** n * level, { [u.item]: n + 1 }) }
+    for (const u of c.upgrades) { const n = own[u.item] ?? 0; if (this.has(u.from) && n < u.limit) weigh(u.item, 1, Number(u.baseCost) * (u.growth / 10) ** n * level * kept, { [u.item]: n + 1 }) }
     for (const d of c.designs) {
       if (own[d.item] || !this.has(d.from)) continue
       const price = Number(d.baseCost) * level, missing = d.needs.filter(n => big(s[FIELD[n.item]]) < big(n.count)), first = missing[0]
@@ -201,7 +237,7 @@ class Mind {
   take({ item, levels, price }: Choice) {
     this.plan = undefined
     const { c, s } = this, upgrade = c.upgrades.find(u => u.item === item), own = s.upgrades.find(u => u.item === item)
-    s.cycles = String(big(s.cycles) - price)
+    s.cycles = String(big(s.cycles) - price + (upgrade && s.companions?.length ? this.back(price) : 0n))
     if (item in FIELD) { const field = FIELD[item as NetworkPart]; s[field] = String(big(s[field]) + big(levels)) }
     else if (own) { own.level++; own.bonus = compounded(upgrade!, 1, own.bonus) }
     else if (upgrade) s.upgrades.push({ item, level: 1, bonus: compounded(upgrade, 1) })
@@ -215,20 +251,37 @@ class Mind {
   offers() {
     const { c, s } = this, done = (item: string) => s.tasks.finished.find(f => f.item === item)?.count ?? 0
     return !this.has(c.tasks.from) ? [] : c.tasks.lengths.flatMap(({ length, seconds }) => {
-      const free = c.tasks.kinds.filter(k => k.length === length && !s.tasks.running.some(r => r.item === k.item)), least = free.reduce<(typeof free)[number] | undefined>((a, b) => a && done(a.item) <= done(b.item) ? a : b, undefined)
+      const free = c.tasks.kinds.filter(k => k.length === length && !k.by && !s.tasks.running.some(r => r.item === k.item)), least = free.reduce<(typeof free)[number] | undefined>((a, b) => a && done(a.item) <= done(b.item) ? a : b, undefined)
       return least ? [{ ...least, seconds }] : []
     }).sort((a, b) => a.seconds - b.seconds)
   }
+  /** The offers with the companion that each of them trains. */
+  faces() {
+    const { c, s } = this, all = s.companions ?? [], taken: number[] = []
+    return this.offers().map(offer => {
+      if (!all.length) return { ...offer, companion: undefined }
+      let face = (c.tasks.kinds.findIndex(k => k.item === offer.item) + (s.tasks.finished.find(f => f.item === offer.item)?.count ?? 0)) % all.length
+      while (taken.length < all.length && taken.includes(face)) face = (face + 1) % all.length
+      taken.push(face)
+      return { ...offer, companion: all[face]!.item as string | undefined }
+    })
+  }
+  /** How many jobs can start now. The own job of a companion uses no slot. */
+  slots() { return 1 + this.number('taskSlots') - this.s.tasks.running.filter(r => !this.c.tasks.kinds.find(k => k.item === r.item)!.by).length }
 }
 
 /** Plays a rule 5 catalog through the engine with the scripted player of the economy design, under Checking the pace. */
-// @spec ECO-PACE-014, ECO-PACE-015, ECO-PACE-016, ECO-PACE-017, ECO-PACE-018, ECO-PACE-019, ECO-PACE-020, ECO-PACE-021, ECO-PACE-022, ECO-PACE-023, ECO-PACE-024, ECO-PACE-025, ECO-PACE-026, ECO-PACE-027
+// @spec ECO-PACE-014, ECO-PACE-015, ECO-PACE-016, ECO-PACE-017, ECO-PACE-018, ECO-PACE-019, ECO-PACE-020, ECO-PACE-021, ECO-PACE-022, ECO-PACE-023, ECO-PACE-024, ECO-PACE-025, ECO-PACE-026, ECO-PACE-027, ECO-PACE-032, ECO-PACE-033, ECO-PACE-034, ECO-PACE-035, ECO-PACE-036, ECO-PACE-037, ECO-PACE-038, ECO-PACE-039, ECO-PACE-040, ECO-PACE-041
 export function playNetworks(setup: NetworksSetup): NetworksJourney {
-  const { engine, catalog, shift = 0, reaction = 5, until, days, without, first = [], prefer = [], jobs, breakthrough, style = 'best' } = setup, player = setup.player ?? players.regular
+  const { engine, catalog, shift = 0, reaction = 5, until, days, without, first = [], prefer = [], jobs, breakthrough, second, favorite, style = 'best' } = setup, player = setup.player ?? players.regular
   const visits = player.visits.map(([hour, seconds]) => [hour + shift, seconds] as [number, number]), look = (s: NetworksState) => new Mind(c, s, { ...player, visits })
-  const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
+  const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, companions: {}, pairs: {}, bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
   // Orders would buy what this player leaves out, and a skill opens the places below it. So a copy of the catalog lacks it.
-  const { catalog: c, left } = without && without !== 'plan' ? lacking(whole, without) : { catalog: whole, left: [] }, published = c === whole ? new TextDecoder().decode(catalog) : JSON.stringify(c)
+  let { catalog: c, left } = without && without !== 'plan' ? lacking(whole, without) : { catalog: whole, left: [] as NetworkSkill[] }
+  if (setup.lessons === false || setup.companions === false) c = structuredClone(c)
+  if (setup.lessons === false) c.tasks.lengths.forEach(l => { delete l.lessons })
+  if (setup.companions === false) leave(c, c.companions!.kinds.map(k => k.item))
+  const published = c === whole ? new TextDecoder().decode(catalog) : JSON.stringify(c)
   const depth = Math.max(...whole.tree.map(b => b.places.length)), pick = (place: NetworkSkill[]) => place.find(s => prefer.includes(s.item)) ?? place[0]!, every = skillsOf(whole)
   const wanted = [...new Set([...first.map(item => every.find(s => s.item === item)!), ...Array.from({ length: depth }, (_, i) => whole.tree.flatMap(b => b.places[i] ? [pick(b.places[i])] : [])).flat()])]
   const noPlans = without === 'plan' || left.some(s => s.item === whole.planSkill), steps = new Map<string, string>(whole.stages.flatMap(s => [[`${s.feature}.1`, s.operations] as const, ...s.steps.map((x, i) => [`${s.feature}.${i + 2}`, x.operations] as const)]))
@@ -251,6 +304,8 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
       else if (e.kind === 'unlock') log.reached[e.targetId] = e.tick
       else if (e.kind === 'learned') log.learned[e.targetId] = e.tick
       else if (e.kind === 'breakthroughChosen') log.breakthroughs[e.targetId] = e.tick
+      else if (e.kind === 'companionArrived') log.companions[e.targetId] = e.tick
+      else if (e.kind === 'pairChosen') log.pairs[e.targetId] = e.tick
       else if (e.kind === 'taskFinished') log.tasks.push({ at: e.tick, item: e.targetId })
       else if (e.kind === 'jobStarted' || e.sourceId.startsWith('auto.orders.')) (log.bought[e.targetId] ??= []).push(e.tick)
     }
@@ -259,7 +314,14 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
   /** Skills of the fixed order as soon as the Insights suffice, passing over a branch that is still closed. Insights of a skill that is left out are never spent. */
   function learn(s: NetworksState) {
     const known = s.skills.map(k => k.item), events: NetworksEvent[] = []
-    let free = s.insights - s.skills.reduce((sum, k) => sum + k.cost, 0)
+    let free = s.insights - [...s.skills, ...s.pairs ?? []].reduce((sum, k) => sum + k.cost, 0)
+    // A pair that is complete goes before a skill.
+    for (const { item, companions, results } of c.companions?.pairs ?? []) {
+      if (item === without || results.some(r => s.pairs!.some(p => p.item === r.item)) || !companions.every(id => s.companions!.some(m => m.item === id))) continue
+      const result = results.find(r => prefer.includes(r.item)) ?? results[0]!
+      if (free < result.cost) return events
+      free -= result.cost; events.push(event({ kind: 'choosePair', item: result.item, quotedInsights: result.cost }))
+    }
     for (const skill of wanted) {
       const branch = whole.tree.find(b => b.places.some(p => p.includes(skill)))!
       if (branch.places.find(p => p.includes(skill))!.some(k => known.includes(k.item)) || branch.from && big(s.operations) < big(steps.get(branch.from)!)) continue
@@ -272,15 +334,20 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
   }
   /** Everything the player decides at one look, before `absence` seconds without another. */
   function turn(absence: number): NetworksEvent[] {
-    const skills = learn(state!), next = state!.challengesDone.length > state!.breakthroughs.length && breakthrough !== 'none' ? c.breakthroughs.filter(b => state!.challengesDone.includes(b.from) && !state!.breakthroughs.some(o => o.item === b.item)) : []
-    if (next.length) skills.push(event({ kind: 'chooseBreakthrough', item: (next.find(b => b.item === breakthrough) ?? next[0]!).item }))
+    const skills = learn(state!), next = state!.challengesDone.length > state!.breakthroughs.length && (state!.breakthroughs.length ? second : breakthrough) !== 'none' ? c.breakthroughs.filter(b => state!.challengesDone.includes(b.from) && !state!.breakthroughs.some(o => o.item === b.item)) : []
+    if (next.length) skills.push(event({ kind: 'chooseBreakthrough', item: (next.find(b => b.item === (state!.breakthroughs.length ? second : breakthrough)) ?? next.find(b => b.from === state!.challengesDone.at(-1)) ?? next[0]!).item }))
     if (skills.length) send(skills)
     if (jobs === 'none' && state!.tasks.auto && look(state!).number('autoTasks')) send([event({ kind: 'setAutoTasks', on: false })])
     // The longest job that ends before the next visit, or the shortest.
-    if (jobs !== 'none') for (let free = 1 + look(state!).number('taskSlots') - state!.tasks.running.length; free > 0; free--) {
-      const all = look(state!).offers(), fit = all.filter(k => k.seconds <= absence * 1.2), item = (fit.filter(k => k.pays === jobs).at(-1) ?? fit.at(-1) ?? all[0])?.item
-      if (!item) break
-      send([event({ kind: 'startTask', item })]); log.byHand++
+    const job = () => { const all = look(state!).faces(), fit = all.filter(k => k.seconds <= absence * 1.2); return all.find(k => favorite && k.companion === favorite) ?? fit.filter(k => k.pays === jobs).at(-1) ?? fit.at(-1) ?? all[0] }
+    if (jobs !== 'none') {
+      for (let free = look(state!).slots(); free > 0; free--) {
+        const chosen = job(); if (!chosen) break
+        send([event({ kind: 'startTask', item: chosen.item, ...chosen.companion && { companion: chosen.companion } })]); log.byHand++
+      }
+      // Every slot is busy, so the choice waits for the next free one.
+      const chosen = state!.companions?.length && !state!.tasks.next ? job() : undefined
+      if (chosen) send([event({ kind: 'nextTask', item: chosen.item, companion: chosen.companion! })])
     }
     const s = structuredClone(state!), events: NetworksEvent[] = [], start = look(s), planned = c.planSkill === undefined || s.skills.some(k => k.item === c.planSkill)
     if (noPlans || !planned && !s.plan) {

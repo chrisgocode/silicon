@@ -234,8 +234,10 @@ export type SkillsQuote =
 
 // Rule version 5, networks. Same calls, three more actions, other shapes. See "Networks rules" in the economy design. The API and the app's players say task and job.
 export type NetworkPart = Part | 'link'
-export type NetworkRaises = SkillRaises | 'link' | 'taskSlots' | 'taskPay' | 'taskWork' | 'autoTasks'
-export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills'; every: number; most?: number } }
+export type NetworkRaises = SkillRaises | 'link' | 'taskSlots' | 'taskPay' | 'taskWork' | 'autoTasks' | CompanionRaises
+/** Only for companions, pairs and Breakthroughs of rule 7. */
+export type CompanionRaises = 'overclockLabs' | 'ownTask' | 'refunds' | 'companions'
+export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills' | 'coolers' | 'running' | 'newDesigns' | 'newSteps'; every: number; most?: number } }
 export interface NetworkSkill extends Omit<Skill, 'effects'> { effects: NetworkEffect[] }
 export interface NetworkBranch {
   branch: string; name: string
@@ -256,47 +258,68 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
   tree: NetworkBranch[]
   tasks: {
     from: string; overclock: number
-    lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number }[]
-    kinds: { item: string; name: string; length: TaskLength; pays: 'cycles' | 'labTime'; insights: number }[]
+    lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number; lessons?: number }[]
+    /** `by` names the companion whose own job this is. It is never on offer. */
+    kinds: { item: string; name: string; length: TaskLength; pays: 'cycles' | 'labTime'; insights: number; by?: string }[]
   }
   /** In the order in which they run, one at a time. */
   challenges: { item: string; name: string; from: string; operations: Amount; taskBps: number }[]
   /** `from` names the Challenge that first offers it. */
   breakthroughs: { item: string; name: string; from: string; effects: NetworkEffect[] }[]
+  /** From rule 7 on. Level L is reached at `every` × L × (L − 1) ÷ 2 lessons and adds `levelBps` to the points for each level above the first. */
+  companions?: {
+    every: number; levelBps: number
+    /** `from` names the step that brings a companion. */
+    kinds: { item: string; name: string; from: string; effects: NetworkEffect[] }[]
+    pairs: { item: string; companions: string[]; results: NetworkSkill[] }[]
+  }
 }
 export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 'supplies' | 'designs'> {
   cores: Amount; memory: Amount; supplies: Amount; links: Amount
   designs: { item: string; bonuses: number[] }[]
   tasks: {
     /** In the order in which they started. Size, work done and pay are in thousandths. */
-    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount }[]
+    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount; companion?: string }[]
     finished: { item: string; count: number }[]
     labSeconds: number
     auto: boolean
+    /** The job that starts in the next free slot, and the companion that the player chose last. */
+    next?: { item: string; companion?: string; startId: string }; favorite?: string
   }
   /** Goal and work done are in thousandths of an Operation. */
   challenge?: { item: string; goal: Amount; done: Amount }
   challengesDone: string[]
   breakthroughs: { item: string; bonuses: number[] }[]
+  /** All three are there from state 7 on and never before. */
+  companions?: { item: string; lessons: number }[]
+  pairs?: { item: string; cost: number; bonuses: number[] }[]
+  exchange?: boolean
 }
 export type NetworksAction =
   | Exclude<SkillsAction, { kind: 'buy' }>
   | { kind: 'buy'; item: string; levels: Amount; quotedCost: Amount }
-  | { kind: 'startTask'; item: string }
+  | { kind: 'startTask'; item: string; companion?: string }
   | { kind: 'setAutoTasks'; on: boolean }
   | { kind: 'chooseBreakthrough'; item: string }
+  /** From rule 7 on. */
+  | { kind: 'nextTask'; item: string; companion?: string }
+  | { kind: 'choosePair'; item: string; quotedInsights: number }
 export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
 export type NetworksProposal =
   | Exclude<SkillsProposal, { kind: 'buy' }>
   | { kind: 'buy'; item: string; levels: Amount }
-  | { kind: 'startTask'; item: string }
+  | { kind: 'startTask'; item: string; companion?: string }
   | { kind: 'chooseBreakthrough'; item: string }
+  | { kind: 'nextTask'; item: string; companion?: string }
+  | { kind: 'choosePair'; item: string }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
-  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices'
+  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */
   cyclesMilli?: Amount; labSeconds?: number
+  /** Whom a job trained and what it learned. An arrival also says with how many lessons it starts, and a purchase what came back. */
+  companion?: string; lessons?: number; cyclesBack?: Amount
 }
 export type NetworksResult =
   | { result: 'complete'; state: NetworksState; effects: NetworksEffect[]; incomeIntervals: number }
@@ -309,11 +332,13 @@ export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'>
   growing: { item: string; bonuses: number[] }[]
   /** How many jobs can run at once, and the factors of their pay and their speed in millionths, rounded down. */
   tasks: { slots: number; pay: number; work: number }
+  /** The points of every companion of the catalog, also of one that is not there yet. From rule 7 on. */
+  companions?: { item: string; bonuses: number[] }[]
 }
 /** Size and pay are in thousandths, the pay with every bonus in force. */
-export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number }
+export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number; companion?: string; lessons?: number }
 export type NetworksQuote =
-  | ({ allowed: true; price?: Amount; insights?: number; present: NetworksOutput; most?: Amount; seconds?: number } & NetworksOutput)
+  | ({ allowed: true; price?: Amount; insights?: number; present: NetworksOutput; most?: Amount; seconds?: number; back?: Amount } & NetworksOutput)
   | ({ allowed: true } & TaskOffer)
   | ({ allowed: false; reason: SkillsReason } & Partial<TaskOffer>)
   | { result: 'fault'; cause: Cause }
