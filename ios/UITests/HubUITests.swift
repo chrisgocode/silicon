@@ -1,7 +1,7 @@
 import XCTest
 
 // The scenarios begin with a machine on the newest rules, networks.2. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
-// Data Center, `hub.choice` can choose its first Breakthrough, and `hub.skills` has every branch open with 200 Insights and nothing learned.
+// Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open with 200 Insights and nothing learned.
 // These tests hold on every supported phone. Run them on one with 375 by 667 points as well as on the usual one.
 
 @MainActor private extension XCTestCase {
@@ -40,6 +40,12 @@ import XCTest
         for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge")] {
             app.says("hub.tile.\(s)", opens); app.go("hub.tile.\(s)"); app.says("hub.closed", opens); app.go("hub.back")
         }
+    }
+    // @spec CLI-UI-134
+    func testAStageSaysThatPricesStayTheSame() {
+        let app = scenario("hub.stage"); app.go("card"); app.show("card.details")
+        for words in ["Compute Grid", "Prices stay the same"] { XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.waitForExistence(timeout: 3), words) }
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'grew together'")).firstMatch.exists)
     }
     // @spec CLI-HUB-011
     func testTheGoalLeadsToTheListOfStages() {

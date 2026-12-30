@@ -183,10 +183,10 @@ extension Game {
         if name == "frozenOverclock" { _ = await tap(.overclock) }
     }
 
-    /// A machine on the rules with jobs. `hub.jobs` has two job slots and no job, `hub.closed` stands one step after Data Center, `hub.choice` can choose its first Breakthrough, and `hub.skills` has every branch open and nothing learned.
+    /// A machine on the rules with jobs. `hub.jobs` has two job slots and no job, `hub.closed` stands one step after Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open and nothing learned.
     private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
         let g = Growth(c), stage = ["hub.closed": "dataCenter", "hub.choice": "quantumComputer"][name] ?? "edgeNetwork"
-        let rungs = g.ladder, count = rungs.firstIndex { $0.stage == stage && $0.number == 1 }! + 1, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)]
+        let rungs = g.ladder, count = name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == 1 }! + 1, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)]
         let parts = ["dataCenter": "2000000000000", "edgeNetwork": "60000000000000"][stage] ?? "3000000000000000000"
         try await store.change { r in
             var s = r.state
@@ -198,6 +198,7 @@ extension Game {
             if name == "hub.choice" { n.challengesDone = c.challenges.map(\.item) }
             else if let one = c.challenges.first(where: { s.has($0.from) }) { n.challenge = .init(item: one.item, goal: one.operations + "000", done: "0") }
             s.networks = n
+            if name == "hub.stage" { s.operations = Digits.subtract(next.operations, "1") }
             let learned = name == "hub.jobs" ? ["lanes", "secondJob"] : []
             s.skills = g.skills.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) }
             r.state = s; r.pictured = stage; r.since = .init(tick: 0, operations: s.operations)
