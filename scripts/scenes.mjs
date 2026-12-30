@@ -5,7 +5,8 @@ import { deflateSync } from 'node:zlib'
 
 const W = 192, H = 154, folder = new URL('../ios/Sources/SiliconGame/Resources/Arcade/', import.meta.url)
 const names = { dataCenter: 'hall', edgeNetwork: 'road', computeGrid: 'orbit', quantumComputer: 'cold', neuralNetwork: 'mind',
-  artificialIntelligence: 'books', generalIntelligence: 'garden', superintelligence: 'tower', autonomousFactory: 'works', planetaryNetwork: 'sea', planetaryComputer: 'globe' }
+  artificialIntelligence: 'books', generalIntelligence: 'garden', superintelligence: 'tower', autonomousFactory: 'works', planetaryNetwork: 'sea', planetaryComputer: 'globe',
+  orbitalComputer: 'dock', lunarGrid: 'crater', dysonSwarm: 'star', matrioshkaBrain: 'shells', interstellarNetwork: 'gulf' }
 const page = readFileSync(new URL('../docs/ideas/networks-scenes.html', import.meta.url), 'utf8'), from = page.indexOf('const SCREEN='), start = page.indexOf('const SCENES=', from)
 // The end of the object that holds the scenes, without the rest of the page.
 let end = page.indexOf('{', start), depth = 0

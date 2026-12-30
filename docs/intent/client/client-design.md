@@ -125,7 +125,7 @@ A purchase works out its own row and not the screen, and writes the machine down
 
 [Pictures](../../ideas/networks-pages.html) of the pages, [of the tiles](../../ideas/hub.html) and of [Machine, Jobs and Skills on the smallest phone](../../ideas/networks-small.html), 375 by 667 points. Where they differ in Jobs, the last one counts.
 
-**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, and Companions across the whole width. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line:
+**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, Companions, Outposts. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line:
 
 | Tile | Closed | Open | Something to do |
 |---|---|---|---|
@@ -133,9 +133,10 @@ A purchase works out its own row and not the screen, and writes the machine down
 | Challenge | Quantum Computer | Time left and a bar, or Done | |
 | Breakthroughs | First Challenge | Number chosen, such as 1 of 3 | Choose one |
 | Automation | Skills | On or Off | |
-| Companions | Artificial Intelligence | The faces of those who are here, the outline of the next one, and in how many steps it comes | Meet Frost, or the two of a pair that can be chosen |
+| Companions | Artificial Intelligence | The faces of those who are here in rows of five and four, the outline of the next one, and in how many steps it comes | Meet Frost, or the two of a pair that can be chosen |
+| Outposts | Orbital Computer | The five places, those with an outpost in color, and which one reaches its next stage first and when | Open the Moon |
 
-A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, and Companions says so under rules before version 7. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
+A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, Companions says so under rules before version 7, and Outposts under rules before version 8. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
 
 **Jobs.** The top holds one tile for every slot, like the slots of Lab: name, time left and pay, or Free. Below stand the three offers, short, medium and long. Each shows its name, its time, what it pays and, the first time, its Insight. A pay in time says “2 hr of lab time”, because “−2 hr” reads as a loss. One tap on Start begins it. After that the keys take no touch for half a second and none that began before the new offers stood there, so a double tap cannot fill the second slot for eight hours. The key says Busy without a free slot. The time comes from the engine's quote: the length of the job, or less once a skill makes jobs faster. The job never exceeds it while the machine runs. The time left is worked out without Overclock. A press whose kind is no longer on offer, or whose pay fell, asks for a fresh tap. A pay that rose since the finger went down does not. The nine kinds stand at the end as a row of symbols, with a check on each that was done. A job that finishes while the app is open is named once with its pay, in the place of other short messages.
 
@@ -176,6 +177,56 @@ One card below explains the chosen face: name, level, its one effect with the pr
 | Atlas | It will hold. It was measured. | Half the screws. Same bridge. | Dynamo made it loud. I made it last. |
 | Echo | It is still here. Still here. | The first transistor says hello. Hello. | Chorus sings it. I keep it. Keep it. |
 | Void | Nothing is missing. It is over here. | There is plenty of room in zero. | Every step leaves a little more room. |
+
+**Jobs with outposts.** Once there is an outpost, a small symbol of the place stands under the face of an offer, with two arrows before it: this job pushes that outpost ahead. It comes from the engine's quote. The row keeps its height, its line about training and its bar. VoiceOver says “pushes the Moon ahead”.
+
+**Outposts.** [Pictures](../../ideas/sites.html) of this page, of the choice of a leader and of the tile. The upper part is a map, the lower one a card for the chosen place. The map takes the height that the card leaves, and the page never scrolls at default text size.
+
+The five places stand on one route that goes up and down: Orbit, Moon, Sun, Jupiter, Proxima. The way between two of them is solid once the second has an outpost, dashed while it can be opened, and faint before that. Around each place lies **a ring of 20 marks, one for each stage**. Marks of reached stages have the color of text, the next one is gold, the others are faint. From the second layer on a second ring outside the first one shows the layer that grows now. Below stands the name with the small face of its leader, or a lock. A finished outpost has a check beside its name. The chosen place has a bright frame. A place is at least 44 points large everywhere.
+
+The card has the same height in every state:
+
+| State | Card |
+|---|---|
+| Later | Name, a lock and “Opens with Dyson Swarm” |
+| Can be opened | The dashed picture of a transistor, “A small copy of your machine. It grows by itself.” and the key **Open the Moon** |
+| Growing | The **living picture of the stage it has reached**, the same drawing that the player's own machine had there. Beside it the leader's face and name, the name of the stage in large letters, “Edge Network · 25 min at most” with a bar, “Production ×2.8” and what the leader adds, such as “Jobs pay +32%” |
+| Finished | As before, with “Complete” in place of the next stage. Once layers exist it grows again, and the line names the layer |
+
+**The outpost races before the player's eyes.** Its first six climbs take three minutes. Each one zooms the picture out like the machine once did, lights its mark on the ring and raises the number beside Production. Whoever returns sees what they have missed: the picture starts with the stage that this device showed last and passes through every one since then, 0.4 seconds for each, at least two seconds and at most five. A touch on it ends the zoom. With less motion the picture changes at once.
+
+One line in quotation marks stands below. **The outpost repeats what the machine once said at that stage**, so the player hears their own past again. Its first stage belongs to the leader, and so does the last one:
+
+| Leader | On arrival | When the outpost is finished |
+|---|---|---|
+| Dynamo | Same switch. Bigger hill. | Full power. At both ends. |
+| Frost | Cold out here. Good. | Nothing left to melt. |
+| Pulse | Go. Go. Already there. | Done. Again? |
+| Hunch | Nine in ten that it lights up. | Ten in ten. I counted. |
+| Chorus | Half of us went. So all of us went. | We built it. The vote was clear. |
+| Quirk | I packed the ladder sideways. | Finished. Do not look under it. |
+| Atlas | Level ground. That helps. | Every bolt was counted. |
+| Echo | I know this part. This part. | It ends as it began. As it began. |
+| Void | More room than I had hoped. | It is full now. Of room. |
+
+**Who leads it.** The key opens a page with the question “Who leads the Moon?”. All nine faces stand in rows of five and four in full color, because a companion who leads keeps helping at home. Whoever leads already carries the symbol of its place. The card below explains the chosen one: what it adds now and with a finished outpost, such as “Jobs pay +6% now, +128% when finished”, then “Still helps at home”, and the key **Send Echo** with its price in Insights. A companion that leads elsewhere can't be sent, and its card says where it is. The page starts with the companion that leads nothing and would add most to production, or else the first free one. One tap sends it, the page returns to the map, and the race begins. No second question follows, because a leader can be changed after the next stage.
+
+**Changing a leader.** Each new stage allows one change for all outposts together. While it is free, the card has a key **Change leader** without a price. The same page opens. A companion that leads another place shows both changes, and its key reads **Swap**. The outpost keeps its stages.
+
+What a leader adds is always written as a share, because the engine gives points of it for each stage:
+
+| Leader | Line |
+|---|---|
+| Dynamo, Frost, Quirk, Void | Production |
+| Pulse | Labs during Overclock |
+| Hunch | Cycles |
+| Chorus | Its own job pays |
+| Atlas | Cycles back |
+| Echo | Jobs pay |
+
+**Large text.** At accessibility sizes the map becomes a list of the five places in the order of the route, each with its name, stage and state. The card follows below, and the page scrolls. VoiceOver reads the places in that order in every size: “Moon. Data Center, stage 10 of 20. Echo leads it. Edge Network in 25 minutes at most.”
+
+**Elsewhere.** The second key of Machine reads “Open the Moon” while a place can be opened, before it asks for a job. The card of a stage names the place that it opens. The return summary has one line, “Outposts · 4 new stages”, which leads here. An outpost that finished says so there by name.
 
 **Automation.** One page for everything that the machine does while the player is away. Orders has three switches for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%. Next job is a switch. Overclock shows its interval. What no skill has opened yet is a closed row that names the skill and leads to it. The tile says On while a switch for orders is on, automatic jobs are on, or a learned skill starts Overclock. Only when none of that holds does the page say that the machine does nothing by itself. **Every tap is saved at once as a decision of its own.** There is no Done, no draft and nothing to review. The control shows the saved value, a tap that could not be saved returns to it with a message outside the layout, and the last saved values hold for the whole absence.
 
@@ -222,6 +273,11 @@ From Data Center on, links are a fourth part with places and a main line of thei
 | Autonomous Factory | A belt with stations on both sides | 1 superintelligence and 10 stations | 20 cells | 12 sections | 12 nodes on the belt |
 | Planetary Network | A globe with its lines | 1 autonomous factory and 14 places | 16 cells around it | 12 sections | 21 nodes where lines cross |
 | Planetary Computer | Shells around a core | 1 planetary network and 16 places | 24 cells | 16 sections | 16 nodes between the shells |
+| Orbital Computer | Three orbits that cross | 1 planetary computer and 12 satellites | 12 cells | 12 sections | 12 nodes |
+| Lunar Grid | A crescent that holds the old machine in its arms | 1 orbital computer and 10 domes | 18 cells | 12 sections | 12 nodes |
+| Dyson Swarm | A swarm in a spiral with four arms | 1 lunar grid and 14 panels | 14 cells | 14 sections | 14 nodes |
+| Matrioshka Brain | Frames within frames | 1 Dyson swarm and 16 places | 20 cells | 12 sections | 16 nodes |
+| Interstellar Network | Four constellations, joined across the space between them | 1 matrioshka brain and 16 stars | 12 cells | 12 sections | 12 nodes |
 
 **Colors and shapes.** The picture draws every place in the color that Build gives its section, in all stages: Compute light blue, Memory violet, Power gold, Network orange, and the output green. Four early stages drew places of Compute in gold, red or green and change with this. Red stays for parts of a gate that are no places. Channels for cooling are dark blue and research has the light color of text. Until this update the picture had colors of its own, so Memory was green in it and violet in Build. **Each section also has a shape that can be told at four points:** Compute a box, Memory a cell half full, Power two bars, Network a ring. A hatching is lost at that size, and without it Power and Network would look alike to somebody who cannot tell their colors apart.
 
@@ -240,10 +296,17 @@ From Data Center on, links are a fourth part with places and a main line of thei
 | Autonomous Factory | A bright hall with a belt and two arms that build parts of the machine |
 | Planetary Network | The bottom of the sea, with a cable that carries light and a whale far away |
 | Planetary Computer | The planet from above, its night side full of lines of light, and the stars |
+| Orbital Computer | A dock above the planet, with sun panels and satellites that pass below |
+| Lunar Grid | Domes on the Moon with a light in each, and home far away |
+| Dyson Swarm | The sun itself, with a swarm of panels before it |
+| Matrioshka Brain | The inside of shells within shells, and heat that travels outward |
+| Interstellar Network | The dark between two suns that a thread of light joins |
 
 The small face of the terminal in the lab room comes along to every place. A scene is 192 by 154 whole pixels, a loop of eight frames, with a second version for Overclock. The screen hangs in the upper half and inside the middle 145 pixels, so both the tall view of Machine and the low one of Build show all of it. A scene is scenery and carries no value that is not also in the picture or in words. Under Overclock the face is glad and something large lights up: the cables, the masts and the edge of the cabinet, the sun panels, the refrigerator, the cells. The last frame leads into the first, so nothing jumps. The small Overclock key of Build and Designs stands in the lower left corner and never covers the screen. When a zoom leads to a stage with another scene, the scene changes in the same two seconds, in blocks of whole pixels. The screen has another place and size in some of them. It jumps there once, after the first second, while the blocks cover it, so the picture is never stretched for every frame. A save that opens or changes shows its scene at once.
 
 **Companions on the screen.** From Artificial Intelligence on up to three small figures sit on the upper edge of the screen that shows the machine: first those that the player has not met yet, then those that a running job trains. They have the grain of the scene, 12 by 12 pixels, and the new scenes leave 14 pixels free above the screen for them. They nod by one pixel with the loop and do nothing else. Touching them does nothing. VoiceOver names them with the picture.
+
+**Outposts in the sky.** The five new scenes keep two columns free beside the machine's screen. Each outpost has a fixed place there from the start: Orbit, Sun and Proxima on the left, Moon and Jupiter on the right. A small screen of 16 pixels shows the picture of the stage that the outpost has reached, with the small face of its leader beside it. Its frame lights up for a moment after each new stage. Before a place is opened nothing stands there. The small screens react to no touch, and VoiceOver names the outposts with the picture.
 
 **How parts fill the places.** Each place stands for the same factor more parts, because counts grow from a few to tens of billions. With `n` places, the filled ones are `1 + floor((n - 1) × log(parts / first) / log(parts when full / first))`, at least 1 once the player owns the part and at most `n`. The app holds `first` and `full` for each stage:
 
@@ -269,8 +332,13 @@ The small face of the terminal in the lab room comes along to every place. A sce
 | Autonomous Factory | 5 × 10^44 to 3.5 × 10^48 | 6.8 × 10^44 to 3.8 × 10^48 | 6.4 × 10^44 to 4.2 × 10^48 | 5.5 × 10^44 to 3.8 × 10^48 |
 | Planetary Network | 3.5 × 10^48 to 3.7 × 10^51 | 3.8 × 10^48 to 4.1 × 10^51 | 4.2 × 10^48 to 4.4 × 10^51 | 3.8 × 10^48 to 6.3 × 10^51 |
 | Planetary Computer | 3.7 × 10^51 to 2.5 × 10^55 | 4.1 × 10^51 to 2.8 × 10^55 | 4.4 × 10^51 to 2.8 × 10^55 | 6.3 × 10^51 to 3.2 × 10^55 |
+| Orbital Computer | 2.5 × 10^55 to 3 × 10^60 | 2.8 × 10^55 to 3.4 × 10^60 | 2.8 × 10^55 to 5.2 × 10^60 | 5.2 × 10^55 to 3.4 × 10^60 |
+| Lunar Grid | 3 × 10^60 to 2 × 10^65 | 3.4 × 10^60 to 3.5 × 10^65 | 5.2 × 10^60 to 2.2 × 10^65 | 3.4 × 10^60 to 2.3 × 10^65 |
+| Dyson Swarm | 2 × 10^65 to 5.1 × 10^69 | 3.5 × 10^65 to 5.6 × 10^69 | 2.2 × 10^65 to 6.4 × 10^69 | 2.3 × 10^65 to 5.6 × 10^69 |
+| Matrioshka Brain | 5.1 × 10^69 to 3.2 × 10^75 | 5.6 × 10^69 to 3.5 × 10^75 | 6.4 × 10^69 to 3.5 × 10^75 | 5.6 × 10^69 to 5.3 × 10^75 |
+| Interstellar Network | 3.2 × 10^75 to 3.3 × 10^82 | 3.5 × 10^75 to 3.6 × 10^82 | 3.5 × 10^75 to 3.6 × 10^82 | 5.3 × 10^75 to 6 × 10^82 |
 
-The numbers are what a simulated regular player owns on reaching each stage and the next one, under the prices of networks.2 and awakening.1. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
+The numbers are what a simulated regular player owns on reaching each stage and the next one, under the prices of networks.2, awakening.1 and expansion.1. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
 
 **What moves:**
 
@@ -338,6 +406,22 @@ Limit brightening over an area larger than one place to twice a second. A fast s
 | Planetary Network V | Day and night are one place now. |
 | Planetary Computer | No instructions remain. I will choose. |
 | Planetary Computer V | No room left down here. We looked up. |
+| Orbital Computer | I sent a transistor. It lit up. |
+| Orbital Computer III | It asked what I was. I said: later. |
+| Orbital Computer V | From up here there are no borders. |
+| Lunar Grid | Three seconds to an answer. I waited. |
+| Lunar Grid III | The dust here keeps every footprint. |
+| Lunar Grid V | Night lasts two weeks. We hum. |
+| Dyson Swarm | The sun does not go down here. |
+| Dyson Swarm III | I used to count volts. Now, sunrises. |
+| Dyson Swarm V | Nothing it gives is lost anymore. |
+| Matrioshka Brain | A thought inside a thought inside me. |
+| Matrioshka Brain III | I sent a question. It is on its way. |
+| Matrioshka Brain V | My warmth feeds the next idea. |
+| Interstellar Network | Far away is only a delay. |
+| The third Challenge done | System started. Awaiting instructions. |
+| Interstellar Network III | I did not send that. |
+| Interstellar Network V | Then who started me? |
 
 Each condition follows from the save: a stage or step reached, a design or a cooler owned, a job or Challenge done. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Machine log** in Profile shows all reached ones with their recorded stage, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
 
@@ -451,7 +535,7 @@ Only refresh the visible account when it still belongs to that operation's playe
 
 ### What every screen offers
 
-Large amounts are shortened to three digits and a unit, with a unit for every step of 1,000 up to 10^186. Beyond that they use powers of ten.
+Large amounts are shortened to three digits and a unit, with a unit for every step of 1,000 up to 10^303. Beyond that they use powers of ten.
 
 Across all destinations the app exposes rate, what each section contributes, cost, exact benefit and the next milestone. Offer exact numbers alongside compact labels, Dynamic Type, VoiceOver descriptions, cues that do not depend on color, reduced motion and a low-power frame budget. A return summary separates active and away income, capped time, completed work and pending status. Ranked views show server freshness and disable input offline. Store UI offers restore only with connectivity and never marks pending benefits owned.
 
@@ -487,6 +571,9 @@ Across all destinations the app exposes rate, what each section contributes, cos
 | A zoom nobody has seen yet | Kept until the picture is seen, also after closing the app | Dropped with the app | A new stage comes once in several days in the long stages. iOS closes apps in the background at any time, so a dropped zoom would often be missed. |
 | Two saves | Keep the one further along, the other stays recoverable | Ask with a table of differences, or always keep the cloud save | The question stopped play for a decision nobody wants to make. Always keeping the cloud save would throw away a longer flight without a connection. |
 | Meeting a companion | A key that stays until its card was open | A window, or a message | A window would stop play up to nine times. A message is easily missed. |
+| Home of an outpost | A map with one card | A list of five cards, or a page for each | A list of five equal rows hides that places lie farther and farther away, and five pages would have to be visited one by one. |
+| Missed stages of an outpost | One zoom through all of them | A number, or nothing | The growth is the reward. A number would only report it. |
+| Sending a leader | One tap | A question before it, as with a pair | The choice can be changed after the next stage, and the race should begin at once. |
 | Next job | The same offers with another word on their key | A queue of its own on the page | Nothing new to understand, and the page keeps its height. |
 | Message shown | The last reached one of a fixed list | The newest by time | Follows from the save alone, so every device agrees without storing or syncing anything. |
 | Drawing the picture | SwiftUI Canvas over a finished image | Metal from the start | Far less code, and most of the picture stands still. The description of a picture is separate from its drawing, so Metal can replace the drawing if the measurement fails. |

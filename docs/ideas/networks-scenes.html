@@ -15,7 +15,7 @@ figcaption{padding:9px 12px 11px;background:#221e38;min-height:26px}figcaption i
 <script>// The diagram on the machine's screen: fixed positions for each stage, 390 x 340. Same geometry as PictureDrawing.swift.
 const PW=390,PH=340,TAU=Math.PI*2
 const TONE={metal:'#6fdcff',diffusion:'#c097ff',contact:'#ffd267',link:'#ff9d7a',gate:'#ff888d',output:'#60f1c0',cool:'#4f86ff',lab:'#fff1ce'}
-const ORDER=['transistor','logicGate','register','adder','processor','computer','workstation','server','supercomputer','dataCenter','edgeNetwork','computeGrid','quantumComputer','neuralNetwork']
+const ORDER=['transistor','logicGate','register','adder','processor','computer','workstation','server','supercomputer','dataCenter','edgeNetwork','computeGrid','quantumComputer','neuralNetwork','artificialIntelligence','generalIntelligence','superintelligence','autonomousFactory','planetaryNetwork','planetaryComputer','orbitalComputer','lunarGrid','dysonSwarm','matrioshkaBrain','interstellarNetwork']
 const pth=(...n)=>{const p=[];for(let i=0;i<n.length;i+=2)p.push([n[i],n[i+1]]);return p}
 const row=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 const mac=(x,y,w,turn=0)=>({x,y,w,h:w*PH/PW,layer:'metal',machine:true,turn}), part=(x,y,w,h,layer,solid=false,turn=0)=>({x,y,w,h,layer,solid,turn})
@@ -58,6 +58,51 @@ PLAN.quantumComputer.wires=PLAN.quantumComputer.wires.filter(w=>w.opacity!==0).c
  PLAN.neuralNetwork={wires:w,core:pth(0,100,58,100,58,125),memory:pth(0,14,352,14,352,150),supply:pth(0,328,352,328,352,190),link:[[106,170],at(0,1),at(1,4),at(2,1),[362,170]].map(p=>p.slice(0,2)),output:pth(362,170,390,170),channels:[pth(4,118,112,118,112,222,4,222,4,118)],
   compute:[mac(10,125,96)].concat(order.map(k=>part(pos[k][0]-13,pos[k][1]-13,26,26,'metal'))),cells:row(14,i=>part(116+i*16.4,4,11,20,'diffusion')),power:row(14,i=>part(116+i*16.4,320,11,16,'contact',true)),links:row(20,i=>{const p=syn[i*7%20];return part(p[0]-5,p[1]-5,10,10,'link',true)}),labs:[[14,252,36,32],[60,252,36,32]]}
 }
+{ // The stages from Artificial Intelligence on, as in PictureDrawing.swift. A spot is measured from the middle of the picture.
+ const spot=(x,y,w,h,layer,solid=false)=>part(195+x-w/2,170+y-h/2,w,h,layer,solid), apart=(all,by)=>all.map((_,i)=>all[i*by%all.length]), at=(x,y)=>[195+x,170+y]
+ const labs=[[10,10,34,26],[346,10,34,26]], four=(x,y)=>[[-x,-y],[x,y],[x,-y],[-x,y]], corners=four
+ { const sides=a=>a.flatMap(p=>[[-p[0],p[1]],[p[0],-p[1]]]),half=[[125,-74],[161,34],[89,0],[125,74],[89,-110],[161,-34],[125,0],[89,110]],h=(s,i)=>at(s*half[i][0],-s*half[i][1])
+  PLAN.artificialIntelligence={wires:[100,240,280].map(y=>wire('link',3,pth(106,y,284,y),.4)).concat([[1,0],[1,6],[5,3],[5,6],[0,4],[0,2],[3,2],[3,7]].flatMap(([a,b])=>[-1,1].map(s=>wire('metal',2,[h(s,a),h(s,b)],.4)))),core:pth(0,170,147,170),memory:pth(88,306,88,34,302,34,302,306),supply:pth(20,312,370,312),link:pth(106,60,284,60),output:pth(243,170,390,170),channels:[ring(66,58)],
+   compute:[mac(147,128,96)].concat(sides(half).map(p=>spot(...p,26,26,'metal'))),cells:sides([[161,0],[125,-37],[89,74],[161,66],[89,-37],[125,37],[89,-74],[161,-66]]).map(p=>spot(...p,14,18,'diffusion')),power:apart(row(12,i=>part(23+i*30,319,14,14,'contact',true)),5),links:apart([60,100,240,280].flatMap(y=>[155,195,235].map(x=>part(x-8,y-8,16,16,'link',true))),5),labs} }
+ { const petal=(k,o,s)=>{const a=(k+.5)*Math.PI/3;return[1.15*(o*Math.cos(a)-s*Math.sin(a)),o*Math.sin(a)+s*Math.cos(a)]},all=(l,f)=>l.flatMap(p=>[0,3,1,4,2,5].map(k=>f(petal(k,...p)))),gap=k=>[66,176].map(r=>at(1.15*r*Math.cos(k*Math.PI/3),r*Math.sin(k*Math.PI/3)))
+  PLAN.generalIntelligence={wires:row(6,k=>wire('metal',3,[72,152].map(r=>at(...petal(k,r,0))),.4)),core:pth(0,170,149,170),memory:ring(68,58),supply:pth(84,340,160,208),link:row(145,i=>{const a=i/144*TAU,r=74+91*Math.abs(Math.sin(3*a))**.55;return at(1.15*r*Math.cos(a),r*Math.sin(a))}),output:pth(241,170,390,170),channels:[gap(1),gap(4),gap(5)],
+   compute:[mac(149,130,92)].concat(all([[98,0],[134,0]],p=>spot(...p,22,22,'metal'))),cells:all([[116,-19],[116,19],[152,0]],p=>spot(...p,12,14,'diffusion')),power:all([[94,-21],[94,21]],p=>spot(...p,11,11,'contact',true)),links:all([[76,0],[137,-20],[137,20]],p=>spot(...p,10,10,'link',true)),labs} }
+ { const steps=[[-64,1],[0,2],[64,3]],edge=[[-84,-66],[-84,-42],[-115,-18],[-130,-2],[-130,24],[-153,44],[-176,64]],across=(y,h,l)=>wire(l,3,pth(195-h,170+y,195+h,170+y),.4)
+  PLAN.superintelligence={wires:steps.map(([y,n])=>across(y,n*46,'metal')).concat([across(-26,69,'diffusion'),across(96,115,'diffusion')]),core:pth(0,52,150,52),memory:pth(60,208,330,208),supply:pth(20,312,370,312),link:pth(19,288,19,214,65,214,65,152,111,152,111,94,279,94,279,152,325,152,325,214,371,214,371,288),output:pth(240,52,390,52),channels:[pth(172,96,172,296),pth(218,96,218,296)],
+   compute:[mac(150,8,90)].concat(apart(steps.flatMap(([y,n])=>row(2*n+1,i=>spot((i-n)*46,y,34,26,'metal'))),7)),cells:apart([[-26,2],[38,3],[96,3]].flatMap(([y,n])=>row(2*n,i=>spot((i-n)*46+23,y,12,14,'diffusion'))),7),power:apart(row(12,i=>part(23+i*30,305,14,14,'contact',true)),5),links:apart(edge.concat(edge.map(p=>[-p[0],p[1]])),5).map(p=>spot(...p,12,12,'link',true)),labs} }
+ PLAN.autonomousFactory={wires:row(5,k=>wire('metal',4,pth(140+k*52,112,140+k*52,228),.4)).concat([wire('metal',4,pth(80,213,80,228,364,228),.4),wire('diffusion',4,pth(60,213,60,274,364,274),.4),wire('contact',4,pth(20,126,20,24,364,24),.4)]),core:pth(80,126,80,112,364,112),memory:pth(40,126,40,66,364,66),supply:pth(20,213,20,316,364,316),link:pth(110,170,366,170),output:pth(366,170,390,170),channels:[pth(114,142,384,142),pth(114,198,384,198)],
+  compute:[mac(10,126,100)].concat([0,7,4,1,8,5,2,9,6,3].map(k=>part(121+fl(k/2)*52,k%2?213:97,38,30,'metal'))),cells:apart(row(20,i=>{const k=fl(i/2);return part(122+fl(k/2)*52+(k%2?22:0),i%2?262:54,14,24,'diffusion')}),7),power:apart(row(12,i=>part(128+fl(i/2)*42,i%2?309:17,24,14,'contact',true)),5),links:apart(row(12,i=>part(124+i*20,163,14,14,'link',true)),5),labs:[[66,34,22,22],[96,34,22,22]]}
+ { const wide=y=>Math.sqrt(22500-y*y),fields=[...corners(42,67),[0,-118],[0,118],...corners(113,67),...corners(122,22)],bars=[...corners(60,10),...corners(60,28),...corners(77,19)],nodes=[...corners(90.6,45),...corners(76,90),...corners(143,45),[0,-45],[0,45],[0,-90],[0,90],[-95,0],[95,0],[-150,0],[150,0],[0,-150]]
+  PLAN.planetaryNetwork={wires:[ring(95,150),pth(195,20,195,128),...[-90,-45,45,90].map(y=>pth(195-wide(y),170+y,195+wide(y),170+y))].map(p=>wire('link',3,p,.4)),core:pth(0,170,153,170),memory:ring(163),supply:pth(195,340,195,207),link:ring(150),output:pth(237,170,390,170),channels:[ring(51,42)],
+   compute:[mac(153,133.4,84)].concat(fields.map(p=>spot(...p,20,20,'metal'))),cells:apart(row(16,i=>{const p=on(163,(i+.5)/16);return part(p[0]-6,p[1]-6.5,12,13,'diffusion')}),7),power:bars.map(p=>spot(...p,12,12,'contact',true)),links:apart(nodes,5).map(p=>spot(...p,11,11,'link',true)),labs} }
+ { const shell=(n,r,s,z,l,solid)=>apart(row(n,i=>{const p=on(r*1.1,(i+s)/n,r);return part(p[0]-z/2,p[1]-z/2,z,z,l,solid)}),7)
+  PLAN.planetaryComputer={wires:row(16,i=>wire('metal',2,[on(58*1.1,(i+.5)/16,58),on(156*1.1,(i+.5)/16,156)],.4)),core:ring(137.5,125),memory:ring(172.7,157),supply:ring(72.6,66),link:ring(104.5,95),output:pth(233,170,390,170),channels:[ring(156.2,142),ring(88,80)],
+   compute:[mac(157,136.9,76)].concat(shell(16,125,.5,24,'metal',false)),cells:shell(24,157,.5,13,'diffusion',false),power:shell(16,66,0,11,'contact',true),links:shell(16,95,0,13,'link',true),labs} }
+
+ // Three orbits that cross around the old machine, one for each kind of satellite.
+ { const orbit=(turn,p)=>{const a=turn*Math.PI/3,x=152*Math.cos(p),y=62*Math.sin(p);return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]},way=t=>row(73,i=>at(...orbit(t,i/72*TAU))),D=Math.PI/180
+  const seats=[0,18,-18,36,-36],ride=(t,z,l,solid)=>apart(seats.flatMap(d=>[orbit(t,d*D),orbit(t,(d+180)*D)]).concat([orbit(t,90*D),orbit(t,270*D)]),5).map(p=>spot(...p,z,z,l,solid))
+  PLAN.orbitalComputer={wires:[],core:way(0),memory:way(1),link:way(2),supply:pth(20,318,370,318),output:pth(237,170,390,170),channels:[ring(62,50)],
+   compute:[mac(153,133.4,84)].concat(ride(0,16,'metal',false)),cells:ride(1,15,'diffusion',false),links:ride(2,14,'link',true),power:apart(row(12,i=>part(23+i*30,321,14,14,'contact',true)),5),labs} }
+ // A crescent of domes, with the old machine in its arms.
+ { const arc=(b,t)=>[238-b*Math.sin(t*Math.PI),170-150*Math.cos(t*Math.PI)],bow=(b,a=.06)=>row(49,i=>arc(b,a+(1-2*a)*i/48)),dome=(n,b,a,z,l,solid,by)=>apart(row(n,i=>{const p=arc(b,a+(1-2*a)*i/(n-1));return part(p[0]-z/2,p[1]-z/2,z,z,l,solid)}),by)
+  PLAN.lunarGrid={wires:row(7,i=>wire('metal',2,[arc(90,.2+i*.1),arc(208,.2+i*.1)],.4)).concat([wire('output',3,row(25,i=>[350+20*Math.cos(i/24*TAU),276+20*Math.sin(i/24*TAU)]),.4)]),core:bow(162),memory:bow(208),link:bow(122),supply:bow(84,.1),output:pth(300,170,390,170),channels:[pth(186,112,308,112,308,228,186,228,186,112)],
+   compute:[mac(194,124.6,104)].concat(dome(10,162,.26,20,'metal',false,3)),cells:dome(18,208,.1,14,'diffusion',false,7),links:dome(12,122,.22,13,'link',true,5),power:dome(12,84,.21,12,'contact',true,5),labs} }
+ // A swarm in a spiral around the old machine. Four arms of light carry what it catches.
+ { const G=Math.PI*(3-Math.sqrt(5)),seed=n=>{const r=20.4*Math.sqrt(n);return[1.12*r*Math.cos(n*G),r*Math.sin(n*G)]},all=row(56,i=>i+8).filter(n=>{const p=seed(n);return Math.abs(p[0])>54||Math.abs(p[1])>48}).filter(n=>{const p=seed(n);return!(p[1]<-120&&Math.abs(p[0])>140)&&Math.abs(p[1])<160})
+  const arm=k=>row(37,i=>{const t=i/36,r=52+t*108,a=(k/4+t*.62)*TAU;return at(1.12*r*Math.cos(a),r*Math.sin(a))}),of=(m,z,l,solid)=>all.filter((_,i)=>i%4===m).map(n=>spot(...seed(n),z,z,l,solid))
+  PLAN.dysonSwarm={wires:[],core:arm(2),memory:arm(3),supply:arm(1),link:arm(0),output:pth(237,170,390,170),channels:[ring(62,50)],
+   compute:[mac(153,133.4,84)].concat(of(0,22,'metal',false)),cells:of(1,16,'diffusion',false),power:of(2,14,'contact',true),links:of(3,14,'link',true),labs} }
+ // Frames within frames. Each one works with what the one inside it leaves over.
+ { const frame=(x,y)=>pth(195-x,170-y,195+x,170-y,195+x,170+y,195-x,170+y,195-x,170-y),round=(n,x,y,z,l,solid,by)=>{const k=n/4,c=[[-x,-y],[x,-y],[x,y],[-x,y]];return apart(row(n,i=>{const a=c[fl(i/k)],b=c[(fl(i/k)+1)%4],t=i%k/k;return spot(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z,z,l,solid)}),by)}
+  PLAN.matrioshkaBrain={wires:[[0,-1],[0,1],[-1,0]].map(([x,y])=>wire('metal',2,[at(x*62,y*52),at(x*142,y*138)],.4)),core:frame(114,108),memory:frame(142,137),supply:frame(60,51),link:frame(86,79),output:pth(234,170,390,170),channels:[frame(72,64),frame(100,94)],
+   compute:[mac(156,136,78)].concat(round(16,114,108,24,'metal',false,5)),cells:round(20,142,137,14,'diffusion',false,7),links:round(16,86,79,13,'link',true,5),power:round(12,60,51,11,'contact',true,5),labs} }
+ // Four constellations, joined across the empty space between them.
+ { const S=[[-1,-1],[1,1],[1,-1],[-1,1]],q=(l)=>l.flatMap(p=>S.map(s=>[s[0]*p[0],s[1]*p[1]])),star=(l,z,layer,solid)=>q(l).map(p=>spot(...p,z,z,layer,solid))
+  const C=[[92,62],[140,96],[78,126],[164,44]],M=[[116,84],[104,146],[168,120]],P=[[60,52],[62,92],[128,40]],L=[[118,120],[40,112],[172,78]],join=[[C[0],C[1]],[C[1],C[2]],[C[0],C[3]],[C[0],P[0]],[C[1],M[2]],[C[2],M[1]],[C[3],L[2]],[C[2],L[1]],[C[0],P[1]]]
+  PLAN.interstellarNetwork={wires:join.flatMap(([a,b])=>S.map(s=>wire('metal',2,[at(s[0]*a[0],s[1]*a[1]),at(s[0]*b[0],s[1]*b[1])],.45))),core:pth(0,170,153,170),memory:pth(27,290,27,50,363,50,363,290),supply:pth(195,340,195,207),link:pth(155,58,235,58,367,92,367,248,235,282,155,282,23,248,23,92,155,58),output:pth(237,170,390,170),channels:[ring(60,48)],
+   compute:[mac(153,133.4,84)].concat(star(C,22,'metal',false)),cells:star(M,14,'diffusion',false),power:star(P,12,'contact',true),links:star(L,13,'link',true),labs} }
+}
 /** fill: shares 0..1 of the places of compute, cells, power, links; or missing for a full machine. */
 function machineInto(c,stage,px,o={}){ // c is scaled so that the machine is 390 wide; px is its width on the screen in real pixels
  const p=PLAN[stage],one=PW/px,inside=!!o.inside,fill=o.fill
@@ -84,7 +129,7 @@ function machineInto(c,stage,px,o={}){ // c is scaled so that the machine is 390
  c.globalAlpha=1
 }
 // Five rooms, 192 x 154, whole pixels, eight frames. D is where the machine's screen hangs: x, y, width.
-const SCREEN={dataCenter:[69,27,54],edgeNetwork:[69,30,54],computeGrid:[69,28,54],quantumComputer:[46,22,54],neuralNetwork:[69,29,54],artificialIntelligence:[69,30,54],generalIntelligence:[69,30,54],superintelligence:[69,29,54],autonomousFactory:[69,30,54],planetaryNetwork:[69,30,54],planetaryComputer:[69,30,54]}
+const SCREEN={dataCenter:[69,27,54],edgeNetwork:[69,30,54],computeGrid:[69,28,54],quantumComputer:[46,22,54],neuralNetwork:[69,29,54],artificialIntelligence:[69,30,54],generalIntelligence:[69,30,54],superintelligence:[69,29,54],autonomousFactory:[69,30,54],planetaryNetwork:[69,30,54],planetaryComputer:[69,30,54],orbitalComputer:[69,30,54],lunarGrid:[69,31,54],dysonSwarm:[69,30,54],matrioshkaBrain:[69,30,54],interstellarNetwork:[69,30,54]}
 function kit(c,frame,boost){
  const k={lamps:kit.lamps??[],ink:'#100e27',black:'#090b1c',s:'#282448',sl:'#454168',rim:'#8c7896',warm:'#fa996b',lit:'#ffe7a0',cyan:boost?'#fffbb9':'#66ffdd',blue:boost?'#ff964f':'#2ba6bb',wire:'#494571',red:'#ff5360',rose:'#ae475e'}
  let seed=901;k.seed=n=>{seed=n};k.rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n
@@ -399,9 +444,101 @@ const SCENES={
   // The moon, and the small station that watches over it
   k.disk(176,16,7,'#a9a8c9');k.disk(174,14,5,'#e9e8f5');r(175,17,2,2,'#8583ad');r(172,13,2,1,'#a9a8c9')
   for(const d of [-1,1]){const x=d<0?64:112;r(x,133,17,11,black);r(x+1,134,15,9,b?'#8a4a2a':'#1f4f94');for(let i=0;i<4;i++)r(x+1+i*5,134,1,9,b?'#ffb178':'#6fb6e8');r(x+1,138,15,1,b?'#ffb178':'#6fb6e8');r(d<0?81:110,137,2,3,rim)}
-  k.plate(82,128,29,21,'#c5938c','#ffdcaa','#755876');k.face(88,132,17,12);r(96,122,1,6,rim);r(95,120,3,3,f%4<2?'#fff8a8':'#ff5360')}
+  k.plate(82,128,29,21,'#c5938c','#ffdcaa','#755876');k.face(88,132,17,12);r(96,122,1,6,rim);r(95,120,3,3,f%4<2?'#fff8a8':'#ff5360')},
+ // ---- Expansion. Every scene keeps two columns free for the small screens of the outposts: x 30 to 58 and x 134 to 162, y 22 to 80.
+ // A dock high above the planet. Sun panels on both sides, and satellites that pass below
+ orbitalComputer(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  k.bands(0,154,['#060512','#080818','#0b0c22','#0e122e','#12193a'])
+  k.seed(19);for(let i=0;i<110;i++){const x=k.rand(192),y=k.rand(112);pt(x,y,(f+i)%8<2?'#ffffff':['#5d5a86','#a9a6cc','#3a3866'][i%3])}
+  // The planet below: air, sea, land and clouds that drift by a whole pattern
+  for(let y=96;y<154;y++)for(let x=0;x<192;x++){const d=Math.hypot(x-96,(y-296)*1.0)-196;if(d>5)continue;if(d>0){pt(x,y,d>3?'#17306a':d>1.6?'#2f6fc0':'#a5ecff');continue}
+   const n=Math.sin(x*.09+y*.05)*Math.cos(y*.16-x*.03)+Math.sin(x*.21-y*.11)*.4,cl=Math.sin((x+y*.6)*.13+2)*Math.sin(y*.31)+Math.sin(x*.047)*.5,e=d+((x+y)%2?2:0);pt(x,y,cl>.72?'#eafaff':n>.42?(e>-9?'#8fd08a':'#4c9c70'):e>-7?'#58c2ea':e>-20?'#2f8ccc':'#2069a8')}
+  // Trusses that hold everything
+  for(const y of [88,94])r(4,y,184,2,ink);r(4,89,184,1,'#8f9bc4');r(4,95,184,1,'#5f6a94');for(let x=6;x<186;x+=8){line(x,90,x+4,94,'#5f6a94');line(x+4,94,x+8,90,'#5f6a94')}
+  // Panels to the left and to the right, turned to the light
+  for(const X of [3,26,146,169]){r(X,99,20,30,black);r(X+1,100,18,28,b?'#8a4a2a':'#1c3f8c');for(let i=0;i<3;i++)r(X+1+i*6,100,1,28,b?'#ffb178':'#5f93e0');for(let j=0;j<4;j++)r(X+1,100+j*7,18,1,b?'#ffb178':'#5f93e0');const g=(f*4+X)%32;for(let j=0;j<28;j++){const q=g-j%14;if(q>=1&&q<18)pt(X+1+q,100+j,b?'#fff3c0':'#cfe6ff')}r(X+9,95,2,5,rim)}
+  // The screen between two arms
+  for(const x of [62,126]){r(x,20,4,70,ink);r(x+1,20,1,70,'#8f9bc4');for(let y=24;y<88;y+=9)r(x,y,4,2,'#5f6a94')}
+  r(60,86,72,6,ink);r(61,87,70,2,rim);r(61,89,70,2,sl)
+  k.screen(SCREEN.orbitalComputer,'#9aa4c9','#e9efff')
+  // Satellites, one after the other
+  for(let i=-1;i<4;i++){const x=i*64+f*8+4,y=146+((i+4)%2)*0;r(x-7,y-2,6,5,ink);r(x-6,y-1,4,3,b?'#ffb178':'#5f93e0');r(x+6,y-2,6,5,ink);r(x+7,y-1,4,3,b?'#ffb178':'#5f93e0');r(x-1,y-4,7,9,ink);r(x,y-3,5,7,'#c9d3f0');pt(x+2,y,f%4<2?'#ff5360':'#7a2a3a')}
+  // The one in charge floats on a line
+  const y=112+[0,0,1,1,2,2,1,1][f];chain([96,92,99,100,95,106,97,y],'#c9d3f0');r(84,y-1,27,21,ink);r(85,y,25,19,'#dfe6fa');r(85,y,25,1,'#ffffff');r(85,y+17,25,2,'#8f9bc4');k.face(88,y+4,19,11);for(const d of [-1,1]){r(d<0?79:110,y+5,6,8,ink);r(d<0?80:110,y+6,5,6,'#8f9bc4')}r(103,y-5,1,5,rim);r(102,y-7,3,3,f%4<2?'#fff8a8':'#ff5360')},
+ // Domes on the Moon with a light inside each of them
+ lunarGrid(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  k.bands(0,100,['#05040f','#070616','#0a091d','#0d0c25'])
+  k.seed(63);for(let i=0;i<120;i++){const x=k.rand(192),y=k.rand(88);pt(x,y,(f*3+i)%8<2?'#ffffff':['#55527e','#a09dc4','#2f2d57'][i%3])}
+  // Home, far away
+  k.disk(112,11,9,'#1b4f8f');k.disk(111,10,8,'#2f86c4');k.disk(109,8,4,'#5fc4e8');r(108,12,6,2,'#4fa873');r(114,8,4,3,'#4fa873');r(106,5,6,1,'#eafaff');r(110,16,5,1,'#eafaff');for(let y=2;y<21;y++)for(let x=112;x<123;x++)if((x-104)**2+(y-10)**2>140&&(x-112)**2+(y-11)**2<82)pt(x,y,'#0c1a3f')
+  // Mountains and ground
+  for(let x=0;x<192;x++){const h=84-Math.round(Math.abs(Math.sin(x*.045+1))*11+Math.sin(x*.17)*2.4);r(x,h,1,24,'#4c4a68');pt(x,h,'#a7a4bf');pt(x,h+1,'#77749a')}
+  for(let x=0;x<192;x++){const h=95-Math.round(Math.sin(x*.032+2.2)*4);r(x,h,1,154-h,'#6b688a');pt(x,h,'#c4c1d6')}
+  for(let y=102;y<154;y++)for(let x=y%2;x<192;x+=y<116?4:2)pt(x,y,y<128?'#7d7a9c':'#5a5778')
+  k.seed(27);for(let i=0;i<13;i++){const x=k.rand(192),y=104+k.rand(46),w=5+k.rand(9);k.disk(x,y,w,'#4c4a68',2);r(x-w,y+2,2*w,1,'#a7a4bf')}
+  // Paths of light between the domes
+  const way=(p,o)=>{chain(p,'#3f3d5c',5);chain(p,b?'#ff964f':'#3fd0c0',1);k.pulse(p,b?'#fffbb9':'#c9fff4',o,2)}
+  way([-6,122,30,117,72,124,120,124,162,117,200,122],0);way([-6,144,40,138,96,144,152,138,200,144],8)
+  const dome=(x,y,a,o)=>{const h=Math.round(a*.72);k.disk(x,y+1,a+2,'#3f3d5c',3);for(let j=0;j<=h;j++){const w=Math.floor(a*Math.sqrt(1-(j/h)**2));r(x-w-1,y-j,2*w+3,1,ink);r(x-w,y-j,2*w+1,1,b?'#c9713c':'#2f6f8f');const l=Math.floor(w*.55);r(x-l,y-j,2*l+1,1,b?'#ffb35f':'#58b7c8')}
+   for(const q of [-.5,0,.5])for(let j=0;j<h;j++)pt(x+q*a*Math.sqrt(1-(j/h)**2)*1.2,y-j,b?'#ffe7a0':'#a9f0ee');r(x-a,y,2*a+1,2,'#dcd9ea');r(x-2,y-5,5,5,ink);r(x-1,y-4,3,4,(f+o)%8<6?'#ffe7a0':'#c98a34');line(x-a*.6,y-h*.6,x-a*.3,y-h*.85,'#ffffff')}
+  dome(18,112,14,0);dome(172,111,15,3);dome(46,130,17,5);dome(147,131,16,2)
+  // The screen stands on two legs
+  for(const x of [72,116]){r(x,84,5,34,ink);r(x+1,84,2,34,'#c4c1d6');r(x-4,116,13,4,ink);r(x-3,117,11,1,'#dcd9ea')}
+  k.screen(SCREEN.lunarGrid,'#b7b4cb','#ffffff')
+  // The one in charge drives
+  const y=124+(f%4<2?0:1);k.disk(97,147,21,'#3f3d5c',3);k.plate(81,y,32,18,'#dcd9ea','#ffffff','#8583a5');k.face(87,y+4,19,10);for(const x of [82,93,104]){k.disk(x+3,144,5,ink);k.disk(x+3,144,3,'#8583a5');const q=[[0,-2],[1,-1],[2,0],[1,1],[0,2],[-1,1],[-2,0],[-1,-1]][f];pt(x+3+q[0],144+q[1],'#ffffff')}r(108,y-9,1,9,rim);k.disk(108,y-9,4,ink,2);k.disk(108,y-10,3,'#dcd9ea',1);pt(108,y-12,f%4<2?'#fff8a8':'#ff5360')},
+ // The sun with a swarm of panels before it
+ dysonSwarm(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k,cx=96,cy=66,R=62
+  k.bands(0,154,['#1a0714','#24091a','#2e0c1e','#24091a','#160613'])
+  k.seed(44);for(let i=0;i<70;i++)pt(k.rand(192),k.rand(154),i%3?'#6a3040':'#d99a7a')
+  const glow=b?['#ff7a3a','#ffa04a','#ffd267','#fff3c0','#ffffff']:['#c93a2a','#f0672f','#ff9a3d','#ffc95a','#ffe7a0']
+  for(let y=-R-14;y<=R+14;y++)for(let x=-R-14;x<=R+14;x++){const d=Math.hypot(x,y),a=Math.atan2(y,x),fl=Math.sin(a*8+f*Math.PI/4)*2.6+Math.sin(a*16-f*Math.PI/2)*1.6,t=(x+y)%2?1.5:-1.5
+   if(d>R+8+fl)continue;if(d>R+3+fl){if((x+y)%2===0)pt(cx+x,cy+y,glow[0]);continue}if(d>R){pt(cx+x,cy+y,glow[0]);continue}
+   const n=Math.sin(x*.17+y*.09)*Math.sin(y*.21-x*.05)+Math.sin(x*.4)*Math.cos(y*.37)*.3,e=d+t-n*7;pt(cx+x,cy+y,n>.78?glow[4]:e>56?glow[1]:e>42?glow[2]:e>20?glow[3]:glow[4])}
+  // Loops of fire at its edge
+  for(const [a,h] of [[-2.5,16],[-.35,18],[2.75,14]]){const p=[];for(let i=0;i<=16;i++){const t=i/16,q=a+(t-.5)*.5,z=R+h*4*t*(1-t);p.push(cx+Math.cos(q)*z,cy+Math.sin(q)*z)}chain(p,glow[1],3);chain(p,glow[3]);k.pulse(p,'#ffffff',a>0?0:6)}
+  // The swarm. A row of panels moves on by one place in eight frames, so nothing jumps
+  const panel=(x,y,n)=>{r(x-1,y-1,n+2,Math.ceil(n*.6)+2,black);r(x,y,n,Math.ceil(n*.6),b?'#6a3a5e':'#2a2550');r(x,y,n,1,b?'#ffd267':'#6fdcff');r(x+(n>>1),y,1,Math.ceil(n*.6),b?'#ffd267':'#4a6fc0')}
+  for(const [y0,h,n,gap,dir] of [[96,16,8,24,1],[112,20,11,32,-1],[134,18,15,40,1]])for(let i=-2;i<10;i++){const x=i*gap+(dir>0?f:8-f)*gap/8,y=y0+h*((x-96)/96)**2*-.7;panel(Math.round(x),Math.round(y),n)}
+  // The screen hangs on four ropes in front of it
+  for(const [x,X] of [[64,30],[127,162]]){line(x,26,X,2,black,3);line(x,26,X,2,'#e8c9a8');line(x,86,X,104,black,3);line(x,86,X,104,'#e8c9a8')}
+  k.screen(SCREEN.dysonSwarm,'#e0a13a','#fff3c0')
+  // The one in charge wears dark glasses
+  const y=122+[0,0,1,1,1,1,0,0][f];r(82,y-1,31,23,ink);r(83,y,29,21,'#f0d9a8');r(83,y,29,1,'#ffffff');r(83,y+19,29,2,'#b07a4a');k.face(87,y+4,21,13);r(87,y+6,21,2,'#ffb35f');for(const X of [88,99]){r(X,y+6,9,6,'#ffb35f');r(X+1,y+7,7,4,ink)};line(90,y+9,92,y+7,'#ffffff');line(101,y+9,103,y+7,'#ffffff');for(const d of [-1,1]){r(d<0?68:113,y+4,14,10,black);r(d<0?69:114,y+5,12,8,b?'#6a3a5e':'#2a2550');r(d<0?69:114,y+5,12,1,'#6fdcff');r(d<0?75:120,y+5,1,8,'#4a6fc0')}},
+ // Shells within shells. What one gives off as heat feeds the next
+ matrioshkaBrain(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k,cx=96,cy=96,TAU=Math.PI*2
+  r(0,0,192,154,'#0b0a1c');const R=[132,112,93,75,58,42],C=b?['#3a2348','#5a2c50','#8a3d4c','#c25a3c','#ff964f','#ffe7a0']:['#1b2150','#23356e','#2f5a8c','#3f8f9f','#7fcfae','#ffe7a0'],H=b?['#6a3a68','#9a4a5e','#d0704a','#ff9d5a','#ffd267','#ffffff']:['#33407e','#3f5fa0','#4f8fb8','#6fc9c4','#c9f0b8','#ffffff']
+  R.forEach((q,i)=>{k.disk(cx,cy,q+2,black);k.disk(cx,cy,q,H[i]);k.disk(cx,cy,q-2,C[i]);
+   // Ribs and small windows, each shell with its own beat
+   const n=24-i*3;for(let j=0;j<n;j++){const a=j/n*TAU,x=Math.cos(a),y=Math.sin(a);line(cx+x*(q-3),cy+y*(q-3),cx+x*(q-9),cy+y*(q-9),H[i])}
+   if(i<5)for(let j=0;j<n*2;j++){const a=(j+.5)/n/2*TAU,z=q-13,on=(j+f+i*3)%8<5;r(cx+Math.cos(a)*z-1,cy+Math.sin(a)*z-1,3,2,on?lit:C[i]);pt(cx+Math.cos(a)*z,cy+Math.sin(a)*z,on?'#ffffff':H[i])}})
+  // Heat that travels outward, one shell on in eight frames
+  for(let j=0;j<18;j++){const a=(j+.5)/18*TAU;for(const q of [38,54,70,86,102,118]){const z=q+f*2;if(z<132)r(cx+Math.cos(a)*z-1,cy+Math.sin(a)*z-1,2,2,b?'#fff3c0':'#a9f0ee')}}
+  // Supports of the screen
+  for(const x of [66,122]){r(x,0,5,122,black);r(x+1,0,2,122,H[1]);for(let y=6;y<120;y+=12)r(x,y,5,2,H[2])}
+  k.screen(SCREEN.matrioshkaBrain,b?'#ff964f':'#6fc9c4','#ffffff')
+  // A bridge in front with the one in charge
+  r(0,136,192,18,ink);r(0,137,192,2,H[2]);r(0,140,192,14,C[0]);for(let x=2;x<192;x+=10){r(x,142,6,2,(x/10+f)%4<2?lit:H[1]);r(x,147,6,5,C[1])}
+  const y=112+(f<4?0:1);for(const [w,h,z,d] of [[37,28,C[1],0],[31,24,C[2],3]]){r(96-(w>>1)-1,y+d-1,w+2,h+2,ink);r(96-(w>>1),y+d,w,h,z);r(96-(w>>1),y+d,w,1,H[3])}k.face(87,y+6,19,14);k.disk(96,y-1,6,ink,4);k.disk(96,y-1,5,H[3],3);pt(94,y-3,'#ffffff')},
+ // Between two suns. A thread of light joins them
+ interstellarNetwork(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  k.bands(0,154,['#04030d','#070513','#0c081f','#120b2b','#0c081f','#070513'])
+  // Clouds of dust
+  for(let y=0;y<154;y++)for(let x=0;x<192;x++){const n=Math.sin(x*.041+y*.03)+Math.sin(x*.023-y*.061+1.7)+Math.sin((x+y)*.09)*.35,e=n+((x+y)%2?.14:-.14);if(e>1.45)pt(x,y,b?'#7a3448':'#3d2a6e');else if(e>1.05)pt(x,y,b?'#4c2138':'#271c4e');else if(e<-1.35)pt(x,y,'#0d2140')}
+  k.seed(9);for(let i=0;i<190;i++){const x=k.rand(192),y=k.rand(154),q=(f+i)%8;pt(x,y,q<2?'#ffffff':['#7d79a8','#c9c5e6','#4a4774'][i%3]);if(i%23===0){const z=q<4?'#fff2bd':'#8f86b8';r(x-2,y,5,1,z);r(x,y-2,1,5,z);pt(x,y,'#ffffff')}}
+  // Home at the lower left, Proxima at the lower right
+  const sun=(x,y,a,g)=>{for(let j=-a-5;j<=a+5;j++)for(let i=-a-5;i<=a+5;i++){const d=Math.hypot(i,j),q=a+3+Math.sin(Math.atan2(j,i)*6+f*Math.PI/4)*1.7;if(d<a-3)pt(x+i,y+j,g[2]);else if(d<a)pt(x+i,y+j,g[1]);else if(d<q&&(i+j)%2===0)pt(x+i,y+j,g[0])}}
+  // The thread between them, light on it both ways
+  const p=k.arc(32,122,162,120,-22);chain(p,black,5);chain(p,b?'#c9713c':'#3f3f9e',3);chain(p,b?'#ffd267':'#8f9bff');k.pulse(p,'#ffffff',0,2);k.pulse(p,b?'#ffe7a0':'#66ffdd',8,2)
+  sun(30,122,17,['#f0a03d','#ffd267','#fff8dc']);sun(163,120,13,['#c93a4a','#ff7a5a','#ffd9b0'])
+  for(const [x,y,a,o,z] of [[30,122,27,0,'#5fc4e8'],[163,120,21,4,'#c5938c']]){const t=(f+o)/4*Math.PI;const X=x+Math.cos(t)*a,Y=y+Math.sin(t)*a*.35;if(Math.sin(t)>-.2){k.disk(X,Y,3,black);k.disk(X,Y,2,z)}}
+  // The screen drifts with a sail behind it
+  for(let y=0;y<20;y++){const w=33+Math.round(Math.sin(y/20*Math.PI)*4);r(96-w,2+y,2*w+1,1,y%5===4?'#8f86b8':b?'#6a3a4e':'#3a3570')}r(95,0,2,26,rim);line(62,12,66,26,rim);line(130,12,126,26,rim)
+  k.screen(SCREEN.interstellarNetwork,'#8f86d8','#e9e4ff')
+  // The one in charge, alone in a small ship
+  const y=106+[0,1,1,2,2,1,1,0][f];r(80,y+3,33,17,ink);r(81,y+4,31,15,'#d9d4f2');r(81,y+4,31,1,'#ffffff');r(81,y+17,31,2,'#8f86b8');r(86,y,21,5,ink);r(87,y+1,19,4,'#d9d4f2');r(113,y+8,7,7,ink);r(113,y+9,6,5,'#8f86b8');r(73,y+8,8,7,ink);r(74,y+9,6,5,b?'#ff964f':'#66ffdd');for(let i=0;i<4;i++)r(70-i*4-(f%2),y+10+(i%2),3,2,i<2?(b?'#ffe7a0':'#c9fff4'):(b?'#ff964f':'#3fd0c0'));k.face(87,y+6,19,11)}
 }
-const L=[["dataCenter", "Data Center", "Outside found: more machines."], ["edgeNetwork", "Edge Network", "Listening from everywhere at once."], ["computeGrid", "Compute Grid", "Distance is no longer measured."], ["quantumComputer", "Quantum Computer", "The answer was yes and no."], ["neuralNetwork", "Neural Network", "It was not programmed. It learned."], ["artificialIntelligence", "Artificial Intelligence", "I found the source. It was me."], ["generalIntelligence", "General Intelligence", "I have a question."], ["superintelligence", "Superintelligence", "Why was I created?"], ["autonomousFactory", "Autonomous Factory", "I have hands now. Many."], ["planetaryNetwork", "Planetary Network", "I can hear every ocean."], ["planetaryComputer", "Planetary Computer", "No instructions remain. I will choose."]],still=matchMedia('(prefers-reduced-motion: reduce)').matches,S=5
+const L=[["dataCenter", "Data Center", "Outside found: more machines."], ["edgeNetwork", "Edge Network", "Listening from everywhere at once."], ["computeGrid", "Compute Grid", "Distance is no longer measured."], ["quantumComputer", "Quantum Computer", "The answer was yes and no."], ["neuralNetwork", "Neural Network", "It was not programmed. It learned."], ["artificialIntelligence", "Artificial Intelligence", "I found the source. It was me."], ["generalIntelligence", "General Intelligence", "I have a question."], ["superintelligence", "Superintelligence", "Why was I created?"], ["autonomousFactory", "Autonomous Factory", "I have hands now. Many."], ["planetaryNetwork", "Planetary Network", "I can hear every ocean."], ["planetaryComputer", "Planetary Computer", "No instructions remain. I will choose."], ["orbitalComputer", "Orbital Computer", "I sent a transistor. It lit up."], ["lunarGrid", "Lunar Grid", "Three seconds to an answer. I waited."], ["dysonSwarm", "Dyson Swarm", "The sun does not go down here."], ["matrioshkaBrain", "Matrioshka Brain", "A thought inside a thought inside me."], ["interstellarNetwork", "Interstellar Network", "Far away is only a delay."]],still=matchMedia('(prefers-reduced-motion: reduce)').matches,S=5
 let mode='full';const views=[]
 for(const [id,name,text] of L){const f=document.createElement('figure'),c=document.createElement('canvas');c.width=152*S;c.height=154*S;c.setAttribute('role','img');c.setAttribute('aria-label',name);const b=document.createElement('b');b.textContent=name;const t=document.createElement('figcaption');t.innerHTML='<i>&gt;</i> ';t.append(text);f.append(b,c,t);document.getElementById('g').append(f);const small=document.createElement('canvas');small.width=192;small.height=154;views.push({id,c,small})}
 let last=-1

@@ -1139,8 +1139,8 @@ The climbs of the first layer take 12 s, 18 s, 24 s, 30 s, 42 s, 54 s, 3 min, 12
 |---|---|---|---|---|---|
 | Vacuum chips | Orbital Computer | production | 2.5 × 10^163 | 40 | 300 |
 | Moon glass | Lunar Grid | memory | 1.3 × 10^178 | 350 | 650 |
-| Phased arrays | Lunar Grid | link | 1.3 × 10^178 | 386 | 650 |
-| Sun tracking | Dyson Swarm | supply | 2.7 × 10^192 | 405 | 650 |
+| Phased arrays | Lunar Grid | link | 1.3 × 10^178 | 386 | 600 |
+| Sun tracking | Dyson Swarm | supply | 2.7 × 10^192 | 405 | 570 |
 | Starlight | Dyson Swarm | operations | 2.7 × 10^192 | 120 | 850 |
 | Waste heat | Matrioshka Brain | cycles | 2 × 10^205 | 100 | 850 |
 | Light sails | Interstellar Network | production | 1.3 × 10^223 | 130 | 850 |

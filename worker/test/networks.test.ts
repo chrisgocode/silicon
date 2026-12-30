@@ -88,13 +88,12 @@ describe('checking a rule 5 catalog', () => {
   const kinds: [string, Edit5, string][] = [
     ['part', none, 'core'], ['upgrade', none, 'clock'], ['design', none, 'copper'], ['project', none, 'cooling'], ['branch', none, 'networking'], ['skill', none, 'lanes'], ['kind of job', none, 'weather'], ['Challenge', none, 'firstThought'], ['Breakthrough', none, 'photonic']
   ]
+  const others: [string, (item: string) => Edit5][] = [
+    ['design', item => c => { c.designs.push(chip({ item })) }], ['kind of job', item => c => { c.tasks.kinds.push(folding({ item })) }], ['Breakthrough', item => c => { c.breakthroughs.push(mesh({ item })) }],
+    ['Challenge', item => c => { second(c, { item }); c.breakthroughs.at(-1)!.from = item }], ['skill', item => c => { c.tree.push(optical({ places: [[prism({ item })]] })) }]
+  ]
   // @spec CAT-PUB-050
-  test.each(kinds)('nothing else can have the ID of a %s', async (_kind, _edit, id) => {
-    for (const add of [
-      (item: string): Edit5 => c => { c.designs.push(chip({ item })) }, (item: string): Edit5 => c => { c.tasks.kinds.push(folding({ item })) }, (item: string): Edit5 => c => { c.breakthroughs.push(mesh({ item })) },
-      (item: string): Edit5 => c => { second(c, { item }); c.breakthroughs.at(-1)!.from = item }, (item: string): Edit5 => c => { c.tree.push(optical({ places: [[prism({ item })]] })) }
-    ]) await check('', add('novelty'), add(id))
-  })
+  test.each(kinds.flatMap(([kind, , id]) => others.map(([other, add]) => ({ kind, other, id, add }))))('the ID of a $kind cannot be used again for a $other', ({ id, add }) => check('', add('novelty'), add(id)))
   // @spec CAT-PUB-051
   test.each<Pair5>([
     ['without links', none, c => { c.parts.pop() }], ['with cores twice', none, c => { c.parts[3] = { ...c.parts[0]! } }], ['with links from the start', none, c => { delete part(c, 'link').from }],
