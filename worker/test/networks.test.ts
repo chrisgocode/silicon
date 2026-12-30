@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import type { NetworksCatalog } from '../../engine/src/contract'
 import { activate, discounts, free, gone, lifted, live, meanings, missing, needs, offer, setBack, shapes, slower, starts, stronger, twice, weaker, worthless, type Edit } from './support/catalog-checks'
 import { problems } from './support/contract'
-import { api, canonical, designs, edited5, gentle, got, machines, networks, skillOf5, skills, staff } from './support/world'
+import { api, canonical, designs, edited5, gentle, got, machines, networks, skillOf5, skills, staff, steady } from './support/world'
 
 type Edit5 = (c: NetworksCatalog) => void
 type Pair5 = [string, Edit5, Edit5]
@@ -15,6 +15,9 @@ const check = async (_name: string, allowed: Edit5, refused: Edit5) => {
   const wrong = next(refused, 'networks.9'), shape = problems('NetworksCatalog', wrong).length > 0
   got(await offer(wrong), shape ? 400 : 422, shape ? 'badInput' : 'illegalAction')
   got(await api('GET', '/v1/catalogs/networks.9'), 404)
+  // The same holds with fixed prices, for everything that is still wrong then.
+  if (/^a stage (that slows|with half a price)/.test(_name)) return
+  got(await offer(steady(next(allowed), 'networks.18')), 201); got(await offer(steady(wrong, 'networks.19')), shape ? 400 : 422, shape ? 'badInput' : 'illegalAction')
 }
 const same = ([name, allowed, refused]: [string, Edit, Edit, number?]): Pair5 => [name, lifted(allowed), lifted(refused)]
 const part = (c: NetworksCatalog, item: string) => c.parts.find(p => p.item === item)!
@@ -197,7 +200,9 @@ describe('replacing a catalog by one of rule 5', () => {
   const kept = async (edit: Edit5) => { await staff.publish(networks); await staff.publish(next(edit, 'networks.2')); expect(await live()).toBe('networks.2') }
   /** Entries that no released catalog has, so only the comparison of two catalogs can refuse to change them. */
   const novel: Edit5 = c => { c.tasks.kinds.push(folding()); c.breakthroughs.push(mesh()); c.designs.push(chip({ effects: [{ raises: 'core', bonus: 500 }, { raises: 'memory', bonus: 500 }] })) }
-  const lost = async (edit: Edit5) => { await staff.publish(next(novel)); await setBack('networks.1', next(c => { novel(c); edit(c) }, 'networks.2')); got(await activate(next(novel, 'networks.3')), 201) }
+  const lost = async (edit: Edit5) => { await staff.publish(next(novel)); await setBack('networks.1', next(c => { novel(c); edit(c) }, 'networks.2')); got(await activate(next(novel, 'networks.3')), 201)
+    // From rule 5 to rule 6 the same is lost.
+    await staff.publish(next(novel, 'networks.4')); await setBack('networks.4', steady(next(c => { novel(c); edit(c) }), 'networks.12')) }
   // @spec CAT-PUB-063
   test.each<[string, Edit5]>([
     ['a kind of job gone', c => { c.tasks.kinds = c.tasks.kinds.filter(k => k.item !== 'weather') }], ['another length of a kind', c => { kind(c, 'folding').length = 'long' }], ['another pay of a kind', c => { kind(c, 'folding').pays = 'labTime' }],

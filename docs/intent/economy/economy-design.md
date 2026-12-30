@@ -724,11 +724,11 @@ The fields stay as they are, so that a catalog and a save keep one shape. The pr
 | Quantum Computer | 10 | 6.6 × 10^77 | 6.6 × 10^84 | 3 × 10^86 | 10^88 | 2.2 × 10^89 |
 | Neural Network | 10 | 1.4 × 10^90 | 2.7 × 10^95 | 5 × 10^98 | 6.5 × 10^102 | 3.4 × 10^104 |
 
-The First Thought needs 2 × 10^86 Operations. Insights, jobs and the seconds away are those of networks.1.
+The First Thought needs 1.4 × 10^86 Operations. Insights, jobs and the seconds away are those of networks.1.
 
 ### Prices
 
-Growth, limits and what each entry raises are those of networks.1. So are the prices of parts. One link makes 3 × 10^11 Operations per second, so that Network again makes a quarter of production on arrival.
+Growth, limits and what each entry raises are those of networks.1. So are the prices of parts. Only Load balancing ends at 960 levels in place of 1,000, so that its numbers stay exact. Nobody comes near that in the eras there are. One link makes 3 × 10^11 Operations per second, so that Network again makes a quarter of production on arrival.
 
 | Upgrade | From | First level | Each level |
 |---|---|---|---|
@@ -817,7 +817,7 @@ Designs stand in the order of their prices, because the app shows the next three
 |---|---|---|
 | Wide memory | 22,500 | 33,000 |
 | Power planes | 30,000 | 40,000 |
-| Twin machine | 25,000 | 32,000 |
+| Twin machine | 25,000 | 33,000 |
 | Good reputation | 10,000 | 11,000 |
 | Photonic links | 60,000 | 75,000 |
 | Stacked circuits | 560 | 600 |

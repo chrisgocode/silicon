@@ -7,6 +7,7 @@ import * as D from './designs-support'
 import { gentle } from './gentle-support'
 import * as M from './machines-support'
 import * as K from './skills-support'
+import * as F from './fixed-support'
 import * as N from './networks-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 import { referenceEngine } from './reference'
@@ -231,7 +232,32 @@ collect('networks-1', put => {
   ask('Second job', { ...grid, skills: knows('lanes') }, { kind: 'learn', item: 'secondJob' })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1'])('pinned corpus %s', name => {
+collect('networks-2', put => {
+  const { begin, boost, built, choose, done, gone, idle, knows, own, rich, start, wait } = N, { at, edited, fixed } = F
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = fixed) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `f${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), next = (stage: string) => String(BigInt(F.goalOf(stage).operations) - 1n)
+  const large = (stage: string, zeros: number, make: typeof at = at) => make(stage, { insights: 1000, cycles: n('5', 40), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: N.names.indexOf(stage) > 7 ? n('35', zeros) : '0', upgrades: [own('clock', 40), own('cooler', 24)], designs: built('copper', 'bus', 'grid'), research: [done('parallelism', 9)], challengesDone: ['firstThought'], steps: N.steps(fixed).findIndex(x => x.id === `${stage}.1`) + 1 })
+  history('new machine', [])
+  history('the first hour', [wait(900), boost(), wait(1500), wait(1200)])
+  for (const [before, stage] of [['logicGate', 'register'], ['register', 'adder'], ['workstation', 'server'], ['supercomputer', 'dataCenter'], ['edgeNetwork', 'computeGrid']] as const) history(`${stage} changes no price`, [wait(1), wait(100)], { ...large(before, 9), plan: { order: ['parallelism'], ceiling: '5' }, operations: next(stage), cycles: '777' })
+  history('a job through a stage', [start('weather'), wait(1), wait(4000)], { ...large('edgeNetwork', 24), operations: next('computeGrid') })
+  history('the Grand Challenge and its choice', [wait(1), wait(60), choose('errorFree', 5)], { ...large('computeGrid', 26), challengesDone: [], operations: next('quantumComputer') }, edited(c => { c.challenges[0]!.operations = n('1', 51) }))
+  history('a day away with orders', [gone(50_000), wait(3)], { ...large('quantumComputer', 26), skills: knows('dense', 'labs', 'orders') })
+  for (const stage of ['register', 'processor', 'server', 'supercomputer', 'dataCenter', 'neuralNetwork']) history(`entering from networks.1 at ${stage}`, [wait(1), gone(9000)], { ...large(stage, 12, N.at), tick: 50, plan: { order: ['parallelism'], ceiling: '99' }, tasks: idle, cycles: '7' })
+  history('entering in the middle of everything', [wait(100), begin('cooling', '1')], { ...large('computeGrid', 14, N.at), jobs: [{ startId: 'j', feature: 'cooling', level: 1, dueTick: 900, paid: '5', bonusBps: 500 }], boost: { startId: 'b', endTick: 99, cyclesBps: 90_000, opsBps: 90_000 }, tasks: { ...idle, running: [{ item: 'weather', startId: 'a', seconds: 3600, size: n('4', 60), done: '5', pay: '777' }] }, challengesDone: [] })
+  history('entering from foundation.1', [wait(1)], machine({ tick: 50, operations: '5999000', cycles: '5000', cores: 30, memory: 20, researchLevel: 1, researchBonusBps: 500, repeatCeiling: '900', unlocks: [M.reached('parallelism'), M.reached('logicGate'), M.reached('register')].map(u => ({ ...u, catalogId: 'foundation.1' })) }))
+  history('entering from machines.2', [wait(1), gone(9000)], D.at('computer', { tick: 50, cycles: '777', cores: 9000, memory: 8000, supplies: 9500, designs: D.built('copper', 'sleep') }))
+  history('entering from machines.4', [wait(1), gone(9000)], { ...K.at('supercomputer', { tick: 50, cycles: '777', cores: 9_000_000, memory: 8_000_000, supplies: 9_500_000, designs: D.built('copper', 'sleep'), skills: K.knows('dense', 'masks') }) })
+  history('a later list with a further goal', [wait(1)], { ...large('server', 12), cycles: '5' }, edited(c => { c.catalogId = 'networks.3'; c.stages[7]!.operations += '0' }))
+  history('a stage that raises prices is refused', [wait(1)], undefined, edited(c => { c.stages[3]!.prices = 2 }))
+  history('a price level is refused', [wait(1)], at('server', { priceLevel: '80' }))
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: fixed, state, action })
+  ask('a level of Clock speed at the end', { ...large('neuralNetwork', 30), cycles: rich }, { kind: 'buy', item: 'clock', levels: '1' })
+  ask('as many cores as the balance pays for', large('dataCenter', 12), { kind: 'buy', item: 'core', levels: '1' })
+  ask('a project', { ...large('server', 12), cycles: rich }, { kind: 'startResearch', item: 'cooling' })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

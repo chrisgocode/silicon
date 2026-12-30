@@ -171,10 +171,13 @@ function checkSkills(c: Taught, stages: string[]) {
   if (c.planSkill !== undefined && !skills.some(s => s.skill.item === c.planSkill)) throw wrong('unknownSkill')
   if (slots > 1 || (slots && !c.research.some(p => p.limit >= 1000))) throw wrong('idleLab')
 }
-// @spec CAT-PUB-051, CAT-PUB-052, CAT-PUB-053, CAT-PUB-054, CAT-PUB-055, CAT-PUB-056, CAT-PUB-057, CAT-PUB-058, CAT-PUB-059, CAT-PUB-060, CAT-PUB-061, CAT-PUB-062, CAT-PUB-050
+// @spec CAT-PUB-068, CAT-PUB-069, CAT-PUB-051, CAT-PUB-052, CAT-PUB-053, CAT-PUB-054, CAT-PUB-055, CAT-PUB-056, CAT-PUB-057, CAT-PUB-058, CAT-PUB-059, CAT-PUB-060, CAT-PUB-061, CAT-PUB-062, CAT-PUB-050
 function checkNetworks(c: NetworksCatalog, stages: string[]) {
   const parts: string[] = c.parts.map(p => p.item), skills = placed(c), { tasks } = c, factor = (all: Effect[], raises: string) => all.filter(e => e.raises === raises).reduce((n, e) => n * BigInt(10_000 + (e.grows?.most ?? e.bonus)), 1n), tens = (all: Effect[], raises: string) => 10_000n ** BigInt(all.filter(e => e.raises === raises).length)
   const steps = c.stages.flatMap(s => [s, ...s.steps].map((_, i) => `${s.feature}.${i + 1}`)), begins = (from?: string) => from === undefined ? -1 : stages.indexOf(from.slice(0, from.lastIndexOf('.')))
+  // From rule 6 on a stage changes no price. The app shows the next designs in the order of the list, so the cheaper ones come first.
+  if (c.ruleVersion >= 6 && c.stages.some(s => s.prices !== 1)) throw wrong('risingPrices')
+  if (c.ruleVersion >= 6 && c.designs.some((d, i) => i > 0 && BigInt(d.baseCost) < BigInt(c.designs[i - 1]!.baseCost))) throw wrong('unorderedDesigns')
   if ([tasks.from, ...c.challenges.map(x => x.from)].some(s => !stages.includes(s)) || c.breakthroughs.some(b => !c.challenges.some(x => x.item === b.from))) throw wrong('unknownStage')
   if (c.breakthroughs.some(b => /\p{C}/u.test(b.name) || b.effects.some(e => e.bonus < 1)) || [...tasks.kinds, ...c.challenges].some(x => /\p{C}/u.test(x.name))) throw wrong('badName')
   if ([...c.designs, ...skills.map(s => s.skill), ...c.breakthroughs].flatMap(x => x.effects as Effect[]).some(e => e.grows && parts.includes(e.grows.with) && e.grows.most === undefined)) throw wrong('unboundedGrowth')
@@ -258,9 +261,10 @@ function misplaces(from: Machines, to: Taught) {
 /** Whether a stage would give fewer seconds away than before. */
 // @spec CAT-PUB-063
 const shrinks = (from: Machines, to: NetworksCatalog) => isNetworks(from) && from.stages.some(s => (to.stages.find(x => x.feature === s.feature)?.awaySeconds ?? 0) < (s.awaySeconds ?? 0))
-/** Whether every project costs the same under both rules, so that a research plan needs no new consent. */
-// @spec CAT-MIG-024
-export function samePrices(from: Catalog, to: Catalog, order: string[]): boolean {
+/** Whether a research plan may go on under other rules without new consent: every project costs the same, or prices stop rising with the stages, after which none costs more of the balance than before. */
+// @spec CAT-MIG-024, CAT-MIG-033
+export function keepsPlan(from: Catalog, to: Catalog, order: string[]): boolean {
+  if (isSkills(from) && from.ruleVersion < 6 && to.ruleVersion >= 6) return true
   const prices = (c: Catalog) => isSkills(c) ? JSON.stringify(c.research.filter(p => to.ruleVersion < 5 || order.includes(p.feature)).map(p => [p.feature, p.baseCost, p.costPower, p.limit]).sort()) : undefined
   return prices(from) !== undefined && prices(from) === prices(to)
 }

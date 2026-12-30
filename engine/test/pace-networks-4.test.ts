@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { networks } from './networks-support'
+import { fixed as networks } from './fixed-support'
 import { longer, networker, networking } from './pace-networks-support'
 
 const skills = networks.tree.at(-1)!.places.flatMap(p => p.map((s, i) => [s.item, i ? s.item : p[0]!.item === s.item && p.length > 1 ? s.item : undefined] as const))

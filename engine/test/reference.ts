@@ -25,7 +25,7 @@ function decode<T>(input: Uint8Array, valid: (v: any) => void): T {
 }
 function check(catalog: Catalog, state?: State, moves = false) {
   if (!catalog || typeof catalog !== 'object') throw new Fault('malformed')
-  if (![1, 2, 3, 4, 5].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
+  if (![1, 2, 3, 4, 5, 6].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
   if (!state) return
   // Only `evaluate` moves an older state to newer rules.
   if (state.stateVersion !== catalog.stateVersion && !(moves && state.stateVersion < catalog.stateVersion)) throw new Fault('versionMismatch')
@@ -133,7 +133,7 @@ function answer(work: () => unknown): Uint8Array {
   try { return bytes(work()) } catch (e) { if (e instanceof Fault) return bytes({ result: 'fault', cause: e.why }); throw e }
 }
 export const referenceEngine: Engine = {
-  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2, 3, 4, 5], ruleVersions: [1, 2, 3, 4, 5], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
+  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2, 3, 4, 5, 6], ruleVersions: [1, 2, 3, 4, 5, 6], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
   evaluate: raw => answer(() => {
     const input = decode<EvaluateInput & { continuation?: { at: number; digest: string } }>(raw, v => {
       check(v.catalog, v.state, true)
@@ -142,7 +142,7 @@ export const referenceEngine: Engine = {
     })
     const { continuation, ...rest } = input, digest = text(bytes(rest))
     if (continuation && continuation.digest !== digest) throw new Fault('malformed')
-    const whole = input.catalog.ruleVersion === 5 ? networks.evaluate(input as unknown as networks.Run, fail) : input.catalog.ruleVersion === 4 ? skills.evaluate(input as unknown as skills.Run, fail) : input.catalog.ruleVersion === 3 ? designs.evaluate(input as unknown as designs.Run, fail) : input.catalog.ruleVersion === 2 ? machines.evaluate(input as unknown as machines.Run, fail) : evaluate(input), from = continuation?.at ?? 0
+    const whole = input.catalog.ruleVersion >= 5 ? networks.evaluate(input as unknown as networks.Run, fail) : input.catalog.ruleVersion === 4 ? skills.evaluate(input as unknown as skills.Run, fail) : input.catalog.ruleVersion === 3 ? designs.evaluate(input as unknown as designs.Run, fail) : input.catalog.ruleVersion === 2 ? machines.evaluate(input as unknown as machines.Run, fail) : evaluate(input), from = continuation?.at ?? 0
     if (whole.result !== 'complete') return whole
     // The oracle always computes everything, then hands out effects in allowance-sized pieces.
     let to = from + input.context.eventAllowance
@@ -154,7 +154,7 @@ export const referenceEngine: Engine = {
   }),
   quote: raw => answer(() => {
     const { state, catalog, action } = decode<QuoteInput>(raw, v => { check(v.catalog, v.state); if (v.catalog.ruleVersion > 1) rules(v.catalog).shape(v.catalog, v.action, fail) })
-    if (catalog.ruleVersion === 5) return networks.quote(state as any, catalog as any, action as any, fail)
+    if (catalog.ruleVersion >= 5) return networks.quote(state as any, catalog as any, action as any, fail)
     if (catalog.ruleVersion === 4) return skills.quote(state as any, catalog as any, action as any, fail)
     if (catalog.ruleVersion === 3) return designs.quote(state as any, catalog as any, action as any)
     if (catalog.ruleVersion === 2) return machines.quote(state as any, catalog as any, action as any)

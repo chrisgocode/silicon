@@ -292,7 +292,7 @@ export type NetworksProposal =
   | { kind: 'startTask'; item: string }
   | { kind: 'chooseBreakthrough'; item: string }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
-  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen'
+  kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */

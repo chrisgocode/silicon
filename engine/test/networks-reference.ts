@@ -1,5 +1,5 @@
 /**
- * The independent oracle for rule version 5. Like the others it advances one second at a time, straight from the economy
+ * The independent oracle for rule versions 5 and 6. Like the others it advances one second at a time, straight from the economy
  * requirements, and shares no code with the engine. Numbers of parts are big integers here.
  */
 import type { Amount, Cause, NetworkEffect, NetworkPart, NetworkRaises, NetworksAction, NetworksCatalog, NetworksEffect, NetworksEvent, NetworksOutput, NetworksProposal, NetworksQuote, NetworksState, Reason, SkillsCatalog, SkillsReason, SkillsState } from '../src/contract'
@@ -131,6 +131,7 @@ const price = (s: S, c: C, a: A) => a.kind === 'startResearch' ? project(s, c, a
 const held = (s: S, c: C, item: string) => learnt(s, item)?.cost ?? listed(c).find(k => k.item === item)!.cost
 
 export function shape(c: C, a: A | { kind: 'wait' }, fail: Fail) {
+  if (c.ruleVersion === 6 && c.stages.some(x => x.prices !== 1)) fail('malformed')
   if (a.kind === 'buy' && (![...c.parts, ...c.upgrades, ...c.designs].some(x => x.item === a.item) || typeof a.levels !== 'string' || !/^[1-9][0-9]{0,255}$/.test(a.levels))) fail('malformed')
   if (a.kind === 'startResearch' && !c.research.some(p => p.feature === a.item)) fail('malformed')
   if (a.kind === 'planOn' && (!a.order.length || new Set(a.order).size !== a.order.length || a.order.some(f => !c.research.some(p => p.feature === f)))) fail('malformed')
@@ -275,6 +276,13 @@ function moveGoal(s: S, c: C, fail: Fail) {
   const next = big(threshold(c, s.goal.feature)), kept = big(s.goal.operations), by = next > kept ? ceil([next, kept]) : 1n
   s.goal = { feature: s.goal.feature, operations: String(next) }
   if (by === 1n) return 1
+  if (c.ruleVersion === 6) {
+    // Only the share of the way stays.
+    const milli = ceil([(big(s.operations) * 1000n + big(s.opsRemainder)) * next, kept])
+    if (milli / 1000n >= LIMIT) fail('numericLimit')
+    s.operations = String(milli / 1000n); s.opsRemainder = Number(milli % 1000n)
+    return 1
+  }
   for (const [whole, rest] of [['operations', 'opsRemainder'], ['cycles', 'cyclesRemainder']] as const) {
     const milli = (big(s[whole]) * 1000n + big(s[rest])) * by
     if (milli / 1000n >= LIMIT) fail('numericLimit')
@@ -285,6 +293,23 @@ function moveGoal(s: S, c: C, fail: Fail) {
   swell(s, c, by)
   if (s.challenge) s.challenge = { item: s.challenge.item, goal: String(big(s.challenge.goal) * by), done: String(big(s.challenge.done) * by) }
   return Number(by)
+}
+/** A save from the time when prices rose with each stage gets fixed prices, and parts that more than make up for its speed. */
+function settleDown(s: S, c: C, fail: Fail) {
+  const all = ladder(c), old = big(s.speed), level = big(s.priceLevel), anew = c.stages.filter(x => has(s, x.feature)).reduce((n, x) => n * big(x.speed), 1n), plain = ceil([old, level]), speed = anew > plain ? anew : plain
+  for (const field of Object.values(FIELD)) s[field] = String(big(s[field]) * ceil([old, speed]) * 20n)
+  s.speed = String(speed); s.priceLevel = '1'; s.stateVersion = 6
+  let passed = s.steps
+  all.forEach((x, i) => { if (x.number === 1 && has(s, x.stage)) passed = Math.max(passed, i + 1) })
+  const milli = big(s.operations) * 1000n + big(s.opsRemainder), feature = heading(s, c), last = big(all.at(-1)!.operations) * 1000n
+  let goal = passed < all.length ? big(all[passed]!.operations) * 1000n : milli * big(threshold(c, feature)) / big(s.goal.operations)
+  if (passed === all.length && goal < last) goal = last
+  const operations = goal > milli ? goal : milli, cycles = big(s.cycles) * 1000n + big(s.cyclesRemainder), richer = cycles > operations ? cycles : operations
+  if (operations / 1000n >= LIMIT || richer / 1000n >= LIMIT) fail('numericLimit')
+  s.operations = String(operations / 1000n); s.opsRemainder = Number(operations % 1000n)
+  s.cycles = String(richer / 1000n); s.cyclesRemainder = Number(richer % 1000n)
+  if (s.plan && big(s.plan.ceiling) < big(s.cycles)) s.plan = { ...s.plan, ceiling: s.cycles }
+  s.goal = { feature, operations: threshold(c, feature) }
 }
 const FIRST = () => ({ parts: true, upgrades: true, designs: true, reserveBps: 5000 })
 const strictly = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
@@ -301,7 +326,7 @@ function convert({ cores, memory, supplies, designs, ...kept }: SkillsState): S 
   return { ...kept, stateVersion: 5, cores: String(cores), memory: String(memory), supplies: String(supplies), links: '0', designs: designs.map(d => ({ item: d.item, bonuses: [d.bonus] })), tasks: { running: [], finished: [], labSeconds: 0, auto: true }, challengesDone: [], breakthroughs: [] }
 }
 const genesis = (c: C): S => ({
-  stateVersion: 5, tick: 0, cycles: c.startCycles, operations: '0', cyclesRemainder: 0, opsRemainder: 0, speed: '1', priceLevel: '1', cores: '1', memory: '1', supplies: '0', links: '0', upgrades: [], designs: [], cooldownUntil: 0, research: [], unlocks: [],
+  stateVersion: c.stateVersion, tick: 0, cycles: c.startCycles, operations: '0', cyclesRemainder: 0, opsRemainder: 0, speed: '1', priceLevel: '1', cores: '1', memory: '1', supplies: '0', links: '0', upgrades: [], designs: [], cooldownUntil: 0, research: [], unlocks: [],
   jobs: [], steps: 0, insights: 0, skills: [], rebuild: false, orders: FIRST(), goal: { feature: c.stages[0]!.feature, operations: c.stages[0]!.operations },
   tasks: { running: [], finished: [], labSeconds: 0, auto: true }, challengesDone: [], breakthroughs: []
 })
@@ -309,7 +334,7 @@ const genesis = (c: C): S => ({
 export interface Run { context: { mode: string; initialTick: number; targetTick: number }; catalog: C; state?: S | { stateVersion: number }; events: NetworksEvent[] }
 export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail) {
   let effects: NetworksEffect[] = [], s: S, now: Record<string, ReturnType<typeof rates>> = {}, pace: { work: bigint; normal: bigint; burning: bigint } | undefined, rules: { fast?: number; often?: number; alone: boolean; slots: number; labs: number } | undefined
-  const entering = !!state && state.stateVersion < 5, solo = context.mode !== 'season'
+  const entering = !!state && state.stateVersion < c.stateVersion, solo = context.mode !== 'season'
   // Everything that changes a rate also has an effect, so rates are worked out again only then.
   const emit = (e: Omit<NetworksEffect, 'tick' | 'ordinal'>) => { now = {}; pace = rules = undefined; effects.push({ ...e, tick: s.tick, ordinal: effects.length }) }
   const balance = (whole: 'cycles' | 'operations', rest: 'cyclesRemainder' | 'opsRemainder', milli: bigint) => {
@@ -346,13 +371,16 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   }
   const goalOf = (feature: string) => ({ feature, operations: threshold(c, feature) })
   if (!state) s = genesis(c)
-  else if (state.stateVersion === 5) s = structuredClone(state as S)
+  else if (state.stateVersion >= 5) s = structuredClone(state as S)
   else {
     const old = enter(state as SkillsState, older(c), context, fail)
     s = convert(old.state); effects = old.effects as NetworksEffect[]
   }
   if (context.initialTick !== s.tick) fail('invalidState')
-  const by = moveGoal(s, c, fail)
+  if (s.stateVersion === 6 && s.priceLevel !== '1') fail('invalidState')
+  const settles = c.ruleVersion === 6 && s.stateVersion === 5
+  if (settles) { settleDown(s, c, fail); emit({ sourceId: s.goal.feature, kind: 'fixedPrices', targetId: s.goal.feature }) }
+  const by = settles ? 1 : moveGoal(s, c, fail)
   if (by > 1) emit({ sourceId: s.goal.feature, kind: 'goal', targetId: s.goal.feature, level: by })
   raise(s, c)
 
@@ -507,6 +535,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
 
 export function quote(given: S, c: C, a: NetworksProposal, fail: Fail): NetworksQuote {
   const s = structuredClone(given)
+  if (s.stateVersion === 6 && s.priceLevel !== '1') fail('invalidState')
   moveGoal(s, c, fail)
   raise(s, c)
   const reason = refusal(s, c, a, false)

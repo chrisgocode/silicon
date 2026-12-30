@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { networks } from './networks-support'
+import { fixed as networks } from './fixed-support'
 import { longer } from './pace-networks-support'
 import type { NetworksState } from '../src/index'
 

@@ -1,7 +1,7 @@
 import { journey, players } from '../balance/simulator'
 import { playNetworks, type NetworksJourney, type NetworksSetup } from '../balance/networks'
 import { createEngine, type NetworksState, type SkillsState } from '../src/index'
-import { networks } from './networks-support'
+import { fixed as networks } from './fixed-support'
 import { published } from './pace-support'
 import { engine } from './support'
 
@@ -11,8 +11,8 @@ export const calendars = [-0.3, -0.1, 0.1, 0.3].slice(0, Number(process.env.CALE
 type More = Partial<NetworksSetup>
 const mean = (all: number[]) => all.reduce((sum, x) => sum + x, 0) / all.length
 const once = <T>(work: () => T) => { let value: { it: T } | undefined; return () => (value ??= { it: work() }).it }
-/** One game of networks.1. Comparisons look at the machine once a minute, which is enough for them. */
-export const play = (more: More = {}): NetworksJourney => playNetworks({ engine, catalog: published('networks.1'), reaction: 60, until: LAST, days: 45, ...more })
+/** One game of networks.2. Comparisons look at the machine once a minute, which is enough for them. */
+export const play = (more: More = {}): NetworksJourney => playNetworks({ engine, catalog: published('networks.2'), reaction: 60, until: LAST, days: 45, ...more })
 
 /** The regular player up to the last step of Supercomputer. The games of the era go on from there. */
 const eves = calendars.map(shift => once(() => play({ shift, until: EVE })))

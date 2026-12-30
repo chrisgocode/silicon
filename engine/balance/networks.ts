@@ -1,4 +1,4 @@
-import type { Engine, NetworkEffect, NetworkPart, NetworkRaises, NetworkSkill, NetworksAction, NetworksCatalog, NetworksEvent, NetworksResult, NetworksState, SkillsState } from '../src/contract'
+import type { Engine, NetworkEffect, NetworksEffect, NetworkPart, NetworkRaises, NetworkSkill, NetworksAction, NetworksCatalog, NetworksEvent, NetworksResult, NetworksState, SkillsState } from '../src/contract'
 import { players, type Player } from './simulator'
 
 /** What makes one game of the scripted player of rule 5 different from that of the regular player. */
@@ -23,6 +23,8 @@ export interface NetworksSetup {
   jobs?: 'cycles' | 'labTime' | 'none'
   /** The Breakthrough to choose first, or none at all. */
   breakthrough?: string
+  /** `best` looks for the best value. `cheapest` always buys the cheapest thing on sale, `even` one of each in turn. */
+  style?: 'best' | 'cheapest' | 'even'
 }
 /** What happened, in seconds of the machine. */
 export interface NetworksJourney {
@@ -35,6 +37,8 @@ export interface NetworksJourney {
 }
 type Owned = Record<string, number>
 type Choice = { item: string; levels: string; price: bigint }
+/** One bonus: what it raises, how it adds up, and what it depends on. */
+type Entry = { k: number; mode: number; refined: number; item: string | undefined; on: boolean; value: (o: Owned) => number; deps: string[]; points: number }
 type Points = { raises: NetworkRaises; points: number }
 
 const big = BigInt, NO_LIMIT = '9'.repeat(200), DAY = 86_400
@@ -74,7 +78,7 @@ function lacking(c: NetworksCatalog, without: string): { catalog: NetworksCatalo
 }
 
 /** What the scripted player sees and wants. It only estimates. Prices are exact, or the engine would refuse them. */
-class NetworksMind {
+class Mind {
   readonly parts: NetworkPart[]
   constructor(readonly c: NetworksCatalog, readonly s: NetworksState, readonly player: Player) { this.parts = c.parts.filter(p => this.has(p.from)).map(p => p.item) }
   has(stage?: string) { return stage === undefined || this.s.unlocks.some(u => u.feature === stage) }
@@ -111,15 +115,46 @@ class NetworksMind {
   }
   /** Whether Overclock lasts longer than it does without any purchase. */
   lasting() { const f = this.factors(this.owned); return f.overclockSeconds > 0 || f.overclockLength > 1 }
-  /** How good a machine is over a usual day, once for Operations and once for Cycles, both as logarithms. */
-  private worth(own: Owned): [number, number] {
-    const { c, player: { visits } } = this, f = this.factors(own), length = visits[0]![1], starts = 1 + Math.floor(length / c.boost.cooldown)
-    const base = this.parts.reduce((sum, p) => sum + own[p]! * c.parts.find(x => x.item === p)!.rate * f[p] * (2 * f.doublings) ** c.milestones.filter(m => own[p]! >= Number(m)).length, 0) * f.production
-    const absences = visits.map(([hour], i) => (i ? hour - visits[i - 1]![0] : 24 - visits.at(-1)![0] + hour) * 3600 - length), paid = absences.map(a => Math.min(a, c.awaySeconds + f.awaySeconds)), lasts = (c.boost.duration + f.overclockSeconds) * f.overclockLength
-    const every = Math.min(...this.taught({}).filter(t => t.raises === 'autoOverclock').map(t => t.points)), hurried = (a: number) => Number.isFinite(every) ? Math.floor(a / every + 0.5) * Math.min(lasts, every) : 0
-    const seconds = paid.reduce((sum, a) => sum + a, 0) * f.away + visits.length * length, boosted = visits.length * starts * lasts + paid.reduce((sum, a) => sum + hurried(a), 0) * f.away, extra = (factor: number) => Math.max(0, factor * f.overclock - 1) * boosted
+  /** Everything on sale the way the list shows it: a part in steps of a fiftieth, an upgrade by one level, a design whose parts are there. */
+  all(): Choice[] {
+    const { c, s } = this, own = this.owned, out: Choice[] = []
+    for (const p of this.parts) { const l = amount(Math.max(1, Math.floor(own[p]! / 50))); out.push({ item: p, levels: l, price: this.price(p, l) }) }
+    for (const u of c.upgrades) if (this.has(u.from) && (own[u.item] ?? 0) < u.limit) out.push({ item: u.item, levels: '1', price: this.price(u.item, '1') })
+    for (const d of c.designs) if (!own[d.item] && this.has(d.from) && d.needs.every(n => this.parts.includes(n.item) && big(s[FIELD[n.item]]) >= big(n.count))) out.push({ item: d.item, levels: '1', price: this.price(d.item, '1') })
+    return out
+  }
+  private plan?: ReturnType<Mind['compile']>
+  /** Everything that raises something, prepared so that one purchase changes only what depends on it. */
+  private compile() {
+    const { c, s, player: { visits } } = this, own = this.owned, KEYS = ['core', 'memory', 'supply', 'link', 'production', 'operations', 'cycles', 'away', 'overclock', 'overclockLength', 'partPrices', 'researchTime', 'levels', 'doublings', 'projects', 'overclockSeconds', 'awaySeconds'], entries: Entry[] = []
+    const push = (raises: NetworkRaises, refined: number, item: string | undefined, on: boolean, value: (o: Owned) => number, deps: string[]) => { const k = KEYS.indexOf(raises); if (k >= 0) entries.push({ k, mode: k >= 15 ? 0 : OFF.includes(raises) ? 1 : 2, refined, item, on, value, deps, points: on ? value(own) : 0 }) }
+    const deps = (e: NetworkEffect) => !e.grows ? [] : e.grows.with === 'designs' ? ['*designs'] : [e.grows.with as string]
+    for (const [{ effects }, mine] of [...skillsOf(c).map(k => [k, s.skills.find(m => m.item === k.item)] as const), ...c.breakthroughs.map(b => [b, s.breakthroughs.find(m => m.item === b.item)] as const)]) if (mine) effects.forEach((e, i) => push(e.raises, 0, undefined, true, o => this.grown(e, mine.bonuses[i]!, o), deps(e)))
+    for (const d of c.designs) d.effects.forEach((e, i) => { const bonus = s.designs.find(o => o.item === d.item)?.bonuses[i] ?? e.bonus; push(e.raises, 0, d.item, !!own[d.item], o => this.grown(e, bonus, o), deps(e)) })
+    for (const u of c.upgrades) { const has = s.upgrades.find(o => o.item === u.item); push(u.raises as NetworkRaises, 13, u.item, !!own[u.item], o => compounded(u, o[u.item]! - (has?.level ?? 0), has?.bonus), [u.item]) }
+    for (const p of c.research) push(p.raises as NetworkRaises, 15, p.feature, !!own[p.feature], o => o[p.feature]! * p.bonusBps, [])
+    const start = new Float64Array(17).fill(1); start[15] = 0; start[16] = c.stages.filter(x => this.has(x.feature)).reduce((sum, x) => sum + (x.awaySeconds ?? 0), 0)
+    const length = visits[0]![1], absences = visits.map(([hour], i) => (i ? hour - visits[i - 1]![0] : 24 - visits.at(-1)![0] + hour) * 3600 - length), every = Math.min(...this.taught({}).filter(t => t.raises === 'autoOverclock').map(t => t.points))
+    return { own, entries, start, f: new Float64Array(17), length, starts: 1 + Math.floor(length / c.boost.cooldown), absences, every, marks: c.milestones.map(Number), rates: this.parts.map(p => [p, c.parts.find(x => x.item === p)!.rate, KEYS.indexOf(p)] as const), designs: new Set(c.designs.map(d => d.item)) }
+  }
+  /** How good a machine would be over a usual day with these numbers changed, once for Operations and once for Cycles, both as logarithms. */
+  private worth(more: Owned): [number, number] {
+    const { c } = this, P = this.plan ??= this.compile(), f: Float64Array = P.f, own = P.own; f.set(P.start)
+    const changed = Object.keys(more), full = changed.length ? { ...own, ...more } : own, built = changed.some(k => P.designs.has(k))
+    for (const e of P.entries) {
+      let on = e.on, points = e.points
+      if (!on) { if (!e.item || !more[e.item]) continue; on = true; points = e.value(full) }
+      else if (e.deps.length && changed.length && (changed.includes(e.deps[0]!) || built && e.deps[0] === '*designs')) points = e.value(full)
+      if (e.mode === 0) f[e.k]! += points
+      else f[e.k]! *= e.mode === 1 ? 1 - points / 10_000 : 1 + points * (e.refined === 13 ? f[12]! : e.refined === 15 ? f[14]! : 1) / 10_000
+    }
+    const step = 2 * f[13]!, away = f[7]!, visits = this.player.visits.length
+    let base = 0; for (const [p, rate, k] of P.rates) { const n = full[p]!; let m = 0; for (const x of P.marks) if (n >= x) m++; base += n * rate * f[k]! * step ** m } base *= f[4]!
+    const lasts = (c.boost.duration + f[15]!) * f[9]!, every = P.every, limit = c.awaySeconds + f[16]!
+    let sum = 0, hurried = 0; for (const a of P.absences) { const paid = Math.min(a, limit); sum += paid; hurried += Number.isFinite(every) ? Math.floor(paid / every + 0.5) * Math.min(lasts, every) : 0 }
+    const seconds = sum * away + visits * P.length, boosted = visits * P.starts * lasts + hurried * away, extra = (factor: number) => Math.max(0, factor * f[8]! - 1) * boosted
     // What lowers prices helps later, so it counts for less than production itself.
-    return [Math.log(base * f.operations * (seconds + extra(c.boost.opsFactor))), Math.log(base * f.cycles * (seconds + extra(c.boost.cyclesFactor))) - 0.6 * Math.log(f.partPrices) - 0.15 * Math.log(f.researchTime)]
+    return [Math.log(base * f[5]! * (seconds + extra(c.boost.opsFactor))), Math.log(base * f[6]! * (seconds + extra(c.boost.cyclesFactor))) - 0.6 * Math.log(f[10]!) - 0.15 * Math.log(f[11]!)]
   }
   /** The exact price of a purchase. */
   price(item: string, levels: string): bigint {
@@ -136,10 +171,10 @@ class NetworksMind {
   }
   /** Whatever adds the most for its price, which the balance may not pay for yet: also the next doubling of a part, or a closed design with the parts it needs. */
   choice(): Choice | undefined {
-    const { c, s } = this, own = this.owned, now = this.worth(own), level = Number(s.priceLevel), cheaper = this.factors(own).partPrices
+    const { c, s } = this, own = (this.plan ??= this.compile()).own, now = this.worth({}), level = Number(s.priceLevel), cheaper = this.factors(own).partPrices
     let best: { item: string; levels: number; each: number } | undefined
     const weigh = (item: string, levels: number, cost: number, more: Owned) => {
-      const then = this.worth({ ...own, ...more }), gain = Math.max(then[0] - now[0], then[1] - now[1])
+      const then = this.worth(more), gain = Math.max(then[0] - now[0], then[1] - now[1])
       if (gain > 0 && (!best || cost / gain < best.each)) best = { item, levels, each: cost / gain }
     }
     // Differences of cubes instead of exact sums: at these numbers a double cannot tell them apart.
@@ -164,6 +199,7 @@ class NetworksMind {
   }
   /** Adds what was chosen to the copy of the state that this mind looks at. */
   take({ item, levels, price }: Choice) {
+    this.plan = undefined
     const { c, s } = this, upgrade = c.upgrades.find(u => u.item === item), own = s.upgrades.find(u => u.item === item)
     s.cycles = String(big(s.cycles) - price)
     if (item in FIELD) { const field = FIELD[item as NetworkPart]; s[field] = String(big(s[field]) + big(levels)) }
@@ -188,8 +224,8 @@ class NetworksMind {
 /** Plays a rule 5 catalog through the engine with the scripted player of the economy design, under Checking the pace. */
 // @spec ECO-PACE-014, ECO-PACE-015, ECO-PACE-016, ECO-PACE-017, ECO-PACE-018, ECO-PACE-019, ECO-PACE-020, ECO-PACE-021, ECO-PACE-022, ECO-PACE-023, ECO-PACE-024, ECO-PACE-025, ECO-PACE-026, ECO-PACE-027
 export function playNetworks(setup: NetworksSetup): NetworksJourney {
-  const { engine, catalog, shift = 0, reaction = 5, until, days, without, first = [], prefer = [], jobs, breakthrough } = setup, player = setup.player ?? players.regular
-  const visits = player.visits.map(([hour, seconds]) => [hour + shift, seconds] as [number, number]), look = (s: NetworksState) => new NetworksMind(c, s, { ...player, visits })
+  const { engine, catalog, shift = 0, reaction = 5, until, days, without, first = [], prefer = [], jobs, breakthrough, style = 'best' } = setup, player = setup.player ?? players.regular
+  const visits = player.visits.map(([hour, seconds]) => [hour + shift, seconds] as [number, number]), look = (s: NetworksState) => new Mind(c, s, { ...player, visits })
   const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
   // Orders would buy what this player leaves out, and a skill opens the places below it. So a copy of the catalog lacks it.
   const { catalog: c, left } = without && without !== 'plan' ? lacking(whole, without) : { catalog: whole, left: [] }, published = c === whole ? new TextDecoder().decode(catalog) : JSON.stringify(c)
@@ -198,14 +234,19 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
   const noPlans = without === 'plan' || left.some(s => s.item === whole.planSkill), steps = new Map<string, string>(whole.stages.flatMap(s => [[`${s.feature}.1`, s.operations] as const, ...s.steps.map((x, i) => [`${s.feature}.${i + 2}`, x.operations] as const)]))
   let state = without ? forgetting(setup.state as NetworksState | undefined, without) : setup.state as NetworksState | undefined, count = 0, over = false
   const now = () => state?.tick ?? 0, event = (action: NetworksAction | { kind: 'wait' }, deltaSeconds = 0, activity: 'active' | 'away' = 'active'): NetworksEvent => ({ action, activity, deltaSeconds, eventId: `n${++count}` })
-  function send(events: NetworksEvent[]) {
+  function send(events: NetworksEvent[]): void {
+    // One call may be 1 MiB long, so a very long shopping list goes in parts.
+    if (events.length > 1500) { send(events.slice(0, 1500)); return send(events.slice(1500)) }
     const seconds = events.reduce((sum, e) => sum + e.deltaSeconds, 0), context = JSON.stringify({ eventAllowance: 1_000_000, initialTick: now(), mode: 'solo', targetTick: now() + seconds })
     // Canonical JSON with the published catalog as it is, so the engine reads the very bytes that players get.
     const sorted = events.map(({ action, ...rest }) => ({ action: Object.fromEntries(Object.entries(action).sort(([a], [b]) => a < b ? -1 : 1)), ...rest }))
-    const answer = JSON.parse(new TextDecoder().decode(engine.evaluate(new TextEncoder().encode(`{"catalog":${published},"context":${context},"events":${JSON.stringify(sorted)}${state ? `,"state":${JSON.stringify(state)}` : ''}}`)))) as NetworksResult
+    const call = (more: string) => JSON.parse(new TextDecoder().decode(engine.evaluate(new TextEncoder().encode(`{"catalog":${published},"context":${context}${more},"events":${JSON.stringify(sorted)}${state ? `,"state":${JSON.stringify(state)}` : ''}}`)))) as NetworksResult
+    const earlier: NetworksEffect[] = []
+    let answer = call('')
+    while (answer.result === 'yield') { earlier.push(...answer.effects); answer = call(`,"continuation":${JSON.stringify(answer.continuation)}`) }
     if (answer.result !== 'complete') throw new Error(`The engine did not accept the player's move: ${JSON.stringify(answer).slice(0, 300)}`)
     state = answer.state
-    for (const e of answer.effects) {
+    for (const e of [...earlier, ...answer.effects]) {
       if (e.kind === 'step') log.steps[e.sourceId] = e.tick
       else if (e.kind === 'unlock') log.reached[e.targetId] = e.tick
       else if (e.kind === 'learned') log.learned[e.targetId] = e.tick
@@ -253,14 +294,24 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
       const order = start.has(c.planFrom) ? c.research.map(p => p.feature) : start.projects().slice(0, 1).map(p => p.feature)
       if (order.length && order.join() !== s.plan?.order.join()) events.push(event({ kind: 'planOn', order, ceiling: NO_LIMIT }))
     }
+    let round: string[] = []
+    /** What a player buys who does not compare: the cheapest thing, or one of each in turn. */
+    const careless = () => {
+      const can = start.all().filter(x => x.price <= big(s.cycles))
+      if (style === 'cheapest') return can.reduce<Choice | undefined>((a, b) => !a || b.price < a.price ? b : a, undefined)
+      let next = can.find(x => !round.includes(x.item))
+      if (!next) { round = []; next = can[0] }
+      if (next) round.push(next.item)
+      return next
+    }
     for (;;) {
-      const next = start.choice()
+      const next = style === 'best' ? start.choice() : careless()
       if (!next || big(s.cycles) < next.price) return events
       events.push(event({ kind: 'buy', item: next.item, levels: next.levels, quotedCost: String(next.price) }))
       start.take(next); (log.bought[next.item] ??= []).push(now())
     }
   }
-  const end = days * DAY, wait = (seconds: number, activity: 'active' | 'away' = 'active') => event({ kind: 'wait' }, seconds, activity)
+  const end = Math.round(days * DAY), wait = (seconds: number, activity: 'active' | 'away' = 'active') => event({ kind: 'wait' }, seconds, activity)
   function visit(seconds: number, absence: number) {
     for (const leave = Math.min(now() + seconds, end); now() < leave && !over;) {
       const events = turn(absence)

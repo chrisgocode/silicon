@@ -580,8 +580,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-PACE-027**: When the balance simulator plays a rule 6 catalog that is ready for publication with a player who takes the other skill of any one choice of the first four branches, or of all of them, from the start of the Networks era, that player shall need a time for the era that differs from that of the regular player by at most 10%.
 - [ ] **ECO-PACE-028**: When the balance simulator plays networks.2 with each of the regular, light and keen player, one with two visits a day of three minutes, one with two of one minute and a regular one who always buys the cheapest thing, that player shall reach every step no later than with networks.1.
 - [ ] **ECO-PACE-029**: When the balance simulator moves a machine of networks.1 to networks.2 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
-- [ ] **ECO-PACE-030**: When the balance simulator plays networks.2 with the keen player, who looks every 15 seconds, that player shall get something never had before, or a step, at least every 15 minutes of the first hour.
-- [ ] **ECO-PACE-031**: When the balance simulator plays networks.2, the regular player shall buy at least 300 levels by hand within 24 hours after each stage from Computer on.
+- [ ] **ECO-PACE-030**: When the balance simulator plays networks.2 with the keen player, who looks every 15 seconds, that player shall never wait longer than 20 minutes from any moment of the first hour for something never had before or a step.
+- [ ] **ECO-PACE-031**: When the balance simulator plays networks.2, the regular player shall buy at least 500 times, by hand or by order, within 24 hours after each stage from Computer on.
 
 ## Engine selection
 

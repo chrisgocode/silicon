@@ -2,7 +2,7 @@ import { DAY, iso, type Core, type Evaluated, type Row, type State } from './cor
 import { digest, newId, type Position } from './crypto'
 import { Problem, alert, accepted, canonical, ok, problemBody, type Extra, type Reply } from './http'
 import type { Principal } from './access'
-import { samePrices } from './rules'
+import { keepsPlan } from './rules'
 import { clamp, combine, firstDifference, keepsAll, spare, toEvents, trace, type Body, type Item, type Trace } from './timeline'
 import { readBackup } from './work'
 
@@ -353,10 +353,10 @@ export class Replays {
     const { results } = await this.core.env.DB.prepare('select target from transition where (source = ?1 and target = ?2) or (source = ?2 and target = ?1)').bind(from, to).all<{ target: string }>()
     return results.some(r => r.target === to) ? to : results[0]?.target
   }
-  /** A state under other rules, without any time passing. New prices need the player's consent, so automatic spending stops unless research costs the same. */
+  /** A state under other rules, without any time passing. New prices need the player's consent, so automatic spending stops unless research costs no more. */
   async move(state: State, from: string, to: string): Promise<State> {
     const { repeatCeiling: _, plan, ...rest } = state as State & { plan?: { order: string[] } }, catalog = (await this.core.catalog(to)).body
-    const moved = await this.core.evaluate({ catalog, events: [], state: (plan && samePrices((await this.core.catalog(from)).body, catalog, plan.order) ? { ...rest, plan } : rest) as State, start: state.tick })
+    const moved = await this.core.evaluate({ catalog, events: [], state: (plan && keepsPlan((await this.core.catalog(from)).body, catalog, plan.order) ? { ...rest, plan } : rest) as State, start: state.tick })
     if (moved.result !== 'complete') throw new Problem('unsupportedVersion', { catalogId: to })
     return moved.state
   }

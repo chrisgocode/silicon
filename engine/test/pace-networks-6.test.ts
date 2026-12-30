@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { playNetworks } from '../balance/networks'
 import type { Engine } from '../src/index'
-import { networks } from './networks-support'
+import { fixed as networks } from './fixed-support'
 import { calendars, DAY, EVE, HOUR, LAST, play, usual, usualSeconds, watch4 } from './pace-networks-support'
 import { bytes, canonical, engine, text } from './support'
 
 const names = networks.stages.map(s => s.feature)
 
-describe('the scripted player under rule 5', () => {
+describe('the scripted player under rule 6', () => {
   // @spec ECO-PACE-014
   test('keeps to a calendar that is moved as a whole, and sends the published bytes', () => {
     const catalog = bytes(canonical(networks))
@@ -52,8 +52,8 @@ describe('moving from machines.4', () => {
     const { steps } = watch4(16, []), moments = Array.from({ length: 8 }, (_, i) => steps[EVE]! * (i + 0.5) / 8), { states } = watch4(16, moments)
     expect(states).toHaveLength(8)
     for (const [i, state] of states.entries()) {
-      // Goals became lower, so the move itself can bring the next stage. After its last stage a machine still has steps before it.
-      const has = (stage: string) => BigInt(state.operations) >= BigInt(networks.stages.find(s => s.feature === stage)!.operations)
+      // The move itself can bring the next stage. After its last stage a machine still has steps before it.
+      const moved = play({ state, until: 'none', days: 0 }).state, has = (stage: string) => moved.unlocks.some(u => u.feature === stage)
       const next = names.filter(n => !has(n)).map(n => `${n}.1`).find(id => steps[id] === undefined || steps[id] > state.tick)!, goal = steps[next] === undefined ? EVE : next
       expect(play({ state, until: goal }).steps[goal] ?? Infinity, `moment ${i + 1}, ${goal}`).toBeLessThanOrEqual(steps[goal]!)
     }

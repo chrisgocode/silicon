@@ -10,14 +10,14 @@ const NEW: NetworkRaises[] = ['doublings', 'projects', 'levels', 'labs', 'orders
 const PARTS: NetworkPart[] = ['core', 'memory', 'supply', 'link'], TIMES = ['orders', 'autoOverclock'], NUMBERS = ['labs', 'taskSlots', 'autoTasks']
 // The same idea as random-skills.test.ts for rule 5. Jobs of a few seconds and small goals make everything happen often.
 /** Plays every third game, beginning with this one. Each part has a file of its own, so they use several cores. */
-export function randomGames(part: number) {
+export function randomGames(part: number, rule: 5 | 6 = 5) {
   const seen: Record<string, number> = {}, count = (k: string) => { seen[k] = (seen[k] ?? 0) + 1 }
-  for (let seed = part; seed <= Number(process.env.GAMES ?? 300); seed += 3) {
+  for (let seed = part; seed <= Number(process.env.GAMES ?? (rule === 6 ? 450 : 300)); seed += 3) {
     const p = random(seed * 71_993), up = (n: number) => 1 + p(n), stages = networks.stages.map(s => s.feature).slice(0, 10), opens = () => stages[p(4)]!, pick = <T>(l: readonly T[]) => l[p(l.length)]!
     const seconds = (r: NetworkRaises) => r === 'awaySeconds' || r === 'overclockSeconds', off = (r: NetworkRaises) => r === 'partPrices' || r === 'researchTime', bonus = (r: NetworkRaises, levels: number) => up(seconds(r) ? 60 : off(r) ? Math.floor(8900 / levels) : 9000)
     const power = opens(), goals = stages.map((_, i) => 200 * 6 ** i + p(100))
     const catalog: NetworksCatalog = {
-      catalogId: 'fuzz.5', ruleVersion: 5, stateVersion: 5, minimumBuild: 1, startCycles: String(p(900)), awaySeconds: up(200), boost: { duration: up(60), cooldown: 20 + p(40), cyclesFactor: up(3), opsFactor: up(4) },
+      catalogId: `fuzz.${rule}`, ruleVersion: rule, stateVersion: rule, minimumBuild: 1, startCycles: String(p(900)), awaySeconds: up(200), boost: { duration: up(60), cooldown: 20 + p(40), cyclesFactor: up(3), opsFactor: up(4) },
       parts: networks.parts.map(x => ({ ...x, baseCost: String(up(60)), rate: up(15), limit: String(up(60)), ...(x.item === 'supply' ? { from: power } : x.item === 'link' ? { from: stages[2 + p(4)]! } : {}) })), milestones: [3, 7, 20].map(n => String(n + p(3))),
       upgrades: networks.upgrades.slice(0, 11).map(u => { const raises = (u.item === 'cooler' ? 'awaySeconds' : pick(KINDS)) as NetworksCatalog['upgrades'][number]['raises'], limit = up(5), { compounds: _, ...plain } = u; return { ...plain, raises, from: opens(), baseCost: String(up(900)), growth: 11 + p(20), bonus: bonus(raises, limit), limit, ...(seconds(raises) || off(raises) || p(2) ? {} : { compounds: true as const }) } }),
       designs: networks.designs.slice(0, 8).map((d, i) => {
@@ -25,7 +25,7 @@ export function randomGames(part: number) {
         return { item, name, ...(p(3) ? { from: opens() } : {}), needs: [{ item: pick(PARTS), count: String(up(4)) }], baseCost: String(up(2000)), effects: kinds.map((raises, k) => ({ raises, bonus: bonus(raises, 2), ...(p(3) || k || raises === 'levels' ? {} : { grows: { with: pick([...PARTS, 'research'] as const), every: step, ...(p(4) || off(raises) ? { most: off(raises) ? up(4400) : up(20_000) } : {}) } }) })) }
       }),
       research: networks.research.map(r => { const raises = pick(KINDS.filter(k => !seconds(k) && k !== 'link')) as NetworksCatalog['research'][number]['raises'], limit = up(4); return { ...r, raises, from: opens(), baseCost: String(up(1500)), costPower: up(2), seconds: up(90), bonusBps: bonus(raises, limit), limit } }), planFrom: opens(),
-      stages: stages.map((feature, i) => { const speed = up(6), room = 200 * 6 ** (i + 1) - goals[i]!; return { feature, operations: String(goals[i]), speed, prices: up(speed), insights: p(3), ...(p(4) ? {} : { awaySeconds: up(90) }), steps: Array.from({ length: p(3) }, (_, k) => ({ operations: String(goals[i]! + Math.floor(room * (k + 1) / 4)), insights: up(3) })) } }),
+      stages: stages.map((feature, i) => { const speed = up(6), room = 200 * 6 ** (i + 1) - goals[i]!; return { feature, operations: String(goals[i]), speed, prices: rule === 6 ? 1 : up(speed), insights: p(3), ...(p(4) ? {} : { awaySeconds: up(90) }), steps: Array.from({ length: p(3) }, (_, k) => ({ operations: String(goals[i]! + Math.floor(room * (k + 1) / 4)), insights: up(3) })) } }),
       earlierGoals: stages.slice(0, 8).map((feature, i) => ({ feature, operations: String(Math.max(1, Math.floor(goals[i]! / up(4)))) })),
       tree: networks.tree.slice(p(2), 2 + p(4)).map(({ branch, name, places, after }) => ({ branch, name, places, ...(p(4) ? { after: after! } : {}), ...(p(5) ? {} : { from: `${pick(stages.slice(0, 3))}.1` }) })).map(b => ({
         ...b, places: b.places.map(place => place.map(k => ({
@@ -40,7 +40,7 @@ export function randomGames(part: number) {
     }
     catalog.breakthroughs = [...networks.breakthroughs, { ...networks.breakthroughs[0]!, item: 'late' }].map(b => ({ ...b, from: pick(catalog.challenges).item, effects: Array.from({ length: up(2) }, () => { const raises = p(3) ? pick(KINDS) : pick(['doublings', 'projects', 'levels', 'taskPay', 'taskWork'] as const); return { raises, bonus: off(raises) ? up(4000) : bonus(raises, 1) } }) }))
     const every = catalog.tree.flatMap(b => b.places.flat()); if (seed % 2) catalog.planSkill = every[seed % every.length]!.item
-    const o: Options = { catalog, mode: p(8) ? 'solo' : 'season' }, tick = p(50), age = p(8), reached = age < 4 ? p(4) : p(6), unlocks = stages.slice(0, reached).map(f => ({ feature: f, source: f, catalogId: 'foundation.1', tick: 0 })), known = catalog.tree.flatMap(b => b.places.slice(0, p(5)).map(pl => pick(pl)))
+    const o: Options = { catalog, mode: p(8) ? 'solo' : 'season' }, tick = p(50), age = p(8), fixed = rule === 6 && age > 5, reached = age < 4 ? p(4) : p(6), unlocks = stages.slice(0, reached).map(f => ({ feature: f, source: f, catalogId: 'foundation.1', tick: 0 })), known = catalog.tree.flatMap(b => b.places.slice(0, p(5)).map(pl => pick(pl)))
     const shared = { tick, cycles: String(p(20_000)), operations: String(p(9000)), cyclesRemainder: p(1000), opsRemainder: p(1000), cores: up(9), memory: up(9), cooldownUntil: p(80), unlocks, ...(p(3) ? {} : { away: { used: 3, allowance: 3 + p(150) } }) }
     const some = <T extends { item?: string; feature?: string }>(list: T[]) => list.filter(() => !p(3)), job = p(4) ? { job: { startId: 'j', feature: 'parallelism', level: 2, dueTick: tick + up(200), paid: '5', bonusBps: p(500) } } : {}, plan = p(3) ? {} : { plan: { order: ['parallelism'], ceiling: '90' } }
     const built = { speed: String(up(9)), priceLevel: String(up(3)), supplies: p(9), upgrades: some(catalog.upgrades.filter(u => u.item !== 'cooler')).map(u => ({ item: u.item, level: up(6), bonus: p(3000) })), research: some(catalog.research).map(r => ({ feature: r.feature, level: r.feature === 'parallelism' ? 1 : up(5), bonusBps: p(8000) })) }
@@ -62,7 +62,7 @@ export function randomGames(part: number) {
         const { cores, memory, supplies, designs: _, upgrades: __, ...kept } = four, kinds = catalog.tasks.kinds.filter(() => !p(3)).slice(0, jobs_)
         const ended = catalog.challenges.slice(0, p(catalog.challenges.length + 1)), next = catalog.challenges[ended.length], size = () => up(90_000) * 100, offered = catalog.breakthroughs.filter(b => ended.some(c => c.item === b.from))
         o.state = {
-          ...kept, stateVersion: 5, cores: String(cores), memory: String(memory), supplies: String(supplies), links: String(p(9)), upgrades: built.upgrades, designs: designs5,
+          ...kept, stateVersion: fixed ? 6 : 5, ...(fixed ? { priceLevel: '1' } : {}), cores: String(cores), memory: String(memory), supplies: String(supplies), links: String(p(9)), upgrades: built.upgrades, designs: designs5,
           tasks: { running: kinds.map((k, i) => ({ item: k.item, startId: `t${i}`, seconds: up(90), size: String(size()), done: String(p(100)), pay: String(p(90_000)) })), finished: catalog.tasks.kinds.filter(() => !p(3)).map(k => ({ item: k.item, count: up(3) })), labSeconds: p(3) ? 0 : p(200), auto: !!p(4) },
           challengesDone: ended.map(c => c.item), breakthroughs: offered.slice(0, p(ended.length + 1)).map(b => ({ item: b.item, bonuses: b.effects.map(f => up(off(f.raises) ? 4000 : 3000)) })), ...(next && p(2) ? { challenge: { item: next.item, goal: String(size() * 10), done: String(p(50)) } } : {})
         } as NetworksState
@@ -124,5 +124,5 @@ export function randomGames(part: number) {
     }
   }
   if (process.env.SHOW) console.log(seen)
-  for (const kind of ['complete', 'reject', 'unlock', 'advance', 'grant', 'purchase', 'jobStarted', 'jobFinished', 'boostEnded', 'step', 'steps', 'goal', 'learned', 'rebuilt', 'auto.orders', 'auto.overclock', 'learn locked', 'learn maxLevel', 'learn insufficientInsights', 'rebuild locked', 'rebuild insufficientInsights', 'startResearch slotBusy', 'a skill speeds up a project', 'taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'breakthroughChosen', 'auto.task', 'startTask', 'startTask locked', 'startTask slotBusy', 'chooseBreakthrough', 'chooseBreakthrough locked', 'chooseBreakthrough maxLevel', 'from version 1', 'from version 2', 'from version 3', 'from version 4', 'from version 5']) expect(seen[kind] ?? 0, kind).toBeGreaterThan(0)
+  for (const kind of ['complete', 'reject', 'unlock', 'advance', 'grant', 'purchase', 'jobStarted', 'jobFinished', 'boostEnded', 'step', 'steps', rule === 6 ? 'fixedPrices' : 'goal', 'learned', 'rebuilt', 'auto.orders', 'auto.overclock', 'learn locked', 'learn maxLevel', 'learn insufficientInsights', 'rebuild locked', 'rebuild insufficientInsights', 'startResearch slotBusy', 'a skill speeds up a project', 'taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'breakthroughChosen', 'auto.task', 'startTask', 'startTask locked', 'startTask slotBusy', 'chooseBreakthrough', 'chooseBreakthrough locked', 'chooseBreakthrough maxLevel', 'from version 1', 'from version 2', 'from version 3', 'from version 4', 'from version 5', ...(rule === 6 ? ['from version 6'] : [])]) expect(seen[kind] ?? 0, kind).toBeGreaterThan(0)
 }

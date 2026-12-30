@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { way } from '../balance/networks'
-import { networks } from './networks-support'
+import { fixed as networks } from './fixed-support'
 import { choicesBefore, dawn, later } from './pace-networks-support'
 
 // @spec ECO-PACE-026

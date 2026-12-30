@@ -16,6 +16,7 @@ export { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } fr
 export { built, designs, done, edited, own } from '../../../engine/test/designs-support'
 export { allOrders, edited as edited4, knows, learn, rebuild, setOrders, skillOf, skills } from '../../../engine/test/skills-support'
 export { gentle } from '../../../engine/test/gentle-support'
+export { fixed } from '../../../engine/test/fixed-support'
 export { edited as edited5, networks, skillOf as skillOf5 } from '../../../engine/test/networks-support'
 export * from './api'
 export * from './providers'
@@ -126,7 +127,16 @@ export const quick5: NetworksCatalog = (() => {
   c.earlierGoals = quick.stages.map(({ feature, operations }) => ({ feature, operations }))
   return c
 })()
-/** Decisions of rules 4 and 5 as steps of a story. */
+/** Any list of rule 5 with fixed prices: no stage changes a price, and designs stand in the order of theirs. */
+export const steady = (original: NetworksCatalog, catalogId = 'networks.2'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 6, stateVersion: 6 }
+  for (const s of c.stages) s.prices = 1
+  c.designs.sort((a, b) => a.baseCost.length - b.baseCost.length || (a.baseCost < b.baseCost ? -1 : Number(a.baseCost > b.baseCost)))
+  return c
+}
+/** The quick list of rule 5 under rule 6. Its last stage changes speed alone. */
+export const quick6 = steady(quick5)
+/** Decisions of rules 4 to 6 as steps of a story. */
 export const know = (item: string) => ({ kind: 'learn' as const, item, quotedInsights: skillOf5(item).cost })
 export const job = (item: string) => ({ kind: 'startTask' as const, item })
 export const automatic = (on: boolean) => ({ kind: 'setAutoTasks' as const, on })
