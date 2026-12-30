@@ -1,6 +1,6 @@
 # Awakening · Review
 
-**Status: built and running on staging, waiting for your approval.** The [idea](awakening-phase-1-review.md) was approved before. Requirements, tests and code were done in one go, as agreed.
+**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000032. Approved on 30 December 2026.** The [idea](awakening-phase-1-review.md) was approved before. Requirements, tests and code were done in one go, as agreed.
 
 ## What you get
 
