@@ -27,7 +27,7 @@ enum Brief {
     static func about(_ raises: String, _ bonus: Int, _ grows: DesignsCatalog.Growth? = nil) -> String {
         let growth = grows.map { g in " per " + (g.every == 1 ? Words.one(g.with) : "\(Words.grouped(String(g.every))) \(Words.counted(g.with))") } ?? ""
         let what = ["core": "Cores", "memory": "Memory", "supply": "Power", "link": "Links", "production": "production", "operations": "Ops/s", "cycles": "Cycles/s", "away": "away income",
-                    "overclock": "Overclock", "overclockLength": "Overclock time", "doublings": "per doubling", "projects": "research bonus", "levels": "upgrade bonus"]
+                    "overclock": "Overclock", "overclockLength": "Overclock time", "doublings": "per doubling", "projects": "research bonus", "levels": "upgrade bonus", "companions": "companion strength"]
         switch raises {
         case "partPrices": return "−\(Words.percent(bonus)) part prices\(growth)"
         case "researchTime": return "−\(Words.percent(bonus)) Lab time\(growth)"
@@ -37,6 +37,9 @@ enum Brief {
         case "taskSlots": return "\(bonus + 1) jobs at once"
         case "taskPay": return "Job pay ×\(Words.factor(bonus + 10_000))"
         case "taskWork": return "Jobs ×\(Words.factor(bonus + 10_000)) faster"
+        case "overclockLabs": return "Overclock gives \(Words.percent(bonus)) lab time"
+        case "ownTask": return "Its job pays +\(Words.percent(bonus))"
+        case "refunds": return "Upgrades give \(Words.percent(bonus)) back"
         case "autoTasks": return "Next job starts by itself"
         case "orders": return "Buys every \(span(bonus)) while away"
         case "autoOverclock": return "Overclocks every \(span(bonus)) while away"

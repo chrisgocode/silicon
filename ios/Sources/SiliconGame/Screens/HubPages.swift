@@ -2,7 +2,7 @@
 import SwiftUI
 
 extension HubSystem {
-    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky } }
+    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember } }
 }
 /// The page of tiles, or the page of one system.
 // @spec CLI-HUB-001, CLI-HUB-010, CLI-HUB-012
@@ -38,6 +38,7 @@ struct HubRoom: View {
         case .challenge: ChallengeView(page: hub.challenge, name: { item in rows.first { $0.item == item }?.name ?? Words.name(item.rawValue) }) { self.system = .breakthroughs }
         case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
         case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
+        case .companions: CompanionsView(page: hub.companions, last: game.lastCompanion, met: game.met) { await tap($0) }
         }
     }
     private var rows: [BreakthroughRow] { hub.breakthroughs.open + hub.breakthroughs.chosen + hub.breakthroughs.others }
@@ -63,7 +64,7 @@ struct HubRoom: View {
                     if let goal = hub.goal { card(goal) }
                     if size.isAccessibilitySize { ForEach(hub.tiles, id: \.system) { tile($0) } } else {
                         ForEach(Array(stride(from: 0, to: hub.tiles.count, by: 2)), id: \.self) { i in
-                            HStack(spacing: 8) { ForEach(hub.tiles[i..<min(i + 2, hub.tiles.count)], id: \.system) { tile($0) } }
+                            HStack(spacing: 8) { ForEach(hub.tiles[i..<min(i + 2, hub.tiles.count)], id: \.system) { tile($0, low: area.size.height < 620) } }
                         }
                     }
                 }.padding(8).frame(maxWidth: 580).frame(maxWidth: .infinity, minHeight: area.size.height)
@@ -88,19 +89,29 @@ struct HubRoom: View {
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(goal.spoken).accessibilityHint("Shows every stage").accessibilityIdentifier("hub.goal")
     }
     // @spec CLI-HUB-003, CLI-HUB-005, CLI-HUB-006, CLI-HUB-008, CLI-HUB-009
-    private func tile(_ t: HubTile) -> some View {
-        let hue = t.system.color
+    /// Where the height is short, the symbol stands beside the name.
+    private func tile(_ t: HubTile, low: Bool = false) -> some View {
+        let hue = t.system.color, title = low ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 6))
         return Button { system = t.system } label: {
             VStack(spacing: 6) {
-                Sprite(Art.system(t.system), 34, tint: t.closed ? Color.dull : hue)
-                Text(t.name).font(.pixel(24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
+                title {
+                    if t.faces.isEmpty || !low { if t.faces.isEmpty { Sprite(Art.system(t.system), low ? 26 : 34, tint: t.closed ? Color.dull : hue) } }
+                    Text(t.name).font(.pixel(24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
+                }
+                // @spec CLI-HUB-007
+                if !t.faces.isEmpty {
+                    HStack(spacing: size.isAccessibilitySize ? 4 : 10) {
+                        ForEach(t.faces, id: \.self) { Sprite(Art.face($0), low ? 24 : 30) }
+                        if let next = t.next { Sprite(Art.face(next, line: true), low ? 24 : 30).opacity(0.6) }
+                    }
+                }
                 HStack(spacing: 4) {
                     if t.closed { Sprite("lock", 16, tint: .faint) }
                     Text(t.line).font(.pixel(19)).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5).foregroundStyle(Color.faint)
                 }
                 // Its place stays, so a tile looks the same with a job and without.
-                Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1)
-            }.padding(10).frame(maxWidth: .infinity, minHeight: 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
+                if t.system != .companions { Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1) }
+            }.padding(low ? 8 : 10).frame(maxWidth: .infinity, minHeight: low ? 92 : 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
                 .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
                 .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, 9).padding(.trailing, 6) } }
@@ -162,9 +173,9 @@ private struct JobsView: View {
     @ViewBuilder private func slot(_ s: JobSlot, _ i: Int) -> some View {
         if let item = s.item, let name = s.name {
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) { Sprite(Art.work(item.rawValue), 21, tint: .sea); Text(name).lineLimit(1).minimumScaleFactor(0.6) }
+                HStack(spacing: 6) { if let who = s.trains { Sprite(Art.face(who.item), 24) } else { Sprite(Art.work(item.rawValue), 21, tint: .sea) }; Text(name).lineLimit(1).minimumScaleFactor(0.6) }
                 Text(fineSpan(s.seconds ?? 0)).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.6)
-                Text(s.pays ?? "").font(.pixel(19)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("+" + (s.pays ?? "").replacing(" of ", with: " ")).font(.pixel(19)).lineLimit(1).minimumScaleFactor(0.6)
                 Meter(share: s.share, color: .sea)
             }.padding(8).frame(maxWidth: .infinity, minHeight: 104, alignment: .leading).background(Color.deck).border(Color.sea, width: 2)
                 .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(s.spoken).accessibilityIdentifier("job.running." + item.rawValue)
@@ -176,22 +187,24 @@ private struct JobsView: View {
     }
     private func offer(_ o: JobOffer) -> some View {
         let cycles = o.pays.hasSuffix(" Cycles")
-        return Line(art: Art.work(o.item.rawValue), hue: .sea, name: o.name, about: span(o.seconds) + " at most") {
+        return JobLine(offer: o) {
             HStack(spacing: 8) {
                 VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
                     HStack(spacing: 4) {
-                        Text(cycles ? String(o.pays.dropLast(7)) : o.pays.replacingOccurrences(of: " of ", with: " ")).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
+                        Text("+" + (cycles ? String(o.pays.dropLast(7)) : o.pays.replacingOccurrences(of: " of ", with: " "))).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
                         if cycles { Sprite("coin", 16) }
                     }
                     if let n = o.insights { HStack(spacing: 4) { Text("+\(n)").foregroundStyle(Color.violet); Sprite("gem", 16) } }
                 }.font(.pixel(20)).frame(maxWidth: size.isAccessibilitySize ? .infinity : 138, alignment: size.isAccessibilitySize ? .leading : .trailing)
                     .accessibilityHidden(true)
                 // The word on the key never breaks. What the job pays gives way first.
-                Button { start(o) } label: { Text(o.busy ? "Busy" : "Start").lineLimit(1).fixedSize() }
-                    .buttonStyle(ArcadeKey(color: .sea) { press(o, $0) })
-                    .disabled(o.busy).accessibilityLabel((o.busy ? "Busy. " : "Start ") + o.spoken).accessibilityIdentifier("job.start." + o.item.rawValue)
+                // @spec CLI-JOB-021
+                let next = o.busy && o.training != nil, off = o.next || o.busy && !next
+                Button { start(o) } label: { Text(o.next ? "Up next" : next ? "Do next" : o.busy ? "Busy" : "Start").lineLimit(1).fixedSize() }
+                    .buttonStyle(ArcadeKey(color: .sea, filled: !next) { press(o, $0) })
+                    .disabled(off).accessibilityLabel((o.next ? "Up next. " : next ? "Do next: " : o.busy ? "Busy. " : "Start ") + o.spoken).accessibilityIdentifier("job.start." + o.item.rawValue)
             }
-        }.padding(8).frame(maxWidth: .infinity, minHeight: 80, maxHeight: size.isAccessibilitySize ? nil : 80).background(Color.raised).border(Color.edge, width: 2)
+        }.padding(8).frame(maxWidth: .infinity, minHeight: o.training == nil ? 80 : 94, maxHeight: size.isAccessibilitySize ? nil : o.training == nil ? 80 : 94).background(Color.raised).border(o.next ? Color.sea : .edge, width: 2)
             .accessibilityElement(children: .contain)
     }
     /// A press ends with its touch. A quick tap is told only after it acted, and what is left of it must not count for the next one.
@@ -207,7 +220,8 @@ private struct JobsView: View {
         guard !starting, fresh.accepts(touch: touch.at) else { return }
         starting = true
         Task {
-            if await tap(.startJob(touch.offer.item, pay: touch.offer.pay)) { fresh.since = Self.now; started += 1 }
+            let o = touch.offer, who = o.training?.face.item
+            if await tap(o.busy ? .queueJob(o.item, pay: o.pay, trains: who) : .startJob(o.item, pay: o.pay, trains: who)) { fresh.since = Self.now; started += 1 }
             starting = false
         }
     }
@@ -219,6 +233,32 @@ private struct JobsView: View {
                     .accessibilityElement().accessibilityLabel(k.spoken).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("job.kind." + k.item.rawValue)
             }
         }
+    }
+}
+
+/// What an offer is, how long it takes and whom it trains.
+// @spec CLI-JOB-020
+private struct JobLine<End: View>: View {
+    let offer: JobOffer
+    @ViewBuilder let end: End
+    @SwiftUI.Environment(\.dynamicTypeSize) private var size
+    var body: some View {
+        if let t = offer.training {
+            (size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))) {
+                Sprite(Art.face(t.face.item), 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(offer.name).font(.pixel(24)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
+                    Text(span(offer.seconds) + " at most").font(.pixel(18)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
+                    Text(t.text).font(.pixel(18)).foregroundStyle(t.level == nil ? Color.faint : .sea).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Color.shade; Color.sea.frame(width: g.size.width * t.after); Color.dull.frame(width: g.size.width * t.before)
+                        }
+                    }.frame(height: 6)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                end
+            }
+        } else { Line(art: Art.work(offer.item.rawValue), hue: .sea, name: offer.name, about: span(offer.seconds) + " at most") { end } }
     }
 }
 
@@ -237,10 +277,10 @@ private struct ChallengeView: View {
                     Meter(share: page.share).padding(.top, 2)
                     HStack {
                         Text("\(Int(page.share * 100))%"); Spacer(minLength: 8)
-                        Text(page.done ? "Done" : page.seconds.map { "About " + Brief.wait($0) } ?? "")
+                        Text(page.done ? page.opens ?? "Done" : page.seconds.map { "About " + Brief.wait($0) } ?? "")
                     }.font(.pixel(21)).foregroundStyle(Color.faint)
                 }.card(.gold).accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText)
-                    .accessibilityLabel("\(page.name). " + (page.done ? "Done." : "\(Int(page.share * 100))% done." + (page.seconds.map { " About \(Words.span($0)) left." } ?? ""))).accessibilityIdentifier("challenge")
+                    .accessibilityLabel("\(page.name). " + (page.done ? "Done." + (page.opens.map { " The next one \($0.lowercased())." } ?? "") : "\(Int(page.share * 100))% done." + (page.seconds.map { " About \(Words.span($0)) left." } ?? ""))).accessibilityIdentifier("challenge")
                 if !page.done { ForEach(page.faster, id: \.self) { line in
                     HStack(spacing: 8) { Sprite(line.hasPrefix("Overclock") ? "bolt" : "stack", 21, tint: line.hasPrefix("Overclock") ? .gold : .sea); Text(line).font(.pixel(21)) }.card().accessibilityElement(children: .combine)
                 } }

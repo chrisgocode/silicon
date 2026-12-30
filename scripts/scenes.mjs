@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
 const W = 192, H = 154, folder = new URL('../ios/Sources/SiliconGame/Resources/Arcade/', import.meta.url)
-const names = { dataCenter: 'hall', edgeNetwork: 'road', computeGrid: 'orbit', quantumComputer: 'cold', neuralNetwork: 'mind' }
+const names = { dataCenter: 'hall', edgeNetwork: 'road', computeGrid: 'orbit', quantumComputer: 'cold', neuralNetwork: 'mind',
+  artificialIntelligence: 'books', generalIntelligence: 'garden', superintelligence: 'tower', autonomousFactory: 'works', planetaryNetwork: 'sea', planetaryComputer: 'globe' }
 const page = readFileSync(new URL('../docs/ideas/networks-scenes.html', import.meta.url), 'utf8'), from = page.indexOf('const SCREEN='), start = page.indexOf('const SCENES=', from)
 // The end of the object that holds the scenes, without the rest of the page.
 let end = page.indexOf('{', start), depth = 0
@@ -41,5 +42,5 @@ for (const [stage, name] of Object.entries(names)) {
     if (!hot) rest.push(c.pixels); else { const part = from => { let n = 0, all = 0; for (let i = from; i < W * H; i++) { all++; if (c.pixels[i] !== rest[f][i]) n++ } return n / all }; if (part(0) < 0.02) { console.error(`${name} ${f}: Overclock changes only ${(part(0) * 100).toFixed(1)}%`); process.exitCode = 1 } }
   }
 }
-console.log(`80 frames, ${total} bytes`)
+console.log(`${Object.keys(names).length * 16} frames, ${total} bytes`)
 if (old) { console.error(`${old} frames are not those of the drawings. Run node scripts/scenes.mjs.`); process.exitCode = 1 }

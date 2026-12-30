@@ -946,12 +946,12 @@ Each step of the era pays 1 Insight and a result costs 6. A player who has bough
 <!-- awakening-tables -->
 | Stage | Speed × | Step I | Step II | Step III | Step IV | Step V |
 |---|---|---|---|---|---|---|
-| Artificial Intelligence | 10 | 3.6 × 10^105 | 8.6 × 10^108 | 2.8 × 10^112 | 5.5 × 10^114 | 4 × 10^116 |
-| General Intelligence | 10 | 5.1 × 10^117 | 3.6 × 10^121 | 4.5 × 10^124 | 7.9 × 10^126 | 2 × 10^128 |
+| Artificial Intelligence | 10 | 3.6 × 10^105 | 8.6 × 10^108 | 2.8 × 10^112 | 8 × 10^114 | 4 × 10^116 |
+| General Intelligence | 10 | 5.1 × 10^117 | 10^122 | 4.5 × 10^124 | 7.9 × 10^126 | 2 × 10^128 |
 | Superintelligence | 10 | 1.1 × 10^129 | 2.1 × 10^131 | 1.4 × 10^133 | 1.3 × 10^134 | 1.2 × 10^135 |
 | Autonomous Factory | 10 | 3.3 × 10^135 | 1.1 × 10^138 | 2.8 × 10^140 | 1.1 × 10^142 | 3.3 × 10^143 |
 | Planetary Network | 10 | 5.4 × 10^144 | 1.1 × 10^148 | 8.4 × 10^150 | 4.6 × 10^152 | 4.1 × 10^154 |
-| Planetary Computer | 10 | 1.1 × 10^156 | 2 × 10^160 | 2.3 × 10^163 | 2.8 × 10^166 | 4 × 10^168 |
+| Planetary Computer | 10 | 1.1 × 10^156 | 2 × 10^160 | 6.5 × 10^163 | 7 × 10^166 | 4 × 10^168 |
 
 Every step pays 1 Insight. The First Choice needs 1.2 × 10^145 Operations, and each job that finishes counts 0.5% of that.
 
@@ -1019,7 +1019,7 @@ Distributed computing stays the last project of the list, because it never ends.
 | Dynamo and Atlas | Mass production | partPrices 6,700 |
 |  | Full speed | production 5,600 |
 | Echo and Chorus | In step | taskWork 10,000 |
-|  | Encore | taskPay 10,000 |
+|  | Encore | taskPay 14,000 |
 
 Joined minds raises companions by 4,500 and production by 7,600. With companions alone it would be worth much less than the older two.
 

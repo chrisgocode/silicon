@@ -3,7 +3,7 @@ import Foundation
 /// Names and sentences for the player.
 enum Words {
     static func name(_ feature: String) -> String {
-        ["logicGate": "Logic Gate", "dataCenter": "Data Center", "edgeNetwork": "Edge Network", "computeGrid": "Compute Grid", "quantumComputer": "Quantum Computer", "neuralNetwork": "Neural Network", "link": "Links", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
+        ["logicGate": "Logic Gate", "dataCenter": "Data Center", "edgeNetwork": "Edge Network", "computeGrid": "Compute Grid", "quantumComputer": "Quantum Computer", "neuralNetwork": "Neural Network", "artificialIntelligence": "Artificial Intelligence", "generalIntelligence": "General Intelligence", "autonomousFactory": "Autonomous Factory", "planetaryNetwork": "Planetary Network", "planetaryComputer": "Planetary Computer", "link": "Links", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
     }
     /// How a stage announces what it opens.
     static func several(_ feature: String) -> String { ["supply": "Power supplies", "link": "Links", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
@@ -52,7 +52,7 @@ enum Words {
 }
 
 extension Amount {
-    private static let units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", "Uvg", "Dvg", "Tvg", "Qav", "Qiv", "Sxv", "Spv", "Ovg", "Nvg", "Tg", "Utg", "Dtg", "Ttg", "Qat", "Qit", "Sxt", "Spt", "Otg", "Ntg", "Qag"]
+    private static let units = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", "Uvg", "Dvg", "Tvg", "Qav", "Qiv", "Sxv", "Spv", "Ovg", "Nvg", "Tg", "Utg", "Dtg", "Ttg", "Qat", "Qit", "Sxt", "Spt", "Otg", "Ntg", "Qag", "Uqg", "Dqg", "Tqg", "Qaq", "Qiq", "Sxq", "Spq", "Oqg", "Nqg", "Qig", "Uqi", "Dqi", "Tqi", "Qai", "Qii", "Sxi", "Spi", "Oqi", "Nqi", "Sxg"]
     /// Three digits and a unit, rounded down, so a price never looks affordable when it is not.
     // @spec CLI-UI-003, CLI-UI-068, CLI-UI-138
     init(_ exact: String) {

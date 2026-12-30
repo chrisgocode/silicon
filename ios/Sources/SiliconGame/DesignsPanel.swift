@@ -273,8 +273,8 @@ extension Words {
         return (percent >= 1 ? percent.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US"))) : percent.formatted(.number.precision(.significantDigits(1...3)).locale(Locale(identifier: "en_US")))) + "%"
     }
     /// What a design counts, in the plural.
-    static func counted(_ what: String) -> String { ["core": "cores", "memory": "memory banks", "supply": "power supplies", "link": "links", "research": "research levels", "designs": "designs", "skills": "skills"][what] ?? name(what) }
-    static func one(_ what: String) -> String { ["core": "core", "memory": "memory bank", "supply": "power supply", "link": "link", "research": "research level", "designs": "design", "skills": "skill"][what] ?? name(what) }
+    static func counted(_ what: String) -> String { ["core": "cores", "memory": "memory banks", "supply": "power supplies", "link": "links", "research": "research levels", "designs": "designs", "skills": "skills", "coolers": "coolers", "running": "running projects", "newDesigns": "new designs", "newSteps": "new steps"][what] ?? name(what) }
+    static func one(_ what: String) -> String { ["core": "core", "memory": "memory bank", "supply": "power supply", "link": "link", "research": "research level", "designs": "design", "skills": "skill", "coolers": "cooler", "running": "running project", "newDesigns": "new design", "newSteps": "new step"][what] ?? name(what) }
     /// The part or number that something raises, where a row names it.
     static func raised(_ raises: String) -> String {
         ["core": "Core", "memory": "Memory", "supply": "Power", "link": "Network", "production": "all production", "operations": "Operations", "cycles": "Cycles", "away": "income while away", "overclock": "Overclock", "overclockLength": "Overclock", "partPrices": "lower part prices", "researchTime": "faster research", "levels": "upgrades"][raises] ?? name(raises)
@@ -320,6 +320,10 @@ extension Words {
         case "labs": bonus == 1 ? "One more project can run at once" : "\(grouped(String(bonus))) more projects can run at once"
         case "orders": "The machine buys by itself while you are away"
         case "autoOverclock": "Overclock starts by itself while you are away"
+        case "overclockLabs": "Overclock speeds up the labs"
+        case "ownTask": "Its own job pays \(times.map { $0 + " much" } ?? more + " more")"
+        case "refunds": "A bought upgrade gives back \(more) of its price"
+        case "companions": "Companions are \(times.map { $0 + " strong" } ?? more + " stronger")"
         case "levels": "Upgrades give \(times.map { $0 + " much" } ?? more + " more")"
         case "awaySeconds": "The machine runs \(span(bonus)) longer while you are away"
         case "overclockSeconds": "Overclock lasts \(span(bonus)) longer"

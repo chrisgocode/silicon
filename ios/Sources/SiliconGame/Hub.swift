@@ -2,25 +2,57 @@ import Foundation
 
 // What the Hub shows, as plain data. The engine gives every number, and the catalog the names.
 
-public enum HubSystem: String, Sendable, CaseIterable { case jobs, challenge, breakthroughs, automation }
+public enum HubSystem: String, Sendable, CaseIterable { case jobs, challenge, breakthroughs, automation, companions }
 /// One tile. `share` is there while something runs. A closed tile says in `line` what opens it.
-public struct HubTile: Sendable, Equatable { public var system: HubSystem, name: String, line: String, share: Double? = nil, ready = false, closed = false, spoken: String }
+public struct HubTile: Sendable, Equatable { public var system: HubSystem, name: String, line: String, share: Double? = nil, ready = false, closed = false, spoken: String
+    /// Only for companions: who is here, and the next one to come.
+    public var faces: [Item] = [], next: Item? = nil
+}
 /// The card above the tiles. `marks` has one entry for each stage of the rules and says whether it is reached.
 public struct HubGoal: Sendable, Equatable { public var name: String, threshold: Amount?, share: Double, brings: String, marks: [Bool], spoken: String }
 /// One slot for a job. Everything is missing while it is free.
-public struct JobSlot: Sendable, Equatable { public var spoken: String, item: Item? = nil, name: String? = nil, seconds: Int? = nil, pays: String? = nil, share = 0.0 }
+public struct JobSlot: Sendable, Equatable { public var spoken: String, item: Item? = nil, name: String? = nil, seconds: Int? = nil, pays: String? = nil, share = 0.0
+    /// Whom it trains. `own` is on for the job that a companion does beside the slots.
+    public var trains: Face? = nil, own = false
+}
+/// A companion by its ID and name.
+public struct Face: Sendable, Equatable { public var item: Item, name: String }
+/// What a job adds to the way of its companion. `level` is there if the job brings a new one, and both shares are those of the present level.
+public struct Training: Sendable, Equatable { public var face: Face, before: Double, after: Double, level: Int?, text: String }
 /// `pay` is what the engine's quote says, in thousandths of a Cycle or of a second. `insights` is missing once the kind is done.
-public struct JobOffer: Sendable, Equatable { public var item: Item, name: String, seconds: Int, pay: String, pays: String, insights: Int?, busy: Bool, spoken: String }
+public struct JobOffer: Sendable, Equatable { public var item: Item, name: String, seconds: Int, pay: String, pays: String, insights: Int?, busy: Bool, spoken: String
+    /// From rule 7 on. `next` is on for the offer that starts in the next free slot.
+    public var training: Training? = nil, next = false
+}
 public struct JobKind: Sendable, Equatable { public var item: Item, name: String, done: Int, spoken: String }
 /// `closed` says on every page in one sentence what the system does and what opens it, while it is closed.
 public struct JobsPage: Sendable, Equatable { public var closed: String? = nil, slots: [JobSlot] = [], offers: [JobOffer] = [], kinds: [JobKind] = [] }
 public struct ChallengePage: Sendable, Equatable { public var closed: String? = nil, name = "", share = 0.0, seconds: Int? = nil, done = false
     /// What speeds it up, and the Breakthroughs it leads to.
     public var faster: [String] = [], leads: [Item] = []
+    /// What starts it, while an earlier one is done.
+    public var opens: String? = nil
 }
 /// `changes` and `question` are only there while it can be chosen. `next` says what brings the next choice.
 public struct BreakthroughRow: Sendable, Equatable { public var item: Item, name: String, about: String, changes: [Change] = [], question: String? = nil, next: String? = nil, spoken: String }
 public struct BreakthroughsPage: Sendable, Equatable { public var closed: String? = nil, open: [BreakthroughRow] = [], chosen: [BreakthroughRow] = [], others: [BreakthroughRow] = [] }
+/// One of the nine places on the page of companions. `level` is missing while the companion is still to come, and `steps` is there for the next one.
+public struct Seat: Sendable, Equatable { public var face: Face, level: Int? = nil, steps: Int? = nil, busy = false, spoken: String }
+/// The two of a pair, or one without a partner. `joined` is on once a result is chosen, and `open` while both are here and none is.
+public struct Column: Sendable, Equatable { public var top: Seat, bottom: Seat? = nil, joined = false, open = false }
+/// One result of a pair. `cost` is there while it can be chosen, and 0 for a free exchange.
+public struct PairResult: Sendable, Equatable { public var item: Item, name: String, about: String, cost: Int? = nil, payable = false, chosen = false, changes: [Change] = [], question = "", spoken: String }
+/// The card of one companion that is here.
+public struct CompanionCard: Sendable, Equatable { public var face: Face, level: Int, share: Double, about: String, value: String, line: String, partner: Face? = nil, results: [PairResult] = [], spoken: String }
+public struct CompanionsPage: Sendable, Equatable { public var closed: String? = nil, columns: [Column] = [], cards: [CompanionCard] = []
+    /// Those whose card was never open on this device, and the pairs with a result to choose and pay for, by their first companion.
+    public var new: [Item] = [], choices: [Item] = []
+    /// Up to three who sit on the screen in the scene: those not met yet, then those on a job.
+    public var guests: [Item] = []
+    /// The card to show first.
+    // @spec CLI-MATE-005
+    public func first(after last: Item?) -> Item? { new.first ?? choices.first ?? cards.first { $0.face.item == last }?.face.item ?? cards.first?.face.item }
+}
 /// What a learned skill lets the machine do by itself. A closed row names the skill that brings it.
 public struct AutomationRow: Sendable, Equatable {
     public enum Kind: String, Sendable, CaseIterable { case orders, nextJob, overclock }
@@ -33,7 +65,9 @@ public struct AutomationPage: Sendable, Equatable {
     public var idle: String? = nil
 }
 public struct Hub: Sendable, Equatable {
-    public var goal: HubGoal?, tiles: [HubTile] = [], jobs = JobsPage(), challenge = ChallengePage(), breakthroughs = BreakthroughsPage(), automation = AutomationPage()
+    public var goal: HubGoal?, tiles: [HubTile] = [], jobs = JobsPage(), challenge = ChallengePage(), breakthroughs = BreakthroughsPage(), automation = AutomationPage(), companions = CompanionsPage()
+    /// The companion to meet, such as "Meet Frost", and the pair with a result to choose.
+    var meet: String? = nil, join: String? = nil
     /// How many tiles wait for the player.
     public var waiting: Int { tiles.filter(\.ready).count }
 }
@@ -43,7 +77,7 @@ public struct WaitingKey: Sendable, Equatable { public var system: HubSystem, te
 public enum OrderChange: Sendable, Equatable { case parts(Bool), upgrades(Bool), designs(Bool), reserve(Int) }
 
 /// The place around the picture of the machine. The stages up to Supercomputer share the lab room.
-public enum Surroundings: String, Sendable, CaseIterable { case room, hall, road, orbit, cold, mind
+public enum Surroundings: String, Sendable, CaseIterable { case room, hall, road, orbit, cold, mind, books, garden, tower, works, sea, globe
     /// Every scene has this many whole pixels, and this part of them is seen in Build and Designs as well as on Machine.
     public static let width = 192, height = 154
 }
@@ -51,11 +85,13 @@ extension Surroundings {
     /// The scene of the highest stage of this machine that the app knows.
     // @spec CLI-PIC-065, CLI-PIC-071
     init(of s: MachineState) { self.init(MachineStage(of: s)) }
-    init(_ stage: MachineStage) { self = switch stage { case .dataCenter: .hall; case .edgeNetwork: .road; case .computeGrid: .orbit; case .quantumComputer: .cold; case .neuralNetwork: .mind; default: .room } }
+    init(_ stage: MachineStage) { self = switch stage { case .dataCenter: .hall; case .edgeNetwork: .road; case .computeGrid: .orbit; case .quantumComputer: .cold; case .neuralNetwork: .mind; case .artificialIntelligence: .books; case .generalIntelligence: .garden; case .superintelligence: .tower; case .autonomousFactory: .works; case .planetaryNetwork: .sea; case .planetaryComputer: .globe; default: .room } }
+    /// Whether small companions fit above the screen.
+    var seats: Bool { switch self { case .books, .garden, .tower, .works, .sea, .globe: true; default: false } }
     /// Where the screen with the machine's picture hangs, in pixels of the scene.
     // @spec CLI-PIC-065, CLI-PIC-067
     var screen: Box {
-        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54) }
+        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54); case .books: (69, 31, 54); case .garden: (69, 31, 54); case .tower: (69, 29, 54); case .works: (69, 30, 54); case .sea: (69, 31, 54); case .globe: (69, 30, 54) }
         return Box(x: x, y: y, width: width, height: (width * Picture.height / Picture.width).rounded())
     }
     /// The files of the loop, in order.

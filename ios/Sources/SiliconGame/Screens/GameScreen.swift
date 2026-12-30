@@ -364,7 +364,7 @@ private struct Console: View {
                                 HStack(spacing: 6) { Sprite("flask", 21); Text(labStatus).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6); Spacer(minLength: 0); if p.waiting == nil { Sprite("arrow",16) } }
                             }.buttonStyle(ArcadeKey(color:.sea,filled:false,wide:true)).accessibilityLabel(labSpoken).accessibilityIdentifier("lab.shortcut")
                             if let key = p.waiting {
-                                let hue = key.system == .jobs ? Color.sea : .violet
+                                let hue = key.system.color
                                 Button { open(key.system) } label: {
                                     HStack(spacing: 6) { Sprite(Art.system(key.system), 21, tint: hue); Text(key.text).lineLimit(textSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6); Spacer(minLength: 0) }
                                 }.buttonStyle(ArcadeKey(color: key.seconds == nil ? hue : .ink, filled: false, wide: true)).accessibilityLabel(key.spoken).accessibilityIdentifier("hub.shortcut")
@@ -413,7 +413,7 @@ private struct Console: View {
             let w = g.size.width, h = g.size.height
             ZStack {
                 let fit = max(w / 192,h / 154), unit = tab == .machine ? fit : max(fit, roomUnit)
-                SceneView(live: live, present: Surroundings(of: s.state), picture: p.picture, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
+                SceneView(live: live, present: Surroundings(of: s.state), picture: p.picture, guests: s.hub.companions.guests, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
             }.frame(width:w,height:h,alignment:.top).clipped().allowsHitTesting(false)
                 .onChange(of: g.size, initial: true) { if tab == .machine { roomUnit = max(w / 192, h / 154) } }.accessibilityHidden(true)
                 .onGeometryChange(for: Double.self) { proxy in
@@ -516,6 +516,9 @@ private struct Console: View {
         if !a.completed.isEmpty {
             returnKey("flask", a.completed.count == 1 ? "1 Lab level done" : "\(a.completed.count) Lab levels done", .sea, "return.lab") { go(.lab); summaryClosed = a }
         }
+        // @spec CLI-MATE-012
+        if let arrived = a.arrived { returnKey("mates", arrived, .ember, "return.arrived") { open(.companions); summaryClosed = a } }
+        if let levels = a.levels { returnKey("mates", levels, .ember, "return.levels") { open(.companions); summaryClosed = a } }
         if let jobs = a.jobs { returnKey("stack", jobs, .sea, "return.jobs") { open(.jobs); summaryClosed = a } }
         if let challenge = a.challenge { returnKey("star", challenge, .gold, "return.challenge") { open(.breakthroughs); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }

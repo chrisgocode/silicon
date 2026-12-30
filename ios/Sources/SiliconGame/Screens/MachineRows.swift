@@ -61,6 +61,8 @@ struct StageCard: View {
                     if !stage.opens.isEmpty { line("lock", "Opens " + Words.list(stage.opens), "Opens " + Words.list(stage.opens)) }
                 }.card()
             }
+            // @spec CLI-MATE-013
+            if card.kind == .stages, let company = card.company { line("mates", company, company) }
             // @spec CLI-UI-131, CLI-UI-132
             if card.kind == .stages, let away = card.away { line("moon", "Works for up to \(away) while away", "The machine now works for up to \(away) while you are away") }
             ForEach(card.links, id: \.self) { system in

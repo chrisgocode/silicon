@@ -4,7 +4,7 @@ import Foundation
 
 /// The stages that have a picture, in order.
 public enum MachineStage: String, Sendable, CaseIterable, Comparable {
-    case transistor, logicGate, register, adder, processor, computer, workstation, server, supercomputer, dataCenter, edgeNetwork, computeGrid, quantumComputer, neuralNetwork
+    case transistor, logicGate, register, adder, processor, computer, workstation, server, supercomputer, dataCenter, edgeNetwork, computeGrid, quantumComputer, neuralNetwork, artificialIntelligence, generalIntelligence, superintelligence, autonomousFactory, planetaryNetwork, planetaryComputer
     public static func < (a: Self, b: Self) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
     /// The last stage of a machine that this app has a picture for.
     // @spec CLI-PIC-001, CLI-PIC-014
@@ -29,18 +29,25 @@ extension Filled {
         .transistor: [.compute: (3, 1, 3), .memory: (3, 1, 3)],
         .logicGate: [.compute: (4, 3, 6), .memory: (4, 3, 6)],
         .register: [.compute: (8, 6, 27), .memory: (8, 6, 30)],
-        .adder: [.compute: (10, 27, 80), .memory: (6, 30, 50), .power: (4, 1, 27)],
-        .processor: [.compute: (9, 30, 13_000), .memory: (8, 30, 3400), .power: (12, 27, 680)],
-        .computer: [.compute: (4, 13_000, 80_000), .memory: (6, 3400, 90_000), .power: (5, 680, 60_000)],
-        .workstation: [.compute: (6, 90_000, 2e6), .memory: (20, 100_000, 2.2e6), .power: (8, 80_000, 1.6e6)],
-        .server: [.compute: (8, 2.5e6, 4.6e9), .memory: (24, 2.8e6, 5.2e9), .power: (12, 2.5e6, 5.4e9)],
-        .supercomputer: [.compute: (12, 4.7e9, 38e9), .memory: (24, 5.4e9, 44e9), .power: (12, 5.5e9, 45e9)],
+        .adder: [.compute: (10, 27, 600), .memory: (6, 30, 250), .power: (4, 10, 54)],
+        // @spec CLI-PIC-075
+        .processor: [.compute: (9, 600, 1.1e5), .memory: (8, 250, 2.4e4), .power: (12, 54, 3700)],
+        .computer: [.compute: (4, 1.1e5, 8.3e7), .memory: (6, 2.4e4, 9.1e7), .power: (5, 3700, 9.1e7)],
+        .workstation: [.compute: (6, 8.3e7, 1e10), .memory: (20, 9.1e7, 1.1e10), .power: (8, 9.1e7, 1.1e10)],
+        .server: [.compute: (8, 1e10, 4.2e15), .memory: (24, 1.1e10, 4.5e15), .power: (12, 1.1e10, 4.5e15)],
+        .supercomputer: [.compute: (12, 4.2e15, 9.1e18), .memory: (24, 4.5e15, 9.9e18), .power: (12, 4.5e15, 9.9e18)],
         // @spec CLI-PIC-063
-        .dataCenter: [.compute: (10, 6.6e11, 1e13), .memory: (20, 8.8e11, 6e12), .power: (12, 7.6e11, 6e12), .network: (8, 6.6e11, 6e12)],
-        .edgeNetwork: [.compute: (13, 1e13, 4e14), .memory: (16, 6e12, 9e14), .power: (12, 6e12, 4.5e14), .network: (12, 6e12, 4.5e14)],
-        .computeGrid: [.compute: (12, 4e14, 6e16), .memory: (32, 9e14, 8e16), .power: (12, 4.5e14, 1e17), .network: (17, 4.5e14, 6e16)],
-        .quantumComputer: [.compute: (17, 6e16, 1.7e20), .memory: (16, 8e16, 1.9e20), .power: (9, 1e17, 1.8e20), .network: (24, 6e16, 4e20)],
-        .neuralNetwork: [.compute: (17, 1.8e20, 2e24), .memory: (14, 1.9e20, 2e24), .power: (14, 1.8e20, 2e24), .network: (20, 4e20, 4e24)]
+        .dataCenter: [.compute: (10, 9.1e18, 1.7e21), .memory: (20, 9.9e18, 1.1e21), .power: (12, 9.9e18, 1.1e21), .network: (8, 1e19, 1.1e21)],
+        .edgeNetwork: [.compute: (13, 1.7e21, 1.6e23), .memory: (16, 1.1e21, 3e23), .power: (12, 1.1e21, 1.4e23), .network: (12, 1.1e21, 1.4e23)],
+        .computeGrid: [.compute: (12, 1.6e23, 1.2e26), .memory: (32, 3e23, 1.3e26), .power: (12, 1.4e23, 1.3e26), .network: (17, 1.4e23, 1.3e26)],
+        .quantumComputer: [.compute: (17, 1.2e26, 4.9e29), .memory: (16, 1.3e26, 3.8e29), .power: (9, 1.3e26, 3.7e29), .network: (24, 1.3e26, 6.3e29)],
+        .neuralNetwork: [.compute: (17, 4.9e29, 3.4e34), .memory: (14, 3.8e29, 3.8e34), .power: (14, 3.7e29, 3.7e34), .network: (20, 6.3e29, 4.1e34)],
+        .artificialIntelligence: [.compute: (17, 7e34, 1.7e39), .memory: (16, 9.2e34, 1.1e39), .power: (12, 7.3e34, 1.1e39), .network: (12, 1.3e35, 1.1e39)],
+        .generalIntelligence: [.compute: (13, 1.7e39, 4.3e42), .memory: (18, 1.1e39, 6.6e42), .power: (12, 1.1e39, 4.2e42), .network: (18, 1.1e39, 4.3e42)],
+        .superintelligence: [.compute: (16, 4.3e42, 5e44), .memory: (16, 6.6e42, 6.8e44), .power: (12, 4.2e42, 6.4e44), .network: (14, 4.3e42, 5.5e44)],
+        .autonomousFactory: [.compute: (11, 5e44, 3.5e48), .memory: (20, 6.8e44, 3.8e48), .power: (12, 6.4e44, 4.2e48), .network: (12, 5.5e44, 3.8e48)],
+        .planetaryNetwork: [.compute: (15, 3.5e48, 4.6e52), .memory: (16, 3.8e48, 5.1e52), .power: (12, 4.2e48, 5.1e52), .network: (21, 3.8e48, 5.1e52)],
+        .planetaryComputer: [.compute: (17, 4.6e52, 1.6e55), .memory: (24, 5.1e52, 1.8e55), .power: (16, 5.1e52, 1.8e55), .network: (16, 5.1e52, 3.2e55)]
     ]
 }
 /// A main line in points of the picture. `used` is narrower than `width` only under rule 1.
@@ -79,7 +86,7 @@ public struct Picture: Sendable, Equatable {
         return p
     }
     private static func filled(_ stage: MachineStage, _ owned: [PartGroup: String]) -> [PartGroup: Filled] {
-        PartGroup.allCases.reduce(into: [:]) { all, group in all[group] = Filled(stage, group, owned: owned[group] ?? "1" + String(repeating: "0", count: 40)) }
+        PartGroup.allCases.reduce(into: [:]) { all, group in all[group] = Filled(stage, group, owned: owned[group] ?? "1" + String(repeating: "0", count: 60)) }
     }
     /// What glows during Overclock.
     // @spec CLI-PIC-012

@@ -276,6 +276,14 @@ extension ReturnSummary {
         if was.stateVersion > 3, now.steps > was.steps, now.insights > was.insights, now.steps <= c.ladder.count { steps = Words.reached(c.ladder[now.steps - 1], now.insights - was.insights) }
         // Jobs of a new kind pay Insights without a step.
         else if was.stateVersion > 4, now.steps == was.steps, now.insights > was.insights { steps = Words.insights(now.insights - was.insights) } // @spec CLI-TIME-024
+        // @spec CLI-MATE-012
+        if let m = c.networks?.companions {
+            let here = Dictionary(uniqueKeysWithValues: was.companions.map { ($0.item, m.level($0.lessons).level) }), new = now.companions.filter { here[$0.item] == nil }
+            if !new.isEmpty { arrived = Words.list(new.map { rules.catalog.name($0.item) }) + " arrived" }
+            var all = Paid()
+            for one in now.companions { if let old = here[one.item], m.level(one.lessons).level > old { all.levels.append((rules.catalog.name(one.item), m.level(one.lessons).level)) } }
+            levels = all.risen
+        }
         var bought: [String: String] = [:], starts = 0, jobs = Paid(), thought: String?
         guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in
@@ -337,7 +345,8 @@ extension Words {
         // @spec CAT-MIG-025
         let learn = b.plans.flatMap { k in a.planSkill == nil && !s.knows(k.item) ? "Automatic research now needs the skill \(k.name)." + (s.plan == nil ? "" : " Yours keeps running.") : nil }
         let paid = b.ladder.prefix(was.steps).reduce(0) { $0 + $1.insights } - was.insights
-        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+        let arrived = s.companions.filter { one in !was.companions.contains { $0.item == one.item } }.compactMap { b.networks?.companion($0.item)?.name } // @spec CAT-MIG-037
+        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
     }
     /// Learned skills and chosen Breakthroughs that give more in a new list.
     // @spec CAT-MIG-029
@@ -350,7 +359,13 @@ extension Words {
             guard let mine = was.networks?.breakthroughs.first(where: { $0.item == t.item }), let before = a.networks?.breakthroughs.first(where: { $0.item == t.item }) else { return false }
             return stronger(t.effects, before.effects, mine.bonuses)
         }.map(\.name)
-        return skills + thoughts
+        let pairs = (b.networks?.companions?.pairs.flatMap(\.results) ?? []).filter { r in
+            guard let mine = was.networks?.pairs?.first(where: { $0.item == r.item }), let before = a.networks?.companions?.pairs.flatMap(\.results).first(where: { $0.item == r.item }) else { return false }
+            return stronger(r.effects, before.effects, mine.bonuses)
+        }.map(\.name)
+        // Whoever is here gives what the new list says, whatever it was before.
+        let mates = (b.networks?.companions?.kinds ?? []).filter { k in was.companions.contains { $0.item == k.item } && a.networks?.companion(k.item).map { stronger(k.effects, $0.effects, nil) } == true }.map(\.name)
+        return skills + thoughts + mates + pairs
     }
 }
 

@@ -37,6 +37,8 @@ import Observation
     @ObservationIgnored var treeOpen = false
     @ObservationIgnored var view = TreeView()
     @ObservationIgnored var seenInsights = 0
+    /// Whose card was open last in this session.
+    @ObservationIgnored public internal(set) var lastCompanion: Item?
     /// Opens with the first answer about a newer save, while another device may have played this one.
     @ObservationIgnored private var newer: Latch?
     @ObservationIgnored private var spokenStep: String?
@@ -252,13 +254,17 @@ import Observation
         case .stopPlan: Move(kind: "planOff")
         case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
         case .swap(let skills, let quoted): Move(kind: "rebuild", quotedInsights: quoted, skills: skills.map(\.rawValue)) // @spec CLI-UI-122
-        case .startJob(let item, _): Move(kind: "startTask", item: item.rawValue) // @spec CLI-JOB-003
+        case .startJob(let item, _, let who): Move(kind: "startTask", item: item.rawValue, companion: who?.rawValue) // @spec CLI-JOB-003, CLI-JOB-022
+        case .queueJob(let item, _, let who): Move(kind: "nextTask", item: item.rawValue, companion: who?.rawValue) // @spec CLI-JOB-021, CLI-JOB-022
+        case .join(let result, let quoted): Move(kind: "choosePair", item: result.rawValue, quotedInsights: quoted) // @spec CLI-MATE-007, CLI-MATE-009
         case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
         case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
         case .orders: Move(kind: "setOrders")
         }
         var preview = preview
-        if case .startJob(let item, let pay) = tap { preview = .job(item, pay: pay) }
+        if case .startJob(let item, let pay, _) = tap { preview = .job(item, pay: pay) }
+        if case .queueJob(let item, let pay, _) = tap { preview = .job(item, pay: pay, queued: true) }
+        if case .join(let result, let quoted) = tap { preview = .pair(result, cost: quoted) }
         if case .breakthrough(_, let offered) = tap { preview = .breakthrough(offered) }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
         guard origin === store else { return .refused("Machine changed.") }
@@ -290,7 +296,7 @@ import Observation
     /// What a saved decision changed in the picture. Overclock glows instead.
     private func target(_ m: Move, _ s: MachineState) -> Target? {
         switch m.kind {
-        case "learn", "rebuild", "chooseBreakthrough": return .machine
+        case "learn", "rebuild", "chooseBreakthrough", "choosePair": return .machine
         case "startResearch": return .lab(max(0, s.running.count - 1))
         case "buy":
             guard let item = m.item.map({ Item($0) }), let book = rules?.catalog else { return nil }
@@ -332,6 +338,13 @@ import Observation
         guard system == .breakthroughs, !screen.hub.breakthroughs.open.isEmpty else { return }
         screen.panel.waiting = WaitingKey(screen.hub, seen: true)
         Task { [store] in await store.sawChoice(); await show() }
+    }
+    /// The card of a companion was shown, so it has been met.
+    // @spec CLI-MATE-004
+    public func met(_ companion: Item) {
+        lastCompanion = companion
+        guard screen.hub.companions.new.contains(companion) else { return }
+        Task { [store] in await store.met(companion.rawValue); await show() }
     }
     // @spec CLI-UI-029
     public func closeCard() {

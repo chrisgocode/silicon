@@ -10,6 +10,8 @@ struct Record: Codable, Sendable {
         var insights: Int? = nil, from: Int? = nil, factor: Int? = nil
         /// Branches of the skill tree that a step reached with these stages opened, and skills that became stronger in the move.
         var branches: [String]? = nil, stronger: [String]? = nil
+        /// Companions that came with a move to other rules.
+        var arrived: [String]? = nil
         mutating func add(_ paid: Int) { if paid > 0 { insights = (insights ?? 0) + paid } }
         mutating func add(branches new: [String]) { if !new.isEmpty { branches = (branches ?? []) + new } }
     }
@@ -42,6 +44,8 @@ struct Record: Codable, Sendable {
     var seenInsights: Int? = nil
     /// Challenges that were done when the player last looked at the Breakthroughs on this device.
     var seenChoice: Int? = nil
+    /// Companions whose card was shown on this device.
+    var met: Set<String>? = nil
     /// Whether another device ever confirmed this save.
     var elsewhere: Bool? = nil
 }
@@ -240,7 +244,7 @@ actor Store {
 
     // @spec CLI-SAVE-001, CLI-SAVE-002, CLI-SAVE-003, CLI-PLAY-003
     enum Preview: Sendable {
-        case project(Research), skill(SkillRow), plan(MachineState.Plan?), job(Item, pay: String), breakthrough([Item])
+        case project(Research), skill(SkillRow), plan(MachineState.Plan?), job(Item, pay: String, queued: Bool = false), breakthrough([Item]), pair(Item, cost: Int)
     }
     // Recheck what the player saw after any pending sync and in the same actor turn as the write.
     // @spec CLI-LAB-007, CLI-TREE-019, CLI-TREE-020
@@ -258,8 +262,10 @@ actor Store {
             guard let book = rules.catalog.growth, let item = book.skills.first(where: { $0.item == offer.item.rawValue }) else { return false }
             return try Skills(s:state,c:book,rules:rules).row(item) == offer
         // A pay that rose since is no reason to ask again.
-        // @spec CLI-JOB-004, CLI-JOB-005
-        case .job(let item, let pay): return try Hub(state, rules, update: false).jobs.offers.contains { $0.item == item && !$0.busy && Digits.atLeast($0.pay, pay) }
+        // @spec CLI-JOB-004, CLI-JOB-005, CLI-JOB-021
+        case .job(let item, let pay, let queued): return try Hub(state, rules, update: false).jobs.offers.contains { $0.item == item && (!$0.busy || queued && $0.training != nil) && Digits.atLeast($0.pay, pay) }
+        // @spec CLI-MATE-009
+        case .pair(let result, let cost): return try Hub(state, rules, update: false).companions.cards.contains { $0.results.contains { $0.item == result && $0.cost == cost && $0.payable } }
         // @spec CLI-JOB-014
         case .breakthrough(let offered): return try Hub(state, rules, update: false).breakthroughs.open.map(\.item) == offered
         }
@@ -318,6 +324,7 @@ actor Store {
         let now = record.state
         for e in done {
             if e.kind == "taskFinished" { paid.add(e, rules); if now.tasks.labSeconds > 0, e.labSeconds != nil { paid.kept = true } } // @spec CLI-JOB-019
+            if e.kind == "companionLevel" { paid.rise(e, rules) }
             if e.kind == "insights" { paid.insights += e.insights ?? 0 }
             if e.kind == "challengeFinished" { thought = "\(rules.catalog.name(e.targetId)): Breakthrough ready" }
         }
@@ -334,6 +341,8 @@ actor Store {
     /// The player looked at the open choice, so it no longer comes before other things.
     // @spec CLI-HUB-014
     func sawChoice() { let n = record.state.networks?.challengesDone.count ?? 0; if n > record.seenChoice ?? 0 { try? commit { r in r.seenChoice = n } } }
+    // @spec CLI-MATE-004
+    func met(_ companion: String) { if record.met?.contains(companion) != true { try? commit { r in r.met = (r.met ?? []).union([companion]) } } }
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
@@ -355,7 +364,8 @@ actor Store {
             let from = self.rules.catalog.ruleVersion, further = from == 3 && rules.catalog.ruleVersion > 3 || !rules.catalog.risingPrices ? nil : rules.catalog.further(next, than: self.rules.catalog)?.feature
             return .init(stages: new, before: try self.rules.rate(old), after: try rules.rate(next), plan: old.repeatCeiling != nil || old.plan != nil, further: further,
                 insights: next.insights > 0 ? next.insights : nil, from: from, factor: try rules.growth(old),
-                branches: rules.catalog.networks == nil ? nil : opened(from < 5 ? nil : old, next, rules), stronger: self.rules.catalog.growth.flatMap { a in rules.catalog.growth.map { Words.stronger(a, old, $0, next) } })
+                branches: rules.catalog.networks == nil ? nil : opened(from < 5 ? nil : old, next, rules), stronger: self.rules.catalog.growth.flatMap { a in rules.catalog.growth.map { Words.stronger(a, old, $0, next) } },
+                arrived: next.companions.isEmpty ? nil : next.companions.map(\.item))
         }
         guard !rules.catalog.stages.isEmpty else { return nil }
         var t = record.told ?? .init(stages: [])
@@ -766,8 +776,10 @@ actor Store {
         let needed = max(record.requiredBuild ?? 0, record.neededBuild ?? 0), update = needed > environment.build
         if update { shown.append(.updateRequired(build: needed)) }
         let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.purchases, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
-        let stage = MachineStage(of: state), hub = try Hub(state, rules, update: update)
+        let stage = MachineStage(of: state), hub = try Hub(state, rules, update: update, met: record.met ?? [])
         var panel = try Panel(state, rules, status, batch: batch); panel.waiting = WaitingKey(hub, seen: record.seenChoice ?? 0 >= state.networks?.challengesDone.count ?? 0)
+        // @spec CLI-PIC-074
+        if !hub.companions.guests.isEmpty { let names = hub.companions.guests.map { rules.catalog.name($0.rawValue) }; panel.spoken["picture"]? += " \(Words.list(names)) \(names.count == 1 ? "sits" : "sit") on the screen." }
         let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog, away: panel.longest) }
         return Screen(saveId: record.saveId, state: state, panel: panel, status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch, hub: hub,
             zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog))

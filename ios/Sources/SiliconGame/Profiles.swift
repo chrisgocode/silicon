@@ -2,7 +2,7 @@ import Foundation
 
 struct Appearance: Codable, Equatable, Sendable {
     var name = "Guest", portrait = 0, title = 0, showStage = false
-    static let portraits = ["Relay", "Blue", "Red", "Echo"]
+    static let portraits = ["Relay", "Amber", "Violet", "Blue"]
     static let titles = ["No title", "Engineer", "Operator", "Signal keeper"]
 
     // @spec CLI-PROF-008, CLI-PROF-009, CLI-PROF-018

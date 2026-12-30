@@ -3,7 +3,7 @@ import SwiftUI
 import CoreText
 
 extension Color {
-    static let gold = Color(hex: 0xffd267), sea = Color(hex: 0x60f1c0), violet = Color(hex: 0xc097ff)
+    static let gold = Color(hex: 0xffd267), sea = Color(hex: 0x60f1c0), violet = Color(hex: 0xc097ff), ember = Color(hex: 0xff9d7a)
     /// Something that is not open yet: its line, its symbol and its ground.
     static let dim = Color(hex: 0x3a3357), dull = Color(hex: 0x6b628c), closed = Color(hex: 0x1b182e)
     static let coral = Color(hex: 0xff9d7a), pink = Color(hex: 0xff9bd2)
@@ -35,11 +35,12 @@ struct Sprite: View {
         #endif
         return Bundle.module.url(forResource:key,withExtension:"png",subdirectory:"Arcade") != nil
     }
-    private var image: UIImage {
-        if let cached = Self.cache.object(forKey: key as NSString) { return cached }
+    private var image: UIImage { Self.art(key) }
+    static func art(_ key: String) -> UIImage {
+        if let cached = cache.object(forKey: key as NSString) { return cached }
         guard let url = Bundle.module.url(forResource: key, withExtension: "png", subdirectory: "Arcade"),
               let art = UIImage(contentsOfFile: url.path) else { return UIImage() }
-        Self.cache.setObject(art, forKey: key as NSString)
+        cache.setObject(art, forKey: key as NSString)
         return art
     }
     var body: some View {

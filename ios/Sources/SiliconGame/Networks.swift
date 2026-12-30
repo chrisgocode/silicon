@@ -1,6 +1,6 @@
 import Foundation
 
-/// The rules with links, jobs and Challenges, rule version 5. Counts of parts are whole numbers in text, because they pass what an Int holds.
+/// The rules with links, jobs and Challenges, from rule version 5 on. Counts of parts are whole numbers in text, because they pass what an Int holds.
 public struct NetworksCatalog: Codable, Sendable, Equatable {
     public struct Part: Codable, Sendable, Equatable { public var item: String, baseCost: String, rate: Int, limit: String, from: String? }
     public struct Need: Codable, Sendable, Equatable { public var item: String, count: String }
@@ -16,33 +16,61 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
         public var after: [Int]?
         public var places: [[SkillsCatalog.Skill]]
     }
-    public struct Length: Codable, Sendable, Equatable { public var length: String, seconds: Int, cyclesBps: Int, labBps: Int }
-    public struct Kind: Codable, Sendable, Equatable { public var item: String, name: String, length: String, pays: String, insights: Int }
+    public struct Length: Codable, Sendable, Equatable { public var length: String, seconds: Int, cyclesBps: Int, labBps: Int
+        /// What a companion learns from it, from rule 7 on.
+        public var lessons: Int?
+    }
+    public struct Kind: Codable, Sendable, Equatable { public var item: String, name: String, length: String, pays: String, insights: Int
+        /// Only from rule 7 on: the companion whose own job this is, and the stage that brings the kind.
+        public var by: String?, from: String?
+    }
     public struct Tasks: Codable, Sendable, Equatable { public var from: String, overclock: Int, lengths: [Length], kinds: [Kind] }
     /// They run in this order, one at a time.
     public struct Challenge: Codable, Sendable, Equatable { public var item: String, name: String, from: String, operations: String, taskBps: Int }
     /// `from` names the Challenge that first offers it.
     public struct Breakthrough: Codable, Sendable, Equatable { public var item: String, name: String, from: String, effects: [SkillsCatalog.Effect] }
+    /// `from` names the step that brings a companion, such as artificialIntelligence.3.
+    public struct Companion: Codable, Sendable, Equatable { public var item: String, name: String, from: String, effects: [SkillsCatalog.Effect] }
+    public struct Pair: Codable, Sendable, Equatable { public var item: String, companions: [String], results: [SkillsCatalog.Skill] }
+    public struct Companions: Codable, Sendable, Equatable { public var every: Int, levelBps: Int, kinds: [Companion], pairs: [Pair]
+        /// Level L is reached at `every` × L × (L − 1) ÷ 2 lessons. The share is that of the way to the next one.
+        // @spec CLI-MATE-003
+        func level(_ lessons: Int) -> (level: Int, share: Double) {
+            var level = 1
+            while every * (level + 1) * level / 2 <= lessons { level += 1 }
+            let start = every * level * (level - 1) / 2
+            return (level, Double(lessons - start) / Double(every * level))
+        }
+        func pair(of companion: String) -> Pair? { pairs.first { $0.companions.contains(companion) } }
+    }
     public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, awaySeconds: Int, boost: Catalog.Boost, milestones: [String]
     public var parts: [Part], upgrades: [DesignsCatalog.Upgrade], designs: [Design], research: [DesignsCatalog.Project], planFrom: String, stages: [Stage]
     public var planSkill: String?, tree: [Branch], earlierGoals: [Catalog.Milestone]
     public var tasks: Tasks, challenges: [Challenge], breakthroughs: [Breakthrough]
+    /// From rule 7 on.
+    public var companions: Companions?
 }
 extension MachineState {
     /// What a state of version 5 holds besides one of version 4. Parts and links are whole numbers in text here, and the fields for them are not used.
     public struct Networks: Sendable, Equatable {
         /// Size, work done and pay are in thousandths.
-        public struct Running: Codable, Sendable, Equatable { public var item: String, startId: String, seconds: Int, size: String, done: String, pay: String
-            public init(item: String, startId: String, seconds: Int, size: String, done: String, pay: String) { self.item = item; self.startId = startId; self.seconds = seconds; self.size = size; self.done = done; self.pay = pay }
+        public struct Running: Codable, Sendable, Equatable { public var item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String?
+            public init(item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String? = nil) { self.item = item; self.startId = startId; self.seconds = seconds; self.size = size; self.done = done; self.pay = pay; self.companion = companion }
         }
         public struct Finished: Codable, Sendable, Equatable { public var item: String, count: Int; public init(item: String, count: Int) { self.item = item; self.count = count } }
-        public struct Tasks: Codable, Sendable, Equatable { public var running: [Running] = [], finished: [Finished] = [], labSeconds = 0, auto = false; public init() {} }
+        /// The job that starts in the next free slot.
+        public struct Next: Codable, Sendable, Equatable { public var item: String, companion: String?, startId: String; public init(item: String, companion: String?, startId: String) { self.item = item; self.companion = companion; self.startId = startId } }
+        /// `favorite` is the companion that the player chose last.
+        public struct Tasks: Codable, Sendable, Equatable { public var running: [Running] = [], finished: [Finished] = [], labSeconds = 0, auto = false, next: Next?, favorite: String?; public init() {} }
+        public struct Companion: Codable, Sendable, Equatable { public var item: String, lessons: Int; public init(item: String, lessons: Int) { self.item = item; self.lessons = lessons } }
         /// Goal and work done are in thousandths of an Operation.
         public struct Challenge: Codable, Sendable, Equatable { public var item: String, goal: String, done: String; public init(item: String, goal: String, done: String) { self.item = item; self.goal = goal; self.done = done } }
         /// A design or Breakthrough with the bonus of each effect.
         public struct Given: Codable, Sendable, Equatable { public var item: String, bonuses: [Int]; public init(item: String, bonuses: [Int]) { self.item = item; self.bonuses = bonuses } }
         public var cores = "1", memory = "1", supplies = "0", links = "0", designs: [Given] = []
         public var tasks = Tasks(), challenge: Challenge?, challengesDone: [String] = [], breakthroughs: [Given] = []
+        /// From version 7 on. The results of pairs keep their cost like a learned skill.
+        public var companions: [Companion]?, pairs: [Learned]?, exchange: Bool?
         public init() {}
     }
 }

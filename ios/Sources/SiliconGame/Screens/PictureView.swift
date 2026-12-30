@@ -321,7 +321,7 @@ struct Lamps: View {
 /// The place around the machine with the machine's picture on its screen. While a zoom leads to another place, blocks close over the scene and open on the next one.
 // @spec CLI-PIC-065, CLI-PIC-066, CLI-PIC-067, CLI-PIC-068, CLI-PIC-071
 struct SceneView: View {
-    let live: LiveMachine, present: Surroundings, picture: Picture?, overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
+    let live: LiveMachine, present: Surroundings, picture: Picture?, guests: [Item], overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
     /// With less motion the machine changes at once and its place fades.
     @State private var fade: (change: SceneChange, began: Double)?
     private var change: SceneChange? {
@@ -361,6 +361,7 @@ struct SceneView: View {
         return LoopArt(key: s.loop(overclock: overclock), playing: playing)
             .frame(width: Double(Surroundings.width) * unit, height: Double(Surroundings.height) * unit)
             .overlay(alignment: .topLeading) {
+                if s.seats, !guests.isEmpty { Guests(who: guests, unit: unit, playing: playing).offset(x: (box.x + 3) * unit, y: (box.y - 12) * unit) }
                 if let picture {
                     MachineView(live: live, picture: picture, width: box.width * unit, drawn: drawn, motion: motion)
                         .background(Color.shade)
@@ -370,6 +371,21 @@ struct SceneView: View {
                     else if !picture.marks.isEmpty { Marks(live: live, marks: picture.marks, drawn: drawn).frame(width: 42 * unit).offset(x: (box.x + 1) * unit, y: (box.y + box.height + 1) * unit) }
                 }
             }
+    }
+}
+/// Small companions on the upper edge of the screen. One after the other nods by a pixel with the loop.
+// @spec CLI-PIC-074
+private struct Guests: View {
+    let who: [Item], unit: Double, playing: Bool
+    var body: some View {
+        TimelineView(.periodic(from: .distantPast, by: 0.25)) { t in
+            let beat = playing ? Int(t.date.timeIntervalSinceReferenceDate * 4) % 16 : 1
+            HStack(spacing: 6 * unit) {
+                ForEach(Array(who.enumerated()), id: \.element) { i, one in
+                    Image(uiImage: Sprite.art(Art.face(one, small: true))).resizable().interpolation(.none).frame(width: 12 * unit, height: 12 * unit).offset(y: beat == i * 4 ? -unit : 0)
+                }
+            }
+        }.frame(width: 48 * unit, height: 12 * unit, alignment: .leading).accessibilityHidden(true)
     }
 }
 /// Everything after which a machine on screen has to look again.

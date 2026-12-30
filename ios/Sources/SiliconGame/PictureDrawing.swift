@@ -93,7 +93,8 @@ private struct Plan {
 
     static func of(_ stage: MachineStage) -> Plan { all[stage]! }
     private static let all: [MachineStage: Plan] = [.transistor: transistor, .logicGate: logicGate, .register: register, .adder: adder, .processor: processor, .computer: computer, .workstation: workstation, .server: server, .supercomputer: supercomputer,
-        .dataCenter: dataCenter, .edgeNetwork: edgeNetwork, .computeGrid: computeGrid, .quantumComputer: quantumComputer, .neuralNetwork: neuralNetwork]
+        .dataCenter: dataCenter, .edgeNetwork: edgeNetwork, .computeGrid: computeGrid, .quantumComputer: quantumComputer, .neuralNetwork: neuralNetwork,
+        .artificialIntelligence: artificialIntelligence, .generalIntelligence: generalIntelligence, .superintelligence: superintelligence, .autonomousFactory: autonomousFactory, .planetaryNetwork: planetaryNetwork, .planetaryComputer: planetaryComputer]
 
     private static func path(_ numbers: Double...) -> [Point] { stride(from: 0, to: numbers.count, by: 2).map { Point(x: numbers[$0], y: numbers[$0 + 1]) } }
     private static func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> Box { Box(x: x, y: y, width: w, height: h) }
@@ -210,6 +211,78 @@ private struct Plan {
         return Plan(wires: joined.map { Wire(layer: .link, width: 1.6, points: $0, opacity: 0.34) }, core: path(0, 100, 58, 100, 58, 125), memory: path(0, 14, 352, 14, 352, 150), supply: path(0, 328, 352, 328, 352, 190), link: [way, layers[0][1], layers[1][4], layers[2][1], out], output: path(362, 170, 390, 170),
             channels: [path(4, 118, 112, 118, 112, 222, 4, 222, 4, 118)], compute: [machine(10, 125, 96)] + [2, 8, 12, 7, 1, 13, 3, 9, 11, 6, 14, 0, 10, 4, 15, 5].map { part(all[$0].x - 13, all[$0].y - 13, 26, 26, .metal) },
             cells: row(14) { part(116 + $0 * 16.4, 4, 11, 20, .diffusion) }, power: row(14) { part(116 + $0 * 16.4, 320, 11, 16, .contact, solid: true) }, links: (0..<20).map { let p = knots[$0 * 7 % 20]; return part(p.x - 5, p.y - 5, 10, 10, .link, solid: true) }, labs: [box(14, 252, 36, 32), box(60, 252, 36, 32)])
+    }()
+    /// Measured from the middle of the picture.
+    private static func spot(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ layer: Ink.Layer, solid: Bool = false) -> Spot { part(195 + x - w / 2, 170 + y - h / 2, w, h, layer, solid: solid) }
+    /// Every place of a list once, in steps of `by`, so that neighbors fill far from each other.
+    private static func apart<T>(_ all: [T], by: Int) -> [T] { all.indices.map { all[$0 * by % all.count] } }
+    /// Two halves of a mind with the old one between them. Bridges join them above and below it.
+    // @spec CLI-PIC-063
+    private static let artificialIntelligence: Plan = {
+        let sides = { (all: [(Double, Double)]) in all.flatMap { [(-$0.0, $0.1), ($0.0, -$0.1)] } }
+        let half: [(Double, Double)] = [(125, -74), (161, 34), (89, 0), (125, 74), (89, -110), (161, -34), (125, 0), (89, 110)]
+        let joined = [(1, 0), (1, 6), (5, 3), (5, 6), (0, 4), (0, 2), (3, 2), (3, 7)]
+        let at = { (side: Double, i: Int) in Point(x: 195 + side * half[i].0, y: 170 - side * half[i].1) }
+        var wires = [100.0, 240, 280].map { Wire(layer: .link, width: 3, points: path(106, $0, 284, $0), opacity: 0.4) }
+        for (a, b) in joined { for side in [-1.0, 1] { wires.append(Wire(layer: .metal, width: 2, points: [at(side, a), at(side, b)], opacity: 0.4)) } }
+        let bridges: [Spot] = [60.0, 100, 240, 280].flatMap { y in [155.0, 195, 235].map { part($0 - 8, y - 8, 16, 16, .link, solid: true) } }
+        return Plan(wires: wires,
+            core: path(0, 170, 147, 170), memory: path(88, 306, 88, 34, 302, 34, 302, 306), supply: path(20, 312, 370, 312), link: path(106, 60, 284, 60), output: path(243, 170, 390, 170), channels: [ring(66, 58)],
+            compute: [machine(147, 128, 96)] + sides(half).map { spot($0.0, $0.1, 26, 26, .metal) },
+            cells: sides([(161, 0), (125, -37), (89, 74), (161, 66), (89, -37), (125, 37), (89, -74), (161, -66)]).map { spot($0.0, $0.1, 14, 18, .diffusion) }, power: apart(row(12) { part(23 + $0 * 30, 319, 14, 14, .contact, solid: true) }, by: 5),
+            links: apart(bridges, by: 5), labs: [box(10, 10, 34, 26), box(346, 10, 34, 26)])
+    }()
+    /// A flower of six petals. The gaps between them carry the lines.
+    private static let generalIntelligence: Plan = {
+        func petal(_ k: Int, _ out: Double, _ aside: Double) -> (Double, Double) { let a = (Double(k) + 0.5) * .pi / 3; return (1.15 * (out * cos(a) - aside * sin(a)), out * sin(a) + aside * cos(a)) }
+        func all(_ spots: [(Double, Double)], _ make: ((Double, Double)) -> Spot) -> [Spot] { spots.flatMap { at in [0, 3, 1, 4, 2, 5].map { make(petal($0, at.0, at.1)) } } }
+        func gap(_ k: Double) -> [Point] { [66.0, 176].map { Point(x: 195 + 1.15 * $0 * cos(k * .pi / 3), y: 170 + $0 * sin(k * .pi / 3)) } }
+        let rose = (0...144).map { i -> Point in let a = Double(i) / 144 * 2 * .pi, r = 74 + 91 * pow(abs(sin(3 * a)), 0.55); return Point(x: 195 + 1.15 * r * cos(a), y: 170 + r * sin(a)) }
+        return Plan(wires: (0..<6).map { k in Wire(layer: .metal, width: 3, points: [72.0, 152].map { let p = petal(k, $0, 0); return Point(x: 195 + p.0, y: 170 + p.1) }, opacity: 0.4) },
+            core: path(0, 170, 149, 170), memory: ring(68, 58), supply: path(84, 340, 160, 208), link: rose, output: path(241, 170, 390, 170), channels: [gap(1), gap(4), gap(5)],
+            compute: [machine(149, 130, 92)] + all([(98, 0), (134, 0)]) { spot($0.0, $0.1, 22, 22, .metal) }, cells: all([(116, -19), (116, 19), (152, 0)]) { spot($0.0, $0.1, 12, 14, .diffusion) },
+            power: all([(94, -21), (94, 21)]) { spot($0.0, $0.1, 11, 11, .contact, solid: true) }, links: all([(76, 0), (137, -20), (137, 20)]) { spot($0.0, $0.1, 10, 10, .link, solid: true) }, labs: [box(10, 10, 34, 26), box(346, 10, 34, 26)])
+    }()
+    /// Steps that lead up to a point, where the old machine stands.
+    private static let superintelligence: Plan = {
+        let steps = [(-64.0, 1), (0, 2), (64, 3)], edge = [(-84.0, -66.0), (-84, -42), (-107, -18), (-130, -2), (-130, 24), (-153, 44), (-176, 64)]
+        let blocks = steps.flatMap { y, n in (-n...n).map { spot(Double($0) * 46, y, 34, 26, .metal) } }, cells = [(-26.0, 2), (38, 3), (96, 3)].flatMap { y, n in (0..<2 * n).map { spot(Double($0 - n) * 46 + 23, y, 12, 14, .diffusion) } }
+        func across(_ y: Double, _ half: Double, _ layer: Ink.Layer) -> Wire { Wire(layer: layer, width: 3, points: path(195 - half, 170 + y, 195 + half, 170 + y), opacity: 0.4) }
+        return Plan(wires: steps.map { across($0, Double($1) * 46, .metal) } + [across(-26, 69, .diffusion), across(96, 115, .diffusion)],
+            core: path(0, 52, 150, 52), memory: path(60, 208, 330, 208), supply: path(20, 312, 370, 312), link: path(19, 288, 19, 214, 65, 214, 65, 152, 111, 152, 111, 94, 279, 94, 279, 152, 325, 152, 325, 214, 371, 214, 371, 288), output: path(240, 52, 390, 52), channels: [path(172, 96, 172, 296), path(218, 96, 218, 296)],
+            compute: [machine(150, 8, 90)] + apart(blocks, by: 7), cells: apart(cells, by: 7), power: apart(row(12) { part(23 + $0 * 30, 305, 14, 14, .contact, solid: true) }, by: 5), links: apart(edge + edge.map { (-$0.0, $0.1) }, by: 5).map { spot($0.0, $0.1, 12, 12, .link, solid: true) }, labs: [box(10, 10, 34, 26), box(346, 10, 34, 26)])
+    }()
+    /// A belt that carries what the stations on both sides build.
+    private static let autonomousFactory: Plan = {
+        var wires = (0..<5).map { k in Wire(layer: .metal, width: 4, points: path(140 + Double(k) * 52, 112, 140 + Double(k) * 52, 228), opacity: 0.4) }
+        wires.append(Wire(layer: .metal, width: 4, points: path(80, 213, 80, 228, 364, 228), opacity: 0.4))
+        wires.append(Wire(layer: .diffusion, width: 4, points: path(60, 213, 60, 274, 364, 274), opacity: 0.4))
+        wires.append(Wire(layer: .contact, width: 4, points: path(20, 126, 20, 24, 364, 24), opacity: 0.4))
+        let stations = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3].map { k in part(121 + Double(k / 2) * 52, k % 2 == 1 ? 213 : 97, 38, 30, .metal) }
+        let cells = (0..<20).map { i -> Spot in let k = i / 2, x = 122 + Double(k / 2) * 52 + (k % 2 == 1 ? 22 : 0); return part(x, i % 2 == 1 ? 262 : 54, 14, 24, .diffusion) }
+        let power = (0..<12).map { i -> Spot in part(128 + Double(i / 2) * 42, i % 2 == 1 ? 309 : 17, 24, 14, .contact, solid: true) }
+        let links = row(12) { part(124 + $0 * 20, 163, 14, 14, .link, solid: true) }
+        return Plan(wires: wires, core: path(80, 126, 80, 112, 364, 112), memory: path(40, 126, 40, 66, 364, 66), supply: path(20, 213, 20, 316, 364, 316), link: path(110, 170, 366, 170), output: path(366, 170, 390, 170),
+            channels: [path(114, 142, 384, 142), path(114, 198, 384, 198)], compute: [machine(10, 126, 100)] + stations, cells: apart(cells, by: 7), power: apart(power, by: 5), links: apart(links, by: 5), labs: [box(66, 34, 22, 22), box(96, 34, 22, 22)])
+    }()
+    /// A globe with its lines. A place stands in every field and a node where two lines cross.
+    private static let planetaryNetwork: Plan = {
+        let corners = { (x: Double, y: Double) in [(-x, -y), (x, y), (x, -y), (-x, y)] }, wide = { (y: Double) in 2 * (22_500 - y * y).squareRoot() }
+        var lines = [ring(95, 150), path(195, 20, 195, 128)]
+        for y in [-90.0, -45, 45, 90] { lines.append(path(195 - wide(y) / 2, 170 + y, 195 + wide(y) / 2, 170 + y)) }
+        let fields: [(Double, Double)] = corners(42, 67) + [(0, -118), (0, 118)] + corners(113, 67) + corners(122, 22)
+        let bars: [(Double, Double)] = corners(60, 10) + corners(60, 28) + corners(77, 19)
+        let nodes: [(Double, Double)] = corners(90.6, 45) + corners(76, 90) + corners(143, 45) + [(0, -45), (0, 45), (0, -90), (0, 90), (-95, 0), (95, 0), (-150, 0), (150, 0), (0, -150)]
+        return Plan(wires: lines.map { Wire(layer: .link, width: 3, points: $0, opacity: 0.4) }, core: path(0, 170, 153, 170), memory: ring(163), supply: path(195, 340, 195, 207), link: ring(150), output: path(237, 170, 390, 170), channels: [ring(51, 42)],
+            compute: [machine(153, 133.4, 84)] + fields.map { spot($0.0, $0.1, 20, 20, .metal) },
+            cells: apart(row(16) { let p = on(163, ($0 + 0.5) / 16); return part(p.x - 6, p.y - 6.5, 12, 13, .diffusion) }, by: 7), power: bars.map { spot($0.0, $0.1, 12, 12, .contact, solid: true) },
+            links: apart(nodes, by: 5).map { spot($0.0, $0.1, 11, 11, .link, solid: true) }, labs: [box(10, 10, 34, 26), box(346, 10, 34, 26)])
+    }()
+    /// Shells around a core. Each one feeds the next.
+    private static let planetaryComputer: Plan = {
+        let shell = { (n: Int, r: Double, shift: Double, size: Double, layer: Ink.Layer, solid: Bool) in apart(row(n) { let p = on(r * 1.1, ($0 + shift) / Double(n), r); return part(p.x - size / 2, p.y - size / 2, size, size, layer, solid: solid) }, by: 7) }
+        return Plan(wires: row(16) { let a = ($0 + 0.5) / 16; return Wire(layer: .metal, width: 2, points: [on(58 * 1.1, a, 58), on(156 * 1.1, a, 156)], opacity: 0.4) }, core: ring(125 * 1.1, 125), memory: ring(157 * 1.1, 157), supply: ring(66 * 1.1, 66), link: ring(95 * 1.1, 95), output: path(233, 170, 390, 170), channels: [ring(142 * 1.1, 142), ring(80 * 1.1, 80)],
+            compute: [machine(157, 136.9, 76)] + shell(16, 125, 0.5, 24, .metal, false), cells: shell(24, 157, 0.5, 13, .diffusion, false), power: shell(16, 66, 0, 11, .contact, true), links: shell(16, 95, 0, 13, .link, true), labs: [box(10, 10, 34, 26), box(346, 10, 34, 26)])
     }()
     private static func diamond(_ r: Double) -> [Point] { path(252, 170 - r, 252 + r, 170, 252, 170 + r, 252 - r, 170, 252, 170 - r) }
     /// `turn` goes from 0 on the right to 1, clockwise. `flat` is there for an ellipse.

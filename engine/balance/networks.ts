@@ -59,13 +59,19 @@ export function way(c: NetworksCatalog, item: string): string[] {
   for (let i = up(places.findIndex(p => p.some(s => s.item === item))); i; i = up(i - 1)) found.unshift(places[i - 1]![0]!.item)
   return found
 }
-/** A save whose plan and running projects do without one project. */
+/** A save whose plan and running projects do without one project, or without a companion that came in the last seconds before it. */
 function forgetting(s: NetworksState | undefined, without: string): NetworksState | undefined {
   if (!s) return s
   // Canonical JSON keeps its keys in order, so the copy changes in place.
   const copy = structuredClone(s), order = copy.plan?.order.filter(f => f !== without)
   copy.jobs = copy.jobs.filter(j => j.feature !== without)
   if (order?.length) copy.plan!.order = order; else delete copy.plan
+  if (copy.companions?.some(m => m.item === without)) {
+    copy.companions = copy.companions.filter(m => m.item !== without)
+    // Whoever is asked for lessons without a name gives them to somebody else.
+    for (const t of [...copy.tasks.running, ...copy.tasks.next ? [copy.tasks.next] : []]) if (t.companion === without) delete t.companion
+    if (copy.tasks.favorite === without) delete copy.tasks.favorite
+  }
   return copy
 }
 /** The catalog without one entry. The places after a skill that is gone hang from the place before it, and one that would only shorten its interval goes with it. */

@@ -84,7 +84,7 @@ function machineInto(c,stage,px,o={}){ // c is scaled so that the machine is 390
  c.globalAlpha=1
 }
 // Five rooms, 192 x 154, whole pixels, eight frames. D is where the machine's screen hangs: x, y, width.
-const SCREEN={dataCenter:[69,27,54],edgeNetwork:[69,30,54],computeGrid:[69,28,54],quantumComputer:[46,22,54],neuralNetwork:[69,29,54]}
+const SCREEN={dataCenter:[69,27,54],edgeNetwork:[69,30,54],computeGrid:[69,28,54],quantumComputer:[46,22,54],neuralNetwork:[69,29,54],artificialIntelligence:[69,31,54],generalIntelligence:[69,31,54],superintelligence:[69,29,54],autonomousFactory:[69,30,54],planetaryNetwork:[69,31,54],planetaryComputer:[69,30,54]}
 function kit(c,frame,boost){
  const k={lamps:kit.lamps??[],ink:'#100e27',black:'#090b1c',s:'#282448',sl:'#454168',rim:'#8c7896',warm:'#fa996b',lit:'#ffe7a0',cyan:boost?'#fffbb9':'#66ffdd',blue:boost?'#ff964f':'#2ba6bb',wire:'#494571',red:'#ff5360',rose:'#ae475e'}
  let seed=901;k.seed=n=>{seed=n};k.rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n
@@ -223,7 +223,183 @@ const SCENES={
   all.forEach(([x,y],i)=>{const on=(i*5+f)%8<3,big=i%16%4===0?4:3,col=b?['#ff964f','#ffd267','#fffbb9'][i%3]:['#60f1c0','#c097ff','#ff9bd2','#6fdcff'][i%4];k.disk(x,y,big+1,ink);k.disk(x,y,big,on?col:'#54306e');k.disk(x,y,big-2,on?'#ffffff':col);if(on){r(x-big-3,y,2,1,col);r(x+big+2,y,2,1,col);r(x,y-big-3,1,2,col);r(x,y+big+2,1,2,col)}})
   // The first terminal still sits below, now wired to everything
   k.cable([96,112,96,78],'#ff9d7a');k.pulse([97,112,97,80],'#ffe3cf',0,2);k.screen(SCREEN.neuralNetwork,b?'#c9713c':'#8c5aa6',b?'#ffe7a0':'#ffd6f3')
-  k.plate(81,112,31,24,'#c5938c','#ffdcaa','#755876');k.face(86,116,21,14);k.plate(77,136,39,9,rim,'#d8b69c',sl);r(82,140,16,2,ink);r(108,140,3,2,cyan)}
+  k.plate(81,112,31,24,'#c5938c','#ffdcaa','#755876');k.face(86,116,21,14);k.plate(77,136,39,9,rim,'#d8b69c',sl);r(82,140,16,2,ink);r(108,140,3,2,cyan)},
+ // Books whose pages are lights; one of them is always being read
+ artificialIntelligence(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  r(0,0,192,154,'#0c1424')
+  // The tall window at the end of the hall
+  for(let y=0;y<112;y++){const t=y/112;r(58,y,76,1,t<.25?'#10264a':t<.5?'#163760':t<.75?'#1f4d78':'#2f6a8c')}
+  k.seed(8);for(let i=0;i<34;i++)pt(58+k.rand(76),k.rand(86),(f+i)%8<3?'#ffffff':'#7fb0d6')
+  k.disk(120,16,8,'#fff5d6');k.disk(117,14,2,'#e6d6b0');k.disk(122,19,1,'#e6d6b0')
+  for(const x of [58,77,96,114,133])r(x-1,0,2,112,'#0c1424');for(const y of [4,86,99])r(58,y,76,2,'#0c1424')
+  // Two walls of shelves, each nearer one larger
+  const books=['#5b3a4e','#3f4f7a','#2f6a68','#7a5140','#574a80','#8a6a48'],glow=b?['#ffd267','#ff964f','#fffbb9']:['#66ffdd','#ffd98c','#8fb8ff']
+  for(const m of [0,1]){const X=(x,w)=>m?192-x-w:x
+   for(const [x0,w,y0,h,n] of [[0,34,-6,24,5],[34,24,4,19,5]]){
+    r(X(x0,w),y0<0?0:y0,w,118-y0,'#1d1626');for(let j=0;j<n;j++){const y=y0+j*h;k.seed(300+x0*7+j*31+m*97);let x=x0+3
+      r(X(x0,w),y+h-3,w,3,'#5a3b3c');r(X(x0,w),y+h-3,w,1,'#9a6a55')
+      while(x<x0+w-4){const bw=2+k.rand(3),bh=h-7-k.rand(5),q=k.rand(100),z=books[k.rand(6)];if(x+bw>x0+w-3)break
+       if(q<9){x+=bw+1;continue}
+       const yy=y+h-3-bh;r(X(x,bw),yy,bw,bh,z);r(X(x,bw),yy+2,bw,1,'#c9a27a')
+       if(q>62){const on=(q+f+j)%8<5,g=glow[q%3];r(X(x,bw),yy+4,bw,Math.max(2,bh-7),on?g:z);if(on)r(X(x,bw),yy-1,bw,1,g)}
+       x+=bw+(k.rand(4)===0?1:0)}}
+    r(X(x0+w-3,3),y0<0?0:y0,3,118-y0,'#7a4f48');r(X(x0+w-3,1),y0<0?0:y0,1,118-y0,'#b07f66');r(X(x0,2),0,2,118,'#2e2030')}
+   r(X(34,24),4,24,3,'#b07f66');r(X(34,24),2,24,2,'#7a4f48')}
+  // A ladder on its rail
+  line(44,118,32,8,'#c98f5f',2);line(54,118,42,8,'#c98f5f',2);for(let y=14;y<116;y+=9)r(34+Math.round(12*(y-8)/110),y,8,2,'#e6b27a')
+  // Floor
+  for(let y=112;y<154;y++)r(0,y,192,1,y<114?'#8a5a48':'#2a1c2c');for(const [y,h] of [[114,4],[119,6],[126,8],[135,10],[146,8]])r(0,y,192,h,'#3a2634');for(let i=-9;i<10;i++)line(96+i*13,114,96+i*30,154,'#2a1c2c')
+  // The carpet and the table
+  for(let y=128;y<154;y++)r(96-46-(y-128),y,92+2*(y-128),1,(y-128)%9<1?'#e0a060':'#6b2f4a')
+  k.screen(SCREEN.artificialIntelligence,'#a5704f','#ffd9a0')
+  r(48,117,96,5,ink);r(49,117,94,2,'#e6b27a');r(49,119,94,2,'#a5704f');r(54,122,5,22,ink);r(133,122,5,22,ink);r(55,122,2,21,'#a5704f');r(134,122,2,21,'#a5704f')
+  k.plate(83,98,26,19,'#c5938c','#ffdcaa','#755876');k.face(87,101,18,11)
+  // A lamp
+  r(124,103,2,14,ink);r(119,115,12,2,ink);r(117,97,16,7,b?'#ff964f':'#2f9a72');r(118,97,14,1,b?'#ffd267':'#7fe0b0');r(119,104,12,1,lit);for(let y=105;y<117;y++){const w=y-98;for(let x=125-w;x<=125+w;x++)if((x+y)%2===0&&(y<110||x%2)&&(x<122||x>127))pt(x,y,'#c9a86a')}
+  // The book that is being read: its pages turn, and what it says goes up into the screen
+  r(56,113,22,4,'#8f3c50');r(57,111,20,3,'#fff1ce');r(66,111,2,4,'#c9a27a');const t=[[8,0],[7,-4],[4,-7],[0,-8],[-4,-7],[-7,-4],[-8,0],[-8,1]][f];line(67,111,67+t[0],110+t[1],'#ffffff',2);for(const x of [59,71])r(x,112,5,1,'#a08a7a')
+  for(let i=0;i<5;i++){const q=(i*8+f*2)%40,y=108-q*.55,x=66+Math.round(Math.sin((q+i*5)/6)*4)-q*.12;r(x,y,2,2,glow[i%3]);if(q<30)pt(x+(q%3)-1,y+4,glow[(i+1)%3])}},
+ // A garden under glass, with a tree that grew lights
+ generalIntelligence(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  k.bands(0,118,['#123a4e','#17566a','#1f7682','#3a9a92','#74bd9c','#b9d9a0','#f0e6ae'])
+  // Far hills behind the glass
+  for(let x=0;x<192;x++){const h=88+Math.round(Math.sin(x/19)*5+Math.sin(x/7)*1.5);r(x,h,1,40,'#3f8a80');pt(x,h,'#7fc4a4');const g=100+Math.round(Math.sin(x/13+2)*4);r(x,g,1,30,'#2b6a68')}
+  // The ribs of the dome
+  const rib='#e9f5e0',dark='#2f6f78',arc=(a,y0,b_)=>{const p=[];for(let i=0;i<=28;i++){const t=Math.PI*i/28;p.push(96-Math.cos(t)*a,118-Math.sin(t)*b_+y0)}return p}
+  for(const [a,h] of [[116,126],[78,124],[34,122]]){const p=arc(a,0,h);chain(p.map((n,i)=>i%2?n+1:n),dark);chain(p,rib)}
+  for(const y of [18,44,72])for(let x=0;x<192;x++){const q=y+Math.round(((x-96)/96)**2*7);pt(x,q,rib);pt(x,q+1,dark)}
+  for(const [x,y] of [[24,30],[28,26],[158,54],[162,50],[52,8],[56,4]])line(x,y,x+7,y-7,'#ffffff')
+  // Ground
+  for(let y=112;y<154;y++)r(0,y,192,1,y<114?'#a6d98a':y<120?'#4f9e6a':y<130?'#2f7a5c':'#1f5a50');k.seed(61);for(let i=0;i<90;i++){const x=k.rand(192),y=114+k.rand(38);r(x,y,1,2,['#7fce86','#2a6a56','#4f9e6a'][i%3])}
+  for(let y=124;y<154;y++){const w=10+(y-124)*1.1;r(96-w,y,2*w,1,(y%5)?'#d9b98a':'#b08a66')}
+  // The tree
+  const bark='#5a3a48',hi='#a0705f'
+  for(let y=60;y<120;y++){const w=y<104?9:9+(y-104)*.7;r(96-w,y,2*w,1,bark);r(96-w,y,3,1,hi);r(96+w-3,y,3,1,'#3c2638')}
+  const boughs=[[92,70,60,60,44,40],[92,64,58,40,40,22],[100,70,132,60,148,40],[100,64,134,40,152,22],[94,50,78,20,62,10],[98,50,114,20,130,10],[90,84,62,80,40,62],[102,84,130,80,152,62]]
+  for(const p of boughs){chain(p,bark,4);chain(p,hi,1)}
+  const leaf=b?['#c9713c','#ff964f','#ffd267']:['#1f6a5c','#2f9470','#6fcf8a']
+  k.seed(17);const crowns=[[96,10,30],[62,14,17],[130,14,17],[42,26,16],[150,26,16],[36,46,15],[156,46,15],[44,64,12],[148,64,12]]
+  for(const [x,y,a] of crowns)k.disk(x,y+2,a+1,'#17474a',Math.round(a*.7));for(const [x,y,a] of crowns)k.disk(x,y+1,a,leaf[0],Math.round(a*.7)-1);for(const [x,y,a] of crowns)k.disk(x-1,y-2,a-4,leaf[1],Math.round(a*.45))
+  for(const [x,y,a] of crowns)for(let i=0;i<a*1.5;i++){const X=x-a+3+k.rand(2*a-6),Y=y-Math.round(a*.4)+k.rand(Math.round(a*.9));r(X,Y,2,1,leaf[k.rand(3)])}
+  // Its fruit are lights
+  k.seed(23);let n=0;for(const [x,y,a] of crowns)for(let i=0;i<4;i++){const X=x-a+5+k.rand(2*a-10),Y=y-2+k.rand(Math.max(3,Math.round(a*.6))),on=(n*5+f)%8<5,col=['#fff5ba','#ffb3d9','#a5f7ff'][n%3];n++;if(X>60&&X<131&&Y>22)continue;r(X-1,Y-1,3,3,on?col:'#a9694f');if(on){pt(X,Y,'#ffffff');pt(X-2,Y,col);pt(X+2,Y,col);pt(X,Y-2,col);pt(X,Y+2,col)}}
+  k.screen(SCREEN.generalIntelligence,'#a0705f','#ffd9a0')
+  // Flowers, ferns, and a butterfly
+  for(const [x,h,col] of [[12,12,'#ff9bd2'],[20,8,'#ffd267'],[30,14,'#c097ff'],[46,9,'#ff9bd2'],[146,10,'#ffd267'],[160,14,'#ff9bd2'],[170,9,'#c097ff'],[182,13,'#ffd267']]){const y=126-h,w=(f+x)%8<4?0:1;line(x,126,x+w,y,'#1f5a50');r(x-3,122,3,1,'#7fce86');r(x+1,120,3,1,'#7fce86');r(x+w-1,y-2,3,3,col);pt(x+w,y-1,'#fff5ba');pt(x+w,y-3,col);pt(x+w-2,y-1,col);pt(x+w+2,y-1,col)}
+  {const x=[142,144,145,144,142,140,139,140][f],y=[92,91,92,94,95,94,92,91][f];r(x,y,1,3,ink);if(f%2){r(x-3,y-1,3,3,'#ffffff');r(x+1,y-1,3,3,'#ffffff')}else{r(x-1,y-2,1,4,'#ffffff');r(x+1,y-2,1,4,'#ffffff')}}
+  // The gardener with its watering can
+  k.disk(97,146,20,'#8a6a50',3);k.plate(82,122,29,20,'#c5938c','#ffdcaa','#755876');k.face(88,125,17,11);for(const x of [87,102]){k.disk(x+2,143,4,ink);k.disk(x+2,143,2,sl);pt(x+2+f%2,143,lit)}
+  r(96,116,2,6,ink);k.disk(97,115,2,'#7fce86',1);r(94,113,3,2,'#7fce86');r(99,112,3,2,'#4f9e6a')
+  chain([82,130,74,126],ink,2);r(64,123,11,9,ink);r(65,124,9,7,'#6fb6e8');r(65,124,9,1,'#d7f2ff');chain([65,126,58,120],ink,2);for(let i=0;i<4;i++){const q=(i*2+f)%8;r(57-i%2*2-Math.floor(q/3),122+q*2,1,2,'#a5f7ff')}},
+ // Above the clouds, at sunrise
+ superintelligence(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  k.bands(0,118,['#2a2a6a','#4a3a86','#7d4c98','#b8609a','#e98290','#ffab86','#ffd59a','#fff2c4'])
+  k.seed(19);for(let i=0;i<30;i++)pt(k.rand(192),k.rand(26),(f+i)%8<4?'#ffffff':'#8a7ac0')
+  // The sun comes up behind the tower
+  for(let i=0;i<16;i++){const a=Math.PI*(1+i/15),q=(i+f)%4<2?1:0;line(96+Math.cos(a)*52,104+Math.sin(a)*52,96+Math.cos(a)*(q?92:80),104+Math.sin(a)*(q?92:80),i%2?'#ffd59a':'#ffc090')}
+  k.disk(96,104,48,'#ffe39a');k.disk(96,104,44,'#fff5c8');k.disk(96,104,38,'#ffffff')
+  // Far towers that end below
+  const far=(x,y,w,z,hi)=>{r(x,y,w,154-y,z);r(x,y,1,154-y,hi);r(x+1,y-3,w-2,3,z);r(x+(w>>1),y-9,1,7,z);for(let j=y+4;j<118;j+=5)r(x+2,j,w-4,1,(j+x)%3?'#ffd59a':z)}
+  far(26,82,11,'#8a5a9a','#ffb99a');far(42,94,8,'#a0689a','#ffc8a0');far(146,76,12,'#8a5a9a','#ffb99a');far(164,92,9,'#a0689a','#ffc8a0')
+  // Clouds: whole hills of them, that drift by one length in one loop
+  const cloud=(y,step,a,col,hi,lo,dx,q)=>{for(let x=-step*2;x<192+step*2;x+=step){const X=x+dx,A=a+[0,4,1,6,2,5][((x/step+q)%6+6)%6];k.disk(X,y+2,A,lo,Math.round(A*.6));k.disk(X,y,A,col,Math.round(A*.6));k.disk(X-2,y-2,A-4,hi,Math.round(A*.35))}r(0,y+4,192,154-y,col)}
+  cloud(108,24,15,'#ffc9b0','#ffe9cf','#e99aa0',[0,0,1,1,2,2,1,1][f],0)
+  // The tower
+  const T='#4a3f86',L='#8f7fd0',D='#2c2560'
+  for(let y=78;y<154;y++){const w=y<92?33:y<98?29:23+(y-98)*.12;r(96-w,y,2*w,1,T);r(96-w,y,3,1,L);r(96-w+3,y,2,1,'#6a5cae');r(96+w-5,y,5,1,D)}
+  r(60,78,72,3,L);r(62,92,68,2,L);r(66,98,60,1,D)
+  for(const x of [66,76,115,125])for(let j=0;j<3;j++)r(x-1,83+j*3,3,2,(x+j+f)%8<5?(b?'#fffbb9':'#ffe7a0'):D)
+  for(let j=0;j<5;j++)for(const x of [77,82,109,114])r(x,122+j*6,3,3,(x*3+j*5+f)%8<6?(b?'#ffd267':'#a5f7ff'):D)
+  // The head of the tower with the screen, two wings and a crown of light
+  for(const d of [-1,1]){const q=(x,w)=>d<0?96-x-w:96+x;for(let i=0;i<4;i++){const x=36+i*7,h=40-i*9;r(q(x,6),30+i*8,6,h,ink);r(q(x+1,4),31+i*8,4,h-2,b?['#ffd267','#ff964f','#ff964f','#c9713c'][i]:['#c9b8ff','#a08ff0','#8272d0','#6a5cae'][i]);r(q(x+1,1),31+i*8,1,h-2,'#fff1ce');if((f+i)%8<3)r(q(x+2,2),34+i*8+(f+i)%8*3,2,4,'#ffffff')}}
+  for(let i=0;i<9;i++){const x=72+i*6,h=[2,4,6,9,12,9,6,4,2][i];r(x-1,24-h,3,h+3,ink);r(x,24-h,1,h+2,(i+f)%8<5?(b?'#fffbb9':'#a5f7ff'):L);if(i===4){r(x-1,9,3,3,f%4<2?'#ffffff':'#ff9bd2')}}
+  k.screen(SCREEN.superintelligence,b?'#ff964f':'#a08ff0',b?'#ffe7a0':'#f0e8ff')
+  k.face(86,101,21,14);r(84,99,25,1,L)
+  // Nearer clouds, and three birds
+  cloud(134,32,17,'#fff0e0','#ffffff','#f3b8b0',[0,1,2,3,3,2,1,0][f],1);for(let i=0;i<3;i++){const x=(28+i*11),y=58+i*5,w=(f+i*3)%8<4;line(x-3,y+(w?-2:1),x,y,'#4a3a86');line(x,y,x+3,y+(w?-2:1),'#4a3a86')}
+  k.disk(34,150,26,'#ffffff',6);k.disk(150,152,30,'#ffffff',6)},
+ // A bright hall where machines build machines
+ autonomousFactory(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  r(0,0,192,154,'#5b87a0')
+  // Roof with skylights, wall and windows
+  for(let y=0;y<18;y++)r(0,y,192,1,y%6===5?'#2f4f6b':'#3f6480');for(let i=0;i<6;i++){const x=4+i*32;for(let y=0;y<14;y++)r(x+y*.5,y,22-y,1,y%5===4?'#5b87a0':b?'#ffe7a0':'#e9fbff')}
+  r(0,18,192,3,'#24394f');r(0,18,192,1,'#a9cbd8');for(let y=21;y<104;y++)r(0,y,192,1,y<60?'#7fb0bd':'#74a4b4')
+  for(let x=0;x<192;x+=32){r(x,21,4,83,'#4f7a92');r(x,21,1,83,'#b9dde2')}
+  for(const x of [8,40,136,168]){r(x-1,27,22,26,'#24394f');for(let j=0;j<24;j++)r(x,28+j,20,1,j<9?'#bdefff':j<17?'#e4fbf0':'#fff3cf');r(x+9,28,2,24,'#4f7a92');r(x,39,20,1,'#4f7a92');line(x+2,37,x+7,30,'#ffffff')}
+  // Light falls in from the roof
+  for(let i=0;i<4;i++){const x=[14,44,134,166][i];for(let y=54;y<104;y++)for(let q=0;q<16;q+=2)if((y+q)%4===0)pt(x+q-(y-54)*.25,y,b?'#ffe7a0':'#c3e6e2')}
+  // Floor
+  for(let y=104;y<154;y++)r(0,y,192,1,y<106?'#d9c58f':y<124?'#b79a72':'#a08463');for(let i=-9;i<10;i++)line(96+i*16,106,96+i*34,154,'#8f7356');for(let x=-6;x<192;x+=12){for(let j=0;j<4;j++)r(x+j,146+j,6,1,'#ffcf4a')}r(0,145,192,1,ink);r(0,150,192,1,ink)
+  // The screen hangs on two rails
+  for(const x of [76,114]){r(x,14,3,14,ink);r(x,14,1,14,'#a9cbd8')}
+  k.screen(SCREEN.autonomousFactory,'#e8edf0','#ffffff')
+  // Two arms that work in turn
+  const arm=(m,p)=>{const X=x=>m?191-x:x,q=[0,1,2,3,3,2,1,0][(p+f)%8],sh=[30,96],el=[44-q,62+q*2],ha=[60+q,84+q*4],col=b?'#ff7a3a':'#ffb13d',hi='#ffe7a0'
+   r(X(30)-11,104,23,8,ink);r(X(30)-10,105,21,6,'#44607a');r(X(30)-10,105,21,1,'#a9cbd8');r(X(30)-5,94,11,11,ink);r(X(30)-4,95,9,10,col)
+   for(const [a,z] of [[sh,el],[el,ha]]){const P=[X(a[0]),a[1],X(z[0]),z[1]];line(P[0]-3,P[1]-3,P[2]-3,P[3]-3,ink,7);line(P[0]-2,P[1]-2,P[2]-2,P[3]-2,col,5);line(P[0]-1,P[1]-2,P[2]-1,P[3]-2,hi)}
+   for(const [x,y] of [sh,el,ha]){k.disk(X(x),y,5,ink);k.disk(X(x),y,3,'#44607a');k.disk(X(x),y,1,'#e8edf0')}
+   r(X(ha[0])-4,ha[1]+5,2,6,ink);r(X(ha[0])+3,ha[1]+5,2,6,ink);r(X(ha[0])-4,ha[1]+4,9,2,ink)
+   if(q>1)for(let i=0;i<7;i++)pt(X(ha[0])+((i*5+f*3)%13)-6,ha[1]+12+((i*3+f)%6),i%2?'#ffffff':b?'#ffd267':'#66ffdd')}
+  // The belt, and small machines at every step of being built
+  r(0,116,192,10,ink);r(0,117,192,3,'#5f7f95');r(0,117,192,1,'#a9cbd8');r(0,120,192,5,'#2f4359');for(let x=-16;x<208;x+=8)k.disk(x+f+4,122,2,(x/8)%2?'#7f9fb5':'#5f7f95');for(const x of [20,76,116,172])r(x-2,126,5,16,ink)
+  for(let i=-1;i<7;i++){const x=i*32+f*4,z=Math.min(3,Math.max(0,Math.floor((x+14)/48)));if(x<-24)continue;r(x+4,113,20,4,ink);r(x+5,113,18,2,'#c5938c');if(z>0){r(x+5,102,18,12,ink);r(x+6,103,16,10,'#c5938c');r(x+6,103,16,1,'#ffdcaa')}if(z>1)r(x+8,105,12,7,'#123045');if(z>2){r(x+10,107,2,2,cyan);r(x+16,107,2,2,cyan);r(x+12,110,4,1,cyan)}}
+  arm(0,0);arm(1,4)
+  // The one in charge
+  k.disk(97,150,20,'#80674e',3);k.plate(82,128,29,19,'#c5938c','#ffdcaa','#755876');k.face(88,131,17,11);r(91,124,11,4,ink);r(92,124,9,3,'#ffcf4a');r(89,127,15,1,'#ffcf4a');for(const x of [86,103]){k.disk(x+2,148,3,ink);pt(x+2,148,lit)}},
+ // The sea floor, where the long cables lie
+ planetaryNetwork(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k
+  k.bands(0,128,['#1f7fa8','#18689a','#135488','#0f4274','#0c3360','#09274e','#071d3e'])
+  // Light from above
+  for(let i=0;i<5;i++){const x=[12,48,92,130,170][i]+[0,1,1,2,2,1,1,0][(f+i)%8];for(let y=0;y<78-i%2*18;y++)for(let q=0;q<8+y*.16;q++)if((q+y)%(y<30?2:4)===0)pt(x+q-y*.35,y,y<26?'#4fb3cf':'#2f86b0')}
+  // A whale far away
+  {const y=66+[0,0,1,1,2,2,1,1][f],x=158,z='#1b5c8c',h='#3a86b0';k.disk(x,y,24,z,8);k.disk(x-3,y-2,18,h,4);r(x-22,y+3,24,3,'#7fb6cc');for(let i=0;i<5;i++)r(x-20+i*4,y+5,2,1,'#3a86b0');line(x+20,y,x+31,y-3,z,3);const t=[0,1,2,1,0,-1,-2,-1][f];line(x+30,y-3,x+37,y-9+t,z,3);line(x+30,y-3,x+38,y+1+t,z,2);r(x-15,y,2,1,'#e9fbff');line(x-6,y+6,x-1,y+12,z,3)}
+  // A small shoal
+  for(let i=0;i<9;i++){const x=20+(i*13)%38,y=18+(i*7)%22,w=(f+i)%4<2;r(x,y,4,2,b?'#ffd267':'#ffb98a');pt(x+4,y+(w?-1:0),'#ff9d7a');pt(x+4,y+(w?2:1),'#ff9d7a')}
+  // Rocks, then sand
+  k.seed(71);for(let i=0;i<11;i++){const x=i*19+k.rand(8),h=10+k.rand(20);k.disk(x,124,10+k.rand(7),'#0a2a4c',h);k.disk(x-2,122,6,'#123c64',Math.round(h*.7))}
+  for(let y=120;y<154;y++)for(let x=0;x<192;x+=4){const q=y-120-Math.round(Math.sin(x/17)*3);if(q>=0)r(x,y,4,1,q<1?'#5f8fa8':q<7?'#2b5a7c':q<18?'#1f4668':'#163652')}
+  k.seed(14);for(let i=0;i<70;i++)r(k.rand(192),128+k.rand(26),1+k.rand(4),1,i%2?'#3f7396':'#123050')
+  // Weed and coral
+  for(const [x,h] of [[6,34],[14,24],[176,30],[186,40],[56,18],[138,16]])for(let i=0;i<h;i++){const q=Math.round(Math.sin(i/5+f*Math.PI/4+x)*2);r(x+q,126-i,2,1,i%5?'#1f8a76':'#5fd0a0');if(i%7===3)r(x+q+(i%2?2:-3),126-i,3,1,'#2fa884')}
+  for(const [x,col] of [[32,'#ff7f9a'],[158,'#ffb35f']])for(const [a,h] of [[-7,9],[-3,14],[1,11],[5,15],[9,8]]){line(x,130,x+a,130-h,col,2);r(x+a-1,128-h,4,3,(f+a+8)%8<5?'#ffe3cf':col)}
+  // Cables of light over the ground
+  const lay=(p,o,col)=>{chain(p,black,7);chain(p.map((n,i)=>i%2?n+1:n),b?'#c9713c':'#1f6f8a',4);chain(p.map((n,i)=>i%2?n+2:n+1),col,1);k.pulse(p.map((n,i)=>i%2?n+1:n),b?'#fffbb9':'#a5fff0',o,3);k.pulse(p.map((n,i)=>i%2?n+1:n),b?'#fffbb9':'#a5fff0',o+7,3)}
+  lay([-8,134,30,138,60,132,96,135,136,131,164,138,200,133],0,'#66ffdd');lay([-8,148,40,146,100,150,150,146,200,149],9,'#ffb98a')
+  // The house on the sea floor that holds the screen
+  for(const x of [66,120]){r(x,88,6,46,ink);r(x+1,88,2,46,'#7fa6bd')}
+  r(60,24,72,68,ink);k.disk(96,26,35,ink,13);k.disk(96,26,33,b?'#c9713c':'#e0a13a',11);r(62,25,68,65,b?'#c9713c':'#e0a13a');r(62,25,3,65,'#ffe7a0');r(127,25,3,65,'#8f5a34');k.disk(90,21,18,'#ffe7a0',2)
+  for(const [x,y] of [[64,30],[127,30],[64,84],[127,84],[64,57],[127,57]]){r(x-1,y-1,3,3,'#8f5a34');pt(x-1,y-1,'#fff5ba')}
+  r(93,5,7,10,ink);r(94,6,5,9,'#7fa6bd');for(let i=0;i<6;i++){const y=5-(f+i*3)%8;if(i<3)r(96+[0,2,-2][i],y,2,2,'#bdefff')}
+  k.screen(SCREEN.planetaryNetwork,b?'#ff964f':'#c98a34','#ffe7a0')
+  // Its window
+  k.disk(96,109,17,ink,15);k.disk(96,109,15,b?'#c9713c':'#e0a13a',13);k.disk(96,109,13,'#ffe7a0',11);k.disk(96,109,12,'#123045',10);k.face(86,103,21,13);r(78,123,37,5,ink);r(79,123,35,2,'#7fa6bd')
+  // Bubbles
+  for(let i=0;i<9;i++){const x=[44,48,140,146,36,150,28,166,54][i],y=118-((i*17+f*3)%24)-(i%3)*24;k.disk(x+((f+i)%4<2?0:1),y,i%3?1:2,'#4fb3cf');pt(x,y-1,'#ffffff')}},
+ // The whole planet from above, one half asleep
+ planetaryComputer(c,f,b){const k=kit(c,f,b),{r,pt,line,chain,ink,black,s,sl,cyan,blue,warm,lit,rim}=k,cx=96,cy=72,R=70
+  k.bands(0,154,['#05040f','#0a0719','#0f0a24','#140d2e','#0f0a24','#0a0719'])
+  k.seed(52);for(let i=0;i<150;i++){const x=k.rand(192),y=k.rand(154);pt(x,y,(f+i)%8<2?'#ffffff':['#6d6490','#a69dbf','#3f3868'][i%3]);if(i%29===0){r(x-1,y,3,1,'#fff2bd');r(x,y-1,1,3,'#fff2bd')}}
+  // The sphere: day at the upper left, night at the lower right
+  const land=(u,v)=>Math.sin(u*2.1+.6)*Math.cos(v*2.7-.4)+Math.sin(u*4.7+v*3.1)*.42+Math.sin(u*9.3-v*6.7)*.2>.32
+  for(let y=-R-3;y<=R+3;y++)for(let x=-R-3;x<=R+3;x++){const d=Math.hypot(x,y);if(d>R+2.6)continue
+   if(d>R){const l=(-x-y)/R;if(l>-1.1)pt(cx+x,cy+y,l>.2?(d>R+1.4?'#3f8fd0':'#9fe4ff'):d>R+1.4?'#1c2b62':'#27509a');continue}
+   const z=Math.sqrt(R*R-d*d),v=Math.asin(y/R),u=Math.atan2(x,z)+.5,l=(-x*.62-y*.5+z*.6)/R,e=l+((x+y)%2?.05:-.05),L=land(u,v),ice=Math.abs(v)>1.18
+   pt(cx+x,cy+y,ice?(e>.45?'#e9f8ff':e>.1?'#8fb8d8':'#2f4878'):L?(e>.62?'#9fdc86':e>.36?'#4fa873':e>.1?'#2a6a68':'#182c58'):(e>.72?'#5fc4e8':e>.45?'#2f86c4':e>.12?'#1f4f94':'#0d1c48'))}
+  // Cities and lines of light on its night side
+  k.seed(88);const at=(u,v)=>[cx+Math.sin(u)*Math.cos(v)*R,cy+Math.sin(v)*R]
+  for(let i=0;i<150;i++){const u=-1.3+k.rand(270)/100,v=-1+k.rand(210)/100,[x,y]=at(u,v),l=(-(x-cx)*.62-(y-cy)*.5+Math.cos(u)*Math.cos(v)*R*.6)/R;if(l<.16&&land(u+.5,v))r(x,y,i%4?1:2,1,(i+f)%8<6?'#ffd98c':'#a9694f')}
+  for(const [v,o] of [[-.62,0],[-.2,6],[.62,11],[.95,3]]){const p=[];for(let i=0;i<=22;i++)p.push(...at(-1.5+i*3/22,v+Math.sin(i/22*Math.PI)*.12));chain(p,b?'#ff964f':'#3fd0c0');k.pulse(p,b?'#fffbb9':'#c9fff4',o,2)}
+  for(const [u,o] of [[-1.05,2],[-.72,9],[.72,5],[1.05,12]]){const p=[];for(let i=0;i<=18;i++)p.push(...at(u,-1.3+i*2.6/18));chain(p,b?'#ff964f':'#3fd0c0');k.pulse(p,b?'#fffbb9':'#c9fff4',o,2)}
+  for(const u of [-1.05,-.72,.72,1.05])for(const v of [-.55,-.13,.68]){const [x,y]=at(u,v);r(x-1,y-1,3,3,b?'#ffd267':'#66ffdd');pt(x,y,'#ffffff')}
+  // A ring of light around it: behind above, in front below
+  const ring=(from,to,front)=>{for(const under of [true,false])for(let i=from;i<=to;i+=.5){const a=i*Math.PI/180,x=cx+Math.cos(a)*92,y=cy+48+Math.sin(a)*17-Math.cos(a)*16;if(!front&&Math.hypot(x-cx,y-cy)<R+2)continue;const seg=(Math.floor(i/5)*3+f)%8;if(under)r(x-1,y-1,4,4,black);else r(x,y,2,2,seg===0?'#ffffff':seg<4?(b?'#ffd267':'#c9b8ff'):(b?'#c9713c':'#6a5cae'))}}
+  ring(180,360,false)
+  k.screen(SCREEN.planetaryComputer,'#a9a8c9','#fff1ce')
+  ring(0,180,true)
+  // The moon, and the small station that watches over it
+  k.disk(176,16,7,'#a9a8c9');k.disk(174,14,5,'#e9e8f5');r(175,17,2,2,'#8583ad');r(172,13,2,1,'#a9a8c9')
+  for(const d of [-1,1]){const x=d<0?64:112;r(x,133,17,11,black);r(x+1,134,15,9,b?'#8a4a2a':'#1f4f94');for(let i=0;i<4;i++)r(x+1+i*5,134,1,9,b?'#ffb178':'#6fb6e8');r(x+1,138,15,1,b?'#ffb178':'#6fb6e8');r(d<0?81:110,137,2,3,rim)}
+  k.plate(82,128,29,21,'#c5938c','#ffdcaa','#755876');k.face(88,132,17,12);r(96,122,1,6,rim);r(95,120,3,3,f%4<2?'#fff8a8':'#ff5360')}
 }
 const L=[["dataCenter", "Data Center", "Outside found: more machines."], ["edgeNetwork", "Edge Network", "Listening from everywhere at once."], ["computeGrid", "Compute Grid", "Distance is no longer measured."], ["quantumComputer", "Quantum Computer", "The answer was yes and no."], ["neuralNetwork", "Neural Network", "It was not programmed. It learned."]],still=matchMedia('(prefers-reduced-motion: reduce)').matches,S=5
 let mode='full';const views=[]

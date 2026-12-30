@@ -29,7 +29,7 @@ struct Move: Codable, Sendable, Equatable {
         init(from decoder: any Decoder) throws { let c = try decoder.singleValueContainer(); if let n = try? c.decode(Int.self) { self.init(String(n), text: false) } else { self.init(try c.decode(String.self), text: true) } }
         func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); if !text, let n = Int(count) { try c.encode(n) } else { try c.encode(count) } }
     }
-    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Levels? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil, on: Bool? = nil
+    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Levels? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil, on: Bool? = nil, companion: String? = nil
     static let wait = Move(kind: "wait")
     var decides: Bool { kind != "wait" }
     /// The same decision in the form of these rules.
@@ -62,26 +62,31 @@ struct Rules: Sendable {
             var away: Away, overclock: Overclock, partPrices: Int, researchTime: Int, growing: [Grown], tasks: Tasks?
             /// How many projects can run at once. Only from rule 4 on.
             var labs: Int?
+            /// The points of every companion of the rules, also of one that is still to come. Only from rule 7 on.
+            var companions: [Grown]?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }
         var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: String? = nil, seconds: Int? = nil, insights: Int? = nil
         /// What a job pays with every bonus, in thousandths of a Cycle or of a second.
         var pay: String? = nil
+        /// Whom a job trains and how much, from rule 7 on.
+        var companion: String? = nil, lessons: Int? = nil
         /// Only from rule 3 on: the same values before and after the action.
         var before: Extra? = nil, after: Extra? = nil
-        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay }
+        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay, companion, lessons }
         init() {}
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             reason = try c.decodeIfPresent(String.self, forKey: .reason); price = try c.decodeIfPresent(String.self, forKey: .price); rates = try c.decodeIfPresent(Rates.self, forKey: .rates)
             limiting = try c.decodeIfPresent([Item].self, forKey: .limiting); present = try c.decodeIfPresent(Output.self, forKey: .present)
             most = try (try? c.decodeIfPresent(Int.self, forKey: .most)).map { $0.map(String.init) } ?? c.decode(String.self, forKey: .most); pay = try c.decodeIfPresent(String.self, forKey: .pay); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds); insights = try c.decodeIfPresent(Int.self, forKey: .insights)
+            companion = try c.decodeIfPresent(String.self, forKey: .companion); lessons = try c.decodeIfPresent(Int.self, forKey: .lessons)
             if c.contains(.growing) { after = try Extra(from: decoder); before = try c.decode(Extra.self, forKey: .present) }
         }
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
     /// `levels` counts what an automatic order bought, and `bought` the same from rule 5 on. A finished job names the Cycles or seconds that it paid.
-    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int? }
+    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int? }
     let engine: any SimulationEngine, catalog: Rulebook, text: String
     var countsInText: Bool { catalog.ruleVersion > 4 }
     func levels(_ count: String) -> Move.Levels { .init(count, text: countsInText) }

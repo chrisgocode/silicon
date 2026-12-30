@@ -20,7 +20,9 @@ public enum Tap: Sendable, Equatable {
     /// Every skill to have after exchanging one of a choice, and what they cost together.
     case swap([Item], quoted: Int)
     /// From rule 5 on. `pay` is what the offer on screen promised, and `offered` are the Breakthroughs the player chose from.
-    case take(Item, count: String, quoted: String), startJob(Item, pay: String), nextJob(Bool), breakthrough(Item, offered: [Item]), orders(OrderChange)
+    case take(Item, count: String, quoted: String), startJob(Item, pay: String, trains: Item? = nil), nextJob(Bool), breakthrough(Item, offered: [Item]), orders(OrderChange)
+    /// From rule 7 on: the job for the next free slot with the companion shown, and a result for a pair with the price shown, which is 0 for an exchange.
+    case queueJob(Item, pay: String, trains: Item?), join(Item, quoted: Int)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -46,6 +48,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var orders: [String] = [], overclocks: String? = nil, steps: String? = nil
     /// From rule 5 on.
     public var jobs: String? = nil, challenge: String? = nil
+    /// From rule 7 on: who came, and who reached a new level.
+    public var arrived: String? = nil, levels: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -141,6 +145,8 @@ public struct Card: Sendable, Equatable {
     public var insights: Int? = nil
     /// From rule 5 on: the pages that something new leads to, and the new longest time away.
     public var links: [HubSystem] = [], branches: [String] = [], away: String? = nil
+    /// Such as "Dynamo is here".
+    public var company: String? = nil
     /// What the stages did to prices.
     public var prices = ""
 }
