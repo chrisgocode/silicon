@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { MachinesCatalog } from '../src/index'
@@ -16,8 +16,10 @@ const rates = (s: ReturnType<typeof at>) => offered({ ...s, cycles: rich }, { ki
 describe('rule versions', () => {
   // @spec ECO-VER-001
   test('each history follows the rules its catalog names', () => {
-    expect(describeEngine().ruleVersions).toEqual([1, 2, 3, 4, 5, 6, 7])
-    expect(describeEngine().stateVersions).toEqual([1, 2, 3, 4, 5, 6, 7])
+    // Every version up to the newest that a published catalog names.
+    const newest = Math.max(...readdirSync(file('engine/catalogs')).map(name => JSON.parse(readFileSync(file(`engine/catalogs/${name}`), 'utf8')).ruleVersion)), all = Array.from({ length: newest }, (_, i) => i + 1)
+    expect(describeEngine().ruleVersions).toEqual(all)
+    expect(describeEngine().stateVersions).toEqual(all)
     // Both start alike. Only rule 2 makes Register ten times faster.
     expect(after([wait(1)], { state: at('logicGate', { operations: before('register') }) })).toMatchObject({ speed: '10', priceLevel: '8' })
     const old = evaluateFoundation([{ ...buy('core', '40'), deltaSeconds: 1 }], { state: machine({ operations: '9999' }) })

@@ -107,9 +107,9 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-031**: When comparing two histories, the player object shall not count as a difference which companions arrived, when, with how many lessons, whom a job trained, what level a companion has, what a purchase of the same price gave back, or the end of a project that lab time from Overclock shortens, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-032**: When both branches chose the next job, the player object shall let the later choice count, and if the kind of a chosen next job is not on offer in the combined history, it shall leave out that choice and combine the branches if every other decision stays lawful.
 - [x] **MCH-MERGE-033**: If a result of a pair was chosen in both branches, then the player object shall keep the earlier choice, leave out one of the other branch that is not lawful after it, without its Insights, and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-034**: When comparing two histories, the player object shall not count as a difference when an outpost climbs, how many climbs it has made or which outpost a job pushed, as long as every other decision of the player stays lawful.
-- [ ] **MCH-MERGE-035**: If a place is already open in the combined history, or its leader leads another one there, then the player object shall leave out the later opening, without its Insights, and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-036**: If a change of a leader finds no free change, no such outpost or this leader already there in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-034**: When comparing two histories, the player object shall not count as a difference when an outpost climbs, how many climbs it has made or which outpost a job pushed, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-035**: If a place is already open in the combined history, or its leader leads another one there, then the player object shall leave out the later opening, without its Insights, and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-036**: If a change of a leader finds no free change, no such outpost or this leader already there in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 
 ## Choosing a version
 

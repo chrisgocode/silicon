@@ -133,7 +133,7 @@ function answer(work: () => unknown): Uint8Array {
   try { return bytes(work()) } catch (e) { if (e instanceof Fault) return bytes({ result: 'fault', cause: e.why }); throw e }
 }
 export const referenceEngine: Engine = {
-  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2, 3, 4, 5, 6, 7], ruleVersions: [1, 2, 3, 4, 5, 6, 7], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
+  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2, 3, 4, 5, 6, 7, 8], ruleVersions: [1, 2, 3, 4, 5, 6, 7, 8], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
   evaluate: raw => answer(() => {
     const input = decode<EvaluateInput & { continuation?: { at: number; digest: string } }>(raw, v => {
       check(v.catalog, v.state, true)

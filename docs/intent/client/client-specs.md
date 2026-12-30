@@ -313,19 +313,19 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## The Hub
 
 - [x] **CLI-HUB-001**: When the Hub tab is opened, the app shall show the page of tiles, also if a page of a system was open when the Hub was left.
-- [ ] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and shall leave each at its place whatever its state.
+- [x] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and shall leave each at its place whatever its state.
 - [x] **CLI-HUB-003**: While a system is closed, its tile shall be gray and name the stage, step, Challenge or tab that opens it.
-- [ ] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, and while it uses rules before rule 8 the tile for Outposts, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
+- [x] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, and while it uses rules before rule 8 the tile for Outposts, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
 - [x] **CLI-HUB-005**: While jobs run, the Jobs tile shall show the time left of the one that ends first and a bar with its share done.
 - [x] **CLI-HUB-006**: While a Challenge runs, its tile shall show the time left and a bar with its share done, and shall say Done once no Challenge is left.
-- [ ] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, the Companions tile the faces of those who are here with the outline of the next one and the steps until it comes, the Outposts tile the five places with the one that reaches its next stage first and the longest time until then, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
-- [ ] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), a result of a pair can be chosen and paid, or a place for an outpost can be opened and paid, the tile of that system shall carry the word READY and no other tile shall.
+- [x] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, the Companions tile the faces of those who are here with the outline of the next one and the steps until it comes, the Outposts tile the five places with the one that reaches its next stage first and the longest time until then, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
+- [x] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), a result of a pair can be chosen and paid, or a place for an outpost can be opened and paid, the tile of that system shall carry the word READY and no other tile shall.
 - [x] **CLI-HUB-009**: When the state, line or mark of a tile changes, the page shall keep the size and place of every tile.
 - [x] **CLI-HUB-010**: When a tile is tapped, the app shall open the page of that system with a key back to the tiles, and shall say on the page of a closed system in one sentence what it does and what opens it.
 - [x] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage, or an earlier step if one opens a branch, and show what it brings: the system, section or branch that it opens, otherwise the companion that comes with it, or otherwise its production factor. It shall show one mark for each stage, lead to the list of stages, and say that every stage is reached once none is left.
 - [x] **CLI-HUB-012**: While the default text size is used, the page of tiles shall fit without scrolling on every supported phone, and at accessibility sizes it shall use one column.
 - [x] **CLI-HUB-013**: While the installed rules have a system that the app does not know, the Hub shall leave it out without an empty tile.
-- [ ] **CLI-HUB-014**: While jobs are open, Machine shall split the row of the Lab shortcut into two equal keys and show in the second one Breakthrough while one can be chosen that the player has not seen on its page yet, otherwise Meet with the name of the first companion that has not been met, otherwise Open with the name of the first place whose outpost can be opened and paid, otherwise Choose a job while a slot is free, otherwise Breakthrough while one can be chosen, otherwise the names of a pair whose result can be chosen and paid, and otherwise the time left of the job that ends first.
+- [x] **CLI-HUB-014**: While jobs are open, Machine shall split the row of the Lab shortcut into two equal keys and show in the second one Breakthrough while one can be chosen that the player has not seen on its page yet, otherwise Meet with the name of the first companion that has not been met, otherwise Open with the name of the first place whose outpost can be opened and paid, otherwise Choose a job while a slot is free, otherwise Breakthrough while one can be chosen, otherwise the names of a pair whose result can be chosen and paid, and otherwise the time left of the job that ends first.
 - [x] **CLI-HUB-015**: While a phone of 375 by 667 points is held upright at the default text size, Machine shall show its name, progress, picture, message line, Overclock with its time, the Lab shortcut and the key of CLI-HUB-014 without scrolling and without cutting a word.
 
 ## Jobs, Challenge and Breakthroughs on screen
@@ -352,7 +352,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-JOB-021**: While a companion is there and no slot is free, the key of an offer shall read Do next and record it as the next job with the companion shown, replacing an earlier choice without asking, and the offer chosen shall read Up next.
 - [x] **CLI-JOB-022**: When a job is started or chosen as the next one while a companion is there, the decision shall name the companion that the app showed at the touch.
 - [x] **CLI-JOB-023**: When a finished job brings a companion to a new level, its message shall say so.
-- [ ] **CLI-JOB-024**: While there is an outpost that a job on offer would push according to the engine's quote, the offer shall show the symbol of its place and name it to VoiceOver, without changing the height of the row.
+- [x] **CLI-JOB-024**: While there is an outpost that a job on offer would push according to the engine's quote, the offer shall show the symbol of its place and name it to VoiceOver, without changing the height of the row.
 - [x] **CLI-JOB-019**: While lab time is left over, Lab shall show how much there is and that the next project uses it, and the message of a job that paid lab time while no project ran shall say that it is kept.
 
 ## Companions on screen
@@ -375,25 +375,25 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Outposts on screen
 
-- [ ] **CLI-POST-001**: While Outposts is open, the app shall show the five places of the active rules on a route whose places never change, each with its name and with one mark for each stage of a layer, reached marks, the next one and later ones told apart by brightness.
-- [ ] **CLI-POST-002**: While an outpost grows in a later layer, its place shall show the marks of the first layer as reached and those of the present layer in a ring of their own.
-- [ ] **CLI-POST-003**: When a place is tapped, the card below the map shall show that place without changing the save, the height of the card or the place of anything on the map.
-- [ ] **CLI-POST-004**: While the chosen place is not open yet, its card shall name the stage that opens it, and while it can be opened its card shall say what an outpost is and offer the key to choose its leader.
-- [ ] **CLI-POST-005**: While the chosen place has an outpost, its card shall show the picture of the stage reached, its name, the leader, the next stage with the longest time until then, the factor for production and what the leader adds, the last three from the engine's quote.
-- [ ] **CLI-POST-006**: When the card of an outpost comes into view and this device last showed an earlier stage of it, the picture shall pass once from that stage through all later ones to the present one, 0.4 seconds for each but at least two and at most five seconds, and a touch on it shall end the passage.
-- [ ] **CLI-POST-007**: When an outpost climbs while its card is visible, the picture shall pass to the new stage, its mark shall light up and the shown factor shall change, all without a touch.
-- [ ] **CLI-POST-008**: While Reduce Motion is on, the picture of an outpost shall change without a zoom.
-- [ ] **CLI-POST-009**: While an outpost is finished and no later layer is open, its card shall say that it is complete and show no time.
-- [ ] **CLI-POST-010**: While a leader is chosen, the app shall show all nine companions with those that lead marked by the symbol of their place, and for the chosen one what it would add now and with a finished outpost, and that it still helps at home.
-- [ ] **CLI-POST-011**: When the key to send a companion is tapped, the app shall open the outpost with that companion at the price shown, return to the map and show the new outpost, and while the Insights do not suffice it shall leave the key off.
-- [ ] **CLI-POST-012**: While a change of leader is free, the card of an outpost shall offer it without a price, and a companion that leads another place shall be offered as a swap that names both places.
-- [ ] **CLI-POST-013**: If the place, the price, the leaders or the free change differ between touch and decision, then the app shall open and change nothing and show the present offer.
-- [ ] **CLI-POST-014**: The card of an outpost shall show the leader's first line at its first stage, the leader's last line once the outpost has finished its first layer, and in between the first message that the machine has for the stage reached.
-- [ ] **CLI-POST-015**: When outposts climbed during an absence, the return summary shall say in one line how many new stages they reached, name those that finished, and lead to Outposts.
-- [ ] **CLI-POST-016**: When a stage card belongs to a stage whose first step opens a place for an outpost, the card shall name that place.
-- [ ] **CLI-POST-017**: While the default text size is used, the page Outposts and the choice of a leader shall fit without scrolling on every supported phone, and at accessibility sizes the map shall be a list in the order of the route.
-- [ ] **CLI-POST-018**: VoiceOver shall read the places in the order of the route, each with its name, stage, leader and time, or with what opens it.
-- [ ] **CLI-POST-019**: The app shall remember for each save and outpost on this device which stage it has shown last.
+- [x] **CLI-POST-001**: While Outposts is open, the app shall show the five places of the active rules on a route whose places never change, each with its name and with one mark for each stage of a layer, reached marks, the next one and later ones told apart by brightness.
+- [x] **CLI-POST-002**: While an outpost grows in a later layer, its place shall show the marks of the first layer as reached and those of the present layer in a ring of their own.
+- [x] **CLI-POST-003**: When a place is tapped, the card below the map shall show that place without changing the save, the height of the card or the place of anything on the map.
+- [x] **CLI-POST-004**: While the chosen place is not open yet, its card shall name the stage that opens it, and while it can be opened its card shall say what an outpost is and offer the key to choose its leader.
+- [x] **CLI-POST-005**: While the chosen place has an outpost, its card shall show the picture of the stage reached, its name, the leader, the next stage with the longest time until then, the factor for production and what the leader adds, the last three from the engine's quote.
+- [x] **CLI-POST-006**: When the card of an outpost comes into view and this device last showed an earlier stage of it, the picture shall pass once from that stage through all later ones to the present one, 0.4 seconds for each but at least two and at most five seconds, and a touch on it shall end the passage.
+- [x] **CLI-POST-007**: When an outpost climbs while its card is visible, the picture shall pass to the new stage, its mark shall light up and the shown factor shall change, all without a touch.
+- [x] **CLI-POST-008**: While Reduce Motion is on, the picture of an outpost shall change without a zoom.
+- [x] **CLI-POST-009**: While an outpost is finished and no later layer is open, its card shall say that it is complete and show no time.
+- [x] **CLI-POST-010**: While a leader is chosen, the app shall show all nine companions with those that lead marked by the symbol of their place, and for the chosen one what it would add now and with a finished outpost, and that it still helps at home.
+- [x] **CLI-POST-011**: When the key to send a companion is tapped, the app shall open the outpost with that companion at the price shown, return to the map and show the new outpost, and while the Insights do not suffice it shall leave the key off.
+- [x] **CLI-POST-012**: While a change of leader is free, the card of an outpost shall offer it without a price, and a companion that leads another place shall be offered as a swap that names both places.
+- [x] **CLI-POST-013**: If the place, the price, the leaders or the free change differ between touch and decision, then the app shall open and change nothing and show the present offer.
+- [x] **CLI-POST-014**: The card of an outpost shall show the leader's first line at its first stage, the leader's last line once the outpost has finished its first layer, and in between the first message that the machine has for the stage reached.
+- [x] **CLI-POST-015**: When outposts climbed during an absence, the return summary shall say in one line how many new stages they reached, name those that finished, and lead to Outposts.
+- [x] **CLI-POST-016**: When a stage card belongs to a stage whose first step opens a place for an outpost, the card shall name that place.
+- [x] **CLI-POST-017**: While the default text size is used, the page Outposts and the choice of a leader shall fit without scrolling on every supported phone, and at accessibility sizes the map shall be a list in the order of the route.
+- [x] **CLI-POST-018**: VoiceOver shall read the places in the order of the route, each with its name, stage, leader and time, or with what opens it.
+- [x] **CLI-POST-019**: The app shall remember for each save and outpost on this device which stage it has shown last.
 
 ## Automation on one page
 
@@ -541,8 +541,8 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-135**: When a save moves to rule 6, the card of CLI-UI-031 (new rule version) shall say that a stage no longer raises prices and that the machine received more parts, and shall list no prices.
 - [x] **CLI-UI-136**: While playing a rule 6 save, the app shall apply the requirements that name a rule 5 save, except where one that names rule 6 says otherwise.
 - [x] **CLI-UI-137**: While Build shows a machine under rule 6, the app shall offer every purchase quantity, the largest affordable one included, from the first purchase on.
-- [ ] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^303, the app shall use a unit of its own of at most three letters for every step of 1,000.
-- [ ] **CLI-UI-139**: When an amount has more digits than a number of the phone can hold, up to 1,024, the app shall show and compare it, and work out shares and bars from it, as exactly as smaller ones.
+- [x] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^303, the app shall use a unit of its own of at most three letters for every step of 1,000.
+- [x] **CLI-UI-139**: When an amount has more digits than a number of the phone can hold, up to 1,024, the app shall show and compare it, and work out shares and bars from it, as exactly as smaller ones.
 
 ## The living machine
 
@@ -564,21 +564,21 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PIC-012**: While Overclock runs, the picture shall let every line, filled place and block glow.
 - [x] **CLI-PIC-013**: The app shall not brighten any area of the picture larger than one place more than twice within a second.
 - [x] **CLI-PIC-014**: If the machine has reached a stage that the app has no picture for, then the app shall draw the last stage it knows.
-- [ ] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, awakening.1 and expansion.1, with places for links as well as for the other parts.
+- [x] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, awakening.1 and expansion.1, with places for links as well as for the other parts.
 - [x] **CLI-PIC-064**: While a machine has links, the picture shall draw their main line as a fourth one and describe their number and share to VoiceOver.
 - [x] **CLI-PIC-065**: While the open save has reached Data Center, Machine, Build and Designs shall show the scene that the client design gives to its highest known stage, with the machine's picture on the screen inside it, and before that the lab room.
 - [x] **CLI-PIC-066**: When a zoom leads to a stage with another scene, the app shall change the scene within the zoom in whole pixels, moving the screen to its new place and size once, at half of the zoom while the blocks cover it, and with Reduce Motion by one fade of at most half a second.
 - [x] **CLI-PIC-067**: While Machine, Build or Designs is open on a supported phone in portrait, the whole screen with the machine's picture shall lie inside the visible part of the scene, and no key or card, the Overclock key of Build and Designs included, shall cover it at the default text size except the card of a new stage.
 - [x] **CLI-PIC-068**: The app shall draw every scene in whole pixels with a loop of eight frames whose last leads into the first with no larger change than between the others, and with a second version for Overclock in which the small face is glad and at least 2% of the pixels differ, in the whole scene and in the part that Build shows, and shall let it stand still whenever the picture does.
 - [x] **CLI-PIC-069**: The picture shall draw every place of Compute, Memory, Power and Network in the color that Build gives its section, in every stage, and in a shape of its own that can be told from the others at four points: a box, a cell half full, two bars and a ring.
-- [ ] **CLI-PIC-070**: The scenes of the Networks era shall add at most one megabyte to the app, and those of the Awakening era and of the Expansion era as well.
+- [x] **CLI-PIC-070**: The scenes of the Networks era shall add at most one megabyte to the app, and those of the Awakening era and of the Expansion era as well.
 - [x] **CLI-PIC-071**: When a save opens, changes or moves to other rules, the app shall show the scene of its stage at once without passing through others.
-- [ ] **CLI-PIC-072**: The picture of every stage of networks.1, awakening.1 and expansion.1 shall give each main line a length of at least 60 of its 390 units.
+- [x] **CLI-PIC-072**: The picture of every stage of networks.1, awakening.1 and expansion.1 shall give each main line a length of at least 60 of its 390 units.
 - [x] **CLI-PIC-073**: The picture shall draw research in the color of text, which no section and no output uses.
 - [x] **CLI-PIC-074**: While companions are here, the scene shall show up to three of them on the upper edge of the screen, first those not met yet and then those that a running job trains, without covering the machine's picture and without reacting to touch, and VoiceOver shall name them with the picture.
-- [ ] **CLI-PIC-075**: When a regular player under networks.2, awakening.1 or expansion.1 reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
-- [ ] **CLI-PIC-076**: While an outpost exists and the scene of an Expansion stage is shown, the scene shall show for each outpost at its fixed place a small screen with the picture of the stage reached and the small face of its leader, without covering the machine's picture or reacting to touch, and VoiceOver shall name the outposts with the picture.
-- [ ] **CLI-PIC-077**: When an outpost reaches a stage while its small screen is visible, the frame of that screen shall light up once for at most two seconds.
+- [x] **CLI-PIC-075**: When a regular player under networks.2, awakening.1 or expansion.1 reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
+- [x] **CLI-PIC-076**: While an outpost exists and the scene of an Expansion stage is shown, the scene shall show for each outpost at its fixed place a small screen with the picture of the stage reached and the small face of its leader, without covering the machine's picture or reacting to touch, and VoiceOver shall name the outposts with the picture.
+- [x] **CLI-PIC-077**: When an outpost reaches a stage while its small screen is visible, the frame of that screen shall light up once for at most two seconds.
 
 ### Purchases
 
