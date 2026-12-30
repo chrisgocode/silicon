@@ -291,7 +291,7 @@ private struct LivingPicture: View {
             }
     }
     private func pass(from old: Int) {
-        way = calm ? nil : Passage(from: old, to: post.climbed, began: Self.now, stages: stages)
+        way = Passage(from: old, to: post.climbed, began: Self.now, stages: stages, calm: calm)
         if way == nil, from != post.climbed { saw(post.climbed) }
     }
     private func finish() { guard way != nil else { return }; way = nil; saw(post.climbed) }

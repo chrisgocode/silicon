@@ -164,11 +164,19 @@ extension Surroundings {
     /// Whether small screens of outposts have room here.
     var outposts: Bool { switch self { case .dock, .crater, .star, .shells, .gulf: true; default: false } }
 }
+/// Whether the frame of a small screen lights up: once for every new stage, and never for what the scene finds when it appears.
+// @spec CLI-PIC-077
+struct StageLight: Equatable {
+    static let seconds = 1.5
+    private var seen: Int?
+    mutating func lights(at stage: Int) -> Bool { defer { seen = stage }; return seen.map { $0 < stage } ?? false }
+}
 /// The picture of an outpost on its way from one stage to a later one. Every stage takes the same time, and none lies inside the first one of a new layer.
 public struct Passage: Sendable, Equatable {
     public var from: Int, to: Int, began: Double, stages: Int
-    /// Nothing to show if the stage is the same or the machine went back.
-    public init?(from: Int, to: Int, began: Double, stages: Int) { guard from < to, stages > 0 else { return nil }; self.from = from; self.to = to; self.began = began; self.stages = stages }
+    /// Nothing to show if the stage is the same, the machine went back or the player wants things calm.
+    // @spec CLI-POST-008
+    public init?(from: Int, to: Int, began: Double, stages: Int, calm: Bool = false) { guard from < to, stages > 0, !calm else { return nil }; self.from = from; self.to = to; self.began = began; self.stages = stages }
     // @spec CLI-POST-006, CLI-POST-007
     public var seconds: Double { min(5, max(2, Double(to - from) * 0.4)) }
     public var ends: Double { began + seconds }

@@ -385,8 +385,7 @@ struct SceneView: View {
 private struct SmallScreen: View {
     let spot: OutpostSpot, post: Outpost, unit: Double
     @State private var lit = false
-    /// The stage it had when the scene last looked.
-    @State private var seen: Int?
+    @State private var light = StageLight()
     var body: some View {
         ZStack(alignment: .topLeading) {
             StageImage(stage: post.stage, width: spot.screen.width * unit)
@@ -395,10 +394,9 @@ private struct SmallScreen: View {
             Image(uiImage: Sprite.art(Art.face(post.leader.item, small: true))).resizable().interpolation(.none).frame(width: 12 * unit, height: 12 * unit).offset(x: spot.face.x * unit, y: spot.face.y * unit)
         }.accessibilityHidden(true)
             .task(id: post.climbed) {
-                let new = seen != nil && seen != post.climbed
-                seen = post.climbed
-                guard new else { return }
-                lit = true; try? await Task.sleep(for: .seconds(1.5)); lit = false
+                lit = light.lights(at: post.climbed)
+                guard lit else { return }
+                try? await Task.sleep(for: .seconds(StageLight.seconds)); if !Task.isCancelled { lit = false }
             }
     }
 }

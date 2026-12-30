@@ -199,6 +199,13 @@ private extension Game {
         let way = try #require(Passage(from: 19, to: 21, began: 0, stages: 20)), start = way.at(0), end = way.at(9)
         #expect(start.inner == nil && start.outer == 20 && start.scale == 1 && end.outer == 21 && end.inner == 20)
     }
+    // @spec CLI-POST-008
+    @Test func calmPlayersSeeNoZoom() { for to in [1, 9, 21] { #expect(Passage(from: 0, to: to, began: 0, stages: 20, calm: true) == nil && Passage(from: 0, to: to, began: 0, stages: 20) != nil) } }
+    // @spec CLI-PIC-077
+    @Test func aSmallScreenLightsUpOnceForANewStage() {
+        var light = StageLight()
+        #expect([4, 4, 5, 5, 7, 20, 20].map { light.lights(at: $0) } == [false, false, true, false, true, true, false] && StageLight.seconds <= 2)
+    }
     // Pins: five fixed screens of 16 by 14 pixels, inside the part that Machine shows (client, Scenes).
     // @spec CLI-PIC-076
     @Test func theSmallScreensLeaveTheMachineFree() {
