@@ -14,7 +14,7 @@ Start with a transistor, computation, memory, spendable Cycles and cumulative Op
 
 The choice is where a Cycle does most. Another part of the same kind costs more each time, and an upgrade is worth more to a section with many parts. Building only one section still works, but it is slower. Purchases differ in kind as well as in size: some add parts, some make parts better, and some change prices, research, Overclock or time away.
 
-The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, AI companions and workloads introduce new choices and ways to allocate capacity. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
+The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, workloads and AI companions each introduce a new choice. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
 
 ### Eras and stages
 
@@ -36,14 +36,20 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Compute Grid | 8 × 10^70 | × 10 | **Twelve hours alone** instead of eight, free with the stage |
 | | Quantum Computer | 6.6 × 10^77 | × 10 | **The first Grand Challenge**, whose reward is a Breakthrough |
 | | Neural Network | 1.4 × 10^90 | × 10 | The end of the era |
+| **Awakening** | Artificial Intelligence | about 10^106 | × 10 | **Companions**: AIs that live in the machine and always help |
+| | General Intelligence | about 10^116 | × 10 | **Pairs**: two companions that do something together |
+| | Superintelligence | about 10^128 | × 10 | One more job at once, by Chorus |
+| | Autonomous Factory | about 10^136 | × 10 | The second Grand Challenge |
+| | Planetary Network | about 10^143 | × 10 | Its Breakthrough, and the last companion |
+| | Planetary Computer | about 10^150 | × 10 | The largest jump, with all nine, and the end of the era |
 
-The first three eras are built. Three more are planned, each with its own update: **Awakening** with AI companions, **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first three eras are built. Awakening is a proposal. Its goals are first estimates, and phase 5 measures them. Two more are planned after it, each with its own update: **Expansion** with sites that run on their own, and **Infinite** with simulated universes. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
-**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every stage of the Networks era take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
+**Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. **A price rises only when the player buys.** Reaching a stage changes no price and takes nothing from the Cycles, so everything that was too expensive a moment ago is suddenly within reach. What opens later has a price for its time from the start. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
-**There are eight ways to improve the machine.**
+**There are nine ways to improve the machine.**
 
 | Kind | How it works | Role |
 |---|---|---|
@@ -52,9 +58,10 @@ The first three eras are built. Three more are planned, each with its own update
 | **Designs** | Bought once. Each opens when the player owns enough of one or more parts, most of them also after a stage. A design can multiply one or two parts, let one part strengthen another, or change prices, research, Overclock or time away | Something new between the stages |
 | **Research** | Takes time instead of a decision during a visit. One project runs at once | Progress while away |
 | **Milestones** | A part doubles, free, when the player owns a published number of it | A reason to concentrate on one part for a while |
-| **Skills** | Bought once with Insights, which come from steps and from the first time that each job is done. Each branch of the tree is learned in order | A direction of its own for each machine |
+| **Skills** | Bought once with Insights, which come from steps and from the first time that each job is done. Pairs of companions cost Insights too. Each branch of the tree is learned in order | A direction of its own for each machine |
 | **Jobs** | Chosen from three. Done when the machine has done a stated amount of work beside everything else. Pays Cycles or lab time | Something to decide at every visit until a skill takes it over, free |
 | **Breakthroughs** | One of three at the end of a Grand Challenge | A lasting turn for the machine, once in an era |
+| **Companions** | Arrive at published steps from the Awakening era on. Each has one effect that always works and grows with the jobs it goes along with | Somebody to look forward to, and a second reason to choose a job |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
 
@@ -62,7 +69,7 @@ A stage opens upgrades and projects. A number of parts opens designs. The player
 
 **The skill tree gives each machine a direction.** It opens with the second step of Adder, so that it does not arrive together with power. Its first four branches are Architecture, Efficiency, Intelligence and Automation, with five skills each. The last skill of a branch is a choice between two. From the Networks era on every branch splits after its first skill: one path has two more skills, the other leads to the choice. A regular player owns about two thirds of the tree by Supercomputer, so the order matters. **Skills are permanent, and the game never starts over for them.** No build is a trap: whichever branch or path comes first, the time to the last stage stays within a quarter of the fastest, and nearly every skill becomes affordable in the end. Only the choice at the end of a branch closes something, so each new stage allows one free swap there.
 
-**Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report.
+**Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report. [Chorus](#the-awakening-era) is the one exception: it starts its own job also while the app is open.
 
 Heat explains the limit on income while away: two hours at first, up to eight with every cooler, and four more from Compute Grid on. Other purchases can raise what the machine earns in that time, but not extend it. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 
@@ -98,6 +105,51 @@ It starts right after Supercomputer V and takes a regular player about eight and
 
 **A machine that is ahead starts at once.** Update day finds machines that finished Supercomputer long ago. They pass the stages they have earned, as before, and no reward is held back. The goals lie so far apart that this costs little of the era: even after a wait of 120 days at least three days of it are left.
 
+### The Awakening era
+
+It starts right after Neural Network V. **The goal is about twelve days** for a regular player, with something new at least once a day. This and the goals in the table of stages are first estimates. No simulation of this design exists yet, and phase 5 measures it.
+
+**A companion is an AI that lives in the machine, always helps, and gets better with the jobs it goes along with.** There are nine. Everyone who has arrived works at once and for good. There is no team to put together and nobody on a bench, so an arrival always adds something and there is never a reason to swap.
+
+| Arrives with | Companion | What it does |
+|---|---|---|
+| Artificial Intelligence I | **Dynamo** | Everything runs faster |
+| Artificial Intelligence III | **Frost** | Every cooler adds speed |
+| General Intelligence I | **Pulse** | Overclock speeds up the labs |
+| General Intelligence III | **Hunch** | Research pays Cycles |
+| Superintelligence I | **Chorus** | Runs one extra job |
+| Superintelligence III | **Quirk** | New designs work better |
+| Autonomous Factory I | **Atlas** | Upgrades give Cycles back |
+| Autonomous Factory III | **Echo** | Every job pays again |
+| Planetary Network III | **Void** | Every ×10 in Operations adds speed |
+
+- **They arrive at steps.** The next one and its step are shown in advance. A count of visits or Overclocks would turn the arrival into homework, and two devices could count differently.
+- **One effect each, in one short line with one number.** Training raises that number. None only repeats an upgrade or a skill: Chorus's own job pays more with every level.
+- **An arrival never gives nothing.** Every companion works from its first second, also for a player who has skipped what it builds on. Lab time that no project can use is kept, as it is for jobs.
+- **A newcomer never starts behind.** It arrives with as much training as the others have on average.
+
+**Four effects have a limit, because without it they would break something.** Hunch pays only for the time in which the machine earns too, so a long absence brings nothing extra. Quirk improves the designs of this era only, because every design multiplies on its own and all of them together would run away. Atlas gives part of the Cycles back and changes no price, so two devices never disagree on what something cost. Void counts from the start of the era.
+
+**A job shows who goes along.** Each of the three offers has the face of one companion, and finishing the job trains that one. The three faces are always different, if there are as many, and they change with every finished job, so nobody is out of reach for long. Choosing whom to train is the same tap as choosing a job. There is no second page, no training key and no new timer. A short job teaches more per hour than a long one, so looking in often and sleeping through a night come out alike. Levels have no end, and nothing learned is ever lost.
+
+**The player can choose the next job while every place is busy.** By this era jobs start by themselves, so a free place is rare and the choice would hardly ever come up. The chosen offer runs next. Jobs that start by themselves then stay with the companion that was chosen last whenever it is on offer. Only Chorus takes whoever has trained least.
+
+**Two that fit are a pair.** Pulse and Frost, Hunch and Quirk, Dynamo and Atlas, Echo and Chorus. Void stands alone. When both are there, the player chooses one of two things that the pair does from now on, for example that Overclock lasts longer or that coolers count double. That makes four decisions that give each machine its own character. A pair costs a few Insights, and the steps of the era pay enough for everyone to afford each one as soon as it is complete, also without ever having chosen a job. As with skills, each new stage allows one free swap. A rebuild of the skill tree does not return Insights spent on pairs.
+
+**The First Choice is the Grand Challenge of the era.** It starts with Autonomous Factory, runs like the First Thought and ends early in Planetary Network, so its Breakthrough helps through two stages. The two that were not chosen the first time come back beside a new one.
+
+**Everything familiar goes on.** The era brings new upgrades, designs, research and parts of the picture, spread so that no stage is empty. It also brings at least one new kind of job of each length, so that three jobs at once always leave three offers. Time alone stays at twelve hours.
+
+**The 10% rule holds for every companion and for every result of a pair.** It is measured on a machine where one of them never arrives and its training goes to the others: the era then takes at least 10% longer. Training counts as a whole, as the levels of one upgrade do. Whom the player trains first changes the era by 3% to 10%. That is enough to be worth a thought, and no order is a trap. Nine companions and four pairs that each matter make a large sum, so without all of them the era may take up to about three times as long. These are goals for phase 5. If they do not fit together, this upper limit gives way first.
+
+**The story goes from "I" to "we".** The companions are habits of the machine that grew strong enough to have a voice: somebody kept it cool every day, so there is Frost. Only the machine says "I", and it says it for the first time when the era begins. A companion speaks on its own page: when it is met, and on a few later occasions. The save decides which line shows. None of them asks for anything, mentions an absence or claims feelings for the player.
+
+**A machine that is ahead receives what it has earned at once.** It passes those stages and meets their companions together. All of them work from the first moment.
+
+**The numbers have a budget.** The era ends below 10^170 Operations, and an amount can have 256 digits. How numbers go on after that is decided before the design of the Expansion era.
+
+**Why no team with places.** The first plan had one place at first and more later. Then a new companion would sit on a bench and give nothing, a stronger one would push out a favorite, and swapping before every absence would be the best way to play. A page with a training key of its own would be one more thing to visit every day.
+
 ### The living picture
 
 **Every stage has its own picture, and the whole earlier machine is one part of it.** A transistor becomes one of four in a logic gate, and the processor becomes one chip on the board of a computer. Reaching a stage zooms out from the old picture into the new one. The machine that once filled the screen is still there, too small to see. Later eras continue the same way, up to universes.
@@ -114,12 +166,13 @@ It starts right after Supercomputer V and takes a regular player about eight and
 | Running research | One block per lab, active until its project is done |
 | Built designs | One mark for each |
 | Overclock | The whole machine glows for as long as it lasts |
+| Companions | Those on a running job sit on the machine's screen, and a new one until the player has met it |
 
 **The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The whole app is therefore always dark, whatever the phone is set to. Its text stays readable in sunlight through high contrast.
 
 **The picture decides nothing.** It is drawn from the state that the app already has. It changes no rule, no save and nothing on the server, and it never delays a tap. Everything it shows is also said in words on the same screen. With Reduce Motion it stands still and changes without a zoom. In Low Power Mode it draws less often, and out of sight it does not draw.
 
-**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with artificial intelligence. Which messages a machine has reached follows from its save, so every device shows the same ones.
+**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with [artificial intelligence](#the-awakening-era), and the terminal stays the machine's own. Which messages a machine has reached follows from its save, so every device shows the same ones.
 
 ### Six places to play
 
@@ -148,16 +201,16 @@ Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, La
 
 **Build, Designs, Lab and Skills make the machine better. The Hub holds what the machine is used for.** This rule decides where a new system goes. A system that runs beside production gets a tile. More parts, designs, projects or skills go where their kind already is.
 
-- **One page of equal tiles, two in a row.** Each system has one tile with a fixed place, color and icon. A new one is added after the others, and none ever moves.
+- **One page of tiles, two in a row.** Each system has one tile with a fixed place, color and icon. A new one is added after the others, and none ever moves. An odd last tile is as wide as the page.
 - **A tile says how things stand**, so that opening it is only needed to decide something: time left, what can be chosen, on or off.
 - **Every tile of the installed rules is there from the first day.** A closed one is grey and names the stage or step that opens it. Systems that a later update brings are not announced.
 - **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine.
-- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
+- **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
 - **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
 - **Something that waits is two taps away.** Machine shows one key for it beside the Lab shortcut, and the return summary has the same link. Neither moves the layout.
 - **The Hub tab always opens the page of tiles.** Tapped again it shows Machine, as every tab does. A system's page has a key back to the tiles.
 
-The bar has room for no sixth tab. The page has room for eight tiles and a row of up to four small keys, and the planned eras use seven tiles. When more than six are open, a tile puts its icon beside its name. The [study](ideas/hub-study.md) compares this with jobs in Lab, a tab for each system and sections.
+The bar has room for no sixth tab. The page has room for eight tiles and a row of up to four small keys, and the planned eras use seven tiles. When three rows of tiles do not fit the height, a tile puts its icon beside its name. The [study](ideas/hub-study.md) compares this with jobs in Lab, a tab for each system and sections.
 
 ### Pixel art and the skill board
 
@@ -366,7 +419,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
 | Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine, and start a waiting job within two. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
-| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about ten days. In it this player never waits longer than 24 hours for something new, nor longer than 12 for a stage, a step or something new. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about ten days. In it this player never waits longer than 24 hours for something new, nor longer than 12 for a stage, a step or something new. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs. The goals of the Awakening era stand in [its own section](#the-awakening-era) until phase 5 has measured them |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 

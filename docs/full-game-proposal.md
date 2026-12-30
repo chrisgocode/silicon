@@ -18,11 +18,11 @@ Today's nine stages keep their names and places, so no save is set back. 21 new 
 | **1 · Circuits** (live) | Transistor, Logic Gate, Register | Parts and designs | Minutes |
 | **2 · Machines** (live) | Adder, Processor, Computer, Workstation, Server, Supercomputer | Power, heat, research plans | 1 week |
 | **3 · Networks** | Data Center, Edge Network, Compute Grid, Quantum Computer, Neural Network | A fourth section, Network, and **workloads** | 2 weeks more |
-| **4 · Awakening** | Artificial Intelligence, General Intelligence, Superintelligence, Autonomous Factory, Planetary Network, Planetary Computer | **AI companions** | 3 weeks more |
+| **4 · Awakening** | Artificial Intelligence, General Intelligence, Superintelligence, Autonomous Factory, Planetary Network, Planetary Computer | **AI companions** | About 12 days more |
 | **5 · Expansion** | Orbital Computer, Lunar Grid, Dyson Swarm, Matrioshka Brain, Interstellar Network | **Sites** that run on their own and send back what they make | 4 weeks more |
 | **6 · Infinite** | Galactic Intelligence, Black Hole Computer, Reality Simulator, Universe Engine, Digital Singularity | **Simulated universes** | No end |
 
-Every era ends with a **Grand Challenge**.
+From the Networks era on, every era has a **Grand Challenge**.
 
 ## The next update: Insights and the skill tree
 
@@ -65,11 +65,13 @@ A workload is a job for your machine, such as predicting the weather. You choose
 
 ### Era 4: AI companions
 
+**This was the first draft.** The [phase 1 review](awakening-phase-1-review.md) has the present version, without places and with four other names.
+
 Nova, Frost, Echo, Atlas, Oracle, Pulse, Swarm, Muse and Void. You start with one place and get more later. They learn by training, and certain pairs strengthen each other. **Every one of them is found by playing**, never by chance and never for money.
 
 ### Grand Challenges and Breakthroughs
 
-At the end of an era the machine works on one great task, such as The First Thought. What you do speeds it up. If you leave, it waits for you and loses nothing. The reward is a **Breakthrough: choose one of three** that change how your machine works, such as photonic processors or three-dimensional circuits.
+Late in an era the machine works on one great task, such as The First Thought. What you do speeds it up. If you leave, it waits for you and loses nothing. The reward is a **Breakthrough: choose one of three** that change how your machine works, such as photonic processors or three-dimensional circuits.
 
 ### Era 6: simulated universes
 

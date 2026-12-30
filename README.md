@@ -6,6 +6,8 @@
 
 **In development · Four-tab navigation.** [Phase 1 is approved](docs/navigation-phase-1-review.md). [Phase 2 is approved](docs/navigation-phase-2-review.md). [Phase 3 is approved](docs/navigation-phase-3-review.md). [Phase 4 is approved](docs/navigation-phase-4-review.md). [Phase 5 is approved](docs/navigation-phase-5-review.md). [Phase 6 is approved](docs/navigation-phase-6-review.md) with 61 simulator tests passing. [Try the 8-bit game study](docs/ideas/pixel-navigation.html) with Machine, Build, Lab and Skills. Designs lives in Build. Tap the portrait for Profile and Settings. [Read the screen review](docs/navigation-screen-review.md).
 
+**Awakening, the fourth era, is in design** with nine AI companions: see the [phase 1 review](docs/awakening-phase-1-review.md).
+
 **Fixed prices.** A stage no longer raises any price, and production grows ten times with each one: see the [review](docs/fixed-prices-review.md).
 
 **Networks, the third era, is live on staging** with the Hub, jobs, Challenges and Breakthroughs: see the [phase 6 review](docs/networks-phase-6-review.md).
