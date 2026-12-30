@@ -1,6 +1,6 @@
 # Prices that no longer rise with a stage · Review
 
-**Status: built, tested and STAGING_STATUS. This is the one review at the end that you asked for.** [What was wrong, and why ten times](fixed-prices-phase-1-review.md) was approved before.
+**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000027. This is the one review at the end that you asked for.** [What was wrong, and why ten times](fixed-prices-phase-1-review.md) was approved before.
 
 ## What you get
 
@@ -34,7 +34,7 @@ Regular player, days until each point, played with the real engine:
 - Your research plan, running projects, jobs and Challenge go on.
 - Twelve saves of the present list and eight of the one before it were moved. None of the twelve reaches a later step later than without the move, and none of the eight its next stage.
 - **Your own two saves have not been opened with the Hub version yet.** They come from the lists before it and move straight to fixed prices, in one go.
-- The move is one-way. BACKUP_STATUS
+- The move is one-way. Every save was backed up first, and nobody has played since the backup.
 
 ## What was checked
 
@@ -44,7 +44,7 @@ Regular player, days until each point, played with the real engine:
 | Pace | 297 of 297 passed, with the real engine and every daily routine |
 | Server | 1,303 of 1,303 passed |
 | App, logic | 533 of 533 passed. One test failed once in a full run and then passed in two more full runs and six times alone. It was late on a busy computer. The Hub, jobs and sections run on the old and the new list |
-| Screens | CLOUD_RESULT |
+| Screens | 82 of 82 passed in Xcode Cloud. The first run failed on two tests that still expected the old list. Both are corrected |
 | Real app against the real server code | Two phones moved a networks.1 save to fixed prices and stayed in step. Random play got through 11 stages |
 | Requirements | 1,482 active: 1,462 have a test, 20 need other evidence. 19 are still open, all from earlier work ([Evidence](evidence.md)) |
 
@@ -64,4 +64,10 @@ All goals and prices are in the [economy design](intent/economy/economy-design.m
 
 - **Two unusual players reach one early step later than before:** three hours for someone with few visits who buys one of everything in turn, and 40 minutes for the same with two visits a day. Both finish the game more than a day sooner.
 - A stage opens a burst of buying. If it feels like too much at once, the goals of the next steps are the place to turn, not the prices.
-NOT_SHOWN
+- **Older builds have to be updated.** A save that has moved asks builds below 30000026 for the new version. A trial player on staging showed this.
+
+## Not shown yet
+
+- Your own two saves moving. They are encrypted, so I did not open them. Trial and test saves from the same two lists moved well.
+- Speed and feel on a real iPhone.
+- The 20 requirements that need other evidence, as listed in [Evidence](evidence.md).
