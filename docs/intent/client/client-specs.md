@@ -492,11 +492,11 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-131**: When a stage raises the time away, the card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) that names the stage shall state the new longest time.
 - [x] **CLI-UI-132**: When a stage opens links, jobs or a Challenge, or a step passed with it opens a branch, the card of CLI-UI-028 (stages reached) or CLI-UI-031 (new rule version) that names it shall name what opened, and for jobs, a Challenge and a branch lead to its page.
 - [x] **CLI-UI-133**: While rules without designs are in force, the Designs tab shall say what is missing under the terms of CLI-TREE-001 to CLI-TREE-003 (rules without Skills).
-- [ ] **CLI-UI-134**: When a rule 6 machine reaches one or more stages, the card of CLI-UI-028 (stages reached) shall say that prices stay the same, in place of the joint rise in prices and saved Cycles.
-- [ ] **CLI-UI-135**: When a save moves to rule 6, the card of CLI-UI-031 (new rule version) shall say that a stage no longer raises prices and that the machine received more parts, and shall list no prices.
-- [ ] **CLI-UI-136**: While playing a rule 6 save, the app shall apply the requirements that name a rule 5 save, except where one that names rule 6 says otherwise.
-- [ ] **CLI-UI-137**: While Build shows a machine under rule 6, the app shall offer every purchase quantity, the largest affordable one included, from the first purchase on.
-- [ ] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^126, the app shall use a unit of its own of at most three letters for every step of 1,000.
+- [x] **CLI-UI-134**: When a rule 6 machine reaches one or more stages, the card of CLI-UI-028 (stages reached) shall say that prices stay the same, in place of the joint rise in prices and saved Cycles.
+- [x] **CLI-UI-135**: When a save moves to rule 6, the card of CLI-UI-031 (new rule version) shall say that a stage no longer raises prices and that the machine received more parts, and shall list no prices.
+- [x] **CLI-UI-136**: While playing a rule 6 save, the app shall apply the requirements that name a rule 5 save, except where one that names rule 6 says otherwise.
+- [x] **CLI-UI-137**: While Build shows a machine under rule 6, the app shall offer every purchase quantity, the largest affordable one included, from the first purchase on.
+- [x] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^126, the app shall use a unit of its own of at most three letters for every step of 1,000.
 
 ## The living machine
 

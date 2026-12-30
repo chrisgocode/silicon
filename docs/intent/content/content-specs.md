@@ -71,8 +71,8 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-065**: If a rule 5 catalog names as the opener of a place one that was not on the way to that place in any catalog whose saves would move to it, then the release service shall refuse to activate it.
 - [x] **CAT-PUB-066**: If a rule 5 catalog removes or moves a milestone of any catalog whose saves would move to it, then the release service shall refuse to activate it, and it shall allow further ones above, below and between them.
 - [x] **CAT-PUB-067**: When a catalog of rule 3, 4 or 5 is to be activated, the release service shall compare it with every catalog whose saves could move to it, also with one that was withdrawn after a rollback.
-- [ ] **CAT-PUB-068**: If a stage of a rule 6 catalog has a price factor other than 1, or its designs do not stand in the order of their prices, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-069**: When checking or activating a rule 6 catalog, the release service shall meet every requirement from CAT-PUB-049 to CAT-PUB-067 (checks of a rule 5 catalog) as for a rule 5 catalog.
+- [x] **CAT-PUB-068**: If a stage of a rule 6 catalog has a price factor other than 1, or its designs do not stand in the order of their prices, then the release service shall reject the catalog.
+- [x] **CAT-PUB-069**: When checking or activating a rule 6 catalog, the release service shall meet every requirement from CAT-PUB-049 to CAT-PUB-067 (checks of a rule 5 catalog) as for a rule 5 catalog.
 
 ## Activation
 
@@ -131,6 +131,6 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-029**: When a migration between two rule 5 catalogs commits, the app shall meet CAT-MIG-022 (a short notice), and the notice shall also name new kinds of jobs, Challenges and Breakthroughs.
 - [x] **CAT-MIG-030**: When a new rule 5 catalog changes the seconds, pay, share or Insights of jobs, the engine shall apply the new values only to a job that starts later, and the Insights to a kind that finishes for the first time later.
 - [x] **CAT-MIG-031**: When a solo state migrates into rule 5 or between two rule 5 catalogs, the migration shall raise the banked bonus of every learned skill to that of the new catalog if that is more, and the card or notice of the move shall name the skills that became stronger.
-- [ ] **CAT-MIG-032**: When a solo state migrates into rule 6, the migration shall change its speed, price level, parts, Operations, Cycles and goal only as ECO-MOVE-037 to ECO-MOVE-040 (moving to rule 6) state and by the stages that the new catalog makes it reach for the first time.
-- [ ] **CAT-MIG-033**: When a solo state of rule 4 or 5 migrates into rule 6, the migration shall keep its research plan.
-- [ ] **CAT-MIG-034**: When a solo state migrates between two rule 6 catalogs, the migration shall change balances only by ECO-GOAL-008 (a higher threshold under fixed prices) and by the stages that the new catalog makes it reach for the first time.
+- [x] **CAT-MIG-032**: When a solo state migrates into rule 6, the migration shall change its speed, price level, parts, Operations, Cycles and goal only as ECO-MOVE-037 to ECO-MOVE-040 (moving to rule 6) state and by the stages that the new catalog makes it reach for the first time.
+- [x] **CAT-MIG-033**: When a solo state of rule 4 or 5 migrates into rule 6, the migration shall keep its research plan.
+- [x] **CAT-MIG-034**: When a solo state migrates between two rule 6 catalogs, the migration shall change balances only by ECO-GOAL-008 (a higher threshold under fixed prices) and by the stages that the new catalog makes it reach for the first time.
