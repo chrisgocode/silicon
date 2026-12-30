@@ -236,11 +236,13 @@ describe('replacing a catalog by one of rule 5', () => {
     await staff.publish(next(c => { branch(c, 'networking').after = [0, 1, 1, 1, 4] }, 'networks.3'))
     expect(await live()).toBe('networks.3')
   })
-  // Pins: Automatic jobs and Good reputation change places, and each still hangs from the skill that opened it before.
+  // Pins: two skills that hang from the same one change places, so only their places differ.
   // @spec CAT-PUB-043, CAT-PUB-049
   test('a skill may not move to another place, even if the same skill opens it', async () => {
-    await staff.publish(networks)
-    await setBack('networks.1', next(c => { const b = branch(c, 'networking'), [lanes, second, reputation, auto, choice] = b.places; b.places = [lanes!, second!, auto!, reputation!, choice!]; b.after = [0, 1, 1, 2, 3] }, 'networks.2'))
+    const fork = (...items: string[]): Edit5 => c => { c.tree.push(optical({ after: [0, 1, 1], places: items.map(item => [prism({ item })]) })) }
+    await staff.publish(next(fork('p0', 'p1', 'p2')))
+    await setBack('networks.1', next(fork('p0', 'p2', 'p1'), 'networks.2'))
+    got(await activate(next(fork('p0', 'p1', 'p2'), 'networks.3')), 201)
   })
   // Pins: under rule 4 every place opened the next, so each earlier one was on the way.
   // @spec CAT-PUB-065
