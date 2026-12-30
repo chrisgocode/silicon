@@ -1,6 +1,6 @@
 # Prices that no longer rise with a stage · Review
 
-**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000029. This is the one review at the end that you asked for.** [What was wrong, and why ten times](fixed-prices-phase-1-review.md) was approved before.
+**Status: built, tested and live on staging since 30 December 2026. TestFlight and the direct install are both build 30000029. Approved on 30 December 2026.** [What was wrong, and why ten times](fixed-prices-phase-1-review.md) was approved before.
 
 ## What you get
 
