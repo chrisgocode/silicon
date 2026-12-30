@@ -41,7 +41,7 @@ The Networks era is designed and not built yet. Phase 5 sets its exact goals. Th
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every stage of the Networks era take days and have five. A step is reached at a published total of Operations. It pays Insights and changes nothing else. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
-**Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. Every price and the player's Cycles are multiplied together by a slightly smaller number. Savings keep their buying power, and upgrades become a little cheaper compared with income. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
+**Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. **A price rises only when the player buys.** Reaching a stage changes no price and takes nothing from the Cycles, so everything that was too expensive a moment ago is suddenly within reach. What opens later has a price for its time from the start. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
 **There are eight ways to improve the machine.**
 
@@ -68,7 +68,7 @@ Heat explains the limit on income while away: two hours at first, up to eight wi
 
 A section that arrives with a stage only adds. When Power opens, the machine receives as many power supplies as it has cores, without charge, so production rises at once and every upgrade in the new section has something to improve. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
 
-**When an update moves a goal further away, the machine moves with it.** Its Operations, production, prices and Cycles are multiplied by the same number as its next goal. Progress towards that goal stays at the same percentage and the time to reach it stays the same. What the update adds then makes it faster. With the skill tree, a machine receives the Insights of every step it has passed at once.
+**When an update moves a goal further away, nobody falls back.** Progress towards that goal stays at the same percentage, and no later goal comes later than it would have without the update. A machine from the time when prices rose with each stage gets the new prices and so many parts that it makes more than before. With the skill tree, a machine receives the Insights of every step it has passed at once.
 
 ### The Networks era
 

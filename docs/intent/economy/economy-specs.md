@@ -137,6 +137,12 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-022**: If a host calls quote for a state of version 1 to 4 with a rule 5 catalog, then the engine shall return a versionMismatch fault.
 - [x] **ECO-VER-023**: The networks.1 catalog shall contain the parts, milestones, stages, upgrades, designs, projects, branches, jobs, Challenge and Breakthroughs given in the economy design under Networks rules and, for everything else, the values of machines.4.
 - [x] **ECO-VER-024**: When creating a machine from networks.1, the engine shall start it as ECO-VER-017 (start of machines.3) states, with no links, no jobs, no Challenge, no Breakthroughs, no lab time left over and automatic jobs on.
+- [ ] **ECO-VER-025**: If a rule 6 catalog has a stage whose price factor is not 1, or a version 6 state has a price level that is not 1, then the engine shall return a malformed fault for the catalog and an invalidState fault for the state.
+- [ ] **ECO-VER-026**: When creating a machine from networks.2, the engine shall start it as ECO-VER-024 (start of networks.1) states.
+- [ ] **ECO-VER-027**: The networks.2 catalog shall contain the goals, factors, prices, needs and strengths given in the economy design under Fixed prices and, for everything else, the values of networks.1.
+- [ ] **ECO-VER-028**: When given any published case of a catalog of rule 1 to 5, an engine that supports rule 6 shall return the same bytes as the engine that supported only rules 1 to 5.
+- [ ] **ECO-VER-029**: If a version 6 state is evaluated with a catalog of rule 1 to 5, or a host calls quote for a state of version 1 to 5 with a rule 6 catalog, then the engine shall return a versionMismatch fault.
+- [ ] **ECO-VER-030**: The engine shall meet for rule 6 every requirement that names rule 5, except where one that names rule 6 says otherwise.
 
 ## Stages under rule 2
 
@@ -153,6 +159,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-STAGE-011**: When the factors of a rule 2 stage are applied, the engine shall emit that stage's unlock or advance effect without a Cycles amount.
 - [x] **ECO-STAGE-012**: When reaching a stage would need more power supplies than the catalog limit under ECO-STAGE-007, the engine shall grant them all.
 - [x] **ECO-STAGE-013**: When a rule 3 machine reaches a stage, the engine shall meet every requirement from ECO-STAGE-001 to ECO-STAGE-012 (what reaching a stage does) as for a rule 2 machine.
+- [ ] **ECO-STAGE-014**: When a rule 6 machine reaches a stage, the engine shall multiply its speed by the stage's speed factor and shall leave its price level, Cycle balance, remainder, the ceiling of its plan and every running job unchanged.
 
 ## Parts under rule 2
 
@@ -261,6 +268,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-COST-003**: When a player buys a design, the engine shall charge its base price times the price level.
 - [x] **ECO-COST-004**: When a rule 3 machine reaches a stage, the engine shall quote every price of an upgrade, design and project as exactly the price before the stage times the stage's price factor, and every price of a part as no more than that.
 - [x] **ECO-COST-005**: When a host calls quote or evaluate for one billion levels of a part under rule 3, the engine shall answer within 100 milliseconds on the project's build computer.
+- [ ] **ECO-COST-006**: While a rule 6 machine owns the same number of an item and the same discounts, the engine shall quote the same price for it at every stage.
 
 ## Designs
 
@@ -393,6 +401,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-GOAL-005**: When a threshold rises, the engine shall leave the share of the way to the next stage no smaller than before.
 - [x] **ECO-GOAL-006**: When a machine moves with its goal, the engine shall emit one effect that names the stage and the factor.
 - [x] **ECO-GOAL-007**: When a machine moves with its goal, the engine shall leave parts, upgrades, designs, projects, timers, steps, Insights and the paid price of running projects unchanged.
+- [ ] **ECO-GOAL-008**: When an evaluation or a quote starts from a version 6 state with a catalog that gives the kept stage a higher threshold, the engine shall multiply Operations by the new threshold divided by the kept one, rounded up to a whole milli-unit, and shall leave Cycles, speed, parts, jobs and a running Challenge unchanged.
 
 ## Moving a save to rule 4
 
@@ -530,6 +539,16 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-MOVE-035**: When a rule 5 catalog gives an owned design a second effect, the engine shall add that effect with the catalog's bonus.
 - [x] **ECO-MOVE-036**: When a conversion to version 5 unlocks the stage that starts a Challenge, the engine shall start that Challenge at the same tick with no work done.
 
+## Moving a save to rule 6
+
+- [ ] **ECO-MOVE-037**: When a version 5 state is evaluated with a rule 6 catalog, the engine shall set at the same tick its speed to the product of the speed factors of every stage reached, or to the old speed divided by the old price level and rounded up if that is more, and its price level to 1.
+- [ ] **ECO-MOVE-038**: When a state moves to rule 6, the engine shall multiply every number of parts by the old speed divided by the new one, rounded up, and by 20, and shall never lower the rates while present or away.
+- [ ] **ECO-MOVE-039**: When a state moves to rule 6, the engine shall raise its Operations to the threshold of the step after the last one that it has reached, or after the last step in proportion to the threshold of the last stage, and shall never lower them.
+- [ ] **ECO-MOVE-040**: When a state moves to rule 6, the engine shall raise its Cycles to its Operations and the ceiling of its plan to its Cycles if they are lower, and shall leave running projects, jobs, Overclock and a running Challenge unchanged.
+- [ ] **ECO-MOVE-041**: When a state of version 1 to 4 is evaluated with a rule 6 catalog, the engine shall convert it to the shape of version 5 without ECO-GOAL-002 (a higher threshold) and then to version 6, in the same evaluation.
+- [ ] **ECO-MOVE-042**: When a state has moved to rule 6, the engine shall emit one effect of kind fixedPrices that names the stage it is heading for, before the effects of stages and steps that the move reaches.
+- [ ] **ECO-MOVE-043**: When the worked example of the move in the economy design is evaluated, the engine shall return every number that the example states.
+
 ## Pace
 
 - [x] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
@@ -545,20 +564,24 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-011**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns the skill for research plans and then completes one branch first, that player shall reach the last stage at most a quarter later than the regular player, for every branch.
 - [x] **ECO-PACE-012**: When the balance simulator moves a machine of a rule 3 or rule 4 catalog to the rule 4 catalog that would replace it, at each of eight moments spread over the era, that machine shall reach its next stage no later than without the move.
 - [x] **ECO-PACE-013**: When the balance simulator plays a rule 4 catalog that is ready for publication with a player who learns Automation first and keeps the first settings for orders, that player shall find something affordable to buy on at least nine of ten visits after the first day.
-- [x] **ECO-PACE-014**: When the balance simulator plays a rule 5 catalog that is ready for publication, it shall ask every question on four calendars, with all visits 18 and 6 minutes earlier and later, and shall use the mean of the four differences.
-- [x] **ECO-PACE-015**: When the balance simulator plays a rule 5 catalog that is ready for publication, the regular player shall go from the last step of Supercomputer to the last step of Neural Network in 8 to 12 days, which is called the time for the Networks era below.
-- [x] **ECO-PACE-016**: When the balance simulator plays a rule 5 catalog that is ready for publication, the regular player shall meet ECO-PACE-008 (ten different things a day and something never had before) on each of the four calendars during the Networks era, with at most 24 hours in place of 36, and shall never wait longer than 12 hours for a stage, a step or something never had before, new kinds of jobs left out.
-- [x] **ECO-PACE-017**: When the balance simulator plays a rule 5 catalog that is ready for publication and leaves out any one upgrade, design or project of the Networks era, the regular player shall need at least 10% longer for that era.
-- [x] **ECO-PACE-018**: When the balance simulator plays a rule 5 catalog that is ready for publication with a player who learns the Networking branch first, leaving out any one of its skills with its Insights unspent shall make this player need at least 10% longer for the Networks era, for both choices of a place.
-- [x] **ECO-PACE-019**: When the balance simulator plays a rule 5 catalog that is ready for publication with a player who learns the Networking branch first, that player shall need at most a quarter longer for the Networks era than the regular player, whichever of its paths comes first.
-- [x] **ECO-PACE-020**: When the balance simulator plays the first four branches of a rule 5 catalog with a player who goes for the choice of any one branch or of all branches first, that player shall reach the last step of Supercomputer at most a quarter later than the regular player.
-- [x] **ECO-PACE-021**: When the balance simulator plays a rule 5 catalog that is ready for publication, a player who does no jobs shall need at least 10% longer for the Networks era than the regular player and at most twice as long, and a player who chooses no Breakthrough shall need at least 10% longer.
-- [x] **ECO-PACE-022**: When the balance simulator plays a rule 5 catalog that is ready for publication, a player who prefers jobs that pay Cycles, and one who prefers jobs that pay lab time, each taking another offer when none of that kind is there, shall need at most 15% longer for the Networks era than the regular player.
-- [x] **ECO-PACE-023**: When the balance simulator plays a rule 5 catalog that is ready for publication, players who choose different Breakthroughs first shall need times for the Networks era that differ by at most 10%.
-- [x] **ECO-PACE-024**: When the balance simulator moves a machine of a rule 4 catalog to the rule 5 catalog that would replace it, at each of eight moments before its last step, that machine shall reach its next stage no later than without the move.
-- [x] **ECO-PACE-025**: When the balance simulator moves a machine that has waited after the last step of Supercomputer to a rule 5 catalog, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and shall still have at least three days of the Networks era before it.
-- [x] **ECO-PACE-026**: When the balance simulator plays a rule 5 catalog that is ready for publication, ECO-PACE-009 (every purchase matters), ECO-PACE-010 (every skill matters) and ECO-PACE-011 (no bad branch) shall hold for the first four branches and for everything that opens before Data Center, measured up to the last step of Supercomputer.
-- [x] **ECO-PACE-027**: When the balance simulator plays a rule 5 catalog that is ready for publication with a player who takes the other skill of any one choice of the first four branches, or of all of them, from the start of the Networks era, that player shall need a time for the era that differs from that of the regular player by at most 10%.
+- [ ] **ECO-PACE-014**: When the balance simulator plays a rule 6 catalog that is ready for publication, it shall ask every question on four calendars, with all visits 18 and 6 minutes earlier and later, and shall use the mean of the four differences.
+- [ ] **ECO-PACE-015**: When the balance simulator plays a rule 6 catalog that is ready for publication, the regular player shall go from the last step of Supercomputer to the last step of Neural Network in 8 to 12 days, which is called the time for the Networks era below.
+- [ ] **ECO-PACE-016**: When the balance simulator plays a rule 6 catalog that is ready for publication, the regular player shall meet ECO-PACE-008 (ten different things a day and something never had before) on each of the four calendars during the Networks era, with at most 24 hours in place of 36, and shall never wait longer than 12 hours for a stage, a step or something never had before, new kinds of jobs left out.
+- [ ] **ECO-PACE-017**: When the balance simulator plays a rule 6 catalog that is ready for publication and leaves out any one upgrade, design or project of the Networks era, the regular player shall need at least 10% longer for that era.
+- [ ] **ECO-PACE-018**: When the balance simulator plays a rule 6 catalog that is ready for publication with a player who learns the Networking branch first, leaving out any one of its skills with its Insights unspent shall make this player need at least 10% longer for the Networks era, for both choices of a place.
+- [ ] **ECO-PACE-019**: When the balance simulator plays a rule 6 catalog that is ready for publication with a player who learns the Networking branch first, that player shall need at most a quarter longer for the Networks era than the regular player, whichever of its paths comes first.
+- [ ] **ECO-PACE-020**: When the balance simulator plays the first four branches of a rule 6 catalog with a player who goes for the choice of any one branch or of all branches first, that player shall reach the last step of Supercomputer at most a quarter later than the regular player.
+- [ ] **ECO-PACE-021**: When the balance simulator plays a rule 6 catalog that is ready for publication, a player who does no jobs shall need at least 10% longer for the Networks era than the regular player and at most twice as long, and a player who chooses no Breakthrough shall need at least 10% longer.
+- [ ] **ECO-PACE-022**: When the balance simulator plays a rule 6 catalog that is ready for publication, a player who prefers jobs that pay Cycles, and one who prefers jobs that pay lab time, each taking another offer when none of that kind is there, shall need at most 15% longer for the Networks era than the regular player.
+- [ ] **ECO-PACE-023**: When the balance simulator plays a rule 6 catalog that is ready for publication, players who choose different Breakthroughs first shall need times for the Networks era that differ by at most 10%.
+- [ ] **ECO-PACE-024**: When the balance simulator moves a machine of a rule 4 catalog to the rule 6 catalog that would replace it, at each of eight moments before its last step, that machine shall reach its next stage no later than without the move.
+- [ ] **ECO-PACE-025**: When the balance simulator moves a machine that has waited after the last step of Supercomputer to a rule 6 catalog, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and shall still have at least three days of the Networks era before it.
+- [ ] **ECO-PACE-026**: When the balance simulator plays a rule 6 catalog that is ready for publication, ECO-PACE-009 (every purchase matters), ECO-PACE-010 (every skill matters) and ECO-PACE-011 (no bad branch) shall hold for the first four branches and for everything that opens before Data Center, measured up to the last step of Supercomputer.
+- [ ] **ECO-PACE-027**: When the balance simulator plays a rule 6 catalog that is ready for publication with a player who takes the other skill of any one choice of the first four branches, or of all of them, from the start of the Networks era, that player shall need a time for the era that differs from that of the regular player by at most 10%.
+- [ ] **ECO-PACE-028**: When the balance simulator plays networks.2 with each of the regular, light and keen player, one with two visits a day of three minutes, one with two of one minute and a regular one who always buys the cheapest thing, that player shall reach every step no later than with networks.1.
+- [ ] **ECO-PACE-029**: When the balance simulator moves a machine of networks.1 to networks.2 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
+- [ ] **ECO-PACE-030**: When the balance simulator plays networks.2 with the keen player, who looks every 15 seconds, that player shall get something never had before, or a step, at least every 15 minutes of the first hour.
+- [ ] **ECO-PACE-031**: When the balance simulator plays networks.2, the regular player shall buy at least 300 levels by hand within 24 hours after each stage from Computer on.
 
 ## Engine selection
 

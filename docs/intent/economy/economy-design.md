@@ -690,6 +690,168 @@ A machine makes 1,000 Operations and 800 Cycles a second in normal production. W
 - Every hour alone counts 1,800 × 1,000 + 1,800 × 2,000 = 5,400,000. The job is done after two hours. In that time the machine itself has earned 172,800,000.
 - If the machine reaches a stage after one hour, size, work done and pay grow 80 times. 432,000,000 of 864,000,000 are left, and the machine now makes 100,000 a second. In normal production that takes 4,320 seconds, before it was 5,400.
 
+## Fixed prices
+
+Catalog networks.2 uses rule 6 and state 6. It keeps everything in the Networks rules that this section does not change.
+
+**A price rises only when you buy.** Under rules 2 to 5 a stage multiplied production by 100 and every price, the balance, a plan's ceiling and running jobs by 80. What was left was 1.25 times, about an hour of normal play, and the first visits after a stage brought fewer purchases than a usual one. No comparable game ties its prices to a stage.
+
+### What a stage does
+
+Reaching a stage multiplies speed by the stage's factor. It changes no price, no balance, no ceiling and no job. Everything else stays: the unlock, the grant of a part that opens, the Insights and the time away of a stage.
+
+**Every stage from Register on gives 10 times.** With 3 times several items matter by only 3%. With 100 times upgrades run into their limit of 1,000 levels.
+
+The fields stay as they are, so that a catalog and a save keep one shape. The price factor of every stage is 1 and the price level of a state is always 1. A catalog or state with another number is refused.
+
+**Things that open later have prices for their time.** They are in the catalog from the start and never change.
+
+### Goals
+
+| Stage | Speed × | Step I | Step II | Step III | Step IV | Step V |
+|---|---|---|---|---|---|---|
+| Logic Gate | 1 | 1,000 |  |  |  |  |
+| Register | 10 | 10,000 |  |  |  |  |
+| Adder | 10 | 8,500,000 | 6.6 × 10^7 | 5 × 10^8 |  |  |
+| Processor | 10 | 4 × 10^9 | 4 × 10^11 | 2.4 × 10^13 |  |  |
+| Computer | 10 | 1.4 × 10^18 | 1.4 × 10^21 | 2.9 × 10^21 |  |  |
+| Workstation | 10 | 1.9 × 10^23 | 9.1 × 10^26 | 1.4 × 10^29 |  |  |
+| Server | 10 | 2.5 × 10^30 | 2.5 × 10^38 | 4.3 × 10^41 | 5 × 10^44 | 7 × 10^45 |
+| Supercomputer | 10 | 1.8 × 10^47 | 7.5 × 10^50 | 3.4 × 10^53 | 1.4 × 10^54 | 3.1 × 10^55 |
+| Data Center | 10 | 3.7 × 10^56 | 7.8 × 10^58 | 1.4 × 10^62 | 7.1 × 10^63 | 5.6 × 10^64 |
+| Edge Network | 10 | 10^65 | 10^68 | 1.7 × 10^69 | 1.1 × 10^70 | 5.1 × 10^70 |
+| Compute Grid | 10 | 8 × 10^70 | 2.9 × 10^74 | 5.2 × 10^75 | 5.9 × 10^76 | 2.6 × 10^77 |
+| Quantum Computer | 10 | 6.6 × 10^77 | 6.6 × 10^84 | 3 × 10^86 | 10^88 | 2.2 × 10^89 |
+| Neural Network | 10 | 1.4 × 10^90 | 2.7 × 10^95 | 5 × 10^98 | 6.5 × 10^102 | 3.4 × 10^104 |
+
+The First Thought needs 2 × 10^86 Operations. Insights, jobs and the seconds away are those of networks.1.
+
+### Prices
+
+Growth, limits and what each entry raises are those of networks.1. So are the prices of parts. One link makes 3 × 10^11 Operations per second, so that Network again makes a quarter of production on arrival.
+
+| Upgrade | From | First level | Each level |
+|---|---|---|---|
+| Clock speed | Register | 12,000 | 200 |
+| Branch prediction | Processor | 3 × 10^7 | 100 |
+| Vector units | Workstation | 9.8 × 10^10 | 100 |
+| Load balancing | Server | 1.5 × 10^13 | 240 |
+| Bandwidth | Register | 9,600 | 200 |
+| Prefetching | Processor | 2.5 × 10^7 | 100 |
+| Cache | Computer | 1.2 × 10^9 | 100 |
+| Error correction | Server | 1.5 × 10^13 | 230 |
+| Voltage regulators | Adder | 510,000 | 200 |
+| Coolers | Processor | 10^7 | 900 |
+| Capacitors | Processor | 1.5 × 10^7 | 15 |
+| Voltage | Computer | 1.6 × 10^9 | 200 |
+| Standby power | Workstation | 9.8 × 10^10 | 200 |
+| Hot-swap power | Server | 1.5 × 10^13 | 230 |
+| Fiber optics | Data Center | 1.4 × 10^54 | 200 |
+| Virtualization | Data Center | 1.4 × 10^54 | 150 |
+| Smart routing | Edge Network | 1.2 × 10^62 | 200 |
+| Edge cache | Edge Network | 1.2 × 10^62 | 100 |
+| Smart grid | Compute Grid | 10^68 | 100 |
+| Faster decoding | Quantum Computer | 5.3 × 10^74 | 150 |
+| Learning rate | Neural Network | 1.8 × 10^86 | 200 |
+
+| Design | From | Needs | Price | Bonus |
+|---|---|---|---|---|
+| Copper wiring | The start | 2 cores | 240 | 20,000 |
+| Refresh circuit | The start | 3 memory | 1,100 | 20,000 |
+| Shared bus | Register | 25 memory | 180,000 | 100 for every memory bank, at most 25,000 |
+| Trench capacitor | Register | 29 cores | 550,000 | 10,000 |
+| Carry lookahead | Adder | 54 cores | 1.3 × 10^7 | 25,000 |
+| Common ground | Adder | 53 supplies | 2.2 × 10^10 | 50 for every supply, at most 25,000 |
+| Batch production | Processor | 4,300 memory | 3.6 × 10^14 | 6,000 |
+| Heat sink | Processor | 2,000 supplies | 6 × 10^15 | 6,000 |
+| Scheduler | Processor | 5,000 cores | 5 × 10^16 | 3,500 |
+| Dual rail | Processor | 7,000 supplies | 1.2 × 10^17 | 30,000 |
+| Sleep mode | Computer | 110,000 supplies | 1.4 × 10^21 | 4,000 |
+| Paging | Computer | 1.9 × 10^7 memory | 3.5 × 10^22 | 25,000 |
+| Dual socket | Workstation | 10^8 cores | 1.8 × 10^25 | 15,000 |
+| Refined process | Workstation | 5.8 × 10^8 memory | 1.8 × 10^26 | 1,000 |
+| Shared knowledge | Workstation | 1.1 × 10^9 memory | 7.2 × 10^26 | 100 for every finished research |
+| Power grid | Workstation | 1.3 × 10^9 cores | 3 × 10^27 | 150 for every 10,000 cores, at most 30,000 |
+| Rack power | Server | 2.3 × 10^10 supplies | 5.2 × 10^31 | 40,000 |
+| Bulk contract | Server | 1.5 × 10^11 memory | 2.2 × 10^34 | 6,000 |
+| Night shift | Server | 2.1 × 10^12 supplies | 3.8 × 10^36 | 5,000 |
+| Memory pool | Server | 5.7 × 10^12 memory | 2.6 × 10^38 | 58,000 |
+| Cluster | Server | 5.9 × 10^13 cores | 3.6 × 10^41 | 85,000 |
+| Mesh | Server | 3.5 × 10^14 cores, 3.8 × 10^14 supplies, 4.1 × 10^14 memory | 3.8 × 10^42 | 10,000 |
+| Fabric | Supercomputer | 5.1 × 10^15 cores, 5.8 × 10^15 memory, 5.5 × 10^15 supplies | 4.3 × 10^46 | 20,000 |
+| Backbone | Data Center | 4.1 × 10^18 links | 2.9 × 10^55 | 35,000 |
+| Blade servers | Data Center | 1.5 × 10^19 cores, 1.7 × 10^19 memory | 7.1 × 10^58 | 40,000 and 40,000 |
+| Cold aisles | Data Center | 1.5 × 10^20 supplies | 2.5 × 10^60 | 40,000 and 40,000 |
+| Cloud region | Data Center | 7.2 × 10^20 cores, 5 × 10^20 memory, 4.9 × 10^20 supplies, 5.3 × 10^20 links | 4.5 × 10^61 | 4,000 |
+| Edge nodes | Edge Network | 2.2 × 10^21 links | 1.2 × 10^64 | 30,000 and 30,000 |
+| Battery banks | Edge Network | 5.9 × 10^21 supplies | 2.6 × 10^65 | 40,000 and 40,000 |
+| Content delivery | Edge Network | 2 × 10^22 links, 2 × 10^22 memory | 2.1 × 10^66 | 10,000 |
+| Equipment leasing | Edge Network | 4.3 × 10^22 cores, 4.5 × 10^22 supplies | 3.5 × 10^67 | 5,700 |
+| Accelerator cards | Compute Grid | 1.8 × 10^23 cores | 6.4 × 10^69 | 50,000 and 50,000 |
+| Shared grid | Compute Grid | 1.6 × 10^24 links | 1.6 × 10^72 | 5,000 |
+| Volunteer computing | Compute Grid | 10^25 cores, 6.3 × 10^24 links | 3.2 × 10^73 | 6,000 |
+| Distributed storage | Compute Grid | 2 × 10^25 memory | 2.6 × 10^74 | 10,000 |
+| Qubit array | Quantum Computer | 4.3 × 10^25 cores | 5.5 × 10^76 | 60,000 and 60,000 |
+| Entangled links | Quantum Computer | 1.9 × 10^27 links | 2.1 × 10^81 | 36,000 and 36,000 |
+| Cryostat | Quantum Computer | 1.2 × 10^28 supplies | 1.8 × 10^83 | 10,000 |
+| Surface code | Quantum Computer | 4.8 × 10^28 cores, 4.3 × 10^28 memory | 2.8 × 10^84 | 12,000 |
+| Deep layers | Neural Network | 2.8 × 10^29 cores | 10^88 | 18,000 |
+| Synapses | Neural Network | 3.2 × 10^30 links | 6.9 × 10^90 | 40,000 and 40,000 |
+| Self-wiring | Neural Network | 1.8 × 10^31 cores, 2.6 × 10^31 memory, 1.9 × 10^31 supplies, 4.6 × 10^31 links | 6.5 × 10^93 | 26,000 |
+| Reward signals | Neural Network | 5.3 × 10^32 memory | 2.1 × 10^97 | 80,000 |
+
+Designs stand in the order of their prices, because the app shows the next three that are closed. Fabric opens with Supercomputer, which had nothing new to buy. Scheduler opens with Processor. Heat sink, Scheduler and Dual rail are priced for the first hour of someone who stays: they come after about 15, 25 and 40 minutes.
+
+| Project | From | First level |
+|---|---|---|
+| Parallelism | Logic Gate | 200 |
+| Lithography | Processor | 4,000,000 |
+| Low-power design | Computer | 8.1 × 10^7 |
+| Pipelining | Workstation | 1.6 × 10^10 |
+| Cooling theory | Workstation | 9.8 × 10^9 |
+| Network theory | Data Center | 2.8 × 10^53 |
+| Quantum algorithms | Quantum Computer | 10^74 |
+| Distributed computing | Server | 5.2 × 10^12 |
+
+| Skill or Breakthrough | networks.1 | networks.2 |
+|---|---|---|
+| Wide memory | 22,500 | 33,000 |
+| Power planes | 30,000 | 40,000 |
+| Twin machine | 25,000 | 32,000 |
+| Good reputation | 10,000 | 11,000 |
+| Photonic links | 60,000 | 75,000 |
+| Stacked circuits | 560 | 600 |
+| Error-free qubits | 15,000 and 10,000 | 16,000 and 10,000 |
+
+Nothing became weaker.
+
+### Goals under fixed prices
+
+When a later catalog of rule 6 raises the goal that a machine is heading for, Operations are multiplied by the new goal over the old one, rounded up. The share of the way stays. Nothing else changes, because larger production and larger prices would tie prices to the stage again. The release tests make sure that no moment of a game gets slower.
+
+### Entering rule 6
+
+A state of version 5 enters at zero elapsed time:
+
+1. **Speed becomes that of a new machine at this stage:** the product of the factors of every stage reached, or the old speed over the old price level, if that is more. The price level becomes 1.
+2. **Parts make up for the difference.** Every number of parts is multiplied by the old speed over the new one, rounded up, and by 20. Production, while present and away, is never lower than before. The factor of 20 came from trials: without it some steps would come up to eight hours later than without the move.
+3. **The next step is reached at once.** Operations become its goal, if they are lower. After the last step they grow with the goal of the last stage.
+4. Cycles are at least as many as the Operations. That is about what a new machine has earned by then.
+5. A plan stays set. Its ceiling is at least the balance.
+6. Running projects, Overclock, jobs and the Challenge go on as they are. A job is done sooner, because the machine is stronger.
+7. Raise banked bonuses, unlock stages and pay steps as always. One effect of kind fixedPrices comes before all others.
+
+A state of version 1 to 4 first takes the shape of version 5 as described above, without moving with its goal, and then follows the same steps in the same evaluation. No state returns to an earlier rule version.
+
+### Worked example of the move
+
+A machine at Processor has speed 1,000 and price level 640 before Processor and 100,000 and 51,200 after it. It owns 200 cores and 150 memory banks and has 10^10 Operations, one step reached at Processor.
+
+- The factors of Register, Adder and Processor are 10 each, so speed becomes 1,000.
+- Parts grow 100,000 ÷ 1,000 × 20 = 2,000 times: 400,000 cores and 300,000 memory banks.
+- The next step is Processor II. The machine has 4 × 10^11 Operations and at least as many Cycles.
+- A level of Clock speed costs 12,000 at first and 1,500 × 51,200 = 76,800,000 before the move.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
@@ -711,8 +873,8 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Time | Event boundaries | Frame stepping | Offline cost follows real decisions. |
 | Milestone time | Computed crossing tick | Record when the interval is next evaluated | Provenance must not depend on when somebody opened the app. |
 | Away allowance | Fixed when the absence opens | Apply the newest catalog at once, or the larger of the two | The player left under one rule. A balance change cannot remove or extend income partway through. |
-| Large numbers | Speed and price level multiply at each stage | Prices that rise by a percentage for each level, or larger base rates | Levels stay readable, saves with hundreds of levels remain playable, and arriving at a stage is an event. |
-| Saved Cycles at a stage | Multiplied with prices | Leave the balance alone, or grant a fixed amount | Saving up just before a stage costs the player nothing. |
+| Large numbers | Speed and, under rules 2 to 5, price level multiply at each stage | Prices that rise by a percentage for each level, or larger base rates | Levels stay readable, saves with hundreds of levels remain playable, and arriving at a stage is an event. |
+| Saved Cycles at a stage, rules 2 to 5 | Multiplied with prices | Leave the balance alone, or grant a fixed amount | Saving up just before a stage costs the player nothing. |
 | Factors in the state | Banked when a stage is reached | Recalculate from the unlocks and the present catalog | A later catalog cannot take back a multiplier that a player already has. |
 | Production | The sum of all parts | The scarcest part, or the product of the sections | The scarcest part makes most purchases worthless until others follow. A product would need every price to be designed again. In a sum each purchase adds a fixed, readable amount. |
 | Power on arrival | Grant as many supplies as the machine has cores | Start everyone at one supply | Reaching Adder raises production at once, and the first regulator is worth buying. |
@@ -730,6 +892,8 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Milestones | Follow from the number owned | Record each one | Nothing can be lost or granted twice. A later catalog may not move a milestone further away. |
 | Repeated discounts | Multiply, and round the total up once | Add the percentages | Prices can never reach zero. |
 | Goals that rise | The machine grows by the same factor | Leave saves alone, or keep the old goals for them | Leaving them alone costs a save up to two days. Two sets of goals would have to be kept for ever, and steps between them would come in the wrong order. |
+| Prices at a stage | Fixed from rule 6 on. A stage multiplies speed by 10 | Prices that rise by 80 while speed rises by 100, a gentler rise, or a stage that only opens things | A price that follows the stage takes back most of what the stage gives. With 3 times several items matter by only 3%, with 100 times upgrades reach their limit. |
+| Entering fixed prices | A new speed, with parts that more than make up for it | Lower goals for old saves, or keep the old rules for them | Two lists would have to be kept for ever. Without extra parts a step could come up to eight hours later. |
 | Insights | Earned total less the costs kept | A balance that goes up and down | A rebuild cannot create or lose any. |
 | Rebuild | One decision with the whole new tree | Take back first, then learn one by one | No moment exists in which the machine is weaker than before and after. |
 | Choosing what to order | Designs, cheap upgrades, then parts in equal shares | Whatever adds most for its price | A player can predict it. The best choice needs an estimate for every kind of bonus, and in the trial it gained a regular player only a few percent. |

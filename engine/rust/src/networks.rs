@@ -1,5 +1,7 @@
 //! Rule version 5, networks: numbers of parts without a practical limit, a fourth part, branches that split, tasks (jobs to
 //! the player), a Grand Challenge and Breakthroughs. Everything else is as under rule 4.
+//! Rule version 6, fixed prices: a stage multiplies production and nothing else. Its state has the fields of version 5, with a
+//! price level that is always 1.
 
 use std::cell::RefCell;
 
@@ -19,6 +21,9 @@ const KINDS: usize = NetworkRaises::AutoTasks as usize + 1;
 const MOST_RESERVE: u64 = 9000;
 /// The most levels of upgrades that one automatic order buys.
 const MOST_ORDERED: usize = 100;
+/// What a machine that moves to fixed prices gets on top of the parts that make up for its speed, so that no later step comes
+/// later than it would have.
+const WELCOME: u32 = 20;
 /// Every section, in the order in which a machine keeps their numbers.
 const PARTS: [NetworkPart; 4] = [NetworkPart::Core, NetworkPart::Memory, NetworkPart::Supply, NetworkPart::Link];
 
@@ -146,13 +151,16 @@ struct Rules<'a> {
     rebuilds: usize,
     /// Whether a factor can grow with a part, by what it raises.
     growing: [bool; KINDS],
+    /// Whether prices stand still when a stage is reached, as from rule 6 on.
+    fixed: bool,
 }
 impl<'a> Rules<'a> {
-    // @spec ECO-PATH-002
+    // @spec ECO-PATH-002, ECO-VER-025, ECO-COST-006
     fn new(c: &'a NetworksCatalog) -> Result<Self, Fault> {
-        if c.rule_version != 5 || c.state_version != 5 {
+        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6)) {
             return Err(Fault::VersionMismatch);
         }
+        let fixed = c.rule_version > 5;
         let mut skills = vec![];
         for (branch, b) in c.tree.iter().enumerate() {
             // An opener stands before what it opens.
@@ -182,7 +190,7 @@ impl<'a> Rules<'a> {
         let odd = c.upgrades.iter().any(|u| u.compounds == Some(false) || u.compounds.is_some() && plain.iter().any(|&p| u.raises.is(p)) || u.raises.older().is_none() && u.raises != NetworkRaises::Link);
         let complete = c.parts.len() == PARTS.len() && PARTS.iter().all(|&item| c.parts.iter().any(|p| p.item == item)) && !c.stages.is_empty();
         let sized = c.tasks.kinds.iter().all(|k| c.tasks.lengths.iter().any(|l| l.length == k.length));
-        if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.into_iter().any(|n| n > MAX_INTEGER) || steep || odd || !complete || !sized || c.plan_skill.as_ref().is_some_and(|id| !skills.iter().any(|k| k.rule.item == *id)) {
+        if positive.into_iter().any(|n| n == 0 || n > MAX_INTEGER) || others.into_iter().any(|n| n > MAX_INTEGER) || steep || odd || fixed && c.stages.iter().any(|s| s.prices != 1) || !complete || !sized || c.plan_skill.as_ref().is_some_and(|id| !skills.iter().any(|k| k.rule.item == *id)) {
             return Err(Fault::Malformed);
         }
         let amounts = |all: Vec<&String>| all.into_iter().map(|t| amount(t)).collect::<Result<Vec<_>, _>>();
@@ -213,7 +221,7 @@ impl<'a> Rules<'a> {
             projects: amounts(c.research.iter().map(|p| &p.base_cost).collect())?,
             milestones: numbers(c.milestones.iter().collect())?,
             challenges: numbers(c.challenges.iter().map(|x| &x.operations).collect())?.into_iter().map(|n| n * 1000u32).collect(),
-            growing, ladder, skills,
+            growing, ladder, skills, fixed,
             rebuilds: power.and_then(|f| c.stages.iter().position(|s| s.feature == *f)).unwrap_or(0),
         })
     }
@@ -253,12 +261,12 @@ impl<'a> Rules<'a> {
         let next = stages.iter().find(|s| !reached(&s.feature)).unwrap_or(&stages[stages.len() - 1]);
         Milestone { feature: next.feature.clone(), operations: next.operations.clone() }
     }
-    // @spec ECO-VER-024
+    // @spec ECO-VER-024, ECO-VER-026
     fn genesis(&self) -> NetworksState {
         NetworksState {
             away: None, boost: None, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: 0, cores: "1".into(), cycles: self.catalog.start_cycles.clone(), cycles_remainder: 0, designs: vec![],
             goal: self.heading(|_| false), insights: 0, jobs: vec![], links: "0".into(), memory: "1".into(), operations: "0".into(), ops_remainder: 0, orders: first_orders(), plan: None, price_level: "1".into(), rebuild: false,
-            research: vec![], skills: vec![], speed: "1".into(), state_version: 5, steps: 0, supplies: "0".into(), tasks: no_tasks(), tick: 0, unlocks: vec![], upgrades: vec![],
+            research: vec![], skills: vec![], speed: "1".into(), state_version: self.catalog.state_version, steps: 0, supplies: "0".into(), tasks: no_tasks(), tick: 0, unlocks: vec![], upgrades: vec![],
         }
     }
 }
@@ -347,7 +355,7 @@ struct Offer {
 
 impl<'a> Networks<'a> {
     fn new(rules: &'a Rules<'a>, mut s: NetworksState, counted: Counted) -> Result<Self, Fault> {
-        if s.state_version != 5 {
+        if s.state_version != rules.catalog.state_version {
             return Err(Fault::VersionMismatch);
         }
         let books = Books::new((&s.cycles, s.cycles_remainder), (&s.operations, s.ops_remainder), counted)?;
@@ -380,8 +388,9 @@ impl<'a> Networks<'a> {
         Ok(Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, pace: None, known, factors: RefCell::default(), sorted: false })
     }
     /// If the goal a machine is heading for has risen, the machine grows by the same factor, and the factor is returned.
-    // @spec ECO-TASK-016, ECO-CHAL-007
+    // @spec ECO-TASK-016, ECO-CHAL-007, ECO-GOAL-008
     fn follow(&mut self) -> Result<Option<u64>, Fault> {
+        self.still()?;
         let stage = self.rules.catalog.stages.iter().find(|s| s.feature == self.s.goal.feature).ok_or(Fault::InvalidState)?;
         let (next, kept) = (amount(&stage.operations)?, amount(&self.s.goal.operations)?);
         if kept == BigUint::ZERO {
@@ -389,6 +398,12 @@ impl<'a> Networks<'a> {
         }
         self.s.goal.operations = stage.operations.clone();
         if next <= kept {
+            return Ok(None);
+        }
+        // Under fixed prices only the share of the way stays. A later list has its own prices for what comes later.
+        if self.rules.fixed {
+            self.books.operations = Ratio(&self.books.operations * &next, kept).ceil();
+            self.books.check()?;
             return Ok(None);
         }
         let by = Ratio(next, kept).ceil();
@@ -405,6 +420,50 @@ impl<'a> Networks<'a> {
         }
         self.books.check()?;
         small(by).map(Some)
+    }
+    /// A machine under fixed prices has no price level of its own.
+    // @spec ECO-VER-025
+    fn still(&self) -> Result<(), Fault> {
+        if self.rules.fixed && self.price_level != BigUint::from(1u32) { Err(Fault::InvalidState) } else { Ok(()) }
+    }
+    /// Brings a machine whose prices rose with its stages to fixed prices. Speed becomes that of a new machine at this stage, and
+    /// parts more than make up for the difference, so nothing it makes falls. The next step is reached at once.
+    // @spec ECO-MOVE-037, ECO-MOVE-038, ECO-MOVE-039, ECO-MOVE-040
+    fn stand_still(&mut self) -> Result<(), Fault> {
+        let stages = &self.rules.catalog.stages;
+        let next = stages.iter().find(|s| !self.reached(&s.feature)).unwrap_or(&stages[stages.len() - 1]);
+        let (goal, kept) = (amount(&next.operations)?, amount(&self.s.goal.operations)?);
+        if kept == BigUint::ZERO {
+            return Err(Fault::InvalidState);
+        }
+        let anew = stages.iter().filter(|s| self.reached(&s.feature)).fold(BigUint::from(1u32), |speed, s| speed * s.speed);
+        let speed = anew.max(Ratio(self.speed.clone(), self.price_level.clone()).ceil());
+        let more = Ratio(self.speed.clone(), speed.clone()).ceil() * WELCOME;
+        for part in PARTS {
+            self.set(part, self.count(part) * &more);
+        }
+        (self.speed, self.price_level) = (speed, 1u32.into());
+        // Whatever stands before a stage that was reached counts as reached.
+        let ladder = &self.rules.ladder;
+        let done = ladder.iter().rposition(|r| r.number == 1 && self.reached(r.stage)).map_or(0, |i| i + 1).max(self.s.steps as usize);
+        let due = match ladder.get(done) {
+            Some(rung) => rung.goal.clone(),
+            None => Ratio(&self.books.operations * goal, kept).floor().max(ladder[ladder.len() - 1].goal.clone()),
+        };
+        let books = &mut self.books;
+        books.operations = due.max(std::mem::take(&mut books.operations));
+        books.cycles = books.operations.clone().max(std::mem::take(&mut books.cycles));
+        let balance = split(&books.cycles).0;
+        books.check()?;
+        if let (Some(plan), Some(ceiling)) = (&mut self.s.plan, &mut self.ceiling) {
+            let balance = amount(&balance)?;
+            if *ceiling < balance {
+                (*ceiling, plan.ceiling) = (balance.clone(), balance.to_string());
+            }
+        }
+        self.s.goal.operations = next.operations.clone();
+        self.s.goal.feature = next.feature.clone();
+        Ok(())
     }
     fn raise_ceiling(&mut self, by: &BigUint) {
         if let (Some(plan), Some(ceiling)) = (&mut self.s.plan, &mut self.ceiling) {
@@ -1100,7 +1159,7 @@ impl<'a> Networks<'a> {
         }
         self.climb(entering)
     }
-    // @spec ECO-LINK-002, ECO-CHAL-008
+    // @spec ECO-LINK-002, ECO-CHAL-008, ECO-STAGE-014
     fn arrive(&mut self, stage: &NetworkStage) -> Result<(), Fault> {
         self.emit(&stage.feature, "unlock", &stage.feature, None, 1);
         self.speed *= stage.speed;
@@ -1565,7 +1624,7 @@ fn older(c: &NetworksCatalog) -> SkillsCatalog {
     }
 }
 
-// @spec ECO-VER-019
+// @spec ECO-VER-019, ECO-VER-025, ECO-MOVE-041
 pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<Evaluated<NetworksState>, Fault> {
     let EvaluateInput { catalog, context, continuation, events, state } = input;
     let rules = Rules::new(&catalog)?;
@@ -1575,19 +1634,27 @@ pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<
         Some(c) if c.digest != digest => return Err(Fault::Malformed),
         Some(c) => (Networks::new(&rules, c.state, Counted { ordinal: c.ordinal, intervals: c.income_intervals })?, (c.event_index as usize, c.elapsed)),
         None => {
-            let entering = S::ENTERS && state.is_some();
-            let (start, before) = state.map_or_else(|| Ok((rules.genesis(), vec![])), |s| s.enter(&catalog, context.initial_tick))?;
+            let older = S::ENTERS && state.is_some();
+            let (mut start, before) = state.map_or_else(|| Ok((rules.genesis(), vec![])), |s| s.enter(&catalog, context.initial_tick))?;
+            let settles = rules.fixed && start.state_version == 5;
+            if settles {
+                start.state_version = catalog.state_version;
+            }
             let mut fresh = Networks::new(&rules, start, Counted { ordinal: before.len() as u64, intervals: 0 })?;
             if context.initial_tick != fresh.s.tick {
                 return Err(Fault::InvalidState);
             }
             fresh.books.effects = before;
-            if let Some(by) = fresh.follow()? {
+            if settles {
+                fresh.stand_still()?;
+                let stage = fresh.s.goal.feature.clone();
+                fresh.note(&stage, "fixedPrices", &stage);
+            } else if let Some(by) = fresh.follow()? {
                 let stage = fresh.s.goal.feature.clone();
                 fresh.emit(&stage, "goal", &stage, None, by);
             }
             fresh.raise();
-            fresh.stages(entering, false)?;
+            fresh.stages(older || settles, false)?;
             (fresh, (0, 0))
         }
     };

@@ -65,7 +65,7 @@ fn answer(result: Result<impl Serialize, Fault>) -> Vec<u8> {
 // @spec ECO-CON-001
 pub fn describe() -> Vec<u8> {
     let build = env!("CARGO_PKG_VERSION");
-    format!(r#"{{"abiMajor":1,"engineBuild":"rust-{build}","features":[],"limits":{{"inputBytes":{LIMIT_BYTES},"outputBytes":{LIMIT_BYTES}}},"ruleVersions":[1,2,3,4,5],"stateVersions":[1,2,3,4,5]}}"#).into_bytes()
+    format!(r#"{{"abiMajor":1,"engineBuild":"rust-{build}","features":[],"limits":{{"inputBytes":{LIMIT_BYTES},"outputBytes":{LIMIT_BYTES}}},"ruleVersions":[1,2,3,4,5,6],"stateVersions":[1,2,3,4,5,6]}}"#).into_bytes()
 }
 
 /// The versions a call names, read before its other fields. Everything is checked again when the call is read in full.
@@ -124,11 +124,11 @@ pub fn evaluate(input: &[u8]) -> Vec<u8> {
         Ok((4, Some(2))) => answer(opened(input, skills::evaluate::<MachinesState>)),
         Ok((4, Some(3))) => answer(opened(input, skills::evaluate::<DesignsState>)),
         Ok((4, None | Some(4))) => answer(opened(input, skills::evaluate::<SkillsState>)),
-        Ok((5, Some(1))) => answer(opened(input, networks::evaluate::<State>)),
-        Ok((5, Some(2))) => answer(opened(input, networks::evaluate::<MachinesState>)),
-        Ok((5, Some(3))) => answer(opened(input, networks::evaluate::<DesignsState>)),
-        Ok((5, Some(4))) => answer(opened(input, networks::evaluate::<SkillsState>)),
-        Ok((5, None | Some(5))) => answer(opened(input, networks::evaluate::<NetworksState>)),
+        Ok((5 | 6, Some(1))) => answer(opened(input, networks::evaluate::<State>)),
+        Ok((5 | 6, Some(2))) => answer(opened(input, networks::evaluate::<MachinesState>)),
+        Ok((5 | 6, Some(3))) => answer(opened(input, networks::evaluate::<DesignsState>)),
+        Ok((5 | 6, Some(4))) => answer(opened(input, networks::evaluate::<SkillsState>)),
+        Ok((5, None | Some(5)) | (6, None | Some(5 | 6))) => answer(opened(input, networks::evaluate::<NetworksState>)),
         Ok(_) => mismatch(input),
     }
 }
@@ -139,7 +139,7 @@ pub fn quote(input: &[u8]) -> Vec<u8> {
         Ok((2, Some(2))) => answer(read(input).and_then(machines::quote)),
         Ok((3, Some(3))) => answer(read(input).and_then(designs::quote)),
         Ok((4, Some(4))) => answer(read(input).and_then(skills::quote)),
-        Ok((5, Some(5))) => answer(read(input).and_then(networks::quote)),
+        Ok((5, Some(5)) | (6, Some(6))) => answer(read(input).and_then(networks::quote)),
         Ok((_, None)) => Fault::Malformed.answer(),
         Ok(_) => mismatch(input),
     }
