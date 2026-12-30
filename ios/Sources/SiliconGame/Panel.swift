@@ -3,15 +3,15 @@ import Foundation
 /// Names and sentences for the player.
 enum Words {
     static func name(_ feature: String) -> String {
-        ["logicGate": "Logic Gate", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
+        ["logicGate": "Logic Gate", "dataCenter": "Data Center", "edgeNetwork": "Edge Network", "computeGrid": "Compute Grid", "quantumComputer": "Quantum Computer", "neuralNetwork": "Neural Network", "link": "Links", "clock": "Clock speed", "vector": "Vector units", "supply": "Power supply", "regulator": "Voltage regulator", "lowPower": "Low-power design"][feature] ?? feature.prefix(1).uppercased() + feature.dropFirst()
     }
     /// How a stage announces what it opens.
-    static func several(_ feature: String) -> String { ["supply": "Power supplies", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
+    static func several(_ feature: String) -> String { ["supply": "Power supplies", "link": "Links", "regulator": "Voltage regulators", "cooler": "Coolers", "capacitor": "Capacitors"][feature] ?? name(feature) }
     static func list(_ words: [String]) -> String { words.count < 2 ? words.joined() : words.dropLast().joined(separator: ", ") + " and " + words.last! }
     static func levels(_ n: Int) -> String { n == 1 ? "1 level" : "\(grouped(String(n))) levels" }
     static func unsent(_ n: Int) -> String { n == 0 ? "No unsent decisions" : n == 1 ? "1 unsent decision" : "\(grouped(String(n))) unsent decisions" }
     /// What a part is called where it stands for everything that belongs to it.
-    static func part(_ item: Item) -> String { item == .supply ? "Power" : name(item.rawValue) }
+    static func part(_ item: Item) -> String { item == .supply ? "Power" : item == .link ? "Links" : name(item.rawValue) }
     /// What each part makes of production, for VoiceOver.
     static func circuit(_ shares: [Rules.Quote.Share]) -> String { shares.enumerated().map { i, share in "\(i == 0 ? part(share.item) : part(share.item).lowercased()) \(share.bps / 100)%" }.joined(separator: ", ") }
     /// Every part that holds production back. Nil if there is none to name.
@@ -37,8 +37,8 @@ enum Words {
     /// Prices and limits that differ, in one short line each.
     // @spec CAT-MIG-011, CAT-MIG-016, CAT-MIG-022
     static func changes(from: Rulebook, _ was: MachineState, to: Rulebook, _ s: MachineState, factor: Int?) -> [String] {
-        if case .skills(let a) = from, case .skills(let b) = to { return news(a, was, b, s, factor: factor) }
-        if case .designs(let a) = from, case .designs(let b) = to { return news(a, was, b, s, further: to.further(s, than: from)) }
+        if from.ruleVersion == to.ruleVersion, let a = from.growth, let b = to.growth { return news(a, was, b, s, factor: factor) }
+        if case .designs(let a) = from, case .designs(let b) = to { return news(Goods(a), was, Goods(b), s, further: to.further(s, than: from)) }
         guard case .foundation(let a) = from, case .foundation(let b) = to else { return [] }
         let pairs: [(String, String, String)] = [
             ("Core base price", a.coreBase, b.coreBase), ("Memory base price", a.memoryBase, b.memoryBase), ("Core rate", String(a.coreRate), String(b.coreRate)), ("Memory rate", String(a.memoryRate), String(b.memoryRate)),
@@ -81,8 +81,9 @@ extension Panel {
         switch rules.catalog {
         case .foundation(let c): try self.init(s, c, rules, status)
         case .machines(let c): try self.init(s, c, rules, status, batch)
-        case .designs(let c): try self.init(s, c, rules, status, batch)
-        case .skills(let c): try self.init(s, c, rules, status, batch)
+        case .designs(let c): try self.init(s, Goods(c), rules, status, batch)
+        case .skills(let c): try self.init(s, Growth(c), rules, status, batch)
+        case .networks(let c): try self.init(s, Growth(c), rules, status, batch)
         }
         let picture = Picture(s, rules.catalog, self)
         self.picture = picture; spoken["picture"] = Words.picture(picture, s, self, rules.catalog)

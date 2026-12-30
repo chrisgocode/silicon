@@ -8,7 +8,10 @@ struct Record: Codable, Sendable {
     struct Told: Codable, Sendable, Equatable { var stages: [String], before: String? = nil, after: String? = nil, plan = false, further: String? = nil
         /// Insights paid with these stages or received in the move, the rules the save comes from, and how many times larger its numbers became.
         var insights: Int? = nil, from: Int? = nil, factor: Int? = nil
+        /// Branches of the skill tree that a step reached with these stages opened, and skills that became stronger in the move.
+        var branches: [String]? = nil, stronger: [String]? = nil
         mutating func add(_ paid: Int) { if paid > 0 { insights = (insights ?? 0) + paid } }
+        mutating func add(branches new: [String]) { if !new.isEmpty { branches = (branches ?? []) + new } }
     }
     var saveId: String, catalogId: String
     /// The machine after the whole journal.
@@ -24,6 +27,8 @@ struct Record: Codable, Sendable {
     var offset: Double?, timed = false, behind = false
     var since: Moment, left: Left? = nil
     var reviewing = false, conflict: String?, refusedBuild: Int?, requiredBuild: Int?
+    /// The build that the cloud save itself needs. Until this app is that new it sends nothing.
+    var neededBuild: Int? = nil
     var recovering = false, candidate: Candidate?, proved: String?
     /// When the server registered this profile, once it matters, and whether the player agreed to count from then.
     var registered: Date?, limited: Bool?
@@ -35,6 +40,8 @@ struct Record: Codable, Sendable {
     var seen: Set<String>? = nil
     /// Insights earned when the player last opened the skill tree on this device.
     var seenInsights: Int? = nil
+    /// Challenges that were done when the player last looked at the Breakthroughs on this device.
+    var seenChoice: Int? = nil
     /// Whether another device ever confirmed this save.
     var elsewhere: Bool? = nil
 }
@@ -63,7 +70,9 @@ actor Store {
     private var recent: [MachineState] = []
     private var notices: [Notice] = [], summary: ReturnSummary?
     /// The step reached last while the app is open, with the Insights of all that were reached with it.
-    private var step: String?
+    private var step: String?, stepTick = 0
+    /// Finished jobs and a Challenge that no message has told yet, and the message that stands now with the second it appeared.
+    private var paid = Paid(), thought: String?, short: (notice: Notice, tick: Int)?
 
     // MARK: Opening
 
@@ -139,16 +148,17 @@ actor Store {
         if e.deltaSeconds == 0 && !e.action.decides { return }
         try db.rows("insert into journal(id, seconds, away, action, frozen) values (?, ?, ?, ?, ?)", e.eventId, e.deltaSeconds, e.activity == "away" ? 1 : 0, compact(e.action), frozen ? 1 : 0)
     }
-    private func after(_ state: MachineState, _ entries: [Entry], _ rules: Rules) throws -> MachineState {
-        guard case .complete(let next) = try rules.run(state, entries) else { throw EngineFailure(cause: "waiting was refused") }
+    private func after(_ state: MachineState, _ entries: [Entry], _ rules: Rules, _ happened: (Rules.Effect) -> Void = { _ in }) throws -> MachineState {
+        guard case .complete(let next) = try rules.run(state, entries, happened) else { throw EngineFailure(cause: "waiting was refused") }
         return next
     }
     private func settle() throws {
         let n = measured
         guard n > 0 else { return }
-        let e = wait(n, away: !active), was = record.state, next = try after(was, [e], rules)
+        var done: [Rules.Effect] = []
+        let e = wait(n, away: !active), was = record.state, next = try after(was, [e], rules) { done.append($0) }
         try commit(settling: n) { r in r.told = told(next); r.state = next; try append(e) }
-        if active { announce(from: was) }
+        if active { announce(from: was, done) }
     }
     /// Starts measuring after the app was opened. In the same boot the continuous clock ran all along.
     // @spec CLI-TIME-001, CLI-TIME-006, CLI-TIME-007, CLI-TIME-010, CLI-TIME-008
@@ -167,7 +177,7 @@ actor Store {
     func enterForeground() {
         visible = true
         guard !active else { return }
-        notices.removeAll(); step = nil
+        notices.removeAll(); step = nil; paid = Paid(); thought = nil; short = nil
         do {
             try settle()
             let left = record.left
@@ -209,7 +219,7 @@ actor Store {
         if left.state.knowsOrders(rules) { all.effectiveOrders = left.state.orders }
         all.netCycles = Digits.atLeast(now.cycles, left.state.cycles)
             ? Digits.subtract(now.cycles,left.state.cycles) : "-" + Digits.subtract(left.state.cycles,now.cycles)
-        if case .skills(let skills) = c { try all.add(left.state, now, away, skills, rules) }
+        if let growth = c.growth { try all.add(left.state, now, away, growth, rules) }
         return all
     }
     /// Learns the server's time from any answer. A machine that was never confirmed starts trusting it from here.
@@ -230,7 +240,7 @@ actor Store {
 
     // @spec CLI-SAVE-001, CLI-SAVE-002, CLI-SAVE-003, CLI-PLAY-003
     enum Preview: Sendable {
-        case project(Research), skill(SkillRow), plan(MachineState.Plan?)
+        case project(Research), skill(SkillRow), plan(MachineState.Plan?), job(Item, pay: String), breakthrough([Item])
     }
     // Recheck what the player saw after any pending sync and in the same actor turn as the write.
     // @spec CLI-LAB-007, CLI-TREE-019, CLI-TREE-020
@@ -245,19 +255,26 @@ actor Store {
             return current.price == offer.price && current.nextLevel == offer.nextLevel &&
                 current.effect == offer.effect && current.seconds == offer.seconds && current.available
         case .skill(let offer):
-            guard case .skills(let book) = rules.catalog,
-                  let item = book.tree.flatMap(\.places).joined().first(where: { $0.item == offer.item.rawValue }) else { return false }
+            guard let book = rules.catalog.growth, let item = book.skills.first(where: { $0.item == offer.item.rawValue }) else { return false }
             return try Skills(s:state,c:book,rules:rules).row(item) == offer
+        // A pay that rose since is no reason to ask again.
+        // @spec CLI-JOB-004, CLI-JOB-005
+        case .job(let item, let pay): return try Hub(state, rules, update: false).jobs.offers.contains { $0.item == item && !$0.busy && Digits.atLeast($0.pay, pay) }
+        // @spec CLI-JOB-014
+        case .breakthrough(let offered): return try Hub(state, rules, update: false).breakthroughs.open.map(\.item) == offered
         }
     }
     func tap(_ move: Move, checking preview: Preview? = nil) throws -> TapOutcome {
         if let preview, try !matches(preview) { return .refused("Offer changed. Check the new details.") }
         if record.awaiting { return .refused("Load your cloud save or start playing separately first.") }
         if !active { enterForeground() }
-        let editor = ["planOn","planOff","setOrders"].contains(move.kind)
+        // A setting shows its saved value again, so nothing waits to be saved later.
+        // @spec CLI-AUTO-007
+        let editor = ["planOn","planOff","setOrders","setAutoTasks"].contains(move.kind)
         guard active else { if !editor { unsaved = move }; return .notSaved }
         let n = measured, was = record.state, e = Entry(eventId: newId(), deltaSeconds: n, activity: "active", action: move)
-        switch try rules.run(record.state, [e]) {
+        var done: [Rules.Effect] = []
+        switch try rules.run(record.state, [e], { done.append($0) }) {
         case .refused("priceChanged"):
             let now = project(), asked = Move(kind: move.kind, item: move.item, levels: move.levels, skills: move.skills)
             if move.quotedInsights != nil { return try rules.quote(now, asked).insights.map { .priceChanged(to: String($0)) } ?? .refused(Words.refusal("insufficientInsights")) } // @spec CLI-UI-108
@@ -265,11 +282,14 @@ actor Store {
         case .refused(let reason): return .refused(move.kind == "learn" && reason == "maxLevel" ? "You have already learned this skill." : move.kind == "learn" && reason == "locked" ? "This skill cannot be learned now." : Words.refusal(reason))
         case .complete(let next):
             do { try commit(settling: n) { r in r.told = told(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { if !editor { unsaved = move }; return .notSaved }
-            announce(from: was)
+            announce(from: was, done)
             unsaved = nil
             return .saved
         }
     }
+    /// One switch or the reserve, on top of what was saved last. Taps arrive here one after another, so quick ones build on each other.
+    // @spec CLI-AUTO-006, CLI-AUTO-008
+    func set(_ change: OrderChange) throws -> TapOutcome { try tap(Move(kind: "setOrders", orders: record.state.orders.with(change))) }
     func retrySaving() throws -> TapOutcome {
         if let unsaved { return try tap(unsaved) }
         try settle(); try commit { _ in }
@@ -281,16 +301,39 @@ actor Store {
         guard !rules.catalog.stages.isEmpty else { return record.told }
         let new = rules.catalog.stages(next).filter { !record.state.has($0) && record.told?.stages.contains($0) != true }
         guard !new.isEmpty else { return record.told }
-        var t = record.told ?? .init(stages: []); t.stages += new; t.add(next.insights - record.state.insights)
+        var t = record.told ?? .init(stages: []); t.stages += new
+        // A job that ended in the same second tells its own Insights.
+        t.add(rules.catalog.growth.map { $0.ladder[record.state.steps..<next.steps].reduce(0) { $0 + $1.insights } } ?? 0)
+        t.add(branches: opened(record.state, next, rules))
         return t
+    }
+    /// The branches of the skill tree that this machine opened on the way from one state to a later one.
+    private func opened(_ was: MachineState?, _ now: MachineState, _ rules: Rules) -> [String] {
+        guard let c = rules.catalog.growth else { return [] }
+        return c.tree.filter { b in c.gate(b, now)?.closed == false && was.flatMap { c.gate(b, $0)?.closed } != false }.map(\.branch)
     }
     /// Steps reached with a stage are told on its card.
     // @spec CLI-UI-100
-    private func announce(from was: MachineState) {
+    private func announce(from was: MachineState, _ done: [Rules.Effect]) {
         let now = record.state
-        guard case .skills(let c) = rules.catalog, now.steps > was.steps, now.unlocks.count == was.unlocks.count else { return }
-        step = Words.reached(c.ladder[now.steps - 1], now.insights - was.insights)
+        for e in done {
+            if e.kind == "taskFinished" { paid.add(e, rules); if now.tasks.labSeconds > 0, e.labSeconds != nil { paid.kept = true } } // @spec CLI-JOB-019
+            if e.kind == "insights" { paid.insights += e.insights ?? 0 }
+            if e.kind == "challengeFinished" { thought = "\(rules.catalog.name(e.targetId)): Breakthrough ready" }
+        }
+        guard let c = rules.catalog.growth, now.steps > was.steps, now.unlocks.count == was.unlocks.count else { return }
+        step = Words.reached(c.ladder[now.steps - 1], c.ladder[was.steps..<now.steps].reduce(0) { $0 + $1.insights }); stepTick = now.tick
     }
+    /// Lets the next message stand once no card, zoom or other short message comes before it. Jobs that ended meanwhile share one.
+    // @spec CLI-JOB-008, CLI-JOB-016, CLI-JOB-017
+    private func tell(_ state: MachineState) {
+        if let (_, tick) = short, state.tick >= tick + 30 { short = nil }
+        guard thought != nil || paid.count > 0, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
+        if let thought { short = (.challengeFinished(thought), state.tick); self.thought = nil } else { short = (.jobsFinished(paid.message), state.tick); paid = Paid() }
+    }
+    /// The player looked at the open choice, so it no longer comes before other things.
+    // @spec CLI-HUB-014
+    func sawChoice() { let n = record.state.networks?.challengesDone.count ?? 0; if n > record.seenChoice ?? 0 { try? commit { r in r.seenChoice = n } } }
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
@@ -311,12 +354,13 @@ actor Store {
             // A machine that came from rule 3 moved with its goal, so the higher number is not a longer way.
             let from = self.rules.catalog.ruleVersion, further = from == 3 && rules.catalog.ruleVersion > 3 ? nil : rules.catalog.further(next, than: self.rules.catalog)?.feature
             return .init(stages: new, before: try self.rules.rate(old), after: try rules.rate(next), plan: old.repeatCeiling != nil || old.plan != nil, further: further,
-                insights: next.insights > 0 ? next.insights : nil, from: from, factor: try rules.growth(old))
+                insights: next.insights > 0 ? next.insights : nil, from: from, factor: try rules.growth(old),
+                branches: rules.catalog.networks == nil ? nil : opened(nil, next, rules), stronger: self.rules.catalog.growth.flatMap { a in rules.catalog.growth.map { Words.stronger(a, old, $0, next) } })
         }
         guard !rules.catalog.stages.isEmpty else { return nil }
         var t = record.told ?? .init(stages: [])
         let new = rules.catalog.stages(next).filter { !old.has($0) && !head.has($0) && !t.stages.contains($0) }
-        if !new.isEmpty { t.stages += new; t.add(next.insights - max(old.insights, head.insights)) }
+        if !new.isEmpty { t.stages += new; t.add(next.insights - max(old.insights, head.insights)); t.add(branches: opened(head, next, rules)) }
         return t.stages.isEmpty && t.before == nil ? nil : t
     }
     /// Closes the card the player saw. A stage reached meanwhile stays for the next one.
@@ -358,6 +402,8 @@ actor Store {
     /// Freezes unsent history into one upload and saves its exact requests before anything is sent.
     // @spec CLI-SYNC-004, CLI-SYNC-006, CLI-SYNC-016, CLI-SYNC-018, CLI-SYNC-019, CLI-SYNC-020, CLI-SYNC-013
     func nextUpload(start proof: Start?, includingTime: Bool) throws -> Ready {
+        // @spec CLI-SYNC-035
+        if let needed = record.neededBuild, needed > environment.build { return .nothing }
         if let u = try db.rows("select c.*, u.last from upload u join chunk c on c.upload = u.id and c.ordinal = u.next where u.status = 'sending'").first {
             return .send(.init(id: u["upload"] as! String, ordinal: u["ordinal"] as! Int, last: u["last"] as! Int, key: u["key"] as! String, body: u["body"] as! Data))
         }
@@ -454,6 +500,9 @@ actor Store {
             if let from = s.recoveredFrom, from.checkpointId == base?.position.checkpointId, base?.position != head, held == 0 { _ = try adopt(raw, heard: heard, through: 0) }
             // A choice or new rules from another device replaced the save this time was spent on. There is nothing to choose here, and the server's clock still counts the time.
             else if decisions() == 0, !uploading, let base, head.generation > base.position.generation || s.head.catalog != base.catalog { _ = try adopt(raw, heard: heard, through: nil); return .adopted }
+            // Decisions that no server has seen go on under the new rules, unless one of them no longer fits.
+            // @spec CLI-SYNC-036
+            else if try rewrites(s), try adopt(raw, heard: heard, through: 0, rewriting: true) {}
             else if !uploading { try commit { r in r.next = s.head.nextSequence } }
             return .waiting
         }
@@ -463,16 +512,22 @@ actor Store {
         if foreign, record.elsewhere != true { try commit { r in r.elsewhere = true } }
         return .adopted
     }
+    /// Whether another device moved this save to rules that write decisions differently, while everything made here is still unsent.
+    private func rewrites(_ s: SyncAnswer) throws -> Bool {
+        guard let base, confirmed, !uploading, held == 0, !record.reviewing, s.conflicts.isEmpty, s.head.catalog != base.catalog else { return false }
+        return try Self.rules(s.head.catalog.catalogId, db, environment).countsInText && !rules.countsInText && rows("where frozen = 1").isEmpty
+    }
     private func keep(_ raw: Data, _ head: Checkpoint, base: Bool = true) throws {
         for name in base ? ["base", "newest"] : ["newest"] { try db.rows("insert or replace into checkpoint(name, body) values (?, ?)", name, raw) }
     }
     /// Replaces the confirmed save. History after row `through` is kept and applied again. Without `through` nothing is kept.
     /// Returns false when a later decision no longer fits. Then both versions stay and the save needs a review.
     // @spec CLI-SYNC-007, CLI-SYNC-008, CLI-SAVE-009, CLI-TIME-009, CLI-TIME-012, CLI-TIME-015, CLI-TIME-016, CLI-TIME-017
-    func adopt(_ raw: Data, heard: Heard, through: Int?, trimmed: Int = 0, puttingAside: Bool = false, finishing: String? = nil) throws -> Bool {
+    func adopt(_ raw: Data, heard: Heard, through: Int?, trimmed: Int = 0, puttingAside: Bool = false, finishing: String? = nil, rewriting: Bool = false) throws -> Bool {
         try settle()
         let head = try JSONDecoder().decode(Checkpoint.self, from: raw), rules = try Self.rules(head.catalog.catalogId, db, environment), now = clock.continuous, server = heard.server + (now - heard.continuous)
         var tail = try through.map { try rows("where n > ? order by n", $0) } ?? [], mark = record.mark, continuous = record.continuous, gap = 0
+        if rewriting { for i in tail.indices { tail[i].entry.action = tail[i].entry.action.written(for: rules) } }
         let anchor = instant(head.anchor)
         if let anchor {
             let available = max(0, Int(server.timeIntervalSince(anchor).rounded(.down)))
@@ -485,6 +540,7 @@ actor Store {
             mark += Double(gap); continuous = now - max(0, server.timeIntervalSince(mark))
         } else if record.awaiting { mark = server; continuous = now }
         guard case .complete(var state) = try rules.run(head.state, tail.map(\.entry)) else {
+            if rewriting { return false }
             try commit { r in
                 try keep(raw, head, base: false)
                 try db.rows("update journal set upload = 'confirmed' where n <= ?", through!); try db.rows("delete from upload where last <= ?", through!)
@@ -503,7 +559,7 @@ actor Store {
             if let finishing { try db.rows("delete from request where kind = ?", finishing) }
             if puttingAside || (finishing == "restore" && decisions() > 0) { try putAside() }
             if let through { try db.rows("delete from journal where n <= ?", through); try db.rows("delete from upload where last <= ?", through) } else { try db.rows("delete from journal"); try db.rows("delete from upload") }
-            for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n) }
+            for t in tail { try db.rows("update journal set seconds = ? where n = ?", t.entry.deltaSeconds, t.n); if rewriting { try db.rows("update journal set action = ? where n = ?", compact(t.entry.action), t.n) } }
             if gap > 0 { try append(rest) }
             try keep(raw, head)
             if r.state.operations != state.operations { r.since = .init(tick: state.tick, operations: state.operations) }
@@ -549,6 +605,12 @@ actor Store {
         if instead { notices.append(.otherSaveFurther) }
     }
 
+    /// The rules that a confirmed save names and this device does not have yet.
+    func missing(_ raw: Data) throws -> CatalogRef? {
+        let ref = try JSONDecoder().decode(CatalogOnly.self, from: raw).catalog
+        return (try? Self.rules(ref.catalogId, db, environment)) == nil ? ref : nil
+    }
+    private struct CatalogOnly: Decodable { var catalog: CatalogRef }
     /// Keeps a downloaded catalog only if it is exactly the one the server named and this app can run it.
     // @spec CAT-DIST-005, CAT-DIST-006
     func install(_ ref: CatalogRef, _ body: Data) throws -> Bool {
@@ -559,6 +621,9 @@ actor Store {
         return true
     }
     func has(catalog id: String) throws -> Bool { try db.rows("select 1 from catalog where id = ?", id).first != nil }
+    /// Remembers that the cloud save needs a newer app, or that this one can read it again.
+    // @spec CLI-SYNC-035
+    func needs(build: Int?) throws { if record.neededBuild != build { try commit { r in r.neededBuild = build } } }
     func require(build: Int?) throws { if record.requiredBuild != build { try commit { r in r.requiredBuild = build } } }
     /// The position new rules can start from, once nothing is waiting to be confirmed.
     // @spec CAT-MIG-002, CAT-MIG-010, CAT-MIG-015
@@ -688,45 +753,22 @@ actor Store {
     /// Also returns the rules, so that another choice of levels can be shown without asking again.
     struct Look: Sendable { var generation: Int; var store: Store, number: Int, screen: Screen, rules: Rules, record: Record, confirmed: Bool }
     func look(_ batch: Batch) throws -> Look {
-        looks += 1
+        looks += 1; tell(project())
         return Look(generation: base?.position.generation ?? 0, store: self, number: looks, screen: try screen(batch), rules: rules, record: record, confirmed: confirmed)
     }
     private func screen(_ batch: Batch) throws -> Screen {
         let state = project(), status = status
-        let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog) }
-        var shown = notices + (step.map { [.stepReached($0)] } ?? [])
+        var shown = notices + (step.map { [.stepReached($0)] } ?? []) + (short.map { [$0.notice] } ?? [])
         if record.behind { shown.append(.connectToRestoreAwayTime) }
         if record.cannotSync { shown.append(.cannotSync) }
-        if let b = record.requiredBuild, b > environment.build { shown.append(.updateRequired(build: b)) }
+        let needed = max(record.requiredBuild ?? 0, record.neededBuild ?? 0), update = needed > environment.build
+        if update { shown.append(.updateRequired(build: needed)) }
         let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.purchases, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
-        let stage = MachineStage(of: state)
-        return Screen(saveId: record.saveId, state: state, panel: try Panel(state, rules, status, batch: batch), status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch,
+        let stage = MachineStage(of: state), hub = try Hub(state, rules, update: update)
+        var panel = try Panel(state, rules, status, batch: batch); panel.waiting = WaitingKey(hub, seen: record.seenChoice ?? 0 >= state.networks?.challengesDone.count ?? 0)
+        let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog, away: panel.longest) }
+        return Screen(saveId: record.saveId, state: state, panel: panel, status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch, hub: hub,
             zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog))
-    }
-}
-
-extension Store {
-    // @spec CLI-EDIT-014, CLI-EDIT-015, CLI-EDIT-016, CLI-EDIT-017, CLI-EDIT-018, CLI-EDIT-020
-    struct OrderBase: Equatable, Sendable {
-        let save: String, generation: Int, catalog: String, settings: OrderSettings, learned: [MachineState.Learned]
-        init(_ record: Record, _ generation: Int, _ rules: Rules) {
-            save = record.saveId; self.generation = generation; catalog = record.catalogId; settings = record.state.orders
-            if case let .skills(book) = rules.catalog {
-                let ids = book.tree.flatMap(\.places).joined().filter { $0.effects.contains { $0.raises == "orders" } }.map(\.item)
-                learned = record.state.skills.filter { ids.contains($0.item) }
-            } else { learned = [] }
-        }
-    }
-    func apply(_ orders: OrderSettings, _ expected: OrderBase) throws -> TapOutcome {
-        if record.state.orders == orders { return .saved }
-        guard record.state.knowsOrders(rules), expected == OrderBase(record, base?.position.generation ?? 0, rules) else {
-            return .refused("Review your changes before applying.")
-        }
-        // Only the order editor can retry this draft against a freshly reviewed base.
-        let previous = unsaved
-        let result = try tap(Move(kind: "setOrders", orders: orders))
-        if result == .notSaved { unsaved = previous }
-        return result
     }
 }
 
@@ -745,6 +787,13 @@ extension MachineState {
         guard boosted(s) == boosted(later) else { return false }
         s.tick = later.tick; s.cycles = later.cycles; s.operations = later.operations; s.cyclesRemainder = later.cyclesRemainder; s.opsRemainder = later.opsRemainder; s.away = later.away
         s.cores = later.cores; s.memory = later.memory; s.supplies = later.supplies; s.coolers = later.coolers; s.upgrades = later.upgrades; s.designs = later.designs
+        if var n = s.networks, let to = later.networks {
+            n.cores = to.cores; n.memory = to.memory; n.supplies = to.supplies; n.links = to.links; n.designs = to.designs
+            // Work goes on by itself. A job that ended or started is something else.
+            if n.tasks.running.map(\.startId) == to.tasks.running.map(\.startId) { n.tasks.running = to.tasks.running }
+            n.challenge?.done = to.challenge?.done ?? ""
+            s.networks = n
+        }
         return s == later
     }
 }
@@ -764,7 +813,7 @@ extension Store {
         #endif
         if try !actual.matches(offered) && !earlier() { return .refused(Brief.changed) }
         guard let price = actual.price, actual.available, actual.levels == offered.levels else { return actual.level == offered.level ? .refused(Brief.changed) : nil }
-        let result = try tap(Move(kind: "buy",item: actual.item.rawValue,quotedCost:price.exact,levels:record.state.stateVersion > 1 ? actual.levels : nil))
+        let result = try tap(Move(kind: "buy",item: actual.item.rawValue,quotedCost:price.exact,levels:record.state.stateVersion > 1 ? rules.levels(actual.count ?? String(actual.levels)) : nil))
         if result == .saved { recent = (recent + [machine]).suffix(8) }
         return result
     }

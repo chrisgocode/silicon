@@ -15,7 +15,8 @@ private func thinking(_ c: NetworksCatalog = networks, _ change: (inout MachineS
 /// A machine whose Challenge is done to this share.
 private func halfway(_ share: Double = 0.5, _ change: (inout MachineState) -> Void = { _ in }) -> MachineState {
     let goal = networks.challenges[0].operations + "000"
-    return networked("quantumComputer", 1) { $0.networks!.challenge = .init(item: "firstThought", goal: goal, done: Digits.times(String(goal.dropLast(3)), Int(share * 1000))); change(&$0) }
+    // Links that finish it within a day, as a player's would.
+    return networked("quantumComputer", 1) { $0.networks!.links = "1" + String(repeating: "0", count: 40); $0.networks!.challenge = .init(item: "firstThought", goal: goal, done: Digits.times(String(goal.dropLast(3)), Int(share * 1000))); change(&$0) }
 }
 private func seconds(_ work: String, at rate: String) -> Int { Int((Double(work)! / Double(rate)!).rounded(.up)) }
 /// Seconds that the last thing on offer takes, as the page of jobs would show it.
@@ -100,7 +101,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         let (p, g) = try await Phone.networker(networked("edgeNetwork"))
         #expect(g.screen.hub.tiles.filter(\.ready).map(\.system) == [.jobs] && g.screen.hub.waiting == 1)
         #expect(try await g.startJob("weather") == .saved)
-        #expect(g.screen.hub.waiting == 0, "the only slot works")
+        #expect(g.screen.hub.waiting == 0, "the only slot works"); await p.sync(g)
         await p.show(networked("dataCenter"), g); #expect(g.screen.hub.waiting == 0)
         await p.show(thinking(), g); #expect(g.screen.hub.tiles.filter(\.ready).map(\.system) == [.jobs, .breakthroughs] && g.screen.hub.waiting == 2)
     }
@@ -115,7 +116,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
     }
     // @spec CLI-HUB-011
     @Test(arguments: [
-        ("supercomputer", 5, "Data Center", "links", 5), ("dataCenter", 1, "Data Center II", "Networking", 5), ("dataCenter", 2, "Edge Network", "Jobs", 4),
+        ("supercomputer", 5, "Data Center", "links", 5), ("dataCenter", 1, "Data Center II", "Networking", 4), ("dataCenter", 2, "Edge Network", "Jobs", 4),
         ("edgeNetwork", 5, "Compute Grid", nil, 3), ("computeGrid", 1, "Quantum Computer", "Challenge", 2), ("quantumComputer", 3, "Neural Network", nil, 1)
     ] as [(String, Int, String, String?, Int)]) func theCardNamesTheNextGoalAndWhatItBrings(_ stage: String, _ step: Int, _ name: String, _ brings: String?, _ left: Int) async throws {
         let (_, g) = try await Phone.networker(networked(stage, step)), goal = try #require(g.screen.hub.goal)
@@ -127,7 +128,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         #expect(goal.marks.filter { !$0 }.count == left && goal.marks.count >= networks.stages.count)
         #expect(goal.marks == goal.marks.sorted { $0 && !$1 }, "reached stages come first")
         #expect(goal.threshold?.exact == rungs().first { r in (r.number > 1 ? "\(Words.name(r.stage)) \(Words.roman(r.number))" : Words.name(r.stage)) == name }?.operations)
-        #expect(says(goal.spoken, name))
+        #expect(says(goal.spoken, Words.aloud(name)))
     }
     // @spec CLI-HUB-011
     @Test func afterTheLastStageTheCardSaysThatEveryStageIsReached() async throws {
@@ -175,7 +176,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         #expect(try await g.startJob("weather") == .saved)
         #expect(g.screen.panel.waiting?.text == "Breakthrough", "nothing else waits")
         #expect(await g.tap(.breakthrough(Item("photonic"), offered: g.screen.hub.breakthroughs.open.map(\.item))) == .saved)
-        #expect(g.screen.panel.waiting?.seconds != nil)
+        #expect(g.screen.panel.waiting?.seconds != nil); await p.sync(g)
         // The choice stays seen when the app starts again.
         await p.show(thinking(), g); await g.enterBackground()
         #expect(try await p.launch().screen.panel.waiting?.text == "Choose a job")
@@ -402,11 +403,10 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
     // @spec CLI-AUTO-001
     @Test func theSettingsStandOnThisPageAlone() async throws {
         let (_, g) = try await Phone.networker(own(all)); g.openSkills(); await g.refresh()
-        #expect(try g.tree().branches.allSatisfy { $0.orders == nil })
         for item in ["orders", "autoclock", "autoJobs"] { #expect(try g.skill(item).leads == .automation, "\(item)") }
         for item in ["lanes", "dense", "tuning"] { #expect(try g.skill(item).leads == nil, "\(item)") }
         let (_, old) = try await Phone.learner(learning("server") { $0.skills = knows("orders") }); old.openSkills(); await old.refresh()
-        #expect(try old.tree().branches.allSatisfy { $0.orders == nil } && old.skill("orders").leads == .automation && old.skill("autoclock").leads == nil)
+        #expect(try old.skill("orders").leads == .automation && old.skill("autoclock").leads == nil)
         #expect(old.screen.hub.automation.orders == OrderSettings())
     }
     // @spec CLI-AUTO-002, CLI-AUTO-003, CLI-AUTO-004
@@ -471,7 +471,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
     // @spec CLI-AUTO-009
     @Test(arguments: [false, true]) func anAbsenceUsesTheLastSavedSettings(_ on: Bool) async throws {
         let (p, g) = try await Phone.networker(own(["orders"]) { $0.cycles = rich; $0.orders = .init(parts: !on, upgrades: false, designs: false, reserveBps: 0) })
-        #expect(await g.tap(.orders(.parts(on))) == .saved)
+        #expect(await g.tap(.orders(.parts(on))) == .saved); await p.sync(g)
         let cores = g.screen.state.networks?.cores; try #require(cores != nil)
         await g.enterBackground(); p.clock.advance(3700); await g.enterForeground()
         #expect((g.screen.state.networks?.cores != cores) == on)

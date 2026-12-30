@@ -3,7 +3,7 @@ import Foundation
 // The main screen under rule version 3, and all of it that rule 4 shares. Names come from the catalog and every number from the engine.
 extension Panel {
     // @spec CLI-UI-051, CLI-UI-052, CLI-UI-053, CLI-UI-059, CLI-UI-065, CLI-UI-067
-    init(_ s: MachineState, _ c: DesignsCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
+    init(_ s: MachineState, _ c: Goods, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
         let shop = try Shop(s, c, rules, batch), now = shop.output, extra = shop.extra, boost = extra.overclock, power = s.has(c.opening(.supply))
         self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) },
             overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), boost.seconds), finished: "Every stage is reached")
@@ -13,6 +13,7 @@ extension Panel {
         let percent = { (item: Item) in (now.shares.first { $0.item == item }?.bps ?? 0) / 100 }
         spoken["circuit"] = Words.circuit(now.shares)
 
+        longest = extra.away.seconds
         let designs = try shop.designs()
         // There is nothing to divide until the first upgrade opens.
         if c.upgrades.contains(where: { s.has($0.from) }) {
@@ -24,6 +25,8 @@ extension Panel {
             upgrades = try [Item.core, .memory].map { try shop.row($0).row }
             self.designs = designs
         }
+        // @spec CLI-JOB-019
+        if s.tasks.labSeconds > 0 { labTime = "\(span(s.tasks.labSeconds)) of lab time saved. The next project uses it." }
         labs = extra.labs ?? 1; projects = try c.research.filter { s.has($0.from) }.map { try Research($0, shop.machine, labs: labs) }
         if !projects.isEmpty { plan = PlanPanel(s, planFrom: c.planFrom, projects, full: s.running.count >= labs) }
         if c.owns(s, raising: "away") {
@@ -73,23 +76,23 @@ extension Panel {
     /// What a tap on one thing buys now, exactly as its row says it, without working out the rest of the screen.
     // @spec CLI-BUY-027
     static func offer(_ item: Item, _ s: MachineState, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws -> Upgrade? {
-        if let c = rules.catalog.shop { return try Shop(s, c, rules, batch).offer(item) }
+        if let c = rules.catalog.goods { return try Shop(s, c, rules, batch).offer(item) }
         let panel = try Panel(s, rules, status, batch: batch)
         return (panel.upgrades + panel.sections.flatMap(\.rows)).first { $0.item == item }
     }
 }
-extension DesignsCatalog {
+extension Goods {
     func owns(_ s: MachineState, raising: String) -> Bool {
-        upgrades.contains { $0.raises == raising && s.bonus(Item($0.item)) > 0 } || designs.contains { $0.raises == raising && s.level(Item($0.item)) > 0 } || research.contains { $0.raises == raising && s.studied($0.feature) > 0 }
+        upgrades.contains { $0.raises == raising && s.bonus(Item($0.item)) > 0 } || designs.contains { $0.effects.contains { $0.raises == raising } && s.level(Item($0.item)) > 0 } || research.contains { $0.raises == raising && s.studied($0.feature) > 0 }
     }
 }
 
 /// Everything one machine can buy, with prices and effects from the engine.
 private struct Shop {
-    let s: MachineState, c: DesignsCatalog, machine: Rules.Asked, batch: Batch, output: Rules.Quote.Output, extra: Rules.Quote.Extra
+    let s: MachineState, c: Goods, machine: Rules.Asked, batch: Batch, output: Rules.Quote.Output, extra: Rules.Quote.Extra
     var now: Rules.Quote.Rates { output.rates }
 
-    init(_ s: MachineState, _ c: DesignsCatalog, _ rules: Rules, _ batch: Batch) throws {
+    init(_ s: MachineState, _ c: Goods, _ rules: Rules, _ batch: Batch) throws {
         let present = try rules.present(s)
         guard let extra = present.extra else { throw EngineFailure(cause: "no present effects") }
         self.s = s; self.c = c; self.batch = s.has(c.opening(.supply)) ? batch : .one; self.extra = extra; output = present.output; machine = try rules.asking(s)
@@ -99,38 +102,42 @@ private struct Shop {
         if let d = c.designs.first(where: { $0.item == item.rawValue }) { return s.level(item) == 0 && s.has(d.from) && isOpen(d) ? try design(d) : nil }
         return PartGroup.allCases.contains { $0 != .designs && items($0).contains(item) } ? try row(item).row : nil
     }
-    private func isOpen(_ d: DesignsCatalog.Design) -> Bool { d.needs.allSatisfy { s.level(Item($0.item)) >= $0.count } }
-    // @spec CLI-UI-051, CLI-UI-067
+    private func isOpen(_ d: Goods.Design) -> Bool { d.needs.allSatisfy { Digits.atLeast(s.owned(Item($0.item)), $0.count) } }
+    /// Links are open, so what raises them or all production has a section of its own.
+    private var network: Bool { c.parts.contains { $0.item == Item.link.rawValue && s.has($0.from) } }
+    // @spec CLI-UI-051, CLI-UI-067, CLI-UI-127
     func items(_ group: PartGroup) -> [Item] {
-        let part = group.items[0], upgrades = c.upgrades.filter { PartGroup(raising: $0.raises) == group && s.has($0.from) }.map { Item($0.item) }
-        return (s.has(c.opening(part)) ? [part] : []) + upgrades
+        let part = group.items[0], upgrades = c.upgrades.filter { PartGroup(raising: $0.raises, network: network) == group && s.has($0.from) }.map { Item($0.item) }
+        return (c.parts.contains { $0.item == part.rawValue && s.has($0.from) } ? [part] : []) + upgrades
     }
-    private func offer(_ item: Item, _ levels: Int) throws -> Rules.Quote { try machine.offer(Move(kind: "buy", item: item.rawValue, levels: levels)) }
+    private func offer(_ item: Item, _ levels: String) throws -> Rules.Quote { try machine.offer(Move(kind: "buy", item: item.rawValue, levels: machine.rules.levels(levels))) }
     private func canPay(_ price: String?) -> Bool { price.map { Digits.atLeast(s.cycles, $0) } ?? false }
 
     /// The next milestone of a part that it can still reach.
     // @spec CLI-UI-058
     private func doubling(_ item: Item) -> Doubling? {
-        let count = s.level(item)
-        guard c.parts.contains(where: { $0.item == item.rawValue }), let at = c.milestones.first(where: { $0 > count }), at <= c.limit(item) else { return nil }
-        let from = c.milestones.last { $0 <= count } ?? 0, missing = at - count
-        return Doubling(at: at, missing: missing, share: Double(count - from) / Double(at - from), text: "Doubles at \(Words.grouped(String(at))), \(Words.grouped(String(missing))) to go")
+        let count = s.owned(item)
+        guard c.parts.contains(where: { $0.item == item.rawValue }), let at = c.milestones.first(where: { !Digits.atLeast(count, $0) }), Digits.atLeast(c.limit(item), at) else { return nil }
+        let from = c.milestones.last { Digits.atLeast(count, $0) } ?? "0", missing = Digits.subtract(at, count), size = { Double(Digits.subtract($0, from)) ?? 0 }
+        return Doubling(at: Digits.whole(at), missing: Digits.whole(missing), share: size(count) / size(at), text: "Doubles at \(Words.grouped(at)), \(Words.grouped(missing)) to go", goal: Words.count(at), left: Words.count(missing))
     }
     /// What a tap on a part or an upgrade buys, and whether one level of it can be paid now.
     // @spec CLI-UI-059, CLI-UI-060, CLI-UI-061, CLI-UI-074, CLI-UI-075
     func row(_ item: Item) throws -> (row: Upgrade, affordable: Bool) {
-        let left = c.limit(item) - s.level(item), doubles = doubling(item), isPart = c.parts.contains { $0.item == item.rawValue }
-        guard left > 0 else { return (row(item, Rules.Quote(), 1, nil), false) }
-        let one = try offer(item, 1), affordable = canPay(one.price)
-        let most = { affordable ? max(1, try machine.quote(Move(kind: "buy", item: item.rawValue, levels: 1)).most ?? 1) : 1 }
-        let levels = switch batch { case .one: 1; case .ten: min(10, left); case .hundred: min(100, left); case .next: try isPart ? doubles?.missing ?? most() : 1; case .max: try most() }
-        return (row(item, levels == 1 ? one : try offer(item, levels), levels, doubles), affordable)
+        let left = Digits.subtract(c.limit(item), s.owned(item)), doubles = doubling(item), isPart = c.parts.contains { $0.item == item.rawValue }
+        guard left != "0" else { return (row(item, Rules.Quote(), "1", nil), false) }
+        let one = try offer(item, "1"), affordable = canPay(one.price)
+        let most = { affordable ? try machine.quote(Move(kind: "buy", item: item.rawValue, levels: machine.rules.levels(1))).most.flatMap { $0 == "0" ? nil : $0 } ?? "1" : "1" }
+        let next = { c.milestones.first { !Digits.atLeast(s.owned(item), $0) }.map { Digits.subtract($0, s.owned(item)) } }
+        let levels = switch batch { case .one: "1"; case .ten: Digits.least("10", left); case .hundred: Digits.least("100", left); case .next: try isPart ? doubles == nil ? most() : next()! : "1"; case .max: try most() }
+        return (row(item, levels == "1" ? one : try offer(item, levels), levels, doubles), affordable)
     }
-    private func row(_ item: Item, _ q: Rules.Quote, _ levels: Int, _ doubles: Doubling?) -> Upgrade {
-        let upgrade = c.upgrades.first { $0.item == item.rawValue }, name = upgrade?.name ?? Words.name(item.rawValue), level = s.level(item)
+    private func row(_ item: Item, _ q: Rules.Quote, _ count: String, _ doubles: Doubling?) -> Upgrade {
+        let levels = Digits.whole(count), upgrade = c.upgrades.first { $0.item == item.rawValue }, name = upgrade?.name ?? Words.name(item.rawValue), level = s.level(item)
         let gives = upgrade.map { $0.compounds == true ? Words.tidy($0.points(levels)) : $0.points(levels) } ?? 0
-        let has = upgrade.flatMap(worth), start = ["\(name), level \(Words.grouped(String(level)))."] + [has, doubles?.text].compactMap { $0.map { $0 + "." } }
-        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", gives), raises: upgrade?.raises ?? item.rawValue), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
+        let has = upgrade.flatMap(worth), start = ["\(name), level \(Words.grouped(s.owned(item)))."] + [has, doubles?.text].compactMap { $0.map { $0 + "." } }
+        let whole = machine.rules.countsInText
+        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", gives), raises: upgrade?.raises ?? item.rawValue, owned: whole ? Amount(s.owned(item)) : nil, count: whole ? count : nil), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
             Words.about(upgrade?.raises ?? "", gives)
         }
     }
@@ -141,7 +148,7 @@ private struct Shop {
         guard points > 0, !["awaySeconds", "overclockSeconds"].contains(u.raises) else { return nil }
         if ["partPrices", "researchTime"].contains(u.raises) { return "\(Words.percent(points)) less now" }
         if u.raises != "levels" {
-            let stronger = c.upgrades.filter { $0.raises == "levels" }.map { s.bonus(Item($0.item)) } + s.designs.filter { d in c.designs.contains { $0.item == d.item && $0.raises == "levels" } }.map(\.bonus) + s.research.filter { p in c.research.contains { $0.feature == p.feature && $0.raises == "levels" } }.map(\.bonusBps)
+            let stronger = c.upgrades.filter { $0.raises == "levels" }.map { s.bonus(Item($0.item)) } + s.built.compactMap { d in zip(c.effects(d.item), d.bonuses).first { $0.0.raises == "levels" }?.1 } + s.research.filter { p in c.research.contains { $0.feature == p.feature && $0.raises == "levels" } }.map(\.bonusBps)
             for bonus in stronger { points += points * bonus / 10_000 }
         }
         if u.compounds == true, points >= 10_000 { return "×\(Words.factor(Words.tidy(points) + 10_000)) now" }
@@ -159,15 +166,21 @@ private struct Shop {
     }
     /// A design as it stands in a list, without a price.
     // @spec CLI-UI-054, CLI-UI-056, CLI-UI-063, CLI-UI-066
-    private func shown(_ d: DesignsCatalog.Design) -> Upgrade {
-        let item = Item(d.item), level = s.level(item), about = Words.about(d.raises, d.bonus, d.grows), growing = d.grows.map { Growing(now: extra.bonus(item), most: $0.most, with: Words.counted($0.with)) }
-        let needs = level > 0 ? [] : d.needs.map { Need(item: Item($0.item), count: $0.count, owned: s.level(Item($0.item))) }
+    private func shown(_ d: Goods.Design) -> Upgrade {
+        let item = Item(d.item), level = s.level(item), about = Words.about(d.effects), grows = d.effects.compactMap(\.grows).first
+        let growing: Growing? = grows.map { Growing(now: extra.bonus(item), most: $0.most, with: Words.counted($0.with)) }, whole = machine.rules.countsInText
+        let needs: [Need] = level > 0 ? [] : d.needs.map { n in
+            let have = s.owned(Item(n.item))
+            var need = Need(item: Item(n.item), count: Digits.whole(n.count), owned: Digits.whole(have))
+            if whole { need.wanted = Words.telling(n.count, from: have); need.has = Words.telling(have, from: n.count) }
+            return need
+        }
         let spoken = ["\(d.name). \(about)."] + [growing.map { $0.text + "." }].compactMap { $0 } + (needs.isEmpty ? [] : ["Needs \(Words.list(needs.map(\.text)))."])
-        return Upgrade(item: item, level: level, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: spoken.joined(separator: " "), name: d.name, about: about, needs: needs, growing: growing, brief: Brief.about(d.raises, d.bonus, d.grows), raises: d.raises)
+        return Upgrade(item: item, level: level, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: spoken.joined(separator: " "), name: d.name, about: about, needs: needs, growing: growing, brief: Brief.about(d.effects), raises: d.effects[0].raises)
     }
-    private func design(_ d: DesignsCatalog.Design) throws -> Upgrade {
+    private func design(_ d: Goods.Design) throws -> Upgrade {
         var row = shown(d); row.needs = []
-        return finish(row, try offer(row.item, 1), raises: d.raises, start: ["\(d.name). \(row.about!)."] + [row.growing.map { $0.text + "." }].compactMap { $0 }) { row.about! }
+        return finish(row, try offer(row.item, "1"), raises: d.effects[0].raises, start: ["\(d.name). \(row.about!)."] + [row.growing.map { $0.text + "." }].compactMap { $0 }) { row.about! }
     }
 
     /// Adds the price and what the purchase changes. `otherwise` describes an entry that changes nothing on this machine yet, such as stronger upgrades before the first one is bought.
@@ -185,11 +198,11 @@ private struct Shop {
             // Something that strengthens upgrades may only touch those that work while away or in Overclock.
             if row.effect == nil && row.gain == nil { row.effect = ["away", "overclock"].lazy.compactMap { Effect($0, extra, after) }.first { !$0.isEmpty } }
         }
-        let grown = c.designs.filter { d in d.grows != nil && s.level(Item(d.item)) > 0 && after.bonus(Item(d.item)) > extra.bonus(Item(d.item)) }.map { Words.raised($0.raises) }
+        let grown = c.designs.filter { d in d.effects.contains { $0.grows != nil } && s.level(Item(d.item)) > 0 && after.bonus(Item(d.item)) > extra.bonus(Item(d.item)) }.map { Words.raised($0.effects[0].raises) }
         if !grown.isEmpty { row.strengthens = Words.list(grown.enumerated().filter { i, name in grown.firstIndex(of: name) == i }.map(\.element)) }
         if row.gain == nil && row.effect == nil && row.about == nil { row.about = otherwise() }
         row.price = Amount(price); row.available = canPay(price); row.change = operations; row.rateAfter = Amount(milli: rates.operationsMilli)
-        words.append("Costs \(price) Cycles\(batch != .one && !c.designs.contains { $0.item == row.item.rawValue } ? " for \(Words.levels(row.levels))" : "").")
+        words.append("Costs \(price) Cycles\(batch != .one && !c.designs.contains { $0.item == row.item.rawValue } ? " for \(row.count.map(Words.levels) ?? Words.levels(row.levels))" : "").")
         if let gain = row.gain { words.append(gain.spoken) } else if let effect = row.effect { words.append(effect.text(exact: true) + ".") }
         if let strengthens = row.strengthens { words.append("Also strengthens \(strengthens).") }
         if !row.available { words.append("You need more Cycles.") }
@@ -199,8 +212,9 @@ private struct Shop {
 }
 
 extension PartGroup {
+    /// `network` is on once links are open. Without them, what raises all production stands beside Power.
     // @spec CLI-UI-067
-    init(raising: String) { self = ["core", "operations"].contains(raising) ? .compute : ["memory", "cycles"].contains(raising) ? .memory : .power }
+    init(raising: String, network: Bool = false) { self = ["core", "operations"].contains(raising) ? .compute : ["memory", "cycles"].contains(raising) ? .memory : network && ["link", "production"].contains(raising) ? .network : .power }
 }
 extension Research {
     /// `labs` is how many projects can run at once.
@@ -242,7 +256,7 @@ extension Growing {
     public var text: String { "Now \(Words.percent(now))" + (most.map { now >= $0 ? ", which is the most" : ", at most \(Words.percent($0))" } ?? ", and grows with \(with)") }
 }
 extension Need {
-    public var text: String { "\(Words.grouped(String(count))) \(Words.counted(item.rawValue)), you own \(Words.grouped(String(owned)))" }
+    public var text: String { "\(wanted?.spoken ?? Words.grouped(String(count))) \(Words.counted(item.rawValue)), you own \(has?.spoken ?? Words.grouped(String(owned)))" }
 }
 
 extension Words {
@@ -259,11 +273,11 @@ extension Words {
         return (percent >= 1 ? percent.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US"))) : percent.formatted(.number.precision(.significantDigits(1...3)).locale(Locale(identifier: "en_US")))) + "%"
     }
     /// What a design counts, in the plural.
-    static func counted(_ what: String) -> String { ["core": "cores", "memory": "memory banks", "supply": "power supplies", "research": "research levels", "designs": "designs", "skills": "skills"][what] ?? name(what) }
-    static func one(_ what: String) -> String { ["core": "core", "memory": "memory bank", "supply": "power supply", "research": "research level", "designs": "design", "skills": "skill"][what] ?? name(what) }
+    static func counted(_ what: String) -> String { ["core": "cores", "memory": "memory banks", "supply": "power supplies", "link": "links", "research": "research levels", "designs": "designs", "skills": "skills"][what] ?? name(what) }
+    static func one(_ what: String) -> String { ["core": "core", "memory": "memory bank", "supply": "power supply", "link": "link", "research": "research level", "designs": "design", "skills": "skill"][what] ?? name(what) }
     /// The part or number that something raises, where a row names it.
     static func raised(_ raises: String) -> String {
-        ["core": "Core", "memory": "Memory", "supply": "Power", "production": "all production", "operations": "Operations", "cycles": "Cycles", "away": "income while away", "overclock": "Overclock", "overclockLength": "Overclock", "partPrices": "lower part prices", "researchTime": "faster research", "levels": "upgrades"][raises] ?? name(raises)
+        ["core": "Core", "memory": "Memory", "supply": "Power", "link": "Network", "production": "all production", "operations": "Operations", "cycles": "Cycles", "away": "income while away", "overclock": "Overclock", "overclockLength": "Overclock", "partPrices": "lower part prices", "researchTime": "faster research", "levels": "upgrades"][raises] ?? name(raises)
     }
     /// One level of a project.
     // @spec CLI-UI-066
@@ -275,7 +289,7 @@ extension Words {
         case "overclockSeconds": "\(span(bps)) more Overclock"
         case "overclock": "+\(percent(bps)) Overclock strength"
         case "overclockLength": "+\(percent(bps)) Overclock time"
-        case "supply", "core", "memory": "+\(percent(bps)) \(raised(raises).lowercased())"
+        case "supply", "core", "memory", "link": "+\(percent(bps)) \(raised(raises).lowercased())"
         case "production": "+\(percent(bps)) production"
         default: "+\(percent(bps)) \(raised(raises))"
         }
@@ -288,6 +302,11 @@ extension Words {
         case "core": "Cores make \(times.map { $0 + " much" } ?? more + " more")"
         case "memory": "Memory makes \(times.map { $0 + " much" } ?? more + " more")"
         case "supply": "Power makes \(times.map { $0 + " much" } ?? more + " more")"
+        case "link": "Links make \(times.map { $0 + " much" } ?? more + " more")"
+        case "taskSlots": "\(grouped(String(bonus + 1))) jobs run at once"
+        case "taskPay": "Jobs pay \(times.map { $0 + " much" } ?? more + " more")"
+        case "taskWork": "Jobs are done \(times.map { $0.replacing(" as", with: "") + " faster" } ?? more + " faster")"
+        case "autoTasks": "The next job starts by itself while you are away"
         case "production": "Production is \(times.map { $0 + " high" } ?? more + " higher")"
         case "operations": "Production of Operations is \(times.map { $0 + " high" } ?? more + " higher")"
         case "cycles": "Production of Cycles is \(times.map { $0 + " high" } ?? more + " higher")"
@@ -309,17 +328,46 @@ extension Words {
         guard let g = grows else { return what }
         return what + (g.every == 1 ? " for each \(one(g.with))" : " for every \(grouped(String(g.every))) \(counted(g.with))") + (g.most.map { ", up to \(percent($0))" } ?? "")
     }
+    /// Whether an entry gives more in a new list than in the old one, or than what the player has of it.
+    static func stronger(_ new: [SkillsCatalog.Effect], _ old: [SkillsCatalog.Effect], _ bonuses: [Int]?) -> Bool {
+        zip(new, zip(old, bonuses ?? old.map(\.bonus))).contains { now, then in
+            let (before, has) = then
+            guard now.raises == before.raises else { return true }
+            if ["orders", "autoOverclock"].contains(now.raises) ? now.bonus < has : now.bonus > has { return true }
+            guard let a = before.grows, let b = now.grows else { return false }
+            return b.every < a.every || a.most != nil && b.most ?? .max > a.most!
+        } || new.count > old.count
+    }
+    /// Several effects in one line. What raises two parts by the same factor names them together.
+    // @spec CLI-UI-129
+    static func about(_ effects: [SkillsCatalog.Effect]) -> String {
+        let parts = ["core": "cores", "memory": "memory", "supply": "power", "link": "links"], named = effects.compactMap { parts[$0.raises] }
+        if effects.count > 1, named.count == effects.count, Set(effects.map(\.bonus)).count == 1, effects.allSatisfy({ $0.grows == nil }) {
+            let all = list(named)
+            return all.prefix(1).uppercased() + all.dropFirst() + " make " + (effects[0].bonus >= 10_000 ? "\(factor(effects[0].bonus + 10_000)) times as much" : "\(percent(effects[0].bonus)) more")
+        }
+        return effects.map { about($0.raises, $0.bonus, $0.grows) }.enumerated().map { $0 == 0 ? $1 : $1.prefix(1).lowercased() + $1.dropFirst() }.joined(separator: ", and ")
+    }
+    /// A count in the short form, or with every digit if the short form of another number would look the same.
+    // @spec CLI-UI-126
+    static func telling(_ count: String, from other: String) -> Amount {
+        let a = Amount(count)
+        return count != other && a.short == Amount(other).short ? Amount(short: grouped(count), exact: count) : a
+    }
+    /// Every digit while somebody would count them, and the short form after that.
+    static func count(_ n: String) -> String { n.count < 10 ? grouped(n) : Amount(n).short }
+    static func levels(_ n: String) -> String { n == "1" ? "1 level" : "\(grouped(n)) levels" }
     /// What a new list with the same rules brings to a machine that was on the old one.
     /// The last four add what only rules with skills have. `lost` says that `more` names something that is gone.
     // @spec CAT-MIG-016
-    static func news(_ a: DesignsCatalog, _ was: MachineState, _ b: DesignsCatalog, _ s: MachineState, further: Catalog.Milestone?, new skills: [String] = [], stronger known: [String] = [], more: [String] = [], lost: Bool = false) -> [String] {
+    static func news(_ a: Goods, _ was: MachineState, _ b: Goods, _ s: MachineState, further: Catalog.Milestone?, new skills: [String] = [], stronger known: [String] = [], more: [String] = [], lost: Bool = false) -> [String] {
         let owned = Set(a.upgrades.map(\.item) + a.designs.map(\.item) + a.research.map(\.feature) + a.parts.map(\.item))
         let new = (b.upgrades.map { ($0.item, $0.name) } + b.designs.map { ($0.item, $0.name) } + b.research.map { ($0.feature, $0.name) }).filter { !owned.contains($0.0) }.map(\.1) + skills
         // A bonus once bought never falls, so only what it was worth on this device counts.
         let upgrades = b.upgrades.filter { u in guard u.compounds != true else { return false }; let i = Item(u.item), n = min(was.level(i) > 0 ? was.level(i) : s.level(i), u.limit); return n > 0 && (was.level(i) > 0 ? was.bonus(i) : n * (a.upgrades.first { $0.item == u.item }?.bonus ?? .max / n)) < n * u.bonus }.map(\.name)
         let designs = b.designs.filter { d in
             guard s.level(Item(d.item)) > 0, let old = a.designs.first(where: { $0.item == d.item }) else { return false }
-            return (was.designs.first { $0.item == d.item }?.bonus ?? old.bonus) < d.bonus || (old.grows.map { o in d.grows.map { $0.every < o.every || o.most != nil && $0.most ?? .max > o.most! } ?? false } ?? false)
+            return stronger(d.effects, old.effects, was.built.first { $0.item == d.item }?.bonuses)
         }.map(\.name)
         let projects = b.research.filter { p in let n = min(was.studied(p.feature) > 0 ? was.studied(p.feature) : s.studied(p.feature), p.limit); return n > 0 && (was.research.first { $0.feature == p.feature }?.bonusBps ?? n * (a.research.first { $0.feature == p.feature }?.bonusBps ?? .max / n)) < n * p.bonusBps }.map(\.name)
         // @spec CAT-MIG-023

@@ -551,7 +551,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
                 var kept = x.state.skills
                 for skill in x.state.skills.reversed() where dice.chance(60) { if let book = x.game.rules?.catalog, case .skills(let c) = book, let places = c.tree.first(where: { $0.places.joined().contains { $0.item == skill.item } })?.places, let at = places.firstIndex(where: { $0.contains { $0.item == skill.item } }), !places.dropFirst(at + 1).joined().contains(where: { k in kept.contains { $0.item == k.item } }) { kept.removeAll { $0.item == skill.item } } }
                 if x.state.rebuild, !kept.isEmpty { _ = await x.game.tap(.swap(kept.map { Item($0.item) }, quoted: kept.reduce(0) { $0 + $1.cost })) }
-            case 15: if x.state.skills.contains(where: { $0.item == "orders" }) { x.game.change(orders: .init(parts: dice.chance(50), upgrades: dice.chance(50), designs: dice.chance(50), reserveBps: dice.pick(OrdersPanel.reserves))) }
+            case 15: if x.state.skills.contains(where: { $0.item == "orders" }) { _ = await x.game.tap(.orders(dice.pick([.parts(dice.chance(50)), .upgrades(dice.chance(50)), .designs(dice.chance(50)), .reserve(dice.pick(OrdersPanel.reserves))]))) }
             default: try await x.settle(2)
             }
         }

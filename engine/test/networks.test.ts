@@ -87,7 +87,7 @@ describe('rule version 5', () => {
     }))
     expect(under('The Networking branch', 'Place, cost').map(r => ({ place: numbers(r[0]!)[0], cost: numbers(r[0]!)[1], opened: r[1] === 'the branch' ? 0 : Number(r[1]), name: r[2], effects: r[3]!.split(', ').map((raises, i) => [raises, numbers(r[4]!)[i]]) })))
       .toEqual(networks.tree[4]!.places.flatMap((p, i) => p.map(s => ({ place: i + 1, cost: s.cost, opened: networks.tree[4]!.after![i], name: s.name, effects: s.effects.map(e => [e.raises, e.bonus]) }))))
-    expect(under('Skills that become stronger', 'Skill|Raises').map(r => [r[0], r[1], numbers(r[2]!)[0], numbers(r[3]!)[0]])).toEqual(['twin', 'autopilot', 'quick'].map(item => [skillOf(item).name, skillOf(item).effects[0]!.raises, K.skillOf(item, gentle).effects[0]!.bonus, skillOf(item).effects[0]!.bonus]))
+    expect(under('Skills that become stronger', 'Skill|Raises').map(r => [r[0], r[1], numbers(r[2]!)[0], numbers(r[3]!)[0]])).toEqual(['twin', 'planes', 'autopilot', 'quick'].map(item => [skillOf(item).name, skillOf(item).effects[0]!.raises, K.skillOf(item, gentle).effects[0]!.bonus, skillOf(item).effects[0]!.bonus]))
     // Jobs, the Challenge and what it brings.
     const kinds = networks.tasks.kinds, of = (length: string, pays: string) => kinds.filter(k => k.length === length && k.pays === pays).map(k => k.name), share = (t: string) => Math.round(Number(t.replace('%', '')) * 100)
     expect(under('Jobs', 'Length|Work').map(r => ({ length: r[0]!.toLowerCase(), seconds: numbers(r[1]!)[0], cyclesBps: share(r[2]!), labBps: share(r[3]!) }))).toEqual(networks.tasks.lengths)

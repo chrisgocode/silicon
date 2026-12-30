@@ -207,7 +207,7 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         #expect(try g.picture().labs == [true, false])
         for stage in early where stage > .transistor {
             let ink = drawing(stage) { $0.labs = [true, false] }.still(), first = ink.filter { $0.subject == .lab(0) }, second = ink.filter { $0.subject == .lab(1) }
-            #expect(!first.isEmpty && first.allSatisfy { if case .dashed = $0.style { false } else { $0.layer == .output } }, "\(stage)")
+            #expect(!first.isEmpty && first.allSatisfy { if case .dashed = $0.style { false } else { $0.layer == .lab } }, "\(stage)")
             #expect(!second.isEmpty && second.allSatisfy { if case .dashed = $0.style { true } else { false } }, "\(stage)")
         }
     }
@@ -300,11 +300,16 @@ private extension Game { func picture() throws -> Picture { try #require(screen.
         #expect(!edges(true).isEmpty && edges(true).allSatisfy { $0 == 1 })
         #expect(edges(false).contains { $0 < 1 }, "otherwise the pulses would not stand out")
     }
+    // Pins: the picture shows two labs and the last six designs (client, The living machine).
     // @spec CLI-PIC-042
-    @Test func theBusiestPictureIsAFullSupercomputer() {
-        let p = Picture.busiest
-        #expect(p.stage == .supercomputer && p.overclock && p.labs == [true, true] && p.marks.count == 23 && p.coolers == 1 && p.pulses == 1)
-        #expect(p.places.count == 3 && p.places.values.allSatisfy { $0.count == $0.of })
+    @Test func theBusiestPictureHasTheMostSteps() {
+        let p = Picture.busiest, steps = { (p: Picture) in
+            // Drawn anew for each frame: three strokes for each line with pulses, and the light of each place at work.
+            p.still().reduce(0) { n, ink in switch (ink.subject, ink.style) { case (.other, _): n; case (_, .line): n + 3; case (.place, _), (.lab, _): n + 1; default: n } }
+        }, others = MachineStage.allCases.map { Picture.full($0, lines: 6, coolers: 1, labs: [true, true], marks: Array(repeating: .metal, count: $0 < .dataCenter ? 23 : 6), overclock: true) }
+        #expect(others.allSatisfy { steps($0) <= steps(p) }, "\(others.map { "\($0.stage) \(steps($0))" })")
+        #expect(p.overclock && p.labs == [true, true] && p.marks.count == 6 && p.coolers == 1 && p.pulses == 1)
+        #expect(p.places.count == 4 && p.places.values.allSatisfy { $0.count == $0.of })
     }
 }
 

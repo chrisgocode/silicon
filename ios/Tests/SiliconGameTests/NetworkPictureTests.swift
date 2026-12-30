@@ -135,7 +135,7 @@ private func area(_ b: Box) -> Double { b.width * b.height }
     }
     // @spec CLI-PIC-064
     @Test func voiceOverHearsTheLinks() async throws {
-        let (p, g) = try await Phone.networker(networked("dataCenter")), spoken = try #require(g.screen.panel.spoken["picture"]), share = try #require(g.screen.panel.sections.last).share
+        let (p, g) = try await Phone.networker(networked("dataCenter")), spoken = try #require(g.screen.panel.spoken["picture"]), share = try #require(g.screen.panel.sections.first { $0.section == .network }).share
         #expect(says(spoken, "Data Center", "links, \(share)%") || says(spoken, "links", "\(share)%", Amount("2000000000000").spoken), "\(spoken)")
         await p.show(networked("supercomputer"), g)
         #expect(!says(g.screen.panel.spoken["picture"], "link")); #expect(try picture(g).lines.count == 3)

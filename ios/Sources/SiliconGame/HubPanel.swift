@@ -1,0 +1,252 @@
+import Foundation
+
+// Works out what the Hub shows. The engine gives every number, and the catalog the names and what opens what.
+
+/// Jobs that finished together, with what they paid. Cycles are in thousandths.
+struct Paid: Sendable, Equatable {
+    var count = 0, name = "", cycles = "0", lab = 0, insights = 0, kept = false
+    mutating func add(_ e: Rules.Effect, _ rules: Rules) {
+        count += 1; name = rules.catalog.name(e.targetId); cycles = Digits.plus(cycles, e.cyclesMilli ?? "0"); lab += e.labSeconds ?? 0
+    }
+    private var earned: String? { cycles == "0" ? nil : Amount(milli: Digits.subtract(cycles, Digits.under(cycles, 1000))).short }
+    /// For a return, such as "9 jobs · 6.3 Qid · 5 hr of lab time". Their Insights stand with those of the steps.
+    // @spec CLI-TIME-024
+    var text: String { ([count == 1 ? "1 job" : "\(count) jobs", earned] + [lab == 0 ? nil : "\(span(lab)) of lab time"]).compactMap { $0 }.joined(separator: " · ") }
+    /// For the message line while the app is open.
+    // @spec CLI-JOB-008, CLI-JOB-017, CLI-JOB-019
+    var message: String { ([count == 1 ? name : "\(count) jobs", earned.map { "+" + $0 + " Cycles" }, lab == 0 ? nil : "\(span(lab)) of lab time" + (kept ? " kept" : ""), insights == 0 ? nil : Words.insights(insights)]).compactMap { $0 }.joined(separator: " · ") }
+}
+
+extension NetworksCatalog {
+    /// Everything beside goods and skills that has a name.
+    var listed: [(item: String, name: String)] { tasks.kinds.map { ($0.item, $0.name) } + challenges.map { ($0.item, $0.name) } + breakthroughs.map { ($0.item, $0.name) } }
+}
+
+/// One machine and the pages of its Hub.
+private struct Desk {
+    let s: MachineState, c: NetworksCatalog, rules: Rules, machine: Rules.Asked, n: MachineState.Networks
+    /// Production and jobs without Overclock, because one ends after seconds.
+    let normal: String, tasks: Rules.Quote.Extra.Tasks
+
+    init(_ s: MachineState, _ c: NetworksCatalog, _ rules: Rules) throws {
+        guard let n = s.networks else { throw EngineFailure(cause: "no networks") }
+        var calm = s; calm.boost = nil; calm.cooldownUntil = 0
+        let now = try rules.present(calm)
+        self.s = s; self.c = c; self.rules = rules; self.n = n; machine = try rules.asking(s)
+        normal = now.output.rates.operationsMilli; tasks = now.extra?.tasks ?? .init(slots: 1, pay: 1_000_000, work: 1_000_000)
+    }
+
+    // MARK: Jobs
+
+    private var opened: Bool { s.has(c.tasks.from) }
+    /// Seconds until the work is done. The engine adds at least what finishes the job within its length.
+    // @spec CLI-JOB-006
+    func left(_ r: MachineState.Networks.Running) -> Int {
+        let work = Digits.over1M(normal, tasks.work), least = Digits.up(r.size, r.seconds)
+        return Digits.over(Digits.subtract(r.size, r.done), Digits.atLeast(work, least) ? work : least) ?? r.seconds
+    }
+    private func share(_ done: String, _ all: String) -> Double { min(1, max(0, (Double(done) ?? 0) / max(1, Double(all) ?? 1))) }
+    private func kind(_ item: String) -> NetworksCatalog.Kind? { c.tasks.kinds.first { $0.item == item } }
+    /// `pay` is in thousandths of a Cycle or of a second.
+    // @spec CLI-JOB-002
+    private func pays(_ kind: NetworksCatalog.Kind?, _ pay: String) -> String {
+        kind?.pays == "labTime" ? "\(span(Digits.whole(pay) / 1000)) of lab time" : Amount(milli: Digits.subtract(pay, Digits.under(pay, 1000))).short + " Cycles"
+    }
+    /// The kind of each length that was done least often and does not run.
+    // @spec CLI-JOB-002, CLI-JOB-009
+    private var onOffer: [NetworksCatalog.Kind] {
+        let times = { (k: NetworksCatalog.Kind) in n.tasks.finished.first { $0.item == k.item }?.count ?? 0 }
+        return c.tasks.lengths.compactMap { l in c.tasks.kinds.filter { k in k.length == l.length && !n.tasks.running.contains { $0.item == k.item } }.min { times($0) < times($1) } }
+    }
+    // @spec CLI-JOB-001, CLI-JOB-004, CLI-JOB-007
+    func jobs() throws -> JobsPage {
+        guard opened else { return JobsPage(closed: "Jobs pay Cycles, Insights or lab time and open with \(Words.name(c.tasks.from)).") }
+        let running = n.tasks.running.map { r in
+            let k = kind(r.item), seconds = left(r), pay = pays(k, Digits.over1M(r.pay, tasks.pay)), name = k?.name ?? Words.name(r.item)
+            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay)
+        }
+        let free = max(0, tasks.slots - running.count)
+        let offers = try onOffer.compactMap { k -> JobOffer? in
+            let q = try machine.quote(Move(kind: "startTask", item: k.item))
+            guard let pay = q.pay, let seconds = q.seconds else { return nil }
+            let insights = n.tasks.finished.contains { $0.item == k.item } ? nil : q.insights ?? k.insights, text = pays(k, pay)
+            return JobOffer(item: Item(k.item), name: k.name, seconds: seconds, pay: pay, pays: text, insights: insights, busy: free == 0,
+                spoken: "\(k.name). At most \(Words.span(seconds)). Pays \(text)" + (insights.map { " and \(Words.insights($0))" } ?? "") + "." + (free == 0 ? " No slot is free." : ""))
+        }
+        let kinds = c.tasks.kinds.map { k in
+            let done = n.tasks.finished.first { $0.item == k.item }?.count ?? 0
+            return JobKind(item: Item(k.item), name: k.name, done: done, spoken: done == 0 ? "\(k.name), not done yet" : "\(k.name), done \(done == 1 ? "once" : "\(done) times")")
+        }
+        return JobsPage(slots: running + (0..<free).map { _ in JobSlot(spoken: "This slot is free.") }, offers: offers, kinds: kinds)
+    }
+    // @spec CLI-HUB-003, CLI-HUB-005, CLI-HUB-008
+    private func tile(_ page: JobsPage) -> HubTile {
+        guard page.closed == nil else { return closed(.jobs, Words.name(c.tasks.from)) }
+        let ready = page.slots.contains { $0.item == nil }
+        guard let first = n.tasks.running.min(by: { left($0) < left($1) }) else { return HubTile(system: .jobs, name: "Jobs", line: "Choose one", ready: true, spoken: "Jobs, ready. Choose one.") }
+        let time = left(first)
+        return HubTile(system: .jobs, name: "Jobs", line: span(time), share: share(first.done, first.size), ready: ready, spoken: "Jobs\(ready ? ", ready" : ""). \(kind(first.item)?.name ?? "A job") ends in \(Words.span(time)).")
+    }
+    private func closed(_ system: HubSystem, _ opens: String) -> HubTile { HubTile(system: system, name: system.name, line: opens, closed: true, spoken: "\(system.name), closed. Opens with \(opens).") }
+
+    // MARK: Challenge and Breakthroughs
+
+    private var undone: NetworksCatalog.Challenge? { c.challenges.first { !n.challengesDone.contains($0.item) } }
+    // @spec CLI-JOB-010, CLI-JOB-011
+    func challenge() -> ChallengePage {
+        guard let one = c.challenges.first(where: { $0.item == n.challenge?.item }) ?? undone ?? c.challenges.last else { return ChallengePage() }
+        var page = ChallengePage(name: one.name, done: undone == nil)
+        page.faster = ["Each job you finish adds \(Words.percent(one.taskBps))", "Overclock works \(c.tasks.overclock) times as fast"]
+        page.leads = c.breakthroughs.filter { $0.from == one.item }.map { Item($0.item) }
+        if let r = n.challenge { page.share = share(r.done, r.goal); page.seconds = Digits.over(Digits.subtract(r.goal, r.done), normal) } else if page.done { page.share = 1 }
+        if n.challenge == nil, n.challengesDone.isEmpty, !s.has(one.from) { page.closed = "A Challenge is one great calculation that ends with a Breakthrough and opens with \(Words.name(one.from))." }
+        return page
+    }
+    // @spec CLI-HUB-006
+    private func tile(_ page: ChallengePage) -> HubTile {
+        if page.closed != nil { return closed(.challenge, Words.name(undone?.from ?? "")) }
+        if page.done { return HubTile(system: .challenge, name: "Challenge", line: "Done", spoken: "Challenge. \(page.name) is done.") }
+        guard n.challenge != nil else { let next = Words.name(undone?.from ?? ""); return HubTile(system: .challenge, name: "Challenge", line: next, spoken: "Challenge. The next one opens with \(next).") }
+        let line = page.seconds.map(span) ?? "Running"
+        return HubTile(system: .challenge, name: "Challenge", line: line, share: page.share, spoken: "Challenge. \(page.name), \(Int(page.share * 100))% done" + (page.seconds.map { ", \(Words.span($0)) left." } ?? "."))
+    }
+    private var offered: [NetworksCatalog.Breakthrough] { n.challengesDone.count > n.breakthroughs.count ? c.breakthroughs.filter { b in n.challengesDone.contains(b.from) && !n.breakthroughs.contains { $0.item == b.item } } : [] }
+    // @spec CLI-JOB-012, CLI-JOB-013, CLI-JOB-015
+    func breakthroughs() throws -> BreakthroughsPage {
+        let later = undone.map { "Comes with \($0.name)" } ?? "Comes with a later update"
+        func row(_ b: NetworksCatalog.Breakthrough) -> BreakthroughRow { let about = Words.about(b.effects); return BreakthroughRow(item: Item(b.item), name: b.name, about: about, spoken: "\(b.name). \(about).") }
+        var page = BreakthroughsPage(); let offered = offered
+        page.open = try offered.map { b in
+            var r = row(b); r.changes = Change.all(try machine.quote(Move(kind: "chooseBreakthrough", item: b.item))).filter { $0.before != $0.after }
+            r.question = "\(b.name)? " + (undone == nil ? "A later update brings the next choice." : "The others come back with the next Challenge.")
+            r.spoken += r.changes.map { " \($0.text)." }.joined()
+            return r
+        }
+        page.chosen = c.breakthroughs.filter { b in n.breakthroughs.contains { $0.item == b.item } }.map(row)
+        page.others = c.breakthroughs.filter { b in !offered.contains(b) && !n.breakthroughs.contains { $0.item == b.item } }.map { b in var r = row(b); r.next = later; r.spoken += " \(later)."; return r }
+        if n.challengesDone.isEmpty { page.closed = "Breakthroughs make the machine stronger for good, and every finished Challenge lets you choose one." }
+        return page
+    }
+    private func tile(_ page: BreakthroughsPage) -> HubTile {
+        if page.closed != nil { return closed(.breakthroughs, "First Challenge") }
+        if !page.open.isEmpty { return HubTile(system: .breakthroughs, name: "Breakthroughs", line: "Choose one", ready: true, spoken: "Breakthroughs, ready. Choose one.") }
+        let line = "\(page.chosen.count) of \(c.breakthroughs.count)"
+        return HubTile(system: .breakthroughs, name: "Breakthroughs", line: line, spoken: "Breakthroughs. \(line) chosen.")
+    }
+    func hub() throws -> Hub {
+        var hub = Hub(); hub.jobs = try jobs(); hub.challenge = challenge(); hub.breakthroughs = try breakthroughs()
+        hub.tiles = [tile(hub.jobs), tile(hub.challenge), tile(hub.breakthroughs)]
+        return hub
+    }
+}
+extension HubSystem { public var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() } }
+
+extension Hub {
+    /// `update` says that the active rules need a newer app.
+    // @spec CLI-HUB-002, CLI-HUB-004, CLI-HUB-010, CLI-HUB-013
+    init(_ s: MachineState, _ rules: Rules, update: Bool) throws {
+        if case .networks(let c) = rules.catalog, s.networks != nil { self = try Desk(s, c, rules).hub() } else {
+            self.init()
+            let line = update ? "After an app update" : "After next sync", way = update ? "come with an app update" : "come with the next sync"
+            tiles = [HubSystem.jobs, .challenge, .breakthroughs].map { HubTile(system: $0, name: $0.name, line: line, closed: true, spoken: "\($0.name), closed. \(line).") }
+            jobs.closed = "Jobs pay Cycles, Insights or lab time and \(way)."
+            challenge.closed = "Challenges are great calculations that end with a Breakthrough and \(way)."
+            breakthroughs.closed = "Breakthroughs make the machine stronger for good and \(way)."
+        }
+        automation = AutomationPage(s, rules)
+        let on = automation.idle == nil, line = automation.closed != nil ? "Skills" : on ? "On" : "Off"
+        tiles.append(HubTile(system: .automation, name: "Automation", line: line, closed: automation.closed != nil, spoken: automation.closed != nil ? "Automation, closed. Opens with Skills." : "Automation, \(line.lowercased())."))
+        goal = HubGoal(s, rules.catalog)
+    }
+}
+extension AutomationPage {
+    // @spec CLI-AUTO-001, CLI-AUTO-002, CLI-AUTO-003, CLI-AUTO-004, CLI-AUTO-005, CLI-AUTO-011, CLI-HUB-007
+    init(_ s: MachineState, _ rules: Rules) {
+        self.init()
+        let kinds: [(AutomationRow.Kind, String, String)] = [(.orders, "orders", "Orders"), (.nextJob, "autoTasks", "Next job"), (.overclock, "autoOverclock", "Overclock")]
+        if let g = rules.catalog.growth {
+            let skills = Skills(s: s, c: g, rules: rules)
+            rows = kinds.compactMap { kind, raises, name in
+                let all = g.skills.filter { $0.effects.contains { $0.raises == raises } }
+                guard let first = all.first else { return nil }
+                guard all.contains(where: { s.knows($0.item) }) else { return AutomationRow(kind: kind, name: name, line: "Needs \(first.name)", needs: .init(item: Item(first.item), name: first.name)) }
+                let every = { (n: Int) in n == 3600 ? "Every hour" : "Every \(span(n))" }
+                let line = switch kind { case .orders: every(skills.interval(raises) ?? 3600) + " while away"; case .nextJob: "Starts while away"; case .overclock: every(skills.interval(raises) ?? 3600) + " while away" }
+                return AutomationRow(kind: kind, name: name, line: line)
+            }
+            let ready = rows, has = { (kind: AutomationRow.Kind) in ready.contains { $0.kind == kind && $0.needs == nil } }
+            if has(.orders) { orders = s.orders }
+            if has(.nextJob) { nextJob = s.tasks.auto }
+            if orders.map({ $0.parts || $0.upgrades || $0.designs }) == true || nextJob == true || has(.overclock) { return }
+        }
+        idle = "The machine does nothing by itself."
+        if !rows.contains(where: { $0.needs == nil }) { closed = "The machine works by itself while you are away once you learn a skill for it." }
+    }
+}
+extension HubGoal {
+    // @spec CLI-HUB-011
+    init?(_ s: MachineState, _ c: Rulebook) {
+        guard !c.stages.isEmpty else { return nil }
+        // Every machine starts as a transistor, which is no stage of the rules.
+        let marks = ([true] + c.stages.map { s.has($0.feature) }).sorted { $0 && !$1 }, reached = "\(marks.filter { $0 }.count) of \(marks.count) stages reached."
+        var name = "", brings = "", operations: String?
+        if let g = c.growth {
+            let doors = g.tree.compactMap { b in g.gate(b, s).map { (b.name, $0.name) } }
+            if let r = g.ladder.dropFirst(s.steps).first(where: { r in r.number == 1 || doors.contains { $0.1 == r.name } }) {
+                name = r.number > 1 ? r.name : Words.name(r.stage); operations = r.operations
+                brings = r.number > 1 ? "Opens \(doors.first { $0.1 == r.name }!.0)" : c.brings(r.stage)
+            }
+        } else if let next = c.next(s) { name = Words.name(next.feature); operations = next.operations; brings = c.brings(next.feature) }
+        guard let operations else { self.init(name: "Every stage is reached", threshold: nil, share: 1, brings: "", marks: marks, spoken: "Every stage is reached."); return }
+        let p = Progress(.init(feature: name, operations: operations), s.operations)
+        self.init(name: name, threshold: p.threshold, share: p.share, brings: brings, marks: marks, spoken: "Next: \(Words.aloud(name)) at \(Words.goal(operations)) Operations. \(brings). \(reached)")
+    }
+}
+extension Rulebook {
+    /// The one thing that a stage brings: a system or a section, or its production factor.
+    // @spec CLI-HUB-011
+    func brings(_ stage: String) -> String {
+        if let n = networks {
+            if n.tasks.from == stage { return "Opens Jobs" }
+            if n.challenges.contains(where: { $0.from == stage }) { return "Opens a Challenge" }
+        }
+        if let part = goods?.parts.first(where: { $0.from == stage }) { return part.item == Item.link.rawValue ? "Opens links" : "Opens \(Words.part(Item(part.item)))" }
+        let speed = stages.first { $0.feature == stage }?.speed ?? 1
+        return speed > 1 ? "\(speed)× production" : "Opens \(opens(stage).first ?? "new designs")"
+    }
+}
+extension WaitingKey {
+    /// `seen` says that the player has looked at the open choice.
+    // @spec CLI-HUB-014
+    init?(_ hub: Hub, seen: Bool) {
+        guard hub.jobs.closed == nil, !hub.jobs.slots.isEmpty else { return nil }
+        let choice = !hub.breakthroughs.open.isEmpty, first = hub.jobs.slots.filter { $0.item != nil }.min { $0.seconds ?? 0 < $1.seconds ?? 0 }
+        if choice && !seen || choice && !hub.jobs.slots.contains(where: { $0.item == nil }) { self.init(system: .breakthroughs, text: "Breakthrough", seconds: nil, spoken: "Hub. A Breakthrough can be chosen.") }
+        else if hub.jobs.slots.contains(where: { $0.item == nil }) { self.init(system: .jobs, text: "Choose a job", seconds: nil, spoken: "Hub. Choose a job.") }
+        else if let first, let left = first.seconds { self.init(system: .jobs, text: span(left), seconds: left, spoken: "Hub. \(first.name ?? "A job") ends in \(Words.span(left)).") } else { return nil }
+    }
+}
+extension OrderSettings {
+    // @spec CLI-AUTO-006
+    func with(_ change: OrderChange) -> OrderSettings {
+        var o = self
+        switch change { case .parts(let on): o.parts = on; case .upgrades(let on): o.upgrades = on; case .designs(let on): o.designs = on; case .reserve(let bps): o.reserveBps = bps }
+        return o
+    }
+}
+extension FreshKeys {
+    static let rest = 0.5
+}
+extension Digits {
+    /// The part of a whole number below `unit`, which is a power of ten.
+    static func under(_ a: String, _ unit: Int) -> String { trim(String(a.suffix(String(unit).count - 1))) }
+    /// Times a factor in millionths, rounded down.
+    static func over1M(_ a: String, _ factor: Int) -> String { trim(String(times(a, factor).dropLast(6))) }
+    /// Divided by a small number, rounded up.
+    static func up(_ a: String, _ n: Int) -> String {
+        var out: [UInt8] = [], rest = 0
+        for d in a.utf8 { rest = rest * 10 + Int(d) - 48; out.append(UInt8(48 + rest / n)); rest %= n }
+        let floor = trim(String(decoding: out, as: UTF8.self))
+        return rest == 0 ? floor : plus(floor, "1")
+    }
+}

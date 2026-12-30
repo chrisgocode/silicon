@@ -588,15 +588,16 @@ A skill with two effects can be learned as soon as one of them has something to 
 
 ### Skills that become stronger
 
-Three of the older choices were uneven: with the same strengths as before, one side ended the era up to three days sooner. networks.1 raises the weak sides.
+Three of the older choices were uneven: with the same strengths as before, one side ended the era up to three days sooner. networks.1 raises the weak sides. Power planes rises too, because Server and Supercomputer open earlier here and it would otherwise delay the end by just under 10%.
 
 | Skill | Raises | Before | networks.1 |
 |---|---|---|---|
 | Twin machine | production | 10,000 | 25,000 |
+| Power planes | supply | 27,500 | 30,000 |
 | Autopilot | production | 5,000 | 12,000 |
 | Quick studies | researchTime | 5,000 | 7,500 |
 
-No skill becomes weaker. A player who learned one of the three gets the new strength when the save moves to networks.1. With these numbers, taking the other side of any one choice, or of all of them, changes the length of the era by at most 7%.
+No skill becomes weaker. A player who learned one of the four gets the new strength when the save moves to networks.1. With these numbers, taking the other side of any one choice, or of all of them, changes the length of the era by at most 7%.
 
 ### Jobs
 

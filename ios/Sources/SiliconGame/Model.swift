@@ -40,21 +40,27 @@ public struct MachineState: Codable, Sendable, Equatable {
     public var networks: Networks?
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal }
+    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, challengesDone, breakthroughs }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stateVersion = try c.decode(Int.self, forKey: .stateVersion); tick = try c.decode(Int.self, forKey: .tick)
         cycles = try c.decode(String.self, forKey: .cycles); operations = try c.decode(String.self, forKey: .operations)
         cyclesRemainder = try c.decode(Int.self, forKey: .cyclesRemainder); opsRemainder = try c.decode(Int.self, forKey: .opsRemainder)
-        cores = try c.decode(Int.self, forKey: .cores); memory = try c.decode(Int.self, forKey: .memory)
+        if stateVersion < 5 { cores = try c.decode(Int.self, forKey: .cores); memory = try c.decode(Int.self, forKey: .memory) } else {
+            var n = Networks()
+            n.cores = try c.decode(String.self, forKey: .cores); n.memory = try c.decode(String.self, forKey: .memory); n.supplies = try c.decode(String.self, forKey: .supplies); n.links = try c.decode(String.self, forKey: .links)
+            n.designs = try c.decode([Networks.Given].self, forKey: .designs); n.tasks = try c.decode(Networks.Tasks.self, forKey: .tasks); n.challenge = try c.decodeIfPresent(Networks.Challenge.self, forKey: .challenge)
+            n.challengesDone = try c.decode([String].self, forKey: .challengesDone); n.breakthroughs = try c.decode([Networks.Given].self, forKey: .breakthroughs)
+            networks = n
+        }
         away = try c.decodeIfPresent(Absence.self, forKey: .away); cooldownUntil = try c.decode(Int.self, forKey: .cooldownUntil)
         boost = try c.decodeIfPresent(Boost.self, forKey: .boost); job = try c.decodeIfPresent(Job.self, forKey: .job); unlocks = try c.decode([Unlock].self, forKey: .unlocks)
         if stateVersion < 2 {
             researchLevel = try c.decode(Int.self, forKey: .researchLevel); researchBonusBps = try c.decode(Int.self, forKey: .researchBonusBps); repeatCeiling = try c.decodeIfPresent(String.self, forKey: .repeatCeiling)
         } else {
             speed = try c.decode(String.self, forKey: .speed); priceLevel = try c.decode(String.self, forKey: .priceLevel)
-            supplies = try c.decode(Int.self, forKey: .supplies)
-            if stateVersion < 3 { coolers = try c.decode(Int.self, forKey: .coolers) } else { designs = try c.decode([Built].self, forKey: .designs) }
+            if stateVersion < 5 { supplies = try c.decode(Int.self, forKey: .supplies) }
+            if stateVersion < 3 { coolers = try c.decode(Int.self, forKey: .coolers) } else if stateVersion < 5 { designs = try c.decode([Built].self, forKey: .designs) }
             upgrades = try c.decode([Installed].self, forKey: .upgrades); research = try c.decode([Studied].self, forKey: .research); plan = try c.decodeIfPresent(Plan.self, forKey: .plan)
             guard stateVersion > 3 else { return }
             jobs = try c.decode([Job].self, forKey: .jobs); steps = try c.decode(Int.self, forKey: .steps); insights = try c.decode(Int.self, forKey: .insights); skills = try c.decode([Learned].self, forKey: .skills)
@@ -64,13 +70,18 @@ public struct MachineState: Codable, Sendable, Equatable {
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(stateVersion, forKey: .stateVersion); try c.encode(tick, forKey: .tick); try c.encode(cycles, forKey: .cycles); try c.encode(operations, forKey: .operations)
-        try c.encode(cyclesRemainder, forKey: .cyclesRemainder); try c.encode(opsRemainder, forKey: .opsRemainder); try c.encode(cores, forKey: .cores); try c.encode(memory, forKey: .memory)
+        try c.encode(cyclesRemainder, forKey: .cyclesRemainder); try c.encode(opsRemainder, forKey: .opsRemainder)
+        if let n = networks {
+            try c.encode(n.cores, forKey: .cores); try c.encode(n.memory, forKey: .memory); try c.encode(n.supplies, forKey: .supplies); try c.encode(n.links, forKey: .links)
+            try c.encode(n.designs, forKey: .designs); try c.encode(n.tasks, forKey: .tasks); try c.encodeIfPresent(n.challenge, forKey: .challenge)
+            try c.encode(n.challengesDone, forKey: .challengesDone); try c.encode(n.breakthroughs, forKey: .breakthroughs)
+        } else { try c.encode(cores, forKey: .cores); try c.encode(memory, forKey: .memory) }
         try c.encodeIfPresent(away, forKey: .away); try c.encode(cooldownUntil, forKey: .cooldownUntil); try c.encodeIfPresent(boost, forKey: .boost); try c.encodeIfPresent(job, forKey: .job); try c.encode(unlocks, forKey: .unlocks)
         if stateVersion < 2 {
             try c.encode(researchLevel, forKey: .researchLevel); try c.encode(researchBonusBps, forKey: .researchBonusBps); try c.encodeIfPresent(repeatCeiling, forKey: .repeatCeiling)
         } else {
-            try c.encode(speed, forKey: .speed); try c.encode(priceLevel, forKey: .priceLevel); try c.encode(supplies, forKey: .supplies)
-            if stateVersion < 3 { try c.encode(coolers, forKey: .coolers) } else { try c.encode(designs, forKey: .designs) }
+            try c.encode(speed, forKey: .speed); try c.encode(priceLevel, forKey: .priceLevel); if networks == nil { try c.encode(supplies, forKey: .supplies) }
+            if stateVersion < 3 { try c.encode(coolers, forKey: .coolers) } else if networks == nil { try c.encode(designs, forKey: .designs) }
             try c.encode(upgrades, forKey: .upgrades); try c.encode(research, forKey: .research); try c.encodeIfPresent(plan, forKey: .plan)
             guard stateVersion > 3 else { return }
             try c.encode(jobs, forKey: .jobs); try c.encode(steps, forKey: .steps); try c.encode(insights, forKey: .insights); try c.encode(skills, forKey: .skills)
@@ -86,7 +97,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -126,7 +137,16 @@ public struct SkillsCatalog: Codable, Sendable, Equatable {
     public struct Stage: Codable, Sendable, Equatable { public var feature: String, operations: String, speed: Int, prices: Int, insights: Int, steps: [Step] }
     public struct Effect: Codable, Sendable, Equatable { public var raises: String, bonus: Int, grows: DesignsCatalog.Growth? }
     public struct Skill: Codable, Sendable, Equatable { public var item: String, name: String, cost: Int, effects: [Effect] }
-    public struct Branch: Codable, Sendable, Equatable { public var branch: String, name: String, places: [[Skill]] }
+    public struct Branch: Codable, Sendable, Equatable { public var branch: String, name: String, places: [[Skill]]
+        /// Only from rule 5 on: the step that opens the branch, and for each place the number of the place that opens it, counted from 1, and 0 for the first.
+        public var from: String? = nil, after: [Int]? = nil
+        /// The place that opens this one. Nil for the first.
+        func opener(of place: Int) -> Int? { after.map { $0[place] == 0 ? nil : $0[place] - 1 } ?? (place == 0 ? nil : place - 1) }
+        /// The places that lead to this one, from the first one down to its own.
+        func way(to place: Int) -> [Int] { (opener(of: place).map { way(to: $0) } ?? []) + [place] }
+        /// Whether two places grow out of the same one.
+        var splits: Bool { let openers = places.indices.compactMap(opener); return Set(openers).count < openers.count }
+    }
     public var catalogId: String, ruleVersion: Int, stateVersion: Int, minimumBuild: Int, startCycles: String, awaySeconds: Int, boost: Catalog.Boost, milestones: [Int]
     public var parts: [MachinesCatalog.Part], upgrades: [DesignsCatalog.Upgrade], designs: [DesignsCatalog.Design], research: [DesignsCatalog.Project], planFrom: String, stages: [Stage]
     /// The skill that opens research plans. Without it every machine has them.
@@ -137,30 +157,35 @@ public struct SkillsCatalog: Codable, Sendable, Equatable {
 
 /// One published catalog under any rule version. The rest of the app asks it what a machine has open and what comes next.
 enum Rulebook: Decodable, Sendable, Equatable {
-    case foundation(Catalog), machines(MachinesCatalog), designs(DesignsCatalog), skills(SkillsCatalog)
+    case foundation(Catalog), machines(MachinesCatalog), designs(DesignsCatalog), skills(SkillsCatalog), networks(NetworksCatalog)
     private enum Key: String, CodingKey { case ruleVersion }
     init(from decoder: any Decoder) throws {
         self = switch try decoder.container(keyedBy: Key.self).decode(Int.self, forKey: .ruleVersion) {
         case ..<2: .foundation(try Catalog(from: decoder))
         case 2: .machines(try MachinesCatalog(from: decoder))
         case 3: .designs(try DesignsCatalog(from: decoder))
-        default: .skills(try SkillsCatalog(from: decoder))
+        case 4: .skills(try SkillsCatalog(from: decoder))
+        default: .networks(try NetworksCatalog(from: decoder))
         }
     }
-    var catalogId: String { switch self { case .foundation(let c): c.catalogId; case .machines(let c): c.catalogId; case .designs(let c): c.catalogId; case .skills(let c): c.catalogId } }
-    var minimumBuild: Int { switch self { case .foundation(let c): c.minimumBuild; case .machines(let c): c.minimumBuild; case .designs(let c): c.minimumBuild; case .skills(let c): c.minimumBuild } }
-    var ruleVersion: Int { switch self { case .foundation(let c): c.ruleVersion; case .machines(let c): c.ruleVersion; case .designs(let c): c.ruleVersion; case .skills(let c): c.ruleVersion } }
-    /// Parts, upgrades, designs and projects, which rules 3 and 4 list in the same way.
-    var shop: DesignsCatalog? { switch self { case .foundation, .machines: nil; case .designs(let c): c; case .skills(let c): c.shop } }
+    var catalogId: String { switch self { case .foundation(let c): c.catalogId; case .machines(let c): c.catalogId; case .designs(let c): c.catalogId; case .skills(let c): c.catalogId; case .networks(let c): c.catalogId } }
+    var minimumBuild: Int { switch self { case .foundation(let c): c.minimumBuild; case .machines(let c): c.minimumBuild; case .designs(let c): c.minimumBuild; case .skills(let c): c.minimumBuild; case .networks(let c): c.minimumBuild } }
+    var ruleVersion: Int { switch self { case .foundation(let c): c.ruleVersion; case .machines(let c): c.ruleVersion; case .designs(let c): c.ruleVersion; case .skills(let c): c.ruleVersion; case .networks(let c): c.ruleVersion } }
+    /// Parts, upgrades, designs and projects, which all rules from 3 on list in the same way.
+    var goods: Goods? { switch self { case .foundation, .machines: nil; case .designs(let c): Goods(c); case .skills(let c): Goods(c); case .networks(let c): Goods(c) } }
+    /// Steps and skills, which rules 4 and 5 share.
+    var growth: Growth? { switch self { case .foundation, .machines, .designs: nil; case .skills(let c): Growth(c); case .networks(let c): Growth(c) } }
+    var networks: NetworksCatalog? { if case .networks(let c) = self { c } else { nil } }
     /// The stages of these rules that a machine has reached, in their order.
     func stages(_ s: MachineState) -> [String] { stages.map(\.feature).filter { s.has($0) } }
     /// Rule 1 has goals but no stages.
-    var stages: [MachinesCatalog.Stage] { switch self { case .foundation: []; case .machines(let c): c.stages; case .designs, .skills: shop!.stages } }
-    var projects: [String] { switch self { case .foundation(let c): [c.research.feature]; case .machines(let c): c.research.map(\.feature); case .designs, .skills: shop!.research.map(\.feature) } }
+    var stages: [MachinesCatalog.Stage] { switch self { case .foundation: []; case .machines(let c): c.stages; case .designs, .skills, .networks: goods!.stages } }
+    var projects: [String] { switch self { case .foundation(let c): [c.research.feature]; case .machines(let c): c.research.map(\.feature); case .designs, .skills, .networks: goods!.research.map(\.feature) } }
     /// From rule 3 on a catalog names what it sells. Everything else has its name in the app.
     // @spec CLI-UI-066
     func name(_ id: String) -> String {
-        guard let c = shop else { return Words.name(id) }
+        guard let c = goods else { return Words.name(id) }
+        if let extra = networks?.listed.first(where: { $0.item == id }) { return extra.name }
         return c.upgrades.first { $0.item == id }?.name ?? c.designs.first { $0.item == id }?.name ?? c.research.first { $0.feature == id }?.name ?? Words.name(id)
     }
     /// The first goal this machine has not reached.
@@ -177,8 +202,8 @@ enum Rulebook: Decodable, Sendable, Equatable {
         switch self {
         case .foundation: return nil
         case .machines(let c): return s.has(c.cooler.from) ? ("Coolers", s.coolers < c.cooler.limit) : nil
-        case .designs, .skills:
-            let open = shop!.upgrades.filter { $0.raises == "awaySeconds" && s.has($0.from) }, left = open.first { s.level(Item($0.item)) < $0.limit }
+        case .designs, .skills, .networks:
+            let open = goods!.upgrades.filter { $0.raises == "awaySeconds" && s.has($0.from) }, left = open.first { s.level(Item($0.item)) < $0.limit }
             return (left ?? open.first).map { ($0.name, left != nil) }
         }
     }
@@ -186,7 +211,7 @@ enum Rulebook: Decodable, Sendable, Equatable {
     var goals: [Catalog.Milestone] {
         switch self {
         case .foundation(let c): [.init(feature: c.research.feature, operations: c.research.unlock)] + c.milestones
-        case .machines, .designs, .skills: stages.map { .init(feature: $0.feature, operations: $0.operations) }
+        case .machines, .designs, .skills, .networks: stages.map { .init(feature: $0.feature, operations: $0.operations) }
         }
     }
 }
@@ -197,28 +222,63 @@ extension MachinesCatalog {
         return parts.first { $0.item == item.rawValue }?.from ?? upgrades.first { $0.item == item.rawValue }?.from
     }
 }
-extension DesignsCatalog {
+/// What rules 3 to 5 sell. Counts are whole numbers in text, because those of rule 5 pass what an Int holds.
+struct Goods: Sendable, Equatable {
+    struct Part: Sendable, Equatable { var item: String, rate: Int, limit: String, from: String? }
+    struct Design: Sendable, Equatable { var item: String, name: String, from: String?, needs: [NetworksCatalog.Need], effects: [SkillsCatalog.Effect] }
+    var ruleVersion: Int, milestones: [String], parts: [Part], upgrades: [DesignsCatalog.Upgrade], designs: [Design], research: [DesignsCatalog.Project], planFrom: String, stages: [MachinesCatalog.Stage]
+
+    private init(_ version: Int, _ milestones: [Int], _ parts: [MachinesCatalog.Part], _ upgrades: [DesignsCatalog.Upgrade], _ designs: [DesignsCatalog.Design], _ research: [DesignsCatalog.Project], _ planFrom: String, _ stages: [MachinesCatalog.Stage]) {
+        self.init(ruleVersion: version, milestones: milestones.map(String.init), parts: parts.map { Part(item: $0.item, rate: $0.rate, limit: String($0.limit), from: $0.from) }, upgrades: upgrades,
+            designs: designs.map { d in Design(item: d.item, name: d.name, from: d.from, needs: d.needs.map { .init(item: $0.item, count: String($0.count)) }, effects: [.init(raises: d.raises, bonus: d.bonus, grows: d.grows)]) }, research: research, planFrom: planFrom, stages: stages)
+    }
+    private init(ruleVersion: Int, milestones: [String], parts: [Part], upgrades: [DesignsCatalog.Upgrade], designs: [Design], research: [DesignsCatalog.Project], planFrom: String, stages: [MachinesCatalog.Stage]) {
+        self.ruleVersion = ruleVersion; self.milestones = milestones; self.parts = parts; self.upgrades = upgrades; self.designs = designs; self.research = research; self.planFrom = planFrom; self.stages = stages
+    }
+    init(_ c: DesignsCatalog) { self.init(c.ruleVersion, c.milestones, c.parts, c.upgrades, c.designs, c.research, c.planFrom, c.stages) }
+    init(_ c: SkillsCatalog) { self.init(c.ruleVersion, c.milestones, c.parts, c.upgrades, c.designs, c.research, c.planFrom, c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices) }) }
+    init(_ c: NetworksCatalog) {
+        self.init(ruleVersion: c.ruleVersion, milestones: c.milestones, parts: c.parts.map { Part(item: $0.item, rate: $0.rate, limit: $0.limit, from: $0.from) }, upgrades: c.upgrades,
+            designs: c.designs.map { Design(item: $0.item, name: $0.name, from: $0.from, needs: $0.needs, effects: $0.effects) }, research: c.research, planFrom: c.planFrom, stages: c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices) })
+    }
+}
+/// Steps, Insights and skills, which rules 4 and 5 list in the same way.
+struct Growth: Sendable, Equatable {
+    var goods: Goods, stages: [SkillsCatalog.Stage], planSkill: String?, tree: [SkillsCatalog.Branch], networks: NetworksCatalog?
+    init(_ c: SkillsCatalog) { goods = Goods(c); stages = c.stages; planSkill = c.planSkill; tree = c.tree }
+    init(_ c: NetworksCatalog) {
+        goods = Goods(c); stages = c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices, insights: $0.insights, steps: $0.steps) }; planSkill = c.planSkill; networks = c
+        tree = c.tree.map { .init(branch: $0.branch, name: $0.name, places: $0.places, from: $0.from, after: $0.after) }
+    }
+    var skills: [SkillsCatalog.Skill] { tree.flatMap { $0.places.joined() } }
+    /// The skill that opens research plans, if they need one.
+    var plans: SkillsCatalog.Skill? { planSkill.flatMap { id in skills.first { $0.item == id } } }
+    var ladder: [SkillsCatalog.Rung] { SkillsCatalog.ladder(stages) }
+    /// How the step that opens a branch is called, such as dataCenter.2, and whether the machine has not reached it.
+    func gate(_ b: SkillsCatalog.Branch, _ s: MachineState) -> (name: String, closed: Bool)? {
+        guard let from = b.from else { return nil }
+        let part = from.split(separator: "."), number = part.count > 1 ? Int(part[1]) ?? 1 : 1, all = ladder
+        guard let i = all.firstIndex(where: { $0.stage == part[0] && $0.number == number }) else { return nil }
+        return (all[i].number > 1 ? all[i].name : Words.name(all[i].stage), s.steps <= i)
+    }
+}
+extension Goods {
     /// What each part, upgrade and design needs before it can be bought. Nil means from the start.
     func opening(_ item: Item) -> String? {
         parts.first { $0.item == item.rawValue }?.from ?? upgrades.first { $0.item == item.rawValue }?.from ?? designs.first { $0.item == item.rawValue }?.from
     }
-    func limit(_ item: Item) -> Int { parts.first { $0.item == item.rawValue }?.limit ?? upgrades.first { $0.item == item.rawValue }?.limit ?? 1 }
+    func limit(_ item: Item) -> String { parts.first { $0.item == item.rawValue }?.limit ?? upgrades.first { $0.item == item.rawValue }.map { String($0.limit) } ?? "1" }
+    func effects(_ design: String) -> [SkillsCatalog.Effect] { designs.first { $0.item == design }?.effects ?? [] }
 }
 extension SkillsCatalog {
-    /// The skill that opens research plans, if they need one.
-    var plans: Skill? { planSkill.flatMap { id in tree.flatMap(\.places).joined().first { $0.item == id } } }
-    /// The same list without steps and skills. The whole part of the screen that sells things is the one of rule 3.
-    var shop: DesignsCatalog {
-        .init(catalogId: catalogId, ruleVersion: ruleVersion, stateVersion: stateVersion, minimumBuild: minimumBuild, startCycles: startCycles, awaySeconds: awaySeconds, boost: boost, milestones: milestones,
-            parts: parts, upgrades: upgrades, designs: designs, research: research, planFrom: planFrom, stages: stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices) })
-    }
     /// One step of the list that runs through all stages. A stage is the first of its own steps, and `of` counts them.
     struct Rung: Equatable {
         var stage: String, number: Int, of: Int, operations: String, insights: Int
         /// How it is called once it is reached, such as Adder II.
         var name: String { Words.name(stage) + (of > 1 ? " " + Words.roman(number) : "") }
     }
-    var ladder: [Rung] {
+    var ladder: [Rung] { Self.ladder(stages) }
+    static func ladder(_ stages: [Stage]) -> [Rung] {
         stages.flatMap { s in ([.init(operations: s.operations, insights: s.insights)] + s.steps).enumerated().map { Rung(stage: s.feature, number: $0 + 1, of: s.steps.count + 1, operations: $1.operations, insights: $1.insights) } }
     }
 }
@@ -230,17 +290,30 @@ extension MachineState {
     var spendable: Int { max(0, insights - skills.reduce(0) { $0 + $1.cost }) }
     /// A stage once reached stays reached, whatever its threshold becomes.
     func has(_ stage: String?) -> Bool { stage == nil || unlocks.contains { $0.feature == stage } }
+    /// The level of an upgrade, 1 for a built design, or the number of a part as far as an Int holds it.
     func level(_ item: Item) -> Int {
         switch item {
-        case .core: cores
-        case .memory: memory
-        case .supply: supplies
+        case .core, .memory, .supply, .link: Digits.whole(owned(item))
         case .cooler where stateVersion < 3: coolers
-        default: upgrades.first { $0.item == item.rawValue }?.level ?? (designs.contains { $0.item == item.rawValue } ? 1 : 0)
+        default: upgrades.first { $0.item == item.rawValue }?.level ?? (built.contains { $0.item == item.rawValue } ? 1 : 0)
         }
     }
+    /// The same without a limit.
+    // @spec CLI-UI-126
+    func owned(_ item: Item) -> String {
+        switch item {
+        case .core: networks?.cores ?? String(cores)
+        case .memory: networks?.memory ?? String(memory)
+        case .supply: networks?.supplies ?? String(supplies)
+        case .link: networks?.links ?? "0"
+        default: String(level(item))
+        }
+    }
+    /// The designs with the bonus of each effect, under any rule version that has them.
+    var built: [Networks.Given] { networks?.designs ?? designs.map { .init(item: $0.item, bonuses: [$0.bonus]) } }
+    var tasks: Networks.Tasks { networks?.tasks ?? .init() }
     /// Everything bought, without the two parts that every machine starts with.
-    var purchases: Int { cores + memory - 2 + supplies + coolers + upgrades.reduce(0) { $0 + $1.level } + designs.count }
+    var purchases: Int { level(.core) + level(.memory) - 2 + level(.supply) + level(.link) + coolers + upgrades.reduce(0) { $0 + $1.level } + built.count }
     /// Points or seconds that the bought levels of an upgrade add up to.
     func bonus(_ item: Item) -> Int { upgrades.first { $0.item == item.rawValue }?.bonus ?? 0 }
     /// Finished levels of a project under any rule version.

@@ -23,9 +23,18 @@ private struct RustEngine: SimulationEngine {
 
 /// A decision or a stretch of time, as the engine and the server read it.
 struct Move: Codable, Sendable, Equatable {
-    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Int? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil
+    /// Levels are a number up to rule 4 and text from rule 5 on.
+    struct Levels: Codable, Sendable, Equatable { var count: String, text: Bool
+        init(_ count: String, text: Bool) { self.count = count; self.text = text }
+        init(from decoder: any Decoder) throws { let c = try decoder.singleValueContainer(); if let n = try? c.decode(Int.self) { self.init(String(n), text: false) } else { self.init(try c.decode(String.self), text: true) } }
+        func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); if !text, let n = Int(count) { try c.encode(n) } else { try c.encode(count) } }
+    }
+    var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Levels? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil, on: Bool? = nil
     static let wait = Move(kind: "wait")
     var decides: Bool { kind != "wait" }
+    /// The same decision in the form of these rules.
+    // @spec CLI-SYNC-036
+    func written(for rules: Rules) -> Move { var m = self; if let n = levels, n.text != rules.countsInText { m.levels = rules.levels(n.count) }; return m }
 }
 struct Entry: Codable, Sendable, Equatable { var eventId: String, deltaSeconds: Int, activity: String, action: Move }
 
@@ -42,29 +51,40 @@ struct Rules: Sendable {
         struct Extra: Decodable {
             struct Away: Decodable, Equatable { var rates: Rates, seconds: Int }
             struct Overclock: Decodable, Equatable { var seconds: Int, cyclesBps: Int, opsBps: Int }
-            struct Grown: Decodable { var item: String, bonus: Int }
-            var away: Away, overclock: Overclock, partPrices: Int, researchTime: Int, growing: [Grown]
+            /// One bonus up to rule 4, and one for each effect from rule 5 on.
+            struct Grown: Decodable { var item: String, bonuses: [Int]
+                private enum Key: String, CodingKey { case item, bonus, bonuses }
+                init(from decoder: any Decoder) throws { let c = try decoder.container(keyedBy: Key.self); item = try c.decode(String.self, forKey: .item); bonuses = try c.decodeIfPresent([Int].self, forKey: .bonuses) ?? [c.decode(Int.self, forKey: .bonus)] }
+            }
+            /// How many jobs can run at once, and the factors of their pay and their speed in millionths.
+            struct Tasks: Decodable, Equatable { var slots: Int, pay: Int, work: Int }
+            var away: Away, overclock: Overclock, partPrices: Int, researchTime: Int, growing: [Grown], tasks: Tasks?
             /// How many projects can run at once. Only from rule 4 on.
             var labs: Int?
-            func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonus ?? 0 }
+            func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }
-        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: Int? = nil, seconds: Int? = nil, insights: Int? = nil
+        var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: String? = nil, seconds: Int? = nil, insights: Int? = nil
+        /// What a job pays with every bonus, in thousandths of a Cycle or of a second.
+        var pay: String? = nil
         /// Only from rule 3 on: the same values before and after the action.
         var before: Extra? = nil, after: Extra? = nil
-        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing }
+        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay }
         init() {}
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             reason = try c.decodeIfPresent(String.self, forKey: .reason); price = try c.decodeIfPresent(String.self, forKey: .price); rates = try c.decodeIfPresent(Rates.self, forKey: .rates)
             limiting = try c.decodeIfPresent([Item].self, forKey: .limiting); present = try c.decodeIfPresent(Output.self, forKey: .present)
-            most = try c.decodeIfPresent(Int.self, forKey: .most); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds); insights = try c.decodeIfPresent(Int.self, forKey: .insights)
+            most = try (try? c.decodeIfPresent(Int.self, forKey: .most)).map { $0.map(String.init) } ?? c.decode(String.self, forKey: .most); pay = try c.decodeIfPresent(String.self, forKey: .pay); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds); insights = try c.decodeIfPresent(Int.self, forKey: .insights)
             if c.contains(.growing) { after = try Extra(from: decoder); before = try c.decode(Extra.self, forKey: .present) }
         }
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
-    /// `levels` counts what an automatic order bought.
-    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int? }
+    /// `levels` counts what an automatic order bought, and `bought` the same from rule 5 on. A finished job names the Cycles or seconds that it paid.
+    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int? }
     let engine: any SimulationEngine, catalog: Rulebook, text: String
+    var countsInText: Bool { catalog.ruleVersion > 4 }
+    func levels(_ count: String) -> Move.Levels { .init(count, text: countsInText) }
+    func levels(_ count: Int) -> Move.Levels { levels(String(count)) }
 
     init(engine: any SimulationEngine, catalog data: Data) throws {
         self.engine = engine; catalog = try JSONDecoder().decode(Rulebook.self, from: data); text = String(decoding: data, as: UTF8.self)
@@ -111,7 +131,7 @@ struct Rules: Sendable {
         func offer(_ move: Move) throws -> Quote {
             let field = text.range(of: "\"cycles\":\"\(state.cycles)\"")!
             var answer = Quote()
-            for digits in state.stateVersion < 2 ? [15, 60, 250] : [60, 250] {
+            for digits in state.stateVersion < 2 ? [15, 60, 250] : state.stateVersion < 5 ? [60, 250] : [120, 250] {
                 answer = try ask(move, text.replacingCharacters(in: field, with: "\"cycles\":\"\(String(repeating: "9", count: digits))\""))
                 if answer.reason != "insufficientCycles" { break }
             }
@@ -145,6 +165,23 @@ struct Rules: Sendable {
 
 /// Exact arithmetic on the engine's decimal strings, for showing differences.
 enum Digits {
+    /// As far as an Int holds it, with room for sums.
+    static func whole(_ a: String) -> Int { a.count > 17 ? 100_000_000_000_000_000 : Int(a) ?? 0 }
+    static func least(_ a: String, _ b: String) -> String { atLeast(a, b) ? b : a }
+    static func plus(_ a: String, _ b: String) -> String {
+        var out: [UInt8] = [], carry: UInt8 = 0, x = Array(a.utf8), y = Array(b.utf8)
+        while !x.isEmpty || !y.isEmpty || carry > 0 { let d = (x.popLast() ?? 48) - 48 + (y.popLast() ?? 48) - 48 + carry; out.append(48 + d % 10); carry = d / 10 }
+        return trim(String(decoding: out.reversed(), as: UTF8.self))
+    }
+    /// How many times `b` goes into `a`, rounded up. Nil if that is more than a phone will ever count.
+    static func over(_ a: String, _ b: String) -> Int? {
+        guard b != "0" else { return nil }
+        guard a != "0", let x = Double(a), let y = Double(b), x / y < 1e12 else { return a == "0" ? 0 : nil }
+        var n = max(1, Int((x / y).rounded(.up)))
+        while n > 1, atLeast(times(b, n - 1), a) { n -= 1 }
+        while !atLeast(times(b, n), a) { n += 1 }
+        return n
+    }
     static func trim(_ a: String) -> String { let t = a.drop { $0 == "0" }; return t.isEmpty ? "0" : String(t) }
     static func atLeast(_ a: String, _ b: String) -> Bool { a.count == b.count ? a >= b : a.count > b.count }
     /// Zero when `b` is larger.

@@ -133,12 +133,13 @@ private let sizes = [(377.0, 474.0, 54.0), (359.0, 356.0, 51.0)]
         let (_, g) = try await Phone.learner(learning("server")); g.openSkills(); await g.refresh()
         let tree = try g.tree(); #expect(!tree.splits && tree.branches.allSatisfy { $0.closed == nil } && tree.branches.flatMap(\.places).flatMap(\.skills).allSatisfy { $0.toward == nil })
     }
-    // Pins: Dense layout changes production, Automatic jobs no number (economy, Skills).
+    // Pins: Dense layout changes production, Second job also the number of slots, which no value shows (economy, Skills).
     // @spec CLI-TREE-031
     @Test func valuesTakeThePlaceOfTheWords() async throws {
         let rows = try await open(networked("edgeNetwork") { $0.insights = 200; $0.skills = masters("lanes") }).branches.flatMap(\.places).flatMap(\.skills)
-        let dense = try #require(rows.first { $0.item == Item("dense") }), orders = try #require(rows.first { $0.item == Item("orders") }), far = try #require(rows.first { $0.item == Item("scaling") })
+        let dense = try #require(rows.first { $0.item == Item("dense") }), second = try #require(rows.first { $0.item == Item("secondJob") }), far = try #require(rows.first { $0.item == Item("scaling") })
         #expect(!dense.changes.isEmpty && dense.brief.isEmpty && !dense.about.isEmpty)
-        #expect(orders.changes.isEmpty && !orders.brief.isEmpty && far.changes.isEmpty && !far.brief.isEmpty)
+        #expect(!second.changes.isEmpty && second.brief == "2 jobs at once")
+        #expect(far.changes.isEmpty && !far.brief.isEmpty)
     }
 }

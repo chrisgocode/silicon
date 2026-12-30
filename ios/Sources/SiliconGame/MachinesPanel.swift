@@ -2,7 +2,7 @@ import Foundation
 
 // The main screen under rule version 2.
 extension PartGroup {
-    var items: [Item] { switch self { case .compute: [.core, .clock, .vector]; case .memory: [.memory, .bandwidth, .cache]; case .power: [.supply, .regulator, .cooler, .capacitor]; case .designs: [] } }
+    var items: [Item] { switch self { case .compute: [.core, .clock, .vector]; case .memory: [.memory, .bandwidth, .cache]; case .power: [.supply, .regulator, .cooler, .capacitor]; case .network: [.link]; case .designs: [] } }
     var name: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }
 extension Panel {
@@ -17,16 +17,16 @@ extension Panel {
 
         /// The row for one item, and whether one level of it can be paid now.
         func row(_ item: Item) throws -> (Upgrade, Bool) {
-            let level = s.level(item), left = c.limit(item) - level, one = try rules.quote(s, Move(kind: "buy", item: item.rawValue, levels: 1))
+            let level = s.level(item), left = c.limit(item) - level, one = try rules.quote(s, Move(kind: "buy", item: item.rawValue, levels: rules.levels(1)))
             guard left > 0 else { return (Upgrade(item, s, one, now: now.rates), false) }
-            let levels = switch batch { case .one, .next: 1; case .ten: min(10, left); case .hundred: min(100, left); case .max: max(1, one.most ?? 0) }
-            let q = try levels == 1 && one.price != nil ? one : rules.offer(s, Move(kind: "buy", item: item.rawValue, levels: levels)), upgrade = c.upgrades.first { $0.item == item.rawValue }
+            let levels = switch batch { case .one, .next: 1; case .ten: min(10, left); case .hundred: min(100, left); case .max: max(1, Digits.whole(one.most ?? "0")) }
+            let q = try levels == 1 && one.price != nil ? one : rules.offer(s, Move(kind: "buy", item: item.rawValue, levels: rules.levels(levels))), upgrade = c.upgrades.first { $0.item == item.rawValue }
             let gain: Gain? = item == .cooler ? .away(added: levels * c.cooler.seconds, total: c.awaySeconds + (level + levels) * c.cooler.seconds) : upgrade?.raises == "overclock" ? .overclock(added: levels * upgrade!.bonus, total: boostSeconds + levels * upgrade!.bonus) : nil
             return (Upgrade(item, s, q, levels: levels, sayLevels: batch != .one, now: now.rates, cycles: upgrade?.raises == "cycles", gain: gain), one.price != nil)
         }
         // There is nothing to divide until the first upgrade opens.
         if c.upgrades.contains(where: { s.has($0.from) }) {
-            sections = try PartGroup.allCases.filter { $0 != .designs }.compactMap { group in
+            sections = try PartGroup.allCases.filter { $0 != .designs && $0 != .network }.compactMap { group in
                 let rows = try group.items.filter { s.has(c.opening($0)) }.map(row), share = percent(group.items[0]), affordable = rows.contains { $0.1 }
                 return rows.isEmpty ? nil : SectionPanel(section: group, share: share, affordable: affordable, rows: rows.map(\.0))
             }
@@ -86,31 +86,60 @@ extension Rulebook {
         switch self {
         case .foundation: return []
         case .machines(let c): return Item.fixed.filter { c.opening($0) == stage }.map { Words.several($0.rawValue) } + c.research.filter { $0.from == stage }.map { "\(Words.name($0.feature)) research" } + several(c.planFrom)
-        case .designs, .skills:
-            let c = shop!
+        case .designs, .skills, .networks:
+            let c = goods!
             return c.parts.filter { $0.from == stage }.map { Words.several($0.item) } + c.upgrades.filter { $0.from == stage }.map(\.name) + c.research.filter { $0.from == stage }.map { "\($0.name) research" } + several(c.planFrom) + (c.designs.contains { $0.from == stage } ? ["new designs"] : [])
         }
     }
 }
 extension Card {
     /// `s` is on the rules in `c`. `before` and `after` are rates in thousandths and only belong to a change of rules.
-    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105, CAT-MIG-025
-    init(_ told: Record.Told, _ c: Rulebook) {
+    // @spec CLI-UI-028, CLI-UI-031, CLI-UI-032, CLI-UI-069, CLI-UI-070, CLI-UI-073, CLI-UI-100, CLI-UI-104, CLI-UI-105, CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-025
+    init(_ told: Record.Told, _ c: Rulebook, away limit: Int?) {
         let stages = c.stages.filter { told.stages.contains($0.feature) }.map { Stage(feature: $0.feature, name: Words.name($0.feature), speed: $0.speed, opens: c.opens($0.feature)) }
         let each = stages.map { "\($0.name) reached." + ($0.speed > 1 ? " Production is \($0.speed) times faster." : "") + ($0.opens.isEmpty ? "" : " It opens \(Words.list($0.opens)).") }
+        let new = c.networks.map { News(told, $0, limit) }
         let grew = "Prices and saved Cycles grew together, so your Cycles buy as much as before."
         if let before = told.before, let after = told.after {
-            let from = Amount(milli: before), to = Amount(milli: after), skill = if case .skills(let book) = c { book.plans?.name } else { String?.none }
+            let from = Amount(milli: before), to = Amount(milli: after), skill = c.growth?.plans?.name
             let again = told.plan ? " Automatic research was turned off, because prices changed. " + (skill.map { "It now needs the skill \($0)." } ?? "Set it again if you want it.") : ""
             let news = c.ruleVersion > 2 && told.from ?? 0 < 3 ? " Every part now doubles when you own certain numbers of it, and there are designs to build." : ""
             let further = c.stages.first { $0.feature == told.further }.map { " \(Words.name($0.feature)) now needs \(Amount($0.operations).short) Operations." } ?? ""
             let larger = told.factor.map { " Your Operations, Cycles, production and prices are \(Words.grouped(String($0))) times larger than before, because later goals are higher now." + (told.from == 3 ? " Your progress to the next stage stayed the same." : "") } ?? ""
             let tree = c.ruleVersion < 4 ? "" : told.insights.map { " You received \(Words.insights($0)) to spend in the new skill tree." } ?? " There is also a skill tree. Further steps will bring the first Insights for it."
-            let text = { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing \(told.plan && skill != nil ? "else " : "")was taken away.\(larger)\(news)\(tree)\(further)\(again)" }
-            self.init(kind: .newRules, stages: stages, before: from, after: to, text: text(from.short, to.short), spoken: (["Your machine has new rules.", text(from.spoken, to.spoken)] + each).joined(separator: " "))
+            let text = if let new { { (a: String, b: String) in new.move(from: a, to: b, stages.map(\.name), told, grew, larger, further, (told.from ?? 0) < 4 ? tree : "") } } else { { (a: String, b: String) in "Production went from \(a) to \(b) Operations per second. \(stages.isEmpty ? "" : grew + " ")Nothing \(told.plan && skill != nil ? "else " : "")was taken away.\(larger)\(news)\(tree)\(further)\(again)" } }
+            self.init(kind: .newRules, stages: stages, before: from, after: to, text: text(from.short, to.short), spoken: (["Your machine has new rules.", text(from.spoken, to.spoken)] + each).joined(separator: " "), insights: new == nil ? nil : told.insights)
         } else {
-            let text = grew + (told.insights.map { " You also received \(Words.insights($0))." } ?? "")
+            let text = ([grew + (told.insights.map { " You also received \(Words.insights($0))." } ?? "")] + (new?.lines ?? [])).joined(separator: " ")
             self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
         }
+        if let new { links = new.links; branches = new.branches; away = new.away }
+    }
+}
+/// What stages of rule 5 open besides parts and projects, with the page each of them leads to.
+// @spec CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-031
+private struct News {
+    var links: [HubSystem] = [], branches: [String] = [], away: String?, lines: [String] = []
+    private let next: String?
+    init(_ told: Record.Told, _ c: NetworksCatalog, _ limit: Int?) {
+        let new = { told.stages.contains($0) }
+        next = c.stages.contains { $0.feature == "dataCenter" } ? Words.name("dataCenter") : nil
+        if c.parts.contains(where: { $0.item == "link" && $0.from.map(new) == true }) { lines.append("Links are a new part. They raise production too.") }
+        if new(c.tasks.from) { links.append(.jobs); lines.append("Jobs are open in the Hub.") }
+        for one in c.challenges where new(one.from) { links.append(.challenge); lines.append("The Challenge \(one.name) has started.") }
+        let grown = c.tree.filter { told.branches?.contains($0.branch) == true }
+        branches = grown.map(\.branch); lines += grown.map { "The skill branch \($0.name) is open." }
+        if let limit, c.stages.contains(where: { $0.awaySeconds != nil && new($0.feature) }) {
+            away = Words.span(limit); lines.append("Time away is now paid for up to \(away!).")
+        }
+        if let last = c.stages.last?.feature, new(last) { lines.append("\(Words.name(last)) is the last stage.") }
+    }
+    func move(from: String, to: String, _ names: [String], _ told: Record.Told, _ grew: String, _ larger: String, _ further: String, _ tree: String) -> String {
+        var all = ["Production went from \(from) to \(to) Operations per second."]
+        if names.isEmpty { if let next { all.append("\(next) comes next, after Supercomputer.") } }
+        else { all += ["You reached \(Words.list(names)). \(grew)"] + lines }
+        if tree.isEmpty, let paid = told.insights, paid > 0 { all.append("You have \(Words.insights(paid)).") }
+        if let better = told.stronger, !better.isEmpty { all.append("\(Words.list(better)) became stronger.") }
+        return all.joined(separator: " ") + " Nothing was taken away." + larger + tree + further
     }
 }

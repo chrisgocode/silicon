@@ -52,8 +52,9 @@ describe('moving from machines.4', () => {
     const { steps } = watch4(16, []), moments = Array.from({ length: 8 }, (_, i) => steps[EVE]! * (i + 0.5) / 8), { states } = watch4(16, moments)
     expect(states).toHaveLength(8)
     for (const [i, state] of states.entries()) {
-      // After its last stage a machine still has steps before it.
-      const next = names.map(n => `${n}.1`).find(id => steps[id] === undefined || steps[id] > state.tick)!, goal = steps[next] === undefined ? EVE : next
+      // Goals became lower, so the move itself can bring the next stage. After its last stage a machine still has steps before it.
+      const has = (stage: string) => BigInt(state.operations) >= BigInt(networks.stages.find(s => s.feature === stage)!.operations)
+      const next = names.filter(n => !has(n)).map(n => `${n}.1`).find(id => steps[id] === undefined || steps[id] > state.tick)!, goal = steps[next] === undefined ? EVE : next
       expect(play({ state, until: goal }).steps[goal] ?? Infinity, `moment ${i + 1}, ${goal}`).toBeLessThanOrEqual(steps[goal]!)
     }
   })

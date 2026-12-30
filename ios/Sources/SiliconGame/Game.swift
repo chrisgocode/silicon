@@ -40,6 +40,7 @@ import Observation
     /// Opens with the first answer about a newer save, while another device may have played this one.
     @ObservationIgnored private var newer: Latch?
     @ObservationIgnored private var spokenStep: String?
+    @ObservationIgnored private var spokenShort: String?
     /// Open designs the player has seen on this device, and those on screen since the section was opened.
     @ObservationIgnored private var seenDesigns: Set<String> = []
     @ObservationIgnored private var looked: Set<String> = []
@@ -149,7 +150,7 @@ import Observation
         courier.life.end()
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
         profile = nil; profileSave = nil; browsingOpen = false; profileIdentity = nil; closedAccount = false
-        draftBase = nil; reviewOrders = false; orderWriteFailed = false; skippedOrders = false; batch = .one; arrived = nil; restorePreview = nil; dismissed = []; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
+        batch = .one; arrived = nil; restorePreview = nil; dismissed = []; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
         treeOpen = false; view = TreeView(); seenInsights = await store.record.seenInsights ?? 0
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
@@ -186,9 +187,7 @@ import Observation
             reloadProfile()
         }
         self.rules = rules
-        orderBase = Store.OrderBase(r, look.generation, rules)
-        if draftBase != nil && draftBase != orderBase { reviewOrders = true }
-        if next.batch != batch { next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch) } // Chosen while the store was busy.
+        if next.batch != batch { let waiting = next.panel.waiting; next.batch = batch; next.panel = try Panel(next.state, rules, next.status, batch: batch); next.panel.waiting = waiting } // Chosen while the store was busy.
         if next.card == closed { next.card = nil }
         // Once the machine has sections, designs no longer stand below the parts.
         if screen.panel.designs != nil && next.panel.designs == nil { leaveDesigns() }
@@ -207,6 +206,9 @@ import Observation
         if let news { environment.announce(news) }
         let step = next.notices.lazy.compactMap { if case .stepReached(let what) = $0 { what } else { nil } }.first
         if step != spokenStep { spokenStep = step; if let step { environment.announce(Words.aloud(step)) } } // @spec CLI-UI-100
+        // @spec CLI-JOB-008, CLI-JOB-016
+        let short = next.notices.lazy.compactMap { switch $0 { case .jobsFinished(let what), .challengeFinished(let what): what; default: nil } }.first
+        if short != spokenShort { spokenShort = short; if let short { environment.announce(short) } }
         if account != accountOffers { accountOffers = account }
     }
     func show() async { try? await display() }
@@ -230,15 +232,6 @@ import Observation
         Task { [store, seenDesigns] in await store.saw(seenDesigns) }
     }
 
-    var orderBase: Store.OrderBase?
-    var draftBase: Store.OrderBase?
-    var reviewOrders = false
-    var orderWriteFailed = false
-    var skippedOrders = false
-    var savingOrders: Task<Void, Never>?
-    #if DEBUG && os(iOS)
-    @ObservationIgnored var beforeOrderWrite: (() async -> Void)?
-    #endif
     // MARK: Playing
 
     /// Settles elapsed time. The app calls it while visible, at any rate.
@@ -248,8 +241,9 @@ import Observation
     func tap(_ tap: Tap, checking preview: Store.Preview?) async -> TapOutcome {
         let origin = store
         guard damaged == nil else { return .refused("This save is damaged. Choose what to do with it first.") }
-        let decision: Move? = switch tap {
-        case .buy(let item, let levels, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: screen.state.stateVersion > 1 ? levels : nil)
+        let version = screen.state.stateVersion, move = switch tap {
+        case .buy(let item, let levels, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: version > 1 ? .init(String(levels), text: version > 4) : nil)
+        case .take(let item, let count, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: version > 1 ? .init(count, text: version > 4) : nil) // @spec CLI-UI-126
         case .overclock: Move(kind: "overclock")
         case .research(let project, let quoted): Move(kind: "startResearch", item: project, quotedCost: quoted)
         case .repeatOn(let ceiling): Move(kind: "repeatOn", ceiling: ceiling)
@@ -258,16 +252,24 @@ import Observation
         case .stopPlan: Move(kind: "planOff")
         case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
         case .swap(let skills, let quoted): Move(kind: "rebuild", quotedInsights: quoted, skills: skills.map(\.rawValue)) // @spec CLI-UI-122
-        case .take, .startJob, .nextJob, .breakthrough, .orders: nil
+        case .startJob(let item, _): Move(kind: "startTask", item: item.rawValue) // @spec CLI-JOB-003
+        case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
+        case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
+        case .orders: Move(kind: "setOrders")
         }
-        guard let move = decision else { return .notSaved }
+        var preview = preview
+        if case .startJob(let item, let pay) = tap { preview = .job(item, pay: pay) }
+        if case .breakthrough(_, let offered) = tap { preview = .breakthrough(offered) }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
         guard origin === store else { return .refused("Machine changed.") }
-        let outcome = await decide(move, checking:preview)
+        let outcome: TapOutcome
+        if case .orders(let change) = tap { outcome = (try? await origin.set(change)) ?? .notSaved } else { outcome = await decide(move, checking:preview) }
         if outcome == .saved {
             // @spec CLI-BUY-018
-            if case let .buy(item, levels, _) = tap {
-                environment.announce("Bought \(levels) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
+            switch tap {
+            case .buy(let item, let levels, _): environment.announce("Bought \(levels) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
+            case .take(let item, let count, _): environment.announce("Bought \(Words.grouped(count)) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
+            default: break
             }
             await courier.sync(everything: false)
         }
@@ -288,14 +290,14 @@ import Observation
     /// What a saved decision changed in the picture. Overclock glows instead.
     private func target(_ m: Move, _ s: MachineState) -> Target? {
         switch m.kind {
-        case "learn", "rebuild": return .machine
+        case "learn", "rebuild", "chooseBreakthrough": return .machine
         case "startResearch": return .lab(max(0, s.running.count - 1))
         case "buy":
             guard let item = m.item.map({ Item($0) }), let book = rules?.catalog else { return nil }
-            if let part = [Item.core: PartGroup.compute, .memory: .memory, .supply: .power][item] { return .place(part) }
-            if let mark = book.built(s).firstIndex(where: { $0.item == item.rawValue }) { return .mark(mark) }
-            guard let shop = book.shop else { return item == .cooler ? .coolers : PartGroup.allCases.first { $0.items.contains(item) }.map { .section($0) } }
-            return shop.upgrades.first { $0.item == item.rawValue }.map { $0.raises == "awaySeconds" ? .coolers : .section(PartGroup(raising: $0.raises)) }
+            if let part = [Item.core: PartGroup.compute, .memory: .memory, .supply: .power, .link: .network][item] { return .place(part) }
+            if let mark = book.shown(s).firstIndex(where: { $0.item == item.rawValue }) { return .mark(mark) }
+            guard let shop = book.goods else { return item == .cooler ? .coolers : PartGroup.allCases.first { $0.items.contains(item) }.map { .section($0) } }
+            return shop.upgrades.first { $0.item == item.rawValue }.map { $0.raises == "awaySeconds" ? .coolers : .section(PartGroup(raising: $0.raises, network: book.goods?.parts.contains { $0.item == Item.link.rawValue && s.has($0.from) } == true)) }
         default: return nil
         }
     }
@@ -311,8 +313,6 @@ import Observation
     }
     /// Opens a section, sets how many levels a tap buys, and closes the card. None of them is a decision in the game.
     // @spec CLI-UI-038, CLI-UI-039
-    /// The player looks at a page of the Hub.
-    public func opened(_ system: HubSystem) {}
     func selectSection(_ section: PartGroup) { self.section = section; screen.section = section }
     public func show(_ section: PartGroup) {
         if section != .designs { finishBrowsing() }
@@ -323,8 +323,15 @@ import Observation
     public func buy(_ batch: Batch) {
         self.batch = batch
         guard let rules, var panel = try? Panel(screen.state, rules, screen.status, batch: batch) else { return }
-        panel.mark(seen: seenDesigns, insights: seenInsights)
+        panel.mark(seen: seenDesigns, insights: seenInsights); panel.waiting = screen.panel.waiting
         screen.batch = batch; screen.panel = panel
+    }
+    /// The player looks at a page of the Hub. An open choice counts as seen from then on.
+    // @spec CLI-HUB-014
+    public func opened(_ system: HubSystem) {
+        guard system == .breakthroughs, !screen.hub.breakthroughs.open.isEmpty else { return }
+        screen.panel.waiting = WaitingKey(screen.hub, seen: true)
+        Task { [store] in await store.sawChoice(); await show() }
     }
     // @spec CLI-UI-029
     public func closeCard() {
@@ -333,12 +340,8 @@ import Observation
         Task { try? await store.close(card); if closed == card { closed = nil } }
     }
     // @spec CLI-SYNC-025, CLI-UI-099
-    // @spec CLI-EDIT-019
     public func enterBackground() async {
         let source = store, endpoint = courier
-        await saveOrders()
-        guard source === store else { return }
-        skippedOrders = view.orders != nil && reviewOrders
         leaveDesigns()
         await source.saw(seenDesigns)
         await source.enterBackground()
@@ -640,7 +643,7 @@ extension Game {
             if let target = target(Move(kind: "buy", item: u.item.rawValue), state) {
                 arrived = Arrived(number: (arrived?.number ?? 0) + 1, target: target)
             }
-            environment.announce("Bought \(u.levels) \(u.name). \(u.rateAfter.exact) Operations per second.")
+            environment.announce("Bought \(u.count.map(Words.grouped) ?? String(u.levels)) \(u.name). \(u.rateAfter.exact) Operations per second.")
             await courier.sync(everything:false)
         }
         return result

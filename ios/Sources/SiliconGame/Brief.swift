@@ -19,11 +19,13 @@ enum Brief {
     // @spec CLI-UI-065
     static func away(_ a: AwayLine) -> String { "Away \(rate(a.rate)) · max \(span(a.seconds))" }
 
+    /// Effects that no value before and after shows.
+    static let wordsOnly: Set = ["labs", "taskSlots", "taskPay", "taskWork", "autoTasks", "orders", "autoOverclock"]
     /// What an entry does, from what it raises.
     // @spec CLI-UI-063, CLI-UI-066
     static func about(_ raises: String, _ bonus: Int, _ grows: DesignsCatalog.Growth? = nil) -> String {
         let growth = grows.map { g in " per " + (g.every == 1 ? Words.one(g.with) : "\(Words.grouped(String(g.every))) \(Words.counted(g.with))") } ?? ""
-        let what = ["core": "Cores", "memory": "Memory", "supply": "Power", "production": "production", "operations": "Ops/s", "cycles": "Cycles/s", "away": "away income",
+        let what = ["core": "Cores", "memory": "Memory", "supply": "Power", "link": "Links", "production": "production", "operations": "Ops/s", "cycles": "Cycles/s", "away": "away income",
                     "overclock": "Overclock", "overclockLength": "Overclock time", "doublings": "per doubling", "projects": "research bonus", "levels": "upgrade bonus"]
         switch raises {
         case "partPrices": return "−\(Words.percent(bonus)) part prices\(growth)"
@@ -31,6 +33,10 @@ enum Brief {
         case "awaySeconds": return "+\(span(bonus)) away\(growth)"
         case "overclockSeconds": return "+\(span(bonus)) Overclock\(growth)"
         case "labs": return "+\(bonus) Lab \(bonus == 1 ? "slot" : "slots")\(growth)"
+        case "taskSlots": return "\(bonus + 1) jobs at once"
+        case "taskPay": return "Job pay ×\(Words.factor(bonus + 10_000))"
+        case "taskWork": return "Jobs ×\(Words.factor(bonus + 10_000)) faster"
+        case "autoTasks": return "Next job starts by itself"
         case "orders": return "Buys every \(span(bonus)) while away"
         case "autoOverclock": return "Overclocks every \(span(bonus)) while away"
         default:
@@ -38,6 +44,13 @@ enum Brief {
             if grows == nil, bonus >= 10_000 { return "\(name.prefix(1).uppercased() + name.dropFirst()) ×\(Words.factor(bonus + 10_000))" }
             return "+\(Words.percent(bonus)) \(name)\(growth)"
         }
+    }
+    // @spec CLI-UI-129
+    static func about(_ effects: [SkillsCatalog.Effect]) -> String {
+        let parts = ["core": "Cores", "memory": "memory", "supply": "power", "link": "links"], named = effects.compactMap { parts[$0.raises] }
+        guard effects.count > 1, named.count == effects.count, Set(effects.map(\.bonus)).count == 1, effects.allSatisfy({ $0.grows == nil }) else { return effects.map { about($0.raises, $0.bonus, $0.grows) }.joined(separator: ", ") }
+        let all = Words.list(named), bonus = effects[0].bonus
+        return bonus >= 10_000 ? all.prefix(1).uppercased() + all.dropFirst() + " ×\(Words.factor(bonus + 10_000))" : "+\(Words.percent(bonus)) \(all)"
     }
     /// The value before and after, with every factor included.
     // @spec CLI-UI-062

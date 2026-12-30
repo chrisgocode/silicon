@@ -56,7 +56,7 @@ const designs: NetworksCatalog['designs'] = [
 ]
 /** The place that opens each place of a branch. */
 const openers: Record<string, number[]> = { architecture: [0, 1, 2, 1, 4], efficiency: [0, 1, 1, 2, 3], intelligence: [0, 1, 2, 1, 4], automation: [0, 1, 1, 2, 3] }
-const stronger: Record<string, number> = { twin: 25_000, autopilot: 12_000, quick: 7500 }
+const stronger: Record<string, number> = { twin: 25_000, planes: 30_000, autopilot: 12_000, quick: 7500 }
 const networking: NetworkBranch = { branch: 'networking', name: 'Networking', from: 'dataCenter.2', after: [0, 1, 2, 1, 4], places: [
   [skill('lanes', 'More lanes', 11, { raises: 'link', bonus: 20_000 }, { raises: 'production', bonus: 3000 })], [skill('secondJob', 'Second job', 14, { raises: 'taskSlots', bonus: 1 }, { raises: 'cycles', bonus: 3000 })],
   [skill('reputation', 'Good reputation', 18, { raises: 'taskPay', bonus: 10_000 })], [skill('autoJobs', 'Automatic jobs', 22, { raises: 'autoTasks', bonus: 1 }, { raises: 'away', bonus: 3000 })],

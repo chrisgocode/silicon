@@ -49,11 +49,19 @@ public enum Surroundings: String, Sendable, CaseIterable { case room, hall, road
 }
 extension Surroundings {
     /// The scene of the highest stage of this machine that the app knows.
-    init(of s: MachineState) { self = .room }
+    // @spec CLI-PIC-065, CLI-PIC-071
+    init(of s: MachineState) { self.init(MachineStage(of: s)) }
+    init(_ stage: MachineStage) { self = switch stage { case .dataCenter: .hall; case .edgeNetwork: .road; case .computeGrid: .orbit; case .quantumComputer: .cold; case .neuralNetwork: .mind; default: .room } }
     /// Where the screen with the machine's picture hangs, in pixels of the scene.
-    var screen: Box { Box(x: 0, y: 0, width: 0, height: 0) }
+    // @spec CLI-PIC-065, CLI-PIC-067
+    var screen: Box {
+        let (x, y, width) = switch self { case .room: (59.0, 38.0, 44.0); case .hall: (69, 27, 54); case .road: (69, 30, 54); case .orbit: (69, 28, 54); case .cold: (46, 22, 54); case .mind: (69, 29, 54) }
+        return Box(x: x, y: y, width: width, height: (width * Picture.height / Picture.width).rounded())
+    }
     /// The files of the loop, in order.
-    func frames(overclock: Bool) -> [String] { [] }
+    // @spec CLI-PIC-068
+    func frames(overclock: Bool) -> [String] { (0..<8).map { loop(overclock: overclock) + String($0) } }
+    func loop(overclock: Bool) -> String { self == .room ? overclock ? "hot" : "room" : rawValue + (overclock ? "Hot" : "") }
 }
 /// How a scene gives way to the next one during a zoom.
 struct SceneChange: Equatable {
@@ -62,8 +70,16 @@ struct SceneChange: Equatable {
     struct Moment: Equatable { var covered: Set<Int>, shown: Surroundings, opacity: Double }
     /// Each block has 8 by 8 pixels. The lowest row is cut off.
     static let columns = 24, rows = 20
-    var seconds: Double { 0 }
-    func at(_ share: Double) -> Moment { Moment(covered: [], shown: from, opacity: 0) }
+    /// The order in which the blocks close, scattered over the scene. They open in the same order.
+    private static let order: [Int] = (0..<columns * rows).map { ($0, ($0 &* 7919 &+ $0 / columns &* 3571) % 9973) }.sorted { ($0.1, $0.0) < ($1.1, $1.0) }.map(\.0)
+    var seconds: Double { fades ? 0.4 : 2 }
+    // @spec CLI-PIC-066
+    func at(_ share: Double) -> Moment {
+        let share = min(1, max(0, share))
+        if fades { return Moment(covered: [], shown: from, opacity: share) }
+        let n = Double(Self.order.count), late = share >= 0.5
+        return Moment(covered: Set(late ? Self.order.dropFirst(Int((share * 2 - 1) * n)) : Self.order.prefix(Int(share * 2 * n))), shown: late ? to : from, opacity: 0)
+    }
 }
 /// The skill tree as the board draws it, in points. Missing where a list takes over.
 struct TreeBoard: Equatable {
@@ -75,10 +91,73 @@ struct TreeBoard: Equatable {
 }
 extension SkillTree {
     /// `largeText` is on at accessibility sizes.
-    func board(width: Double, height: Double, largeText: Bool = false) -> TreeBoard? { nil }
+    // @spec CLI-TREE-022, CLI-TREE-023, CLI-TREE-028, CLI-TREE-029, CLI-TREE-032
+    func board(width: Double, height: Double, largeText: Bool = false) -> TreeBoard? {
+        guard !largeText, splits, branches.count <= Limb.all.count else { return nil }
+        let sx = min(1.2, width / Limb.width), sy = min(1.2, height / Limb.height), w = Limb.width * sx, h = Limb.height * sy
+        func put(_ p: Point) -> Point { Point(x: p.x * sx, y: p.y * sy) }
+        func box(_ p: Point, _ side: Double) -> Box { let c = put(p); return Box(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side) }
+        // All six directions count, so a later branch never turns the board into a list.
+        let middles = Limb.all.flatMap(\.places).map(put)
+        for (i, a) in middles.enumerated() { for b in middles.dropFirst(i + 1) where hypot(a.x - b.x, a.y - b.y) < 44 { return nil } }
+        var board = TreeBoard(width: w, height: h, processor: box(Limb.middle, 42), stubs: Limb.all.count - branches.count)
+        for (branch, limb) in zip(branches, Limb.all) {
+            guard let seats = limb.seats(branch) else { return nil }
+            for (i, place) in branch.places.enumerated() {
+                let opener = branch.openers[i].map { branch.places[$0].skills[0].item }, start = branch.openers[i].map { seats[$0][0] } ?? Limb.middle
+                for (skill, seat) in zip(place.skills, seats[i]) {
+                    board.spots.append(.init(item: skill.item, box: box(seat, seats[i].count > 1 ? 38 : 30), framed: seats[i].count > 1))
+                    board.lines.append(.init(item: skill.item, from: opener, points: [put(start), put(seat)]))
+                }
+                if seats[i].count > 1 { board.ors.append(put(Point(x: (seats[i][0].x + seats[i][1].x) / 2, y: (seats[i][0].y + seats[i][1].y) / 2))) }
+            }
+            let across = w * (limb.side == 0 ? 0.36 : 0.3), x = limb.side == 0 ? (w - across) / 2 : limb.side < 0 ? 5 : w - across - 5
+            board.names.append(.init(branch: branch.id, text: branch.closed ?? branch.name, locked: branch.closed != nil, box: Box(x: x, y: limb.up ? 1 : h - 18, width: across, height: 17)))
+        }
+        return board
+    }
+    /// The directions without a branch, as a short bare line each.
+    static func stubs(_ board: TreeBoard) -> [[Point]] {
+        let sx = board.width / Limb.width, sy = board.height / Limb.height
+        return Limb.all.suffix(board.stubs).map { limb in
+            let a = Limb.middle, b = limb.trunk, end = Point(x: a.x + (b.x - a.x) * 0.9, y: a.y + (b.y - a.y) * 0.9)
+            return [Point(x: a.x * sx, y: a.y * sy), Point(x: end.x * sx, y: end.y * sy)]
+        }
+    }
 }
+/// One of the six directions in which a branch grows: a skill beside the processor, a path of two skills, and a path that ends in a choice.
+private struct Limb {
+    static let width = 377.0, height = 474.0, middle = Point(x: 188, y: 237)
+    var trunk: Point, path: [Point], fork: Point, choice: [Point]
+    /// -1 for the left, 1 for the right, 0 for the middle.
+    var side: Int { Int((trunk.x - Self.middle.x).signum()) }
+    var up: Bool { trunk.y < Self.middle.y }
+    var places: [Point] { [trunk] + path + [fork] + choice }
+    /// The first four grow into the corners, the fifth up and the sixth down.
+    static let all: [Limb] = {
+        let corner = Limb(trunk: .init(x: 134, y: 189), path: [.init(x: 76, y: 197), .init(x: 22, y: 197)], fork: .init(x: 92, y: 127), choice: [.init(x: 22, y: 113), .init(x: 64, y: 51)])
+        let top = Limb(trunk: .init(x: 188, y: 173), path: [.init(x: 152, y: 115), .init(x: 126, y: 53)], fork: .init(x: 218, y: 115), choice: [.init(x: 190, y: 53), .init(x: 246, y: 53)])
+        return [corner, corner.turned(true, false), corner.turned(false, true), corner.turned(true, true), top, top.turned(false, true)]
+    }()
+    private func turned(_ across: Bool, _ down: Bool) -> Limb {
+        let t = { (p: Point) in Point(x: across ? 2 * Self.middle.x - p.x : p.x, y: down ? 2 * Self.middle.y - p.y : p.y) }
+        return Limb(trunk: t(trunk), path: path.map(t), fork: t(fork), choice: choice.map(t))
+    }
+    /// Where each place of a branch sits. Missing for a branch of another shape.
+    func seats(_ b: SkillBranch) -> [[Point]]? {
+        let from = b.openers, last = b.places.count - 1
+        guard b.places.count == 5, from.count == 5, b.places.map(\.skills.count) == [1, 1, 1, 1, 2], from[0] == nil, let fork = from[last], from[fork] == 0 else { return nil }
+        let rest = [1, 2, 3].filter { $0 != fork }
+        guard from[rest[0]] == 0, from[rest[1]] == rest[0] else { return nil }
+        var out: [[Point]] = Array(repeating: [], count: 5)
+        out[0] = [trunk]; out[fork] = [self.fork]; out[last] = choice; out[rest[0]] = [path[0]]; out[rest[1]] = [path[1]]
+        return out
+    }
+}
+private extension Double { func signum() -> Double { self > 0 ? 1 : self < 0 ? -1 : 0 } }
 /// Keys that were just drawn anew. A touch counts only if it began half a second after that, so a double tap starts no second job.
 struct FreshKeys: Equatable {
     var since: Double
-    func accepts(touch began: Double) -> Bool { false }
+    // @spec CLI-JOB-018
+    func accepts(touch began: Double) -> Bool { began >= since + Self.rest }
 }

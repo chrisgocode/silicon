@@ -142,6 +142,7 @@ actor Courier {
         if let token { headers["Authorization"] = "Bearer \(token)" }
         if let key { headers["Idempotency-Key"] = key }
         if body != nil { headers["Content-Type"] = "application/json" }
+        if path == "/v1/sync" { headers["Silicon-Build"] = String(environment.build) } // @spec CLI-SYNC-034
         let response: Response
         if let deadline, environment.clock.continuous >= deadline { throw Stop.retry(after: nil) }
         let call = Task { [transport = environment.transport, request = Request(method: method, path: path, headers: headers, body: body)] in try await transport.send(request) }
@@ -217,7 +218,7 @@ actor Courier {
                 do { try await exchange(everything: all || attempt > 0, rules) } catch let r as Refused where r.problem.code == "recoveryHold" { try await recover() }
                 return
             } catch is Expired where attempt < 2 { continue } catch is Expired { throw Stop.retry(after: nil) } catch let r as Refused {
-                if r.problem.code == "unsupportedVersion", let build = r.problem.requiredBuild { try await store.require(build: build) }
+                if r.problem.code == "unsupportedVersion", let build = r.problem.requiredBuild { try await store.needs(build: build) }
                 throw Stop.wait
             }
         }
@@ -251,6 +252,7 @@ actor Courier {
     private func download(_ ref: CatalogRef) async throws -> Bool { try await store.install(ref, send("GET", "/v1/catalogs/\(ref.catalogId)").body) }
     private func fetch() async throws {
         let a = try await authorized("GET", "/v1/sync"), s: SyncAnswer = try a.read(), raw = rawField("head", in: a.body)!
+        try await store.needs(build: nil)
         for _ in 0..<6 {
             switch try await store.consider(s, raw: raw, heard: a.heard) {
             case .ignored, .adopted, .waiting: return answer()
@@ -321,6 +323,8 @@ actor Courier {
                     try await store.holdCommit(raw, a.heard, u.last, o.trimmedSeconds ?? 0)
                     throw Stop.wait
                 }
+                // Another device may have moved the save meanwhile. Until this one has those rules, the answer waits at the server. @spec CLI-SYNC-035
+                if let ref = try await store.missing(raw), try await !download(ref) { return try await fetch() }
                 _ = try await store.adopt(raw, heard: a.heard, through: u.last, trimmed: o.trimmedSeconds ?? 0)
             case "review":
                 try await store.review(u.id, conflict: o.conflictId!)

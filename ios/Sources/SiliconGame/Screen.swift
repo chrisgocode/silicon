@@ -59,7 +59,10 @@ public enum Effect: Sendable, Equatable {
     case awayRate(before: Amount, after: Amount), strength(before: Int, after: Int), partPrices(before: Int, after: Int), researchTime(before: Int, after: Int)
 }
 /// The next number at which a part doubles.
-public struct Doubling: Sendable, Equatable { public var at: Int, missing: Int, share: Double, text: String }
+public struct Doubling: Sendable, Equatable { public var at: Int, missing: Int, share: Double, text: String
+    /// The same two numbers for the screen, also where an Int no longer holds them.
+    public var goal = "", left = ""
+}
 /// A part that a design needs.
 public struct Need: Sendable, Equatable { public var item: Item, count: Int, owned: Int
     /// The same without a limit, from rule 5 on.
@@ -80,7 +83,7 @@ public struct Upgrade: Sendable, Equatable {
     /// From rule 5 on, where a count passes what an Int holds: how many the machine has and how many one tap buys.
     public var owned: Amount? = nil, count: String? = nil
 }
-public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power, designs }
+public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power, network, designs }
 /// One group of rows. `share` is what its parts make of production, in whole percent rounded down.
 public struct SectionPanel: Sendable, Equatable { public var section: PartGroup, share: Int, affordable: Bool, rows: [Upgrade]
     /// Only for designs. `open` counts the rows, `closed` holds the next ones, `built` those already owned, and `more` says what is still to come.
@@ -154,6 +157,8 @@ public struct Panel: Sendable, Equatable {
     public var limiting: Item?, limitingText: String?, limitingShape: String?
     public var nextMilestone: String?, upgrades: [Upgrade], unlocks: [UnlockRow], overclock: Overclock, research: Research?
     public var progress: Progress? = nil, circuit: [CircuitLine] = []
+    /// The longest time away that is paid, in seconds, from rule 3 on.
+    var longest: Int? = nil
     /// Empty until a stage divides the machine into sections. The rows are then in `sections` and not in `upgrades`.
     public var sections: [SectionPanel] = []
     /// Cycles per second without Overclock, for the time until something can be paid.

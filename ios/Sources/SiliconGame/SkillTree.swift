@@ -56,16 +56,13 @@ public struct SkillRow: Sendable, Equatable {
 }
 /// One place of a branch. `heading` is there when it holds a choice.
 public struct SkillPlace: Sendable, Equatable { public var skills: [SkillRow], heading: String? }
-/// The switches for automatic orders. `text` says what the machine will do with them.
-public struct OrdersPanel: Sendable, Equatable {
-    public static let reserves = [0, 1000, 2500, 5000, 7500]
-    public var settings: OrderSettings, text: String
-    /// Which place of the branch, counted from 0, holds the skill that the settings belong to.
-    public var place: Int
-}
-public struct SkillBranch: Sendable, Equatable { public var id: String, name: String, learned: Int, skills: Int, spoken: String, places: [SkillPlace], orders: OrdersPanel?
+/// What the settings for automatic orders offer.
+public enum OrdersPanel { public static let reserves = [0, 1000, 2500, 5000, 7500] }
+public struct SkillBranch: Sendable, Equatable { public var id: String, name: String, learned: Int, skills: Int, spoken: String, places: [SkillPlace]
     /// The step that opens the branch, while it is closed.
     public var closed: String? = nil
+    /// The place that opens each place. Nil stands for the processor.
+    public var openers: [Int?] = []
     public var canLearn: Bool { places.contains { $0.skills.contains { $0.standing == .available } } }
 }
 public struct SkillTree: Sendable, Equatable {
@@ -85,18 +82,19 @@ public struct RunningProject: Sendable, Equatable { public var feature: String, 
 
 /// What the player looks at in the open tree. None of it is in the game until it is confirmed.
 struct TreeView {
-    var branch: String?, orders: OrderSettings?, message: String?
+    var branch: String?, message: String?
 }
 
 /// One machine and the skills of its rules. The engine says what can be learned and what that changes.
 struct Skills {
-    let s: MachineState, c: SkillsCatalog, rules: Rules
+    let s: MachineState, c: Growth, rules: Rules
     typealias Skill = SkillsCatalog.Skill
-    /// The places that hold a skill, from the first one of its branch down to its own.
-    private func way(to item: String) -> [[Skill]] {
-        for b in c.tree { if let depth = b.places.firstIndex(where: { $0.contains { $0.item == item } }) { return Array(b.places[...depth]) } }
-        return []
+    /// The branch of a skill, and its place there.
+    private func home(_ item: String) -> (branch: SkillsCatalog.Branch, place: Int)? {
+        c.tree.lazy.compactMap { b in b.places.firstIndex { $0.contains { $0.item == item } }.map { (b, $0) } }.first
     }
+    /// The places that lead to a skill, from the first one of its branch down to its own.
+    private func way(to item: String) -> [[Skill]] { home(item).map { b, place in b.way(to: place).map { b.places[$0] } } ?? [] }
     /// The skills of the first place on the way where nothing is learned yet.
     private func above(_ way: [[Skill]]) -> [String] { way.dropLast().first { !$0.contains { s.knows($0.item) } }?.map(\.name) ?? [] }
     private func cost(_ skill: Skill) -> Int { s.skills.first { $0.item == skill.item }?.cost ?? skill.cost }
@@ -108,6 +106,7 @@ struct Skills {
         let way = way(to: skill.item)
         if s.knows(skill.item) { return .learned }
         if way.last!.contains(where: { s.knows($0.item) }) { return .notChosen }
+        if let gate = home(skill.item).flatMap({ c.gate($0.branch, s) }), gate.closed { return .needsFirst("Opens with \(gate.name)") } // @spec CLI-TREE-027
         guard let q else { return .needsAbove }
         if q.after != nil { return .available }
         return q.reason == "insufficientInsights" ? .missing(insights: skill.cost - s.spendable) : .needsFirst(Words.needs(skill, c))
@@ -122,7 +121,7 @@ struct Skills {
     // @spec CLI-UI-092, CLI-UI-093, CLI-UI-096, CLI-UI-122
     private func swap(_ skill: Skill) throws -> (swap: Swap, quote: Rules.Quote?)? {
         guard let rival = way(to: skill.item).last!.first(where: { s.knows($0.item) }) else { return nil }
-        let all = c.tree.flatMap(\.places).joined().filter { $0.item == skill.item || $0.item != rival.item && s.knows($0.item) }, next = c.stages.first { !s.has($0.feature) }.map { Words.name($0.feature) }
+        let all = c.skills.filter { $0.item == skill.item || $0.item != rival.item && s.knows($0.item) }, next = c.stages.first { !s.has($0.feature) }.map { Words.name($0.feature) }
         var swap = Swap(replaces: Item(rival.item), name: rival.name, skills: all.map { Item($0.item) }, cost: all.reduce(0) { $0 + cost($1) }, ready: false, next: next)
         guard s.rebuild else { return next == nil ? nil : (swap, nil) }
         let q = try rules.quote(s, Move(kind: "rebuild", skills: all.map(\.item)))
@@ -138,11 +137,12 @@ struct Skills {
     }
     // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-106, CLI-UI-120
     func row(_ skill: Skill) throws -> SkillRow {
-        let learn = try quote(skill), standing = standing(skill, learn), swap = standing == .notChosen ? try swap(skill) : nil, q = learn ?? swap?.quote, way = way(to: skill.item), others = way.last!.filter { $0.item != skill.item }.map(\.name), price = cost(skill)
+        let learn = try quote(skill), standing = standing(skill, learn), swap = standing == .notChosen ? try swap(skill) : nil, q = learn ?? swap?.quote, way = way(to: skill.item), others = way.last!.filter { $0.item != skill.item }.map(\.name), price = cost(skill), missing = missing(skill, way), together = missing.reduce(0) { $0 + cost($1) }, shut = home(skill.item).flatMap { c.gate($0.branch, s) }?.closed == true
         let status = switch standing {
         case .learned: "Learned"
         case .available: "Can be learned"
         case .missing(let n): "\(Words.insights(n)) missing"
+        case .needsAbove where missing.count > 1: "\(missing.count) skills, \(Words.insights(together))"
         case .needsAbove: "Needs \(Words.either(above(way)))"
         case .notChosen: swap.map { $0.swap.ready ? "Can replace \($0.swap.name)" : "Not chosen. Next swap at \($0.swap.next!)" } ?? "Not chosen"
         case .needsFirst(let what): what
@@ -153,7 +153,22 @@ struct Skills {
         let question = standing == .available && !others.isEmpty ? "Learn \(skill.name)? You can only choose one: \(Words.either([skill.name] + others))." : nil
         let spoken = ([skill.name, about, "\(standing == .learned ? "Cost" : "Costs") \(Words.insights(price))", status] + changes.map(\.text) + [note].compactMap { $0 }).map { $0 + "." }.joined(separator: " ")
         return SkillRow(item: Item(skill.item), name: skill.name, about: about, cost: price, standing: standing, status: status, changes: changes, note: note, question: question, forfeited: way.last!.filter { $0.item != skill.item }.map { Item($0.item) }, swap: swap?.swap, spoken: spoken,
-            brief: (skill.effects.map { Brief.about($0.raises, $0.bonus, $0.grows) } + (plans ? ["Auto research"] : [])).joined(separator: ", "))
+            brief: (skill.effects.filter { c.networks == nil || changes.isEmpty || Brief.wordsOnly.contains($0.raises) }.map { Brief.about($0.raises, $0.bonus, $0.grows) } + (plans ? ["Auto research"] : [])).joined(separator: ", "), // @spec CLI-TREE-031
+            way: missing.map { Item($0.item) }, wayCost: together, opens: opens(skill), ends: c.networks != nil && opens(skill).isEmpty,
+            toward: missing.count > 1 && !shut ? "To \(missing[0].name)" : nil,
+            leads: standing == .learned && skill.effects.contains { ["orders", "autoOverclock", "autoTasks"].contains($0.raises) } ? .automation : nil) // @spec CLI-AUTO-001
+    }
+    /// Every skill that is still missing up to this one, with it. Where a choice lies on the way, its first skill counts.
+    // @spec CLI-TREE-024
+    private func missing(_ skill: Skill, _ way: [[Skill]]) -> [Skill] {
+        guard c.networks != nil, !way.last!.contains(where: { s.knows($0.item) }) else { return [] }
+        return way.dropLast().filter { !$0.contains { s.knows($0.item) } }.map { $0[0] } + [skill]
+    }
+    /// What a skill opens. A place that holds a choice names both.
+    // @spec CLI-TREE-026
+    private func opens(_ skill: Skill) -> [String] {
+        guard c.networks != nil, let (branch, place) = home(skill.item) else { return [] }
+        return branch.places.indices.filter { branch.opener(of: $0) == place }.map { Words.either(branch.places[$0].map(\.name)) }
     }
     /// When the machine will act, or how many projects run at once.
     // @spec CLI-UI-090
@@ -163,7 +178,7 @@ struct Skills {
             case "orders": return "It buys \(Words.every(e.bonus)) while you are away"
             case "autoOverclock": return "It starts \(Words.every(e.bonus)) while you are away"
             case "labs":
-                let more = c.tree.flatMap(\.places).joined().filter { $0.item != skill.item && s.knows($0.item) }.flatMap(\.effects).filter { $0.raises == "labs" }.reduce(1 + e.bonus) { $0 + $1.bonus }
+                let more = c.skills.filter { $0.item != skill.item && s.knows($0.item) }.flatMap(\.effects).filter { $0.raises == "labs" }.reduce(1 + e.bonus) { $0 + $1.bonus }
                 return "\(more) projects run at once"
             default: continue
             }
@@ -179,24 +194,16 @@ struct Skills {
         let ladder = c.ladder, next = ladder.dropFirst(s.steps).first { $0.insights > 0 }
         let branches = try c.tree.map { b in
             let places = try b.places.map { SkillPlace(skills: try $0.map(row), heading: $0.count > 1 ? "Choose one" : nil) }, learned = b.places.joined().filter { s.knows($0.item) }.count
-            let branch = SkillBranch(id: b.branch, name: b.name, learned: learned, skills: b.places.joined().count, spoken: "", places: places, orders: orders(b, view.orders))
+            let branch = SkillBranch(id: b.branch, name: b.name, learned: learned, skills: b.places.joined().count, spoken: "", places: places, closed: c.gate(b, s).flatMap { $0.closed ? $0.name : nil }, openers: b.places.indices.map { i in let k = b.after?[i] ?? i; return k == 0 ? nil : k - 1 })
             return with(branch) { $0.spoken = "\(b.name). \(learned) \(learned == 1 ? "skill" : "skills") learned." + (branch.canLearn ? " You can learn a skill here." : "") }
         }
         return SkillTree(insights: s.spendable, next: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) at \(Words.goal($0.operations)) Operations pays \(Words.insights($0.insights))" }, branches: branches,
             open: branches.first { $0.id == view.branch }?.id ?? branches.first?.id ?? "", message: view.message,
-            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0)
+            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0, splits: c.tree.contains(where: \.splits))
     }
-    /// The interval in force, which is the shortest of the learned ones.
-    var interval: Int? {
-        s.skills.compactMap { k in c.tree.flatMap(\.places).joined().first { $0.item == k.item }.flatMap { skill in zip(skill.effects, k.bonuses).filter { $0.0.raises == "orders" }.map(\.1).min() } }.min()
-    }
-    // @spec CLI-UI-098, CLI-UI-110
-    private func orders(_ b: SkillsCatalog.Branch, _ draft: OrderSettings?) -> OrdersPanel? {
-        guard let interval, let place = b.places.firstIndex(where: { $0.contains { s.knows($0.item) && $0.effects.contains { $0.raises == "orders" } } }) else { return nil }
-        let o = draft ?? s.orders, buys = (o.designs ? ["designs"] : []) + (o.upgrades ? ["cheap upgrades"] : []) + (o.parts ? ["parts"] : []), when = Words.every(interval)
-        let text = buys.isEmpty ? "Every switch is off, so nothing will be ordered."
-            : "\(when.prefix(1).uppercased() + when.dropFirst()) while you are away, the machine buys \(buys.joined(separator: ", then ")), and \(o.reserveBps == 0 ? "may spend all your Cycles" : "keeps \(Words.percent(o.reserveBps)) of your Cycles")."
-        return OrdersPanel(settings: o, text: text, place: place)
+    /// The interval in force for orders or for Overclock, which is the shortest of the learned ones.
+    func interval(_ raises: String) -> Int? {
+        s.skills.compactMap { k in c.skills.first { $0.item == k.item }.flatMap { skill in zip(skill.effects, k.bonuses).filter { $0.0.raises == raises }.map(\.1).min() } }.min()
     }
 }
 private func with<T>(_ value: T, _ change: (inout T) -> Void) -> T { var v = value; change(&v); return v }
@@ -209,7 +216,7 @@ extension Change {
         let pairs: [(Value, String, String)] = [
             (.operations, a.operationsMilli, b.operationsMilli), (.cycles, a.cyclesMilli, b.cyclesMilli), (.away, before.away.rates.operationsMilli, after.away.rates.operationsMilli), (.awaySeconds, String(before.away.seconds), String(after.away.seconds)),
             (.overclock, String(before.overclock.opsBps), String(after.overclock.opsBps)), (.overclockSeconds, String(before.overclock.seconds), String(after.overclock.seconds)), (.partPrices, String(before.partPrices), String(after.partPrices)), (.researchTime, String(before.researchTime), String(after.researchTime))
-        ]
+        ] + (before.tasks.flatMap { a in after.tasks.map { b in [(.taskSlots, String(a.slots), String(b.slots)), (.taskPay, String(a.pay), String(b.pay)), (.taskWork, String(a.work), String(b.work))] } } ?? [])
         return pairs.map(change)
     }
     private static func change(_ v: Value, _ a: String, _ b: String) -> Change {
@@ -218,7 +225,8 @@ extension Change {
         case .awaySeconds, .overclockSeconds: { Words.fine(Int($0)!) }
         case .overclock: { Words.factor(Int($0)!) + "×" }
         case .partPrices, .researchTime: { Words.left(Int($0)!) }
-        case .taskSlots, .taskPay, .taskWork: { $0 }
+        case .taskSlots: { $0 }
+        case .taskPay, .taskWork: { "×" + Words.factor(Int($0)! / 100) }
         }
         let name = switch v { case .operations: "Operations"; case .cycles: "Cycles"; case .away: "Operations while away"; case .awaySeconds: "Paid time away"; case .overclock: "Strength of Overclock"; case .overclockSeconds: "Length of Overclock"; case .partPrices: "Part prices"; case .researchTime: "Research time"; case .taskSlots: "Jobs at once"; case .taskPay: "Pay of jobs"; case .taskWork: "Speed of jobs" }
         let text = a == b ? "\(name): still \(show(a))" : "\(name): \(show(b)) instead of \(show(a))", rate = [.operations, .cycles, .away].contains(v)
@@ -228,8 +236,8 @@ extension Change {
 }
 extension Panel {
     // @spec CLI-UI-076, CLI-UI-077, CLI-UI-078, CLI-UI-079, CLI-UI-080, CLI-UI-102
-    init(_ s: MachineState, _ c: SkillsCatalog, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
-        try self.init(s, c.shop, rules, status, batch)
+    init(_ s: MachineState, _ c: Growth, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
+        try self.init(s, c.goods, rules, status, batch)
         let ladder = c.ladder
         if let next = ladder.dropFirst(s.steps).first {
             var p = Progress(.init(feature: next.stage, operations: next.operations), s.operations)
@@ -264,19 +272,26 @@ extension Panel {
 extension ReturnSummary {
     /// Adds what the machine did by itself. The same absence is played once more to see it, because dividing an absence changes nothing.
     // @spec CLI-TIME-021, CLI-TIME-022, CLI-TIME-023
-    mutating func add(_ was: MachineState, _ now: MachineState, _ seconds: Int, _ c: SkillsCatalog, _ rules: Rules) throws {
-        if was.stateVersion == 4, now.steps > was.steps, now.insights > was.insights, now.steps <= c.ladder.count { steps = Words.reached(c.ladder[now.steps - 1], now.insights - was.insights) }
-        var bought: [String: Int] = [:], starts = 0
-        guard was.stateVersion == 4, !was.skills.isEmpty else { return }
+    mutating func add(_ was: MachineState, _ now: MachineState, _ seconds: Int, _ c: Growth, _ rules: Rules) throws {
+        if was.stateVersion > 3, now.steps > was.steps, now.insights > was.insights, now.steps <= c.ladder.count { steps = Words.reached(c.ladder[now.steps - 1], now.insights - was.insights) }
+        // Jobs of a new kind pay Insights without a step.
+        else if was.stateVersion > 4, now.steps == was.steps, now.insights > was.insights { steps = Words.insights(now.insights - was.insights) } // @spec CLI-TIME-024
+        var bought: [String: String] = [:], starts = 0, jobs = Paid(), thought: String?
+        guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in
-            if e.sourceId.hasPrefix("auto.orders."), e.kind == "purchase" { bought[e.targetId, default: 0] += e.levels ?? 1 }
+            if e.sourceId.hasPrefix("auto.orders."), e.kind == "purchase" { bought[e.targetId] = Digits.plus(bought[e.targetId] ?? "0", e.bought ?? String(e.levels ?? 1)) }
             if e.sourceId.hasPrefix("auto.overclock."), e.kind == "boostStarted" { starts += 1 }
+            if e.kind == "taskFinished" { jobs.add(e, rules) }
+            if e.kind == "challengeFinished" { thought = e.targetId }
         }
         guard case .complete(let end) = run, end == now else { return } // Another device played on, so this is not what happened.
-        self.designs = c.designs.filter { bought[$0.item] != nil }.map(\.item)
-        let designs = c.designs.filter { bought[$0.item] != nil }.map(\.name), more = designs.count - 3, upgrades = c.upgrades.reduce(0) { $0 + (bought[$1.item] ?? 0) }
+        // @spec CLI-TIME-024, CLI-TIME-025
+        self.jobs = jobs.count == 0 ? nil : jobs.text
+        challenge = thought.map { "\(rules.catalog.name($0)) is done. You can choose a Breakthrough." }
+        self.designs = c.goods.designs.filter { bought[$0.item] != nil }.map(\.item)
+        let designs = c.goods.designs.filter { bought[$0.item] != nil }.map(\.name), more = designs.count - 3, upgrades = c.goods.upgrades.reduce(0) { $0 + Digits.whole(bought[$1.item] ?? "0") }
         if !designs.isEmpty { orders.append("Built \(Words.list(designs.prefix(3) + (more > 0 ? ["\(more) more \(more == 1 ? "design" : "designs")"] : [])))") }
-        for p in c.parts { if let n = bought[p.item] { orders.append("Bought \(Amount(String(n)).short) \(n == 1 ? Words.one(p.item) : Words.counted(p.item))") } }
+        for p in c.goods.parts { if let n = bought[p.item] { orders.append("Bought \(Amount(n).short) \(n == "1" ? Words.one(p.item) : Words.counted(p.item))") } }
         if upgrades > 0 { orders.append("Bought \(Words.grouped(String(upgrades))) upgrade \(upgrades == 1 ? "level" : "levels")") }
         if starts > 0 { overclocks = "Overclock ran \(starts == 1 ? "once" : "\(starts) times")" }
     }
@@ -303,34 +318,39 @@ extension Words {
     static func fine(_ seconds: Int, _ width: Duration.UnitsFormatStyle.UnitWidth = .wide) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: width, maximumUnitCount: 2)) }
     /// What a machine needs before a skill has something to act on.
     // @spec CLI-UI-088
-    static func needs(_ skill: SkillsCatalog.Skill, _ c: SkillsCatalog) -> String {
+    static func needs(_ skill: SkillsCatalog.Skill, _ c: Growth) -> String {
         for e in skill.effects {
             switch e.raises {
             case "doublings": return "Needs a part that has doubled"
             case "projects": return "Needs a finished research project"
             case "levels": return "Needs an upgrade"
-            case "supply": if let from = c.parts.first(where: { $0.item == "supply" })?.from { return "Needs the stage \(name(from))" }
+            case "supply": if let from = c.goods.parts.first(where: { $0.item == "supply" })?.from { return "Needs the stage \(name(from))" }
             default: continue
             }
         }
         return "Needs more of the machine"
     }
     /// What a new list with the same rules brings to a machine with skills.
-    // @spec CAT-MIG-022
-    static func news(_ a: SkillsCatalog, _ was: MachineState, _ b: SkillsCatalog, _ s: MachineState, factor: Int?) -> [String] {
-        let old = a.tree.flatMap(\.places).joined(), all = b.tree.flatMap(\.places).joined()
-        let new = all.filter { k in !old.contains { $0.item == k.item } }.map(\.name)
-        let stronger = all.filter { k in
-            guard s.knows(k.item), let before = old.first(where: { $0.item == k.item }) else { return false }
-            let bonuses = was.skills.first { $0.item == k.item }?.bonuses ?? before.effects.map(\.bonus)
-            return zip(k.effects, zip(before.effects, bonuses)).contains { now, then in
-                (["orders", "autoOverclock"].contains(now.raises) ? now.bonus < then.1 : now.bonus > then.1) || (now.grows?.every ?? 0) < (then.0.grows?.every ?? 0)
-            }
-        }.map(\.name)
+    // @spec CAT-MIG-022, CAT-MIG-031
+    static func news(_ a: Growth, _ was: MachineState, _ b: Growth, _ s: MachineState, factor: Int?) -> [String] {
+        let known = Set(a.skills.map(\.item) + (a.networks?.listed.map(\.item) ?? [])), new = (b.skills.map { ($0.item, $0.name) } + (b.networks?.listed ?? [])).filter { !known.contains($0.item) }.map(\.name)
         // @spec CAT-MIG-025
         let learn = b.plans.flatMap { k in a.planSkill == nil && !s.knows(k.item) ? "Automatic research now needs the skill \(k.name)." + (s.plan == nil ? "" : " Yours keeps running.") : nil }
         let paid = b.ladder.prefix(was.steps).reduce(0) { $0 + $1.insights } - was.insights
-        return news(a.shop, was, b.shop, s, further: nil, new: new, stronger: stronger, more: (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+    }
+    /// Learned skills and chosen Breakthroughs that give more in a new list.
+    // @spec CAT-MIG-029
+    static func stronger(_ a: Growth, _ was: MachineState, _ b: Growth, _ s: MachineState) -> [String] {
+        let old = a.skills, skills = b.skills.filter { k in
+            guard s.knows(k.item), let before = old.first(where: { $0.item == k.item }) else { return false }
+            return stronger(k.effects, before.effects, was.skills.first { $0.item == k.item }?.bonuses)
+        }.map(\.name)
+        let thoughts = (b.networks?.breakthroughs ?? []).filter { t in
+            guard let mine = was.networks?.breakthroughs.first(where: { $0.item == t.item }), let before = a.networks?.breakthroughs.first(where: { $0.item == t.item }) else { return false }
+            return stronger(t.effects, before.effects, mine.bonuses)
+        }.map(\.name)
+        return skills + thoughts
     }
 }
 
@@ -340,17 +360,15 @@ extension Game {
     /// Opens the tree. Its Insights are then no longer news on this device.
     // @spec CLI-UI-084, CLI-UI-086
     public func openSkills() {
-        guard case .skills = rules?.catalog, screen.state.insights > 0 else { return }
+        guard rules?.catalog.growth != nil, screen.state.insights > 0 else { return }
         treeOpen = true; seenInsights = max(seenInsights, screen.state.insights)
         Task { [store, seenInsights] in await store.saw(insights: seenInsights) }
         drawTree()
     }
-    /// Leaves the tree. Changed settings for orders are saved now, as one decision.
-    // @spec CLI-UI-099
+    /// Leaves the tree.
     public func closeSkills() async {
         treeOpen = false; view.message = nil; screen.tree = nil
         await store.saw(insights: seenInsights)
-        await saveOrders()
         await show()
     }
     // @spec CLI-UI-086
@@ -358,64 +376,14 @@ extension Game {
     /// Opens the branch of a skill, where the tree shows one at a time.
     // @spec CLI-UI-119
     public func show(skill: Item) { if let branch = screen.tree?.branches.first(where: { $0.places.contains { $0.skills.contains { $0.item == skill } } }) { show(branch: branch.id) } }
-    // @spec CLI-UI-098, CLI-UI-099
-    public func change(orders: OrderSettings) {
-        if view.orders == nil { draftBase = orderBase }
-        view.orders = orders
-        drawTree()
-    }
-    func discardOrders() {
-        view.orders = nil; draftBase = nil; reviewOrders = false; orderWriteFailed = false
-        drawTree()
-    }
-    // @spec CLI-EDIT-022, CLI-EDIT-023, CLI-EDIT-024, CLI-EDIT-026
-    func applyOrders(against displayed: Store.OrderBase? = nil) async {
-        if let displayed, orderBase != displayed { reviewOrders = true; return }
-        draftBase = displayed ?? orderBase
-        reviewOrders = false
-        orderWriteFailed = false
-        await saveOrders()
-        await show()
-    }
-    // @spec CLI-UI-099
-    func saveOrders() async {
-        if let savingOrders { return await savingOrders.value }
-        guard let orders = view.orders, let expected = draftBase, !reviewOrders else { return }
-        let work = Task { [store, courier] in
-            #if DEBUG && os(iOS)
-            let delay = beforeOrderWrite
-            beforeOrderWrite = nil
-            await delay?()
-            #endif
-            let outcome = try? await store.apply(orders, expected)
-            guard store === self.store else { return }
-            if outcome == .saved {
-                if view.orders == orders { discardOrders() }
-                await courier.sync(everything: false)
-            } else {
-                reviewOrders = true
-                orderWriteFailed = outcome == .notSaved || outcome == nil
-                await show()
-            }
-        }
-        savingOrders = work
-        await work.value
-        savingOrders = nil
-    }
     private func drawTree() {
         let tree = tree(screen.state)
         if tree != screen.tree { screen.tree = tree }
     }
-    /// The open tree for this machine. What the player had begun is kept as far as it is still possible.
-    // @spec CLI-UI-109
+    /// The open tree for this machine. The branch that was open stays open.
     func tree(_ s: MachineState) -> SkillTree? {
-        guard let rules, case .skills(let c) = rules.catalog else { treeOpen = false; view = TreeView(); return nil }
+        guard let rules, let c = rules.catalog.growth else { treeOpen = false; view = TreeView(); return nil }
         let skills = Skills(s: s, c: c, rules: rules)
-        // @spec CLI-EDIT-012
-        if skills.interval == nil, view.orders != nil {
-            view.orders = nil; draftBase = nil; reviewOrders = false; orderWriteFailed = false
-            view.message = "Auto orders are unavailable on this machine. Your draft was not applied."
-        }
         guard treeOpen else { return nil }
         seenInsights = max(seenInsights, s.insights)
         return (try? skills.tree(view)) ?? screen.tree
@@ -423,5 +391,5 @@ extension Game {
 }
 extension MachineState {
     /// Whether a learned skill places orders under these rules.
-    func knowsOrders(_ rules: Rules?) -> Bool { if let rules, case .skills(let c) = rules.catalog { Skills(s: self, c: c, rules: rules).interval != nil } else { false } }
+    func knowsOrders(_ rules: Rules?) -> Bool { rules.flatMap { r in r.catalog.growth.map { Skills(s: self, c: $0, rules: r).interval("orders") != nil } } ?? false }
 }
