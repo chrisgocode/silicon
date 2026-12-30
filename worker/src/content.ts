@@ -37,7 +37,7 @@ function canMigrate(from: Catalog, to: Catalog) {
   return before.result === 'complete' && evaluate(to, before.state, wait, 3600, 7200).result === 'complete'
 }
 /** Checks a release change against the current policy. Runs when it is proposed and again when it is confirmed. */
-// @spec CAT-PUB-005, CAT-PUB-006, CAT-ACT-002, CAT-ACT-009, CAT-MIG-008, OPS-STAFF-006, CAT-PUB-027
+// @spec CAT-PUB-005, CAT-PUB-006, CAT-ACT-002, CAT-ACT-009, CAT-MIG-008, OPS-STAFF-006, CAT-PUB-027, CAT-PUB-067
 export async function checkPolicy(env: Env, p: { catalogId: string; expectedRevision: number; operation: string }): Promise<Policy> {
   const now = await readPolicy(env), c = await readCatalog(env, p.catalogId), refuse = (reason: string) => new Problem('conflict', { reason })
   if (now.revision !== p.expectedRevision) throw refuse('revisionMoved')

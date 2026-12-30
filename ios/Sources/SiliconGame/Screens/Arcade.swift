@@ -18,11 +18,6 @@ extension Font {
         _ = registered
         return .custom("Jersey10-Regular", size: size, relativeTo: .body)
     }
-    /// For a mark in a corner, whose room does not grow with the text.
-    static func still(_ size: CGFloat) -> Font {
-        _ = registered
-        return .custom("Jersey10-Regular", fixedSize: size)
-    }
 }
 /// A symbol at the size nearest to the wanted one at which every pixel of it covers whole pixels of the screen.
 // @spec CLI-PIC-055, CLI-LAY-023
@@ -193,7 +188,16 @@ extension View { func burst(_ count: Int, _ color: Color) -> some View { modifie
 extension Text {
     /// A word or number in the corner of a tab or tile.
     // @spec CLI-UI-114, CLI-HUB-008
-    func tag(_ font: Font = .pixel(15), _ inset: CGFloat = 5) -> some View { self.font(font).lineLimit(1).foregroundStyle(Color.shade).padding(.horizontal, inset).padding(.vertical, 1).background(Color.gold) }
+    func tag() -> some View { font(.pixel(15)).lineLimit(1).foregroundStyle(Color.shade).padding(.horizontal, 5).padding(.vertical, 1).background(Color.gold) }
+}
+/// A word or number in the corner of a tab. The corner does not grow with the text, so the word shrinks into it.
+// @spec CLI-UI-114
+struct Corner: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.pixel(15)).lineLimit(1).minimumScaleFactor(0.2).foregroundStyle(Color.shade)
+            .frame(width: text.count > 2 ? 22 : 11, height: 16).padding(.horizontal, 2).background(Color.gold)
+    }
 }
 /// The green plus that says that something can be had here.
 // @spec CLI-UI-114

@@ -169,12 +169,13 @@ struct Board: View {
     private func hue(_ item: Item) -> Color { tree.branches.firstIndex { $0.places.contains { $0.skills.contains { $0.item == item } } }.map { hues[$0 % hues.count] } ?? .violet }
     /// Room for the tallest card, so that the board keeps its size whatever is selected.
     // @spec CLI-TREE-007, CLI-TREE-032
-    @ScaledMetric(relativeTo: .body) private var cardHeight = 138.0
+    @ScaledMetric(relativeTo: .body) private var cardHeight = 146.0
     /// The selected skill, or at first one that can be learned.
     private var current: SkillRow? { skills.first { $0.item == selected } ?? skills.first { $0.standing == .available } ?? skills.first }
+    // @spec CLI-TREE-030
     private func board(in area: CGSize) -> TreeBoard? {
         guard tree.splits else { return nil }
-        return tree.board(width: area.width - 16, height: area.height - 37 - cardHeight, largeText: size.isAccessibilitySize)
+        return tree.board(width: area.width - 16, height: area.height - 34 - cardHeight, largeText: size.isAccessibilitySize)
     }
     var body: some View {
         VStack(spacing:0) {
@@ -185,7 +186,7 @@ struct Board: View {
                             goal.frame(height: 22)
                             splitting(board)
                             card(current ?? skills[0]).frame(minHeight: cardHeight, alignment: .top)
-                        }.padding(.horizontal, 8).padding(.top, 3).padding(.bottom, 6)
+                        }.padding(.horizontal, 8).padding(.top, 3).padding(.bottom, 3)
                     } else {
                     VStack(spacing:6) {
                             goal.frame(maxWidth: .infinity, minHeight: size.isAccessibilitySize ? 44 : 26, alignment: .leading)
@@ -283,7 +284,7 @@ struct Board: View {
     private func card(_ row: SkillRow) -> some View {
         let tone = hue(row.item), large = size.isAccessibilitySize
         let state = row.standing == .needsAbove ? row.status : Brief.state(row, name)
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 2) {
             (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(row.name).font(.pixel(25)).foregroundStyle(tone).lineLimit(large ? nil : 1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
@@ -292,16 +293,16 @@ struct Board: View {
                 if !large { Spacer(minLength: 0) }
                 key(row)
             }.frame(minHeight: 44)
-            Wrapping(spacing: 12, line: 1) {
+            Wrapping(spacing: 10, line: 0) {
                 if !row.brief.isEmpty { Text(row.brief).fixedSize(horizontal: false, vertical: true) }
                 ForEach(row.changes, id: \.value) { c in
-                    HStack(spacing: 5) { Text(c.name).foregroundStyle(Color.faint); Text(c.was); Sprite("arrow", 16); Text(c.now).foregroundStyle(c.worse ? Color.danger : .sea) }.lineLimit(1)
+                    HStack(spacing: 4) { Text(c.name).foregroundStyle(Color.faint); Text(c.was); Sprite("arrow", 16); Text(c.now).foregroundStyle(c.worse ? Color.danger : .sea) }.lineLimit(1)
                 }
             }.font(.pixel(19)).accessibilityHidden(true)
             Text(row.ends ? "End of this path" : "Opens " + row.opens.joined(separator: ", ")).font(.pixel(18)).foregroundStyle(Color.faint).lineLimit(large ? nil : 1).minimumScaleFactor(0.6).accessibilityHidden(true)
         }.card(tone)
             // The sentence stands on the card as a whole, and its key keeps its own name.
-            .accessibilityElement(children: .contain).accessibilityLabel(([row.spoken, row.note] + [row.ends ? "End of this path." : "Opens " + row.opens.joined(separator: ", ") + "."]).compactMap { $0 }.joined(separator: " ")).accessibilityIdentifier("skill.detail")
+            .background { Color.clear.accessibilityElement().accessibilityAddTraits(.isStaticText).accessibilitySortPriority(1).accessibilityLabel(([row.spoken, row.note] + [row.ends ? "End of this path." : "Opens " + row.opens.joined(separator: ", ") + "."]).compactMap { $0 }.joined(separator: " ")).accessibilityIdentifier("skill.detail") }
     }
     @ViewBuilder private func key(_ row: SkillRow) -> some View {
         if let toward = row.toward, let first = row.way.first {

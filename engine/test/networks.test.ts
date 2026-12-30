@@ -52,6 +52,8 @@ describe('rule version 5', () => {
     expect(existsSync(path), 'engine/catalogs/networks.1.json exists').toBe(true)
     const raw = readFileSync(path, 'utf8'), shipped = JSON.parse(raw) as NetworksCatalog
     expect(raw).toBe(canonical(shipped))
+    // The first build whose engine knows links, jobs and Challenges.
+    expect(shipped.minimumBuild).toBeGreaterThanOrEqual(30_000_024)
     expect({ ...shipped, minimumBuild: 1 }).toEqual(networks)
   })
   // The tables that people approved, read from the design itself.

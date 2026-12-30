@@ -17,7 +17,7 @@ private func along(_ points: [Point]) -> [Point] {
     zip(points, points.dropFirst()).flatMap { a, b in let n = max(1, Int(apart(a, b))); return (0...n).map { Point(x: a.x + (b.x - a.x) * Double($0) / Double(n), y: a.y + (b.y - a.y) * Double($0) / Double(n)) } }
 }
 /// The board on a phone 393 points wide, and the lower one of a phone with 375 by 667 points.
-private let sizes = [(377.0, 474.0, 54.0), (359.0, 356.0, 51.0)]
+private let sizes = [(377.0, 474.0, 54.0), (359.0, 351.0, 50.0)]
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct TheTreeOnTheBoard {
     private func open(_ state: MachineState = networked("edgeNetwork") { $0.insights = 200 }, _ c: NetworksCatalog = networks) async throws -> SkillTree {

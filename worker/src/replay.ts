@@ -223,7 +223,7 @@ export class Replays {
     return items.map(i => ({ ...i, action: i.id === null ? { kind: 'wait' } : JSON.parse(known.get(i.id)!.body).action }))
   }
   /** Works out this device's whole branch, where it left the cloud save, and how much time it may claim. */
-  // @spec MCH-UP-012, CAT-MIG-007, MCH-UP-015, MCH-UP-019, MCH-TIME-001, MCH-TIME-007, MCH-TIME-012, MCH-CONF-014, MCH-MERGE-005
+  // @spec MCH-UP-012, CAT-MIG-007, MCH-UP-015, MCH-UP-019, MCH-TIME-001, MCH-TIME-007, MCH-TIME-012, MCH-CONF-014, MCH-MERGE-005, MCH-UP-020, MCH-MERGE-029, MCH-MERGE-030
   private async plan(run: Run): Promise<'confirmed' | undefined> {
     const { core } = this, { task } = run, held = task.conflict ? this.conflict(task.conflict) : undefined, last = task.upload ? this.upload(task.upload)! : undefined
     const base = held ? core.row(core.row(held.base)?.alias ?? held.base)! : this.baseOf(last!.device, JSON.parse(last!.base))!, join = held ?? (this.recovering ? undefined : this.joined(last!.device, base.id))
@@ -441,7 +441,7 @@ export class Replays {
     }
   }
   /** Keeps both histories and records exactly what the player can choose. */
-  // @spec MCH-TIME-005, MCH-MERGE-004, MCH-MERGE-006, MCH-CONF-001, MCH-CONF-002, MCH-CONF-007, MCH-CONF-009, MCH-CONF-011, MCH-CONF-016, MCH-CONF-017, MCH-UP-017
+  // @spec MCH-TIME-005, MCH-MERGE-004, MCH-MERGE-006, MCH-CONF-001, MCH-CONF-002, MCH-CONF-007, MCH-CONF-009, MCH-CONF-011, MCH-CONF-016, MCH-CONF-017, MCH-UP-017, MCH-CONF-018
   private compare(run: Run, disputed: boolean, moved: Moved) {
     const { core } = this, p = run.plan!, head = core.head(), common = core.row(p.common)!, uploads = p.uploads.map(id => this.upload(id)!), last = uploads.at(-1)!, catalog = core.save(common).catalog, stopped = this.stopped(catalog.catalogId)
     const claimed = p.done.claimed!, bounded = p.done.bounded, trimmed = Math.max(0, p.claimed - p.available), path = this.chain(head), ours = new Set(this.chain(common).map(r => r.id)), at = path.findIndex(r => ours.has(r.id))
@@ -552,7 +552,7 @@ export class Replays {
   wake() { for (const c of this.core.all<Conflict>(`select * from conflict where status = 'open' and due <= ?`, Date.now())) this.core.atomic(() => { this.core.run('update conflict set due = null where id = ?', c.id); if (!this.core.one('select 1 from task where conflict = ?', c.id)) this.enqueue(null, c.id) }) }
 }
 /** Only what the player bought. The machine's own orders do not make a save the busier one. */
-// @spec MCH-MERGE-018
+// @spec MCH-MERGE-018, MCH-MERGE-025
 const purchases = (all: Trace[]) => all.filter(t => (t.kind === 'purchase' && !t.source.startsWith('auto.')) || t.kind === 'jobStarted').length
 
 /** The working memory of one task. Pages are written only when the task needs another slice. */

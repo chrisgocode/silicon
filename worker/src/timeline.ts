@@ -38,21 +38,23 @@ export interface Trace { key: string; source: string; kind: string }
 export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind })
 const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished'])
 /** Without what jobs and Challenges do by themselves. A job that paid lab time can also move the end of a project. */
+// @spec MCH-MERGE-019, MCH-MERGE-021
 export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished'); return all.filter(t => !FREE.has(t.kind) && !(lab && t.kind === 'jobFinished')) }
 /** Whether a decision may be left out of a combined history for this reason. */
+// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028
 export const spare = (all: Item[], at: number, reason: string): boolean => {
   const { kind, item } = all[at]!.action as { kind: string; item?: string }
   return kind === 'startTask' ? reason === 'locked' || reason === 'slotBusy' : kind === 'setOrders' || kind === 'setAutoTasks' ? reason === 'locked' : kind === 'chooseBreakthrough' && reason === 'maxLevel' && all.slice(0, at).some(i => i.action.kind === kind && i.action.item === item)
 }
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */
-// @spec MCH-TIME-004, MCH-TIME-015
+// @spec MCH-TIME-004, MCH-TIME-015, MCH-TIME-016
 export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
   [a, b] = [plain(a), plain(b)]
   for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i]?.key !== b[i]?.key) return (a[i] ?? b[i])!.source
   return undefined
 }
 /** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage, a step or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. */
-// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-MERGE-011, MCH-MERGE-013, MCH-MERGE-014, MCH-MERGE-016, MCH-MERGE-017
+// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-MERGE-011, MCH-MERGE-013, MCH-MERGE-014, MCH-MERGE-016, MCH-MERGE-017, MCH-MERGE-023, MCH-MERGE-024
 export function keepsAll(combined: Trace[], running: string | undefined, left: Set<string | null>, ...branches: Trace[][]): boolean {
   combined = combined.filter(t => !FREE.has(t.kind)); branches = branches.map(b => plain(b).filter(t => !left.has(t.source)))
   const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().filter(t => t.kind !== 'boostEnded' || t.source !== running).map(t => t.key))

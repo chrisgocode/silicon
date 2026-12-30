@@ -34,6 +34,7 @@ struct Move: Codable, Sendable, Equatable {
     var decides: Bool { kind != "wait" }
     /// The same decision in the form of these rules.
     // @spec CLI-SYNC-036
+    // @spec CLI-SYNC-037
     func written(for rules: Rules) -> Move { var m = self; if let n = levels, n.text != rules.countsInText { m.levels = rules.levels(n.count) }; return m }
 }
 struct Entry: Codable, Sendable, Equatable { var eventId: String, deltaSeconds: Int, activity: String, action: Move }

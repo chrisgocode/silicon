@@ -20,6 +20,7 @@ enum Brief {
     static func away(_ a: AwayLine) -> String { "Away \(rate(a.rate)) · max \(span(a.seconds))" }
 
     /// Effects that no value before and after shows.
+    // @spec CLI-UI-130
     static let wordsOnly: Set = ["labs", "taskSlots", "taskPay", "taskWork", "autoTasks", "orders", "autoOverclock"]
     /// What an entry does, from what it raises.
     // @spec CLI-UI-063, CLI-UI-066

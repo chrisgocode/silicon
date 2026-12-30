@@ -187,11 +187,17 @@ private struct JobsView: View {
                 }.font(.pixel(20)).frame(minWidth: size.isAccessibilitySize ? nil : 138, maxWidth: size.isAccessibilitySize ? .infinity : 138, alignment: size.isAccessibilitySize ? .leading : .trailing)
                     .accessibilityHidden(true)
                 Button(o.busy ? "Busy" : "Start") { start(o) }
-                    .buttonStyle(ArcadeKey(color: .sea) { down in if down { touched = (Self.now, o) } })
+                    .buttonStyle(ArcadeKey(color: .sea) { press(o, $0) })
                     .disabled(o.busy).accessibilityLabel((o.busy ? "Busy. " : "Start ") + o.spoken).accessibilityIdentifier("job.start." + o.item.rawValue)
             }
         }.padding(8).frame(maxWidth: .infinity, minHeight: 80, maxHeight: size.isAccessibilitySize ? nil : 80).background(Color.raised).border(Color.edge, width: 2)
             .accessibilityElement(children: .contain)
+    }
+    /// A press ends with its touch. A quick tap is told only after it acted, and what is left of it must not count for the next one.
+    private func press(_ o: JobOffer, _ down: Bool) {
+        if down { touched = (Self.now, o); return }
+        let ended = touched?.at
+        Task { if touched?.at == ended { touched = nil } }
     }
     private func start(_ now: JobOffer) {
         // A quick tap acts before its touch is told, and then the offer on screen is the one that was meant.

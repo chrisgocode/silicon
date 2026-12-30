@@ -274,7 +274,7 @@ private struct Console: View {
                     // The mark lies in the corner, so nothing else moves when it comes.
                     .overlay(alignment: .topTrailing) {
                         Group {
-                            if waiting > 0 { Text("\(waiting)").tag(.still(15)) } else if fresh { Text("NEW").tag(.still(14), 2) } else if ready { Plus() }
+                            if waiting > 0 { Corner(text: "\(waiting)") } else if fresh { Corner(text: "NEW") } else if ready { Plus() }
                         }.padding(.top, 5).padding(.trailing, waiting > 0 ? 5 : 1).accessibilityHidden(true)
                     }
                 }.accessibilityIdentifier("tab." + dest.rawValue)

@@ -171,7 +171,7 @@ import XCTest
         app.go("return.copper")
         XCTAssertTrue(app.buttons["designs.built"].isSelected)
         app.says("built.copper", "New")
-        app.go("tab.build", "tab.build")
+        app.go("tab.build", "tab.designs")
         XCTAssertFalse(app.element("built.copper").label.contains("New"))
     }
 

@@ -44,7 +44,8 @@ import XCTest
     // @spec CLI-HUB-011
     func testTheGoalLeadsToTheListOfStages() {
         let app = scenario("hub.closed"); app.go("tab.hub"); app.says("hub.goal", "Data Center step 2", "Networking")
-        app.go("hub.goal"); app.show("page"); app.says("page", "Edge Network")
+        app.go("hub.goal"); app.show("page", "goal")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Edge Network'")).firstMatch.exists)
     }
     // @spec CLI-HUB-009, CLI-HUB-008
     func testAJobChangesNoTilesPlace() {
@@ -72,10 +73,11 @@ import XCTest
     }
     // @spec CLI-AUTO-001, CLI-AUTO-005, CLI-AUTO-011
     func testALearnedSkillLeadsToItsSetting() {
-        let app = scenario("hub.skills"); app.go("tab.hub", "hub.tile.automation"); app.says("automation.idle", "nothing by itself")
+        let app = scenario("hub.skills"); app.go("tab.hub", "hub.tile.automation"); app.says("hub.closed", "by itself"); app.absent("automation.idle")
         app.go("automation.skill.orders"); XCTAssertTrue(app.element("skill.orders").isSelected)
-        app.absent("orders.edit"); app.go("learn.orders", "skill.settings"); app.show("hub.page.automation", "automation.parts"); app.absent("automation.idle")
+        app.absent("orders.edit"); app.go("learn.orders", "skill.settings"); app.show("hub.page.automation", "automation.parts"); app.absent("automation.idle", "hub.closed")
         app.go("automation.parts"); XCTAssertEqual(app.element("automation.parts").value as? String, "Off")
+        app.go("automation.upgrades", "automation.designs"); app.says("automation.idle", "nothing by itself")
     }
     // @spec CLI-HUB-012, CLI-HUB-010
     func testLargestTextStandsInOneColumn() {

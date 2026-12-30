@@ -148,7 +148,8 @@ extension Words {
         func count(_ n: Int, _ one: String, _ many: String) -> String { count(String(n), one, many) }
         var parts = [count(s.owned(.core), "core", "cores"), count(s.owned(.memory), "memory bank", "memory banks")]
         if p.places[.power] != nil { parts.append(count(s.owned(.supply), "power supply", "power supplies")) }
-        if p.places[.network] != nil { parts.append(count(s.owned(.link), "link", "links")) } // @spec CLI-PIC-064
+       
+        if p.places[.network] != nil { parts.append(count(s.owned(.link), "link", "links")) }
         let coolers = s.level(.cooler); if coolers > 0 { parts.append(count(coolers, "cooler", "coolers")) }
         if !s.built.isEmpty { parts.append(count(s.built.count, "design", "designs")) }
         let running = s.running.map { rules.name($0.feature ?? rules.projects[0]) }

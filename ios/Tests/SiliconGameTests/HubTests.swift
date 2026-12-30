@@ -163,9 +163,9 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         await p.show(networked("edgeNetwork"), g)
         var key = try #require(g.screen.panel.waiting)
         #expect(key.system == .jobs && key.text == "Choose a job" && key.seconds == nil)
-        #expect(try await g.startJob("weather") == .saved); await p.play(g, 60)
-        key = try #require(g.screen.panel.waiting)
-        #expect(key.system == .jobs && key.seconds == 3540 && key.text.contains(span(3540)))
+        #expect(try await g.startJob("weather") == .saved); await p.sync(g); await p.play(g, 60)
+        key = try #require(g.screen.panel.waiting); let left = try #require(key.seconds)
+        #expect(key.system == .jobs && (3538...3540).contains(left) && key.text.contains(span(left)))
     }
     // @spec CLI-HUB-014
     @Test func aBreakthroughComesFirstUntilItWasSeen() async throws {

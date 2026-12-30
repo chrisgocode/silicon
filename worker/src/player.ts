@@ -115,7 +115,7 @@ export class Player extends DurableObject<Env> {
     const scope = `${p.player} ${route}`, r = await read(Number(cursor.read(this.env, scope, i.query.cursor) ?? 0), Number(i.query.limit ?? 25))
     return ok({ items: r.items, ...(r.next === undefined ? {} : { nextCursor: cursor.make(this.env, scope, r.next) }) })
   }
-  // @spec MCH-POS-004, MCH-POS-005, MCH-TIME-003, MCH-PROOF-009
+  // @spec MCH-POS-004, MCH-POS-005, MCH-TIME-003, MCH-PROOF-009, MCH-POS-009
   private async sync(p: Principal, build: number | undefined): Promise<Reply> {
     const { core } = this, { minimumBuild } = (await core.catalog(core.head().catalog)).body
     if ((build ?? ((JSON.parse(core.head().state) as { stateVersion: number }).stateVersion >= 5 ? 0 : Infinity)) < minimumBuild) throw new Problem('unsupportedVersion', { requiredBuild: minimumBuild })

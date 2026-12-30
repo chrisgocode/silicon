@@ -142,7 +142,8 @@ actor Courier {
         if let token { headers["Authorization"] = "Bearer \(token)" }
         if let key { headers["Idempotency-Key"] = key }
         if body != nil { headers["Content-Type"] = "application/json" }
-        if path == "/v1/sync" { headers["Silicon-Build"] = String(environment.build) } // @spec CLI-SYNC-034
+       
+        if path == "/v1/sync" { headers["Silicon-Build"] = String(environment.build) }
         let response: Response
         if let deadline, environment.clock.continuous >= deadline { throw Stop.retry(after: nil) }
         let call = Task { [transport = environment.transport, request = Request(method: method, path: path, headers: headers, body: body)] in try await transport.send(request) }

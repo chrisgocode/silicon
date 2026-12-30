@@ -72,7 +72,7 @@ function way(b: { after?: number[] }, depth: number): number[] {
 /** From rule 5 on a design can get further effects after those it had. */
 const means = (now: string, before: string, more: boolean) => now === before || more && before.startsWith('design ') && now.startsWith(`${before} `)
 /** Refuses a catalog that breaks a rule the shape alone cannot express. */
-// @spec CAT-PUB-002, CAT-PUB-003, CAT-PUB-004, CAT-PUB-007, CAT-PUB-001, CAT-PUB-017, CAT-PUB-031, CAT-PUB-032
+// @spec CAT-PUB-002, CAT-PUB-003, CAT-PUB-004, CAT-PUB-007, CAT-PUB-001, CAT-PUB-017, CAT-PUB-031, CAT-PUB-032, CAT-PUB-049
 export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) {
   if (digest(canonical(catalog)) !== claimed) throw wrong('digestMismatch')
   const stages = isMachines(catalog) || isDesigns(catalog) ? catalog.stages : catalog.milestones, names = stages.map(s => s.feature), others = entries(catalog)
@@ -171,7 +171,7 @@ function checkSkills(c: Taught, stages: string[]) {
   if (c.planSkill !== undefined && !skills.some(s => s.skill.item === c.planSkill)) throw wrong('unknownSkill')
   if (slots > 1 || (slots && !c.research.some(p => p.limit >= 1000))) throw wrong('idleLab')
 }
-// @spec CAT-PUB-051, CAT-PUB-052, CAT-PUB-053, CAT-PUB-054, CAT-PUB-055, CAT-PUB-056, CAT-PUB-057, CAT-PUB-058, CAT-PUB-059, CAT-PUB-060, CAT-PUB-061, CAT-PUB-062
+// @spec CAT-PUB-051, CAT-PUB-052, CAT-PUB-053, CAT-PUB-054, CAT-PUB-055, CAT-PUB-056, CAT-PUB-057, CAT-PUB-058, CAT-PUB-059, CAT-PUB-060, CAT-PUB-061, CAT-PUB-062, CAT-PUB-050
 function checkNetworks(c: NetworksCatalog, stages: string[]) {
   const parts: string[] = c.parts.map(p => p.item), skills = placed(c), { tasks } = c, factor = (all: Effect[], raises: string) => all.filter(e => e.raises === raises).reduce((n, e) => n * BigInt(10_000 + (e.grows?.most ?? e.bonus)), 1n), tens = (all: Effect[], raises: string) => 10_000n ** BigInt(all.filter(e => e.raises === raises).length)
   const steps = c.stages.flatMap(s => [s, ...s.steps].map((_, i) => `${s.feature}.${i + 1}`)), begins = (from?: string) => from === undefined ? -1 : stages.indexOf(from.slice(0, from.lastIndexOf('.')))
@@ -224,7 +224,7 @@ function lacks(from: Machines, to: Built) {
   return missing(from.stages.map(s => s.feature), to) || before.some(e => !means(now.get(e.id) ?? '', e.meaning, isNetworks(to)))
 }
 /** What depends on the number owned, or could together reach a whole price. Both catalogs have the same entries here. */
-// @spec CAT-PUB-024, CAT-PUB-025, CAT-PUB-029, CAT-PUB-030
+// @spec CAT-PUB-024, CAT-PUB-025, CAT-PUB-029, CAT-PUB-030, CAT-PUB-064, CAT-PUB-066
 function weaker(from: Built, to: Built) {
   if (from.milestones.some((m, i) => isNetworks(to) ? !to.milestones.includes(String(m)) : !(BigInt(to.milestones[i] ?? 10 ** 15) <= BigInt(m)))) return true
   if ((from.upgrades as { item: string; raises: string; bonus: number }[]).some(u => lowers(u.raises) && to.upgrades.find(v => v.item === u.item)!.bonus < u.bonus)) return true
@@ -242,7 +242,7 @@ function growsLess(old: Growing, next: Growing) {
   return Array.from({ length: steps }, (_, i) => (i + 1) * a.every).some(owned => grown(next, owned) < grown(old, owned))
 }
 /** Whether steps or skills would stand elsewhere, or the goals that rule 3 saves were heading for are not the true ones. `lacks` finds what is gone. */
-// @spec CAT-PUB-042, CAT-PUB-043, CAT-PUB-044, CAT-PUB-045
+// @spec CAT-PUB-042, CAT-PUB-043, CAT-PUB-044, CAT-PUB-045, CAT-PUB-065
 function misplaces(from: Machines, to: Taught) {
   if (isMachines(from)) return false // It moves through rule 3, whose goals are compared below.
   if (!isSkills(from)) return canonical(from.stages.map(({ feature, operations }) => ({ feature, operations }))) !== canonical(to.earlierGoals)
