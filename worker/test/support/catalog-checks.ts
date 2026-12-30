@@ -1,6 +1,6 @@
 /** The checks of a rule 3 catalog. A rule 4 catalog has to meet them too, so both test files use these lists. */
 import { expect } from 'vitest'
-import type { DesignsCatalog } from '../../../engine/src/contract'
+import type { DesignsCatalog, NetworksCatalog, SkillsCatalog } from '../../../engine/src/contract'
 import { api, designs, got, staff } from './world'
 
 export type Edit = (c: DesignsCatalog) => void
@@ -19,7 +19,7 @@ export const turbine = (changes: object = {}) => ({ ...designs.upgrades[0]!, ite
 export const lattice = (changes: object = {}) => ({ ...designs.designs[0]!, item: 'lattice', name: 'Lattice', ...changes })
 export const optics = (changes: object = {}) => ({ ...designs.research[0]!, feature: 'optics', name: 'Optics', ...changes })
 /** One more stage, with the first Insights that a stage needs from rule 4 on. */
-const later = (c: DesignsCatalog, feature: string) => c.stages.push({ feature, operations: `1${'0'.repeat(50)}`, speed: 100, prices: 80, ...('tree' in c ? { insights: 1, steps: [] } : {}) })
+const later = (c: DesignsCatalog, feature: string) => c.stages.push({ feature, operations: `1${'0'.repeat(Math.max(50, c.stages.at(-1)!.operations.length + 20))}`, speed: 100, prices: 80, ...('tree' in c ? { insights: 1, steps: [] } : {}) })
 export const nothing: Edit = () => {}
 /** Offers the allowed edit and then the refused one. */
 export const checks = (next: (edit: Edit, catalogId: string) => object) => async (_name: string, allowed: Edit, refused: Edit, code = 422) => {
@@ -82,7 +82,7 @@ export const twice: Pair[] = [
   ['an upgrade and a design', c => { c.upgrades.push(turbine()); c.designs.push(lattice()) }, c => { c.upgrades.push(turbine()); c.designs.push(lattice({ item: 'turbine' })) }],
   ['a design and a project', c => { c.designs.push(lattice()); c.research.push(optics()) }, c => { c.designs.push(lattice()); c.research.push(optics({ feature: 'lattice' })) }],
   ['an upgrade and a project', c => { c.upgrades.push(turbine()); c.research.push(optics()) }, c => { c.upgrades.push(turbine()); c.research.push(optics({ feature: 'turbine' })) }],
-  ['a design and a stage', c => later(c, 'dataCenter'), c => { later(c, 'lattice'); c.designs.push(lattice()) }]
+  ['a design and a stage', c => later(c, 'observatory'), c => { later(c, 'lattice'); c.designs.push(lattice()) }]
 ]
 /** Names, growths and milestones. */
 export const shapes: Pair[] = [
@@ -153,7 +153,7 @@ export const free: [string, Edit][] = [
   ['lower and higher limits', c => { upgrade(c, 'clock').limit = 100; upgrade(c, 'cooler').limit = 30; project(c, 'lithography').limit = 5; part(c, 'core').limit = 10 ** 9 }],
   ['other goals', c => { stage(c, 'adder').operations = '7000000'; stage(c, 'server').operations = `7${'0'.repeat(26)}` }],
   ['other names and needs', c => { upgrade(c, 'clock').name = 'Clock rate'; design(c, 'copper').needs = [{ item: 'core', count: 6 }]; design(c, 'refresh').needs = [{ item: 'memory', count: 3 }] }],
-  ['new entries', c => { c.upgrades.push(turbine()); c.designs.unshift(lattice()); c.research.push(optics()); later(c, 'dataCenter') }]
+  ['new entries', c => { c.upgrades.push(turbine()); c.designs.unshift(lattice()); c.research.push(optics()); later(c, 'observatory') }]
 ]
 export const stronger: Edit = c => {
   part(c, 'core').rate = 6; c.awaySeconds = 7300; c.boost = { duration: 11, cooldown: 130, cyclesFactor: 3, opsFactor: 4 }
@@ -176,3 +176,19 @@ export const better: Edit = c => { c.parts[0]!.rate = 6; c.awaySeconds = 8000; c
 export const withdrawn: [string, Edit][] = [
   slower[0]!, slower[3]!, weaker[0]!, weaker[4]!, weaker.at(-1)!, gone[0]!, ['a turbine with another effect', c => { upgrade(c, 'turbine').raises = 'memory' }]
 ]
+
+/** A number as an amount, also one that prints with an exponent. */
+const whole = (n: number) => { const [digits, zeros = '0'] = String(n).split('e+'), [front, rest = ''] = digits!.split('.'); return front + rest + '0'.repeat(Number(zeros) - rest.length) }
+/** An edit of rule 3 or 4 on a rule 5 catalog, which keeps the same things in other shapes. A design shows its first effect. */
+export const lifted = (edit: ((c: DesignsCatalog) => void) | ((c: SkillsCatalog) => void)) => (c: NetworksCatalog) => {
+  const view = {
+    ...c, parts: c.parts.map(p => ({ ...p, limit: Number(p.limit) })), milestones: c.milestones.map(Number),
+    designs: c.designs.map(({ effects: [first, ...more], needs, ...d }) => ({ ...d, ...first!, needs: needs.map(n => ({ ...n, count: Number(n.count) })), more }))
+  }
+  edit(view as never)
+  for (const key of Object.keys(c)) if (!(key in view)) delete (c as unknown as Record<string, unknown>)[key]
+  Object.assign(c, view, {
+    parts: view.parts.map(p => ({ ...p, limit: whole(p.limit) })), milestones: view.milestones.map(whole),
+    designs: view.designs.map(({ raises, bonus, grows, more = [], needs, ...d }) => ({ ...d, needs: needs.map(n => ({ ...n, count: whole(n.count) })), effects: [{ raises, bonus, ...(grows ? { grows } : {}) }, ...more] }))
+  })
+}

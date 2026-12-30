@@ -50,6 +50,15 @@ export function way(c: NetworksCatalog, item: string): string[] {
   for (let i = up(places.findIndex(p => p.some(s => s.item === item))); i; i = up(i - 1)) found.unshift(places[i - 1]![0]!.item)
   return found
 }
+/** A save whose plan and running projects do without one project. */
+function forgetting(s: NetworksState | undefined, without: string): NetworksState | undefined {
+  if (!s) return s
+  // Canonical JSON keeps its keys in order, so the copy changes in place.
+  const copy = structuredClone(s), order = copy.plan?.order.filter(f => f !== without)
+  copy.jobs = copy.jobs.filter(j => j.feature !== without)
+  if (order?.length) copy.plan!.order = order; else delete copy.plan
+  return copy
+}
 /** The catalog without one entry. The places after a skill that is gone hang from the place before it, and one that would only shorten its interval goes with it. */
 function lacking(c: NetworksCatalog, without: string): { catalog: NetworksCatalog; left: NetworkSkill[] } {
   const catalog = structuredClone(c), intervals = (s?: NetworkSkill) => s?.effects.map(e => e.raises).filter(r => INTERVALS.includes(r)) ?? [], mine = skillsOf(c).find(s => s.item === without)
@@ -187,7 +196,7 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
   const depth = Math.max(...whole.tree.map(b => b.places.length)), pick = (place: NetworkSkill[]) => place.find(s => prefer.includes(s.item)) ?? place[0]!, every = skillsOf(whole)
   const wanted = [...new Set([...first.map(item => every.find(s => s.item === item)!), ...Array.from({ length: depth }, (_, i) => whole.tree.flatMap(b => b.places[i] ? [pick(b.places[i])] : [])).flat()])]
   const noPlans = without === 'plan' || left.some(s => s.item === whole.planSkill), steps = new Map<string, string>(whole.stages.flatMap(s => [[`${s.feature}.1`, s.operations] as const, ...s.steps.map((x, i) => [`${s.feature}.${i + 2}`, x.operations] as const)]))
-  let state = setup.state as NetworksState | undefined, count = 0, over = false
+  let state = without ? forgetting(setup.state as NetworksState | undefined, without) : setup.state as NetworksState | undefined, count = 0, over = false
   const now = () => state?.tick ?? 0, event = (action: NetworksAction | { kind: 'wait' }, deltaSeconds = 0, activity: 'active' | 'away' = 'active'): NetworksEvent => ({ action, activity, deltaSeconds, eventId: `n${++count}` })
   function send(events: NetworksEvent[]) {
     const seconds = events.reduce((sum, e) => sum + e.deltaSeconds, 0), context = JSON.stringify({ eventAllowance: 1_000_000, initialTick: now(), mode: 'solo', targetTick: now() + seconds })

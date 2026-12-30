@@ -83,7 +83,7 @@ const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair
 export const startsOf = (file: 1 | 2 | 3) => Object.keys(starts).filter((_, i) => i % 3 === file - 1)
 /** One game. The same purchase is never charged twice, time is never invented, and nothing ends in a server error. */
 export async function game(rules: string, seed: number) {
-  const r = dice(seed), { phone, ipad, catalog, catalog4 } = await starts[rules]!(r), phones = [new Phone(phone, catalog, catalog4), new Phone(ipad, catalog, catalog4)], bought = new Map<string, { quotedCost: string; item: string; levels?: number }>()
+  const r = dice(seed), { phone, ipad, catalog, catalog4 } = await starts[rules]!(r), phones = [new Phone(phone, catalog, catalog4), new Phone(ipad, catalog, catalog4)], bought = new Map<string, { quotedCost: string; item: string; levels?: number | string }>()
   await phone.sync(); phones[0]!.adopt(phone.head)
   const origin = Date.parse(phone.head.anchor!) - phone.head.state.tick * 1000
   const owned = (s: any) => s.cores + s.memory + (s.designs ?? []).length + (s.upgrades ?? []).reduce((n: number, u: any) => n + u.level, 0), begun = owned(phone.head.state), power = phone.head.state.supplies ?? 0
@@ -102,7 +102,7 @@ export async function game(rules: string, seed: number) {
     }
     if (chosen) return
     let accepted = 0, supplies = 0
-    for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply') supplies += b.levels!; else accepted += b.levels ?? 1; expect(o.body.price).toBe(b.quotedCost) } }
+    for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply') supplies += Number(b.levels); else accepted += Number(b.levels ?? 1); expect(o.body.price).toBe(b.quotedCost) } }
     if (ordered) return void expect(owned(s) - begun, 'no accepted purchase is lost').toBeGreaterThanOrEqual(accepted)
     expect(owned(s) - begun, 'every accepted purchase counts once').toBe(accepted)
     expect((s.supplies ?? 0) - power, 'power supplies are bought or come with a stage').toBeGreaterThanOrEqual(supplies)

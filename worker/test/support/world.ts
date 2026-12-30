@@ -1,7 +1,8 @@
 import { applyD1Migrations, createExecutionContext, createScheduledController, env, reset, runDurableObjectAlarm, runInDurableObject, waitOnExecutionContext } from 'cloudflare:test'
 import { afterEach, beforeEach, vi } from 'vitest'
-import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesCatalog, MachinesProposal, MachinesState, SkillsCatalog, SkillsEvent, SkillsState, State } from '../../../engine/src/contract'
+import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesCatalog, MachinesProposal, MachinesState, NetworksCatalog, NetworksEvent, NetworksState, SkillsCatalog, SkillsEvent, SkillsState, State } from '../../../engine/src/contract'
 import { designs } from '../../../engine/test/designs-support'
+import { networks, skillOf as skillOf5 } from '../../../engine/test/networks-support'
 import { skills, skillOf } from '../../../engine/test/skills-support'
 import { begin, boost, inputOf, machines, take, wait, type MachinesEvent } from '../../../engine/test/machines-support'
 import { foundation, inputFor, parse, bytes } from '../../../engine/test/support'
@@ -15,10 +16,11 @@ export { act, at, begin, boost, gone, machines, planOff, planOn, take, wait } fr
 export { built, designs, done, edited, own } from '../../../engine/test/designs-support'
 export { allOrders, edited as edited4, knows, learn, rebuild, setOrders, skillOf, skills } from '../../../engine/test/skills-support'
 export { gentle } from '../../../engine/test/gentle-support'
+export { edited as edited5, networks, skillOf as skillOf5 } from '../../../engine/test/networks-support'
 export * from './api'
 export * from './providers'
 /** A decision under any rules. */
-export type Event = Foundation | MachinesEvent | SkillsEvent
+export type Event = Foundation | MachinesEvent | SkillsEvent | NetworksEvent
 export const bindings = env as unknown as Env
 
 export const START = '2037-01-01T00:00:00.000Z'
@@ -55,14 +57,20 @@ export function worth3(events: MachinesEvent[], state?: DesignsState | MachinesS
 export function worth4(events: SkillsEvent[], state?: SkillsState | DesignsState | MachinesState | State, catalog: SkillsCatalog = skills) {
   return worth(events as never, state as never, catalog as never) as unknown as SkillsState
 }
-type Rules = MachinesCatalog | DesignsCatalog | SkillsCatalog
+/** The same under rule 5. A state of an earlier version moves first. */
+export function worth5(events: (NetworksEvent | MachinesEvent)[], state?: NetworksState | SkillsState | DesignsState | MachinesState | State, catalog: NetworksCatalog = networks) {
+  return worth(events as never, state as never, catalog as never) as unknown as NetworksState
+}
+type Rules = MachinesCatalog | DesignsCatalog | SkillsCatalog | NetworksCatalog
+/** From rule 5 on a number of levels is an amount, which JSON writes as text. */
+const many = (catalog: Rules, levels: number | string) => catalog.ruleVersion >= 5 ? String(levels) : levels
 /** A purchase or project at the price that the calculator gives for this state, or nothing if it is not on offer. */
-export function priced(catalog: Rules, state: unknown, a: { kind: 'buy'; item: string; levels: number } | { kind: 'startResearch'; item: string }, after = 0): MachinesEvent | undefined {
-  const q = parse<any>(referenceEngine.quote(bytes({ catalog, state, action: a.kind === 'buy' ? { kind: a.kind, item: a.item, levels: a.levels } : { kind: a.kind, item: a.item } })))
-  return !q.allowed ? undefined : a.kind === 'buy' ? take(a.item, a.levels, q.price, after) : begin(a.item, q.price, after)
+export function priced(catalog: Rules, state: unknown, a: { kind: 'buy'; item: string; levels: number | string } | { kind: 'startResearch'; item: string }, after = 0): MachinesEvent | undefined {
+  const q = parse<any>(referenceEngine.quote(bytes({ catalog, state, action: a.kind === 'buy' ? { kind: a.kind, item: a.item, levels: many(catalog, a.levels) } : { kind: a.kind, item: a.item } })))
+  return !q.allowed ? undefined : a.kind === 'buy' ? take(a.item, many(catalog, a.levels) as number, q.price, after) : begin(a.item, q.price, after)
 }
 /** The seconds before a step, what is bought or decided, and whether the player was away until then. */
-export type Step = [number, (MachinesProposal | SkillsEvent['action'])?, 'away'?]
+export type Step = [number, (MachinesProposal | SkillsEvent['action'] | NetworksEvent['action'])?, 'away'?]
 /** Real decisions at the prices of the calculator. */
 export function story<S extends { tick: number }>(catalog: Rules, from: S | undefined, ...steps: Step[]) {
   const on = (events: SkillsEvent[], state?: S) => worth(events as never, state as never, catalog as never) as unknown as S
@@ -79,7 +87,7 @@ export function story<S extends { tick: number }>(catalog: Rules, from: S | unde
     state = on([{ ...e, deltaSeconds: 0, activity: 'active' }], waited)
     return e
   })
-  return { events, state }
+  return { events: events as unknown as (S extends NetworksState ? NetworksEvent : SkillsEvent)[], state }
 }
 export const get = (item: string, levels = 1) => ({ kind: 'buy' as const, item, levels })
 export const study = (item: string) => ({ kind: 'startResearch' as const, item })
@@ -103,9 +111,27 @@ export const quick4: SkillsCatalog = (() => {
   c.earlierGoals = quick.stages.map(({ feature, operations }) => ({ feature, operations }))
   return c
 })()
-/** Decisions of rule 4 as steps of a story. */
-export const know = (item: string) => ({ kind: 'learn' as const, item, quotedInsights: skillOf(item).cost })
-export const again = (...items: string[]) => ({ kind: 'rebuild' as const, skills: items, quotedInsights: items.reduce((sum, i) => sum + skillOf(i).cost, 0) })
+/** The same under rule 5, up to Quantum Computer. The last stage changes speed and prices. The shortest job takes 2,400 seconds, and the Challenge needs about as long. */
+export const quick5: NetworksCatalog = (() => {
+  const c = structuredClone(networks), last = c.stages.at(-1)!
+  c.stages.forEach((s, i) => { const goal = s === last ? 3_000_000 : 100 * 2 ** i, gap = Math.floor((s.feature === 'quantumComputer' ? 2_700_000 : goal) / 32); Object.assign(s, { operations: String(goal), speed: s === last ? 4 : 1, prices: s === last ? 3 : 1 }); s.steps.forEach((x, k) => { x.operations = String(goal + gap * (k + 1)) }) })
+  const rate = c.parts[0]!.rate
+  for (const p of c.parts) { p.baseCost = '1'; p.rate = Math.min(p.rate, rate) }
+  for (const u of c.upgrades) Object.assign(u, { baseCost: '10', growth: 12 })
+  for (const d of c.designs) { d.baseCost = '200'; for (const n of d.needs) if (BigInt(n.count) > 3n) n.count = '3'; for (const e of d.effects) if (e.grows) e.grows.every = 1 }
+  for (const p of c.research) p.baseCost = '5'
+  c.tasks.lengths.forEach((l, i) => { l.seconds = [2400, 3600, 7200][i]! })
+  c.challenges[0]!.operations = '200000'
+  skillOf5('orders', c).effects[0]!.bonus = 1800; skillOf5('autoclock', c).effects[0]!.bonus = 2400; skillOf5('rhythm', c).effects[0]!.bonus = 1800
+  c.earlierGoals = quick.stages.map(({ feature, operations }) => ({ feature, operations }))
+  return c
+})()
+/** Decisions of rules 4 and 5 as steps of a story. */
+export const know = (item: string) => ({ kind: 'learn' as const, item, quotedInsights: skillOf5(item).cost })
+export const job = (item: string) => ({ kind: 'startTask' as const, item })
+export const automatic = (on: boolean) => ({ kind: 'setAutoTasks' as const, on })
+export const pick = (item: string) => ({ kind: 'chooseBreakthrough' as const, item })
+export const again = (...items: string[]) => ({ kind: 'rebuild' as const, skills: items, quotedInsights: items.reduce((sum, i) => sum + skillOf5(i).cost, 0) })
 export const seconds = (events: Event[]) => events.reduce((n, e) => n + e.deltaSeconds, 0)
 export const player = (profileId: string) => bindings.PLAYER.get(bindings.PLAYER.idFromName(profileId))
 export const alarm = (profileId: string) => runDurableObjectAlarm(player(profileId))
@@ -162,7 +188,7 @@ export class Device {
     return api<T>(method, path, { token: this.session.accessToken, ip: this.installationId, ...(body === undefined ? {} : { body }), ...o })
   }
   async sync() {
-    const s = got(await this.call('GET', '/v1/sync'), 200)
+    const s = got(await this.call('GET', '/v1/sync', undefined, { headers: { 'Silicon-Build': '999999999' } }), 200)
     this.head = s.head; this.next = s.head.nextSequence
     return s
   }

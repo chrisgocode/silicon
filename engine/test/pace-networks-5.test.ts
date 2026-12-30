@@ -24,9 +24,10 @@ describe('jobs and Breakthroughs', () => {
 
 describe('the other skill of a choice, from the start of the era', () => {
   const choices = networks.tree.slice(0, 4).map(b => b.places.at(-1)!), others = choices.map(p => p[1]!.item)
+  // The player sends the state as it is, so the names inside keep the order of canonical JSON.
   const swapped = (items: string[]) => (state: NetworksState) => ({ prefer: items, state: { ...state, skills: state.skills.map(mine => {
     const place = choices.find(p => p.some(s => s.item === mine.item)), other = place?.find(s => items.includes(s.item))
-    return other ? { item: other.item, cost: other.cost, bonuses: other.effects.map(e => e.bonus) } : mine
+    return other ? { bonuses: other.effects.map(e => e.bonus), cost: other.cost, item: other.item } : mine
   }) } })
   // @spec ECO-PACE-027
   test.each([...others.map(item => [item, [item]] as const), ['all of them', others] as const])('%s changes the time by at most a tenth', (_, items) => {
