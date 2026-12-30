@@ -161,6 +161,11 @@ describe('what earlier rules say and still holds', () => {
     expect(r.skills.map(k => k.item)).not.toContain('quick'); expect(r.jobs[0]!.dueTick).toBe(601)
     expect(after([learn('quick')], { state: { ...s, skills: knows(...kept) } }).jobs[0]!.dueTick).toBe(151)
   })
+  // @spec ECO-PLAN-016
+  test('the research plan goes with its skill, and only then', () => {
+    const skill = networks.planSkill!, plan = { order: ['cooling'], ceiling: '1' }, s = busy({ skills: knows(...path(skill), 'dense'), plan }), tree = (skills: string[]) => after([act({ kind: 'rebuild', skills, quotedInsights: skills.reduce((n, item) => n + skillOf(item).cost, 0) })], { state: s })
+    expect(tree(path(skill)).plan).toEqual(plan); expect(tree(['dense'])).not.toHaveProperty('plan')
+  })
   // @spec ECO-LAB-001, ECO-LAB-008
   test('two levels of one project run side by side and end in order', () => {
     const s = busy({ skills: knows(...path('secondLab')), jobs: [job('parallelism', 4, 100_000)] }), price = String(200n * 5n * BigInt(s.priceLevel))
