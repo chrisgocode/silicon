@@ -328,7 +328,8 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
   send([wait(0)])
   if (fresh) visit(player.first, visits[0]![0] * 3600)
   for (const [i, { at, seconds }] of calendar.entries()) {
-    if (at <= now() || over) continue
+    if (now() >= end || over) break
+    if (at <= now()) continue
     send([wait(Math.min(at, end) - now(), 'away')])
     if (now() >= end || over) break
     visit(seconds, (calendar[i + 1]?.at ?? at + DAY / 2) - at - seconds)

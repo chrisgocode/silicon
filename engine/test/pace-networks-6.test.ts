@@ -46,6 +46,7 @@ describe('the pace of the Networks era', () => {
   })
 })
 
+const ladder = networks.stages.flatMap(s => [`${s.feature}.1`, ...s.steps.map((_, i) => `${s.feature}.${i + 2}`)])
 describe('moving from machines.4', () => {
   // @spec ECO-PACE-024
   test('at each of eight moments of the era the next stage comes no later', () => {
@@ -55,6 +56,8 @@ describe('moving from machines.4', () => {
       // The move itself can bring the next stage. After its last stage a machine still has steps before it.
       const moved = play({ state, until: 'none', days: 0 }).state, has = (stage: string) => moved.unlocks.some(u => u.feature === stage)
       const next = names.filter(n => !has(n)).map(n => `${n}.1`).find(id => steps[id] === undefined || steps[id] > state.tick)!, goal = steps[next] === undefined ? EVE : next
+      // The move can also bring the last step at once. Then it is already behind the machine.
+      if (goal === EVE && moved.steps >= ladder.indexOf(EVE) + 1) continue
       expect(play({ state, until: goal }).steps[goal] ?? Infinity, `moment ${i + 1}, ${goal}`).toBeLessThanOrEqual(steps[goal]!)
     }
   })
