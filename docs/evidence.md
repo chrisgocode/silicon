@@ -18,7 +18,7 @@ These active requirements cannot be proved by an automated test on a computer. S
 | CLI-UI-008 | 1,000 taps on the oldest supported iPhone, timed from touch to feedback | First build on that iPhone |
 | ECO-PERF-001 | 1,000 warmed purchases and quotes on the same iPhone | First build on that iPhone |
 | ECO-PERF-002 | **Shown.** At most 23 ms of CPU for a call that replays 128 decisions, storage included ([report](staging-load-test.md)) | 22 December 2026 |
-| ECO-PERF-004 | **Shown.** 566 KiB and 8 ms on staging ([report](staging-load-test.md)) | 22 December 2026 |
+| ECO-PERF-004 | **Shown.** 1.8 MiB and 8 ms on staging | 30 December 2026 |
 | ECO-PERF-005 | At most 15 MB reported with eight uploads in flight. Still to confirm that this includes the engine's own memory ([report](staging-load-test.md)) | Before release |
 | ECO-PERF-006 | The recorded comparison results, checked before an engine is used in production | First staging deployment |
 | ECO-PERF-009 | **Shown.** 19 ms of CPU at the 95th percentile for the engine alone, and 40 ms for the whole call with storage ([report](staging-load-test.md#late-machines-30-december-2026)) | 30 December 2026 |
