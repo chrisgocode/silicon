@@ -1,6 +1,6 @@
 # Prices that no longer rise with a stage · Phase 1 review
 
-**Status: waiting for your approval.** Nothing in the game has changed. Six agents worked on this: one read Orbivore, one looked at nine other games, one measured the game of today, one designed and simulated the new numbers, one worked out the change in the code, and one tried to break the proposal.
+**Status: approved by the user on 30 December 2026, with the remaining phases to be done in one go and one review at the end.** Six agents worked on this: one read Orbivore, one looked at nine other games, one measured the game of today, one designed and simulated the new numbers, one worked out the change in the code, and one tried to break the proposal.
 
 ## Were you right?
 
