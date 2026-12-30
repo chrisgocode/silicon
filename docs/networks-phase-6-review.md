@@ -1,6 +1,6 @@
 # Networks · Phase 6 review
 
-**Status: built, tested and live on staging since 30 December 2026. The app is TestFlight build 30000025 and SILICON OTA 30000025. Waiting for your approval.** The code is in [pull request 5](https://github.com/chrisgocode/silicon/pull/5).
+**Status: built, tested and live on staging since 30 December 2026. The app is TestFlight build 30000025 and SILICON OTA 30000025. Approved by the user on 30 December 2026.** The code is in [pull request 5](https://github.com/chrisgocode/silicon/pull/5).
 
 ## What was checked
 
