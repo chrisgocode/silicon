@@ -712,13 +712,13 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite"], lateEra 
         var object = try JSONSerialization.jsonObject(with: catalog()) as! JSON
         object["catalogId"] = Self.new + ".2"; object["startCycles"] = "1" + String(repeating: "0", count: Self.last ? 250 : Self.far ? 240 : 170)
         if Self.last {
-            // The first rules hold at most 256 digits, so nobody can start richer. The last stages stand closer together instead, ten times apart, and the universes are as much smaller.
+            // The first rules hold at most 256 digits, so nobody can start richer. The last stages stand closer together instead, ten times apart, and the universes are small enough to fill a star.
             var stages = object["stages"] as! [JSON], zeros = 215, universes = object["universes"] as! JSON
             for i in stages.indices.drop(while: { stages[$0]["feature"] as? String != "matrioshkaBrain" }) {
                 if stages[i]["feature"] as? String != "matrioshkaBrain" { stages[i]["operations"] = "1" + String(repeating: "0", count: zeros); zeros += 1 }
                 stages[i]["steps"] = (stages[i]["steps"] as! [JSON]).map { step in var s = step; s["operations"] = "1" + String(repeating: "0", count: zeros); zeros += 1; return s }
             }
-            for list in ["first", "stars"] { universes[list] = (universes[list] as! [[Int]]).map { [$0[0], $0[1] - 32] } }
+            universes["first"] = (universes["first"] as! [[Int]]).indices.map { [1, 222 + $0] }; universes["stars"] = (universes["stars"] as! [[Int]]).indices.map { [1, 250 + 10 * $0] }
             object["stages"] = stages; object["universes"] = universes
         }
         let bytes = try canonical(JSONDecoder().decode(NetworksCatalog.self, from: JSONSerialization.data(withJSONObject: object)))
