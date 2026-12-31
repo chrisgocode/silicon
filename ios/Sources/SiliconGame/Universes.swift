@@ -86,7 +86,8 @@ extension Desk {
     func universes() throws -> UniversesPage {
         guard let rules = c.universes, let now = sky else { return UniversesPage() }
         let mine = s.universes, ladder = Growth(c).ladder, first = rules.stage(rules.laws[0])
-        var page = UniversesPage(begun: mine.begun > 0, done: mine.done, land: mine.heart.map { Item($0) })
+        // The first one begins with the second after its choice.
+        var page = UniversesPage(begun: mine.begun > 0 || mine.next != nil, done: mine.done, land: mine.heart.map { Item($0) })
         guard now.places > 0 else { page.closed = "Universes are small worlds that grow with your Operations. The first one opens with \(Words.name(first))."; return page }
         let hearts = mine.laws.reduce(0) { $0 + $1.hearts }, waits = mine.full > hearts, shown = waits ? nil : mine.stars.min { $0.star < $1.star }
         page.star = waits ? hearts + 1 : shown?.star ?? mine.full + 1
@@ -212,7 +213,7 @@ public struct Lighting: Sendable, Equatable {
     public init?(lines: Int, began: Double, calm: Bool = false) { guard lines > 0, !calm else { return nil }; self.lines = lines; self.began = began }
     public var seconds: Double { min(5, Double(lines) * 0.6) }
     /// How many of them are still dark.
-    public func dark(at time: Double) -> Int { max(0, min(lines, lines - Int((time - began) / seconds * Double(lines)))) }
+    public func dark(at time: Double) -> Int { max(0, min(lines, lines - Int((time - began) / seconds * Double(lines) + 1e-6))) }
 }
 /// Where the points of the star stand and how large everything is, in cells of a whole number of points.
 public struct StarPlan: Sendable, Equatable {
@@ -270,11 +271,12 @@ public struct Globe: Sendable, Hashable {
             if age == .dust { f = (a * 7 + j * 5 + 700) % 9 < 3 ? 0x6b6480 : (a * 3 + j * 11 + 700) % 7 < 2 ? 0x47415c : 0x575070; if has("twoSuns"), f == 0x6b6480 { f = 0x8a6a58 }; if night { f = 0x2c2740 }; if has("richGround"), (a * 7 + j * 13 + 700) % 9 == 0 { f = night ? 0xa87836 : gold }; px(x + i, y + j, f); continue }
             f = dry ? (a + j) & 1 == 1 && n < 0.8 ? c.land2 : c.land : (a * 3 + j + 700) % 7 == 0 ? c.sea2 : c.sea
             if night { f = dry ? 0x2a3a52 : 0x1a2748 } else if rim { f = dry ? c.land2 : c.sea2 }
-            if has("richGround"), (a * 7 + j * 13 + 700) % 9 == 0, dry || age == .life { f = night ? 0xa87836 : dry ? gold : 0x8fb8a0 }
+            if has("richGround"), (a * 7 + j * 13 + 700) % 8 == 0, dry || age == .life { f = night ? 0xa87836 : dry ? gold : 0x8fb8a0 }
             // The sea already shines where the gold lies.
-            if age >= .electricity, dry, night, (a * 5 + j * 11 + 700) % (age >= .computers ? 3 : 4) == 0 { f = gold }
+            if age >= .electricity, dry, night, age >= .computers ? (a * 5 + j * 11 + 700) % 3 == 0 : (a * 5 + j * 11 + 700) % 7 < 2 { f = gold }
             px(x + i, y + j, f)
-            if age >= .cities, dry, !night, (a * 5 + j * 7 + 700) % 11 == 0 { px(x + i, y + j, 1, 2, 0xe9e2f5) }
+            // Houses are pale by day and dark blue at night.
+            if age >= .cities, dry, (a * 5 + j * 7 + 700) % 7 == 0 { px(x + i, y + j, 1, 2, night ? 0x5b6f96 : 0xe9e2f5) }
             if j == -3, fires.contains(a) { px(x + i - 1, y + j, 2, 2, 0xff9470); px(x + i - 1, y + j - 1, 1, 1, gold) }
         } }
         if has("lowGravity") { for (a, b, w) in [(-r - 4, -8, 7), (r - 3, -r + 2, 6), (-r + 3, r - 2, 5)] { px(x + a, y + b, w, 2, age < .fire ? 0x6b6480 : c.land); px(x + a + 1, y + b + 2, w - 2, 1, age < .fire ? 0x47415c : c.land2) } }

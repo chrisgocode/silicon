@@ -79,7 +79,7 @@ private extension Game {
     // Pins: messages of the Expansion era (client, Messages).
     // @spec CLI-MSG-006, CLI-PIC-063
     @Test func theLastErasMessagesAreInOrder() async throws {
-        let new = Message.all.filter { $0.stage >= .orbitalComputer }; #expect(new.count == 16 && new.allSatisfy { $0.text.count <= 40 })
+        let new = Message.all.filter { $0.stage >= .orbitalComputer && $0.stage < .galacticIntelligence }; #expect(new.count == 16 && new.allSatisfy { $0.text.count <= 40 })
         let (p, g) = try await Phone.settler(camp("interstellarNetwork", 5)); #expect(g.screen.messages.last?.text == "Then who started me?" && !g.screen.messages.dropFirst().contains { $0.text.hasPrefix("System started") })
         await p.show(camp("interstellarNetwork", 1) { $0.networks!.challenge = nil; $0.networks!.challengesDone.append("longCall") }, g)
         #expect(g.screen.messages.last?.text == "System started. Awaiting instructions.")
@@ -206,15 +206,15 @@ private extension Game {
         var light = StageLight()
         #expect([4, 4, 5, 5, 7, 20, 20].map { light.lights(at: $0) } == [false, false, true, false, true, true, false] && StageLight.seconds <= 2)
     }
-    // Pins: five fixed screens of 16 by 14 pixels, inside the part that Machine shows (client, Scenes).
-    // @spec CLI-PIC-076
+    // Pins: five fixed screens of 16 by 14 pixels and one place for a world, inside the part that Machine shows (client, Scenes).
+    // @spec CLI-PIC-076, CLI-UNI-026
     @Test func theSmallScreensLeaveTheMachineFree() {
         #expect(Set(OutpostSpot.all.map(\.item.rawValue)) == Set(rules.places.map(\.item))); var taken: [Box] = []
-        for spot in OutpostSpot.all { taken += [spot.screen, Box(x: spot.face.x, y: spot.face.y, width: 12, height: 12)] }
+        taken.append(OutpostSpot.world); for spot in OutpostSpot.all { taken += [spot.screen, Box(x: spot.face.x, y: spot.face.y, width: 12, height: 12)] }
         let edge = Double(Surroundings.width - 145) / 2
         for scene in Surroundings.allCases where scene.outposts { for b in taken { let m = scene.screen; #expect(b.x + b.width <= m.x || b.x >= m.x + m.width, "\(scene) \(b)"); #expect(b.x >= edge && b.x + b.width <= Double(Surroundings.width) - edge) } }
         for (i, a) in taken.enumerated() { for b in taken.dropFirst(i + 1) { #expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, "\(a) \(b)") } }
-        #expect(Surroundings.allCases.filter(\.outposts) == [.dock, .crater, .star, .shells, .gulf])
+        #expect(Surroundings.allCases.filter(\.outposts) == [.dock, .crater, .star, .shells, .gulf, .arms, .hole, .bench, .worlds, .edge, .home])
     }
     // @spec CLI-PIC-076, CLI-POST-001
     @Test func everyPlaceHasASymbol() {

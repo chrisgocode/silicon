@@ -372,7 +372,7 @@ actor Store {
     private func ending(_ next: MachineState) -> Bool? { record.ending ?? (!rules.catalog.ended(record.state) && rules.catalog.ended(next) ? true : nil) }
     // @spec CLI-UNI-029
     func lighted(_ done: Int) { if done > record.lighted ?? -1 { try? commit { r in r.lighted = done } } }
-    func ended() { if record.ending == true { try? commit { r in r.ending = false } } }
+    func ended() { if record.ending != false { try? commit { r in r.ending = false } } }
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
@@ -817,7 +817,7 @@ actor Store {
         if scene.worlds, let row = hub.universes.nearest { panel.spoken["picture"]? += " A universe with \(row.name.replacing(" +", with: " and"))." }
         let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog, away: panel.longest) }
         return Screen(saveId: record.saveId, state: state, panel: panel, status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch, hub: hub,
-            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:], scene: scene, lighted: record.lighted, ending: record.ending == true && ended, ended: ended)
+            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:], scene: scene, lighted: record.lighted, ending: ended && ending(state) == true, ended: ended)
     }
 }
 

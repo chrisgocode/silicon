@@ -16,6 +16,8 @@ struct TestEngine: SimulationEngine {
         var count: String? = nil
         /// From rule 7 on: whom a job trains.
         var companion: String? = nil
+        /// From rule 9 on: the pair for a universe, and its number.
+        var laws: [String]? = nil, number: Int? = nil
     }
     struct Context: Codable { var mode = "solo", initialTick = 0, targetTick = 0, eventAllowance = 1_000_000 }
     struct Input: Codable { var context = Context(); var catalog: Catalog, state: MachineState?, events: [Event] }
@@ -26,7 +28,7 @@ struct TestEngine: SimulationEngine {
     struct Rates: Codable { var operationsMilli: String, cyclesMilli: String }
     struct Quote: Codable { var allowed: Bool, reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [String]? = nil }
 
-    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4,5,6,7,8],"stateVersions":[1,2,3,4,5]}"#.utf8) }
+    func describe() throws -> Data { Data(#"{"abiMajor":1,"engineBuild":"app-tests","features":[],"limits":{"inputBytes":1048576,"outputBytes":1048576},"ruleVersions":[1,2,3,4,5,6,7,8,9],"stateVersions":[1,2,3,4,5]}"#.utf8) }
     private struct Which: Decodable { struct Rules: Decodable { var ruleVersion: Int }; var catalog: Rules }
     private struct Machines: Decodable { var catalog: MachinesCatalog, state: MachineState?, events: [Event]?, action: Move? }
     private struct Failed: Codable { var result = "fault"; var cause: String }
