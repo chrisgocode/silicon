@@ -126,7 +126,7 @@ struct HubRoom: View {
             VStack(spacing: 6) {
                 title {
                     if t.faces.isEmpty, t.places.isEmpty { Sprite(Art.system(t.system), low ? 26 : 34, tint: t.closed ? Color.dull : hue) }
-                    Text(t.name).font(.pixel(24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
+                    Text(t.name).font(.pixel(low ? 21 : 24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
                 }
                 // @spec CLI-HUB-007
                 if !t.faces.isEmpty {
@@ -155,7 +155,7 @@ struct HubRoom: View {
             }.padding(low ? 8 : 10).frame(maxWidth: .infinity, minHeight: low ? 92 : 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
                 .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
-                .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, 9).padding(.trailing, 6) } }
+                .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, low ? 4 : 9).padding(.trailing, low ? 0 : 6) } }
                 .contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(t.spoken).accessibilityIdentifier("hub.tile." + t.system.rawValue)
     }

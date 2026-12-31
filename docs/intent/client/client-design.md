@@ -293,7 +293,7 @@ The world is drawn by the app from its two points, its age and the land of the s
 
 **When one is complete** its line closes and lights up, and its row says “Production ×15” for three seconds. Whoever comes back sees the lines that were lit meanwhile appear one after the other in at most five seconds, the oldest first, and a touch ends it. The device remembers for each save how many it has shown.
 
-**A full star.** While one waits for a choice, the card is that choice. The star shows its fifteen lines, and the middle is an empty golden ring. The card reads “Star 1 is full” with “Production ×10”, then “Touch one to make it stronger for good”. After a touch it says what that changes, “Rich ground · Cycles ×2 → ×8”, and its key reads **Choose Rich ground**. The key asks once, because it stays. Nothing is chosen in advance and nothing waits for it: the factor counts already, and the universe that runs meanwhile stands in the last line of the card. After the choice the lines go out, and the next star shows its own.
+**A full star.** While one waits for a choice, the card is that choice. The star shows its fifteen lines, and the middle is an empty golden ring. The card reads “Star 1 is full” with “Production ×10”, then “Touch one to make it stronger for good”. After a touch it says what that changes, “Rich ground · Cycles ×2 to ×8”, and its key reads **Choose Rich ground**. The key asks once, because it stays. Nothing is chosen in advance and nothing waits for it: the factor counts already, and the universe that runs meanwhile stands in the last line of the card. After the choice the lines go out, and the next star shows its own.
 
 The title counts, “3 of 15”, and from the second star on “Star 2 · 3 of 15”.
 

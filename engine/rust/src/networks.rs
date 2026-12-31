@@ -179,6 +179,10 @@ struct Rung<'a> {
     goal: BigUint,
     insights: u64,
 }
+/// The sum of (n - 1)^2 up to a level, in one step.
+fn squares(n: &BigUint) -> BigUint {
+    if *n == BigUint::ZERO { BigUint::ZERO } else { (n - 1u32) * n * (n * 2u32 - 1u32) / 6u32 }
+}
 /// Rules with their amounts parsed once.
 struct Rules<'a> {
     catalog: &'a NetworksCatalog,
@@ -299,7 +303,10 @@ impl<'a> Rules<'a> {
             growing = [true; KINDS];
         }
         growing[NetworkRaises::Production as usize] |= growing[NetworkRaises::Outposts as usize];
-        let steps = |from: &String| ladder.iter().position(|r| format!("{}.{}", r.stage, r.number) == *from).map(|i| i as u64 + 1).ok_or(Fault::Malformed);
+        let steps = |from: &String| {
+            let named = from.rsplit_once('.').and_then(|(stage, number)| ladder.iter().position(|r| *r.stage == *stage && r.number.to_string() == number));
+            named.map(|i| i as u64 + 1).ok_or(Fault::Malformed)
+        };
         let arrivals = c.companions.iter().flat_map(|m| &m.kinds).map(|k| steps(&k.from)).collect::<Result<Vec<_>, _>>()?;
         let openings = c.outposts.iter().flat_map(|o| &o.places).map(|p| steps(&p.from)).collect::<Result<Vec<_>, _>>()?;
         let laws = c.universes.iter().flat_map(|u| &u.laws).map(|l| l.from.as_ref().map_or(Ok(0), steps)).collect::<Result<Vec<_>, _>>()?;
@@ -1328,8 +1335,6 @@ impl<'a> Networks<'a> {
         }
     }
     fn part_cost(&self, part: usize, levels: &BigUint, discount: &Ratio) -> BigUint {
-        // The sum of (n - 1)^2 up to a level, in one step.
-        let squares = |n: &BigUint| if *n == BigUint::ZERO { BigUint::ZERO } else { (n - 1u32) * n * (n * 2u32 - 1u32) / 6u32 };
         let own = self.count(self.rules.catalog.parts[part].item);
         Ratio((squares(&(own + levels)) - squares(own)) * &self.rules.parts[part] * &self.price_level * &discount.0, discount.1.clone()).ceil()
     }
@@ -1348,11 +1353,11 @@ impl<'a> Networks<'a> {
     fn balance(&self) -> BigUint {
         &self.books.cycles / 1000u32
     }
-    /// How many further levels an amount pays for. For a part the range doubles first and is then halved.
+    /// How many further levels an amount pays for. For a part this takes one step.
     // @spec ECO-COUNT-004
     fn most(&self, item: Item, money: &BigUint) -> BigUint {
         let (own, limit) = (self.level(item), self.limit(item));
-        let room = if own < limit { limit - own } else { BigUint::ZERO };
+        let room = if own < limit { limit - &own } else { BigUint::ZERO };
         let part = match item {
             Item::Upgrade(i) => {
                 let mut total = BigUint::ZERO;
@@ -1361,19 +1366,19 @@ impl<'a> Networks<'a> {
             Item::Design(_) => return if room != BigUint::ZERO && self.cost(item, &room) <= *money { room } else { BigUint::ZERO },
             Item::Part(i) => i,
         };
+        // The parts up to a level cost the sum of squares below it, which is almost a third of its cube. So a root finds the last
+        // level that the money pays for, or one just beside it.
         let discount = self.factor(NetworkRaises::PartPrices);
-        let pays = |levels: &BigUint| self.part_cost(part, levels, &discount) <= *money;
-        let (mut low, mut high) = (BigUint::ZERO, BigUint::from(1u32));
-        while high < room && pays(&high) {
-            low = high.clone();
-            high <<= 1;
+        let each = &self.rules.parts[part] * &self.price_level * &discount.0;
+        if each == BigUint::ZERO {
+            return room;
         }
-        high = high.min(room);
-        while low < high {
-            let middle = (&low + &high + 1u32) >> 1;
-            if pays(&middle) { low = middle } else { high = middle - 1u32 }
+        let sum = squares(&own) + money * &discount.1 / each;
+        let mut level = (&sum * 3u32).cbrt() + 2u32;
+        while level > own && squares(&level) > sum {
+            level -= 1u32;
         }
-        low
+        if level > own { (level - own).min(room) } else { BigUint::ZERO }
     }
     fn next(&self, project: usize) -> Next {
         let rule = &self.rules.catalog.research[project];

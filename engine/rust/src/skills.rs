@@ -102,8 +102,12 @@ pub fn points(bonus: u64, compounds: bool, from: u64, levels: u64) -> Option<u64
         return bonus.checked_mul(levels)?.checked_add(from).filter(|&n| n <= MAX_INTEGER);
     }
     (0..levels).try_fold(from, |points, _| {
-        let factor = (10_000 + u128::from(points)) * (10_000 + u128::from(bonus)) / 10_000;
-        u64::try_from(factor - 10_000).ok().filter(|&n| n <= MAX_INTEGER)
+        // Nearly always this fits into 64 bits, where dividing by a constant takes a fraction of the time.
+        let factor = match (10_000 + points).checked_mul(10_000 + bonus) {
+            Some(product) => product / 10_000,
+            None => u64::try_from((10_000 + u128::from(points)) * (10_000 + u128::from(bonus)) / 10_000).ok()?,
+        };
+        Some(factor - 10_000).filter(|&n| n <= MAX_INTEGER)
     })
 }
 /// Rules with their amounts parsed once.

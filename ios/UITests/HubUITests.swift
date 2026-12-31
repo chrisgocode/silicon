@@ -188,10 +188,10 @@ import XCTest
     func testTheFirstUniverseStartsWithTwoTouches() {
         let app = scenario("hub.universes"); app.says("hub.shortcut", "Start a universe"); app.go("hub.shortcut"); app.show("hub.page.universes")
         for law in Self.laws { assertWhole("universe.point.\(law)", in: app); let f = app.element("universe.point.\(law)").frame; XCTAssertGreaterThanOrEqual(min(f.width, f.height), 44) }
-        assertWhole("universe.start", in: app); let star = Self.laws.map { app.element("universe.point.\($0)").frame }, card = app.element("universe.card").exists
-        XCTAssertFalse(card, "nothing runs yet"); app.go("universe.point.manyMoons"); app.go("universe.start")
-        app.show("universe.card", "universe.row.0"); app.absent("universe.start"); app.says("universe.row.0", "Many moons")
-        XCTAssertEqual(Self.laws.map { app.element("universe.point.\($0)").frame }, star, "the star stays where it is"); assertWhole("universe.card", in: app)
+        assertWhole("universe.start", in: app); let star = Self.laws.map { app.element("universe.point.\($0)").frame }, card = app.element("universe.card").frame
+        app.absent("universe.row.0"); app.go("universe.point.manyMoons"); app.go("universe.start")
+        app.show("universe.row.0"); app.absent("universe.start"); app.says("universe.row.0", "Many moons")
+        XCTAssertEqual(Self.laws.map { app.element("universe.point.\($0)").frame }, star, "the star stays where it is"); XCTAssertEqual(app.element("universe.card").frame, card, "the card keeps its height"); assertWhole("universe.card", in: app)
     }
     // @spec CLI-UNI-002, CLI-UNI-005, CLI-UNI-008, CLI-UNI-020, CLI-UNI-022
     func testATouchedPairIsTheNextOne() {
@@ -203,15 +203,15 @@ import XCTest
     }
     // @spec CLI-UNI-014, CLI-UNI-015, CLI-UNI-020
     func testAFullStarIsGivenToOneLaw() {
-        let app = scenario("hub.star"); app.says("hub.shortcut", "Choose"); app.go("hub.shortcut"); app.show("universe.gift", "universe.choose"); app.disabled("universe.choose")
+        let app = scenario("hub.star"); app.go("tab.hub"); app.says("hub.goal", "Star 1", "Choose one"); app.says("hub.tile.universes", "Choose one"); app.go("hub.tile.universes"); app.show("universe.gift", "universe.choose"); app.disabled("universe.choose")
         for id in Self.laws.map({ "universe.point." + $0 }) + ["universe.gift", "universe.choose"] { assertWhole(id, in: app) }
         app.go("universe.point.richGround"); app.says("universe.gift", "Rich ground"); app.says("universe.choose", "Rich ground"); app.go("universe.choose", "universe.cancel"); app.show("universe.choose")
-        app.go("universe.choose", "universe.confirm"); app.show("universe.card"); app.absent("universe.gift", "universe.choose"); app.says("universes.title", "Star 2")
+        app.go("universe.choose", "universe.confirm"); app.show("universe.next"); app.absent("universe.gift", "universe.choose"); app.says("universes.title", "Star 2")
     }
     // @spec CLI-UNI-027, CLI-UNI-029
     func testTheEndingIsShownOnce() {
         let app = scenario("hub.ending"); XCTAssertTrue(app.element("ending").waitForExistence(timeout: 15)); app.element("ending").tap(); app.element("ending").tap(); app.absent("ending")
-        assertWhole("picture", in: app); app.go("tab.hub", "tab.lab"); app.go("machine"); XCTAssertFalse(app.element("ending").waitForExistence(timeout: 3), "only once")
+        assertWhole("picture", in: app); app.says("progress", "Star 1"); app.go("tab.hub"); app.show("hub.goal"); app.go("tab.hub"); app.show("picture"); XCTAssertFalse(app.element("ending").waitForExistence(timeout: 3), "only once")
     }
     // @spec CLI-UNI-020
     func testLargestTextMakesTheStarAList() {
@@ -273,7 +273,7 @@ import XCTest
     func testEveryCardStandsWholeBelowTheBoard() {
         let app = scenario("hub.skills"); app.go("tab.skills"); assertWhole("tree.board", in: app)
         let initial = app.element("insights").label, skills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'skill.' AND identifier != 'skill.detail'")).allElementsBoundByIndex.map(\.identifier)
-        XCTAssertEqual(skills.count, 30)
+        XCTAssertEqual(skills.count, 36)
         for id in skills { app.go(id); assertWhole("skill.detail", in: app); XCTAssertGreaterThanOrEqual(app.element("skill.detail").frame.minY, app.element("tree.board").frame.maxY - 1, id) }
         app.go("skill.priority"); app.says("skill.detail", "3 skills", "59 Insights"); app.go("skill.toward")
         XCTAssertTrue(app.element("skill.lanes").isSelected); XCTAssertEqual(app.element("insights").label, initial)

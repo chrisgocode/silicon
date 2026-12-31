@@ -359,7 +359,7 @@ private struct Plan {
         }
         let arms = [0, Double.pi].map { from in Wire(layer: .metal, width: 2, points: row(40) { let t: Double = $0 / 39; return lens(62 + t * 112, 32 + t * 56, from + t * 2.6) }, opacity: 0.45) }
         return Plan(wires: arms, core: way(114, 58), memory: way(178, 92), supply: way(72, 40), link: way(146, 75), output: path(226, 170, 390, 170), channels: [way(92, 48)],
-            compute: [machine(164, 143, 62)] + ride(14, 114, 58, 0.5, 19, .metal, by: 5), cells: ride(20, 178, 92, 0.5, 14, .diffusion, by: 7), power: ride(12, 72, 40, 0, 11, .contact, solid: true, by: 5), links: ride(16, 146, 75, 0, 13, .link, solid: true, by: 5), labs: corners)
+            compute: [machine(164, 143, 62)] + ride(14, 114, 58, 0.5, 18, .metal, by: 5), cells: ride(20, 178, 92, 0.5, 14, .diffusion, by: 7), power: ride(12, 72, 40, 0, 11, .contact, solid: true, by: 5), links: ride(16, 146, 75, 0, 13, .link, solid: true, by: 5), labs: corners)
     }()
     /// A black middle with the old machine, and a disc that bends over and under it.
     private static let blackHoleComputer: Plan = {

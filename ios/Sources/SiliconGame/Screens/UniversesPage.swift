@@ -58,7 +58,7 @@ struct UniversesView: View {
                 try? await Task.sleep(for: .seconds(max(0, lighting.began + lighting.seconds - Self.now)))
                 if !Task.isCancelled { finish() }
             }
-            .ask(chosen.map { "Choose \($0.name)?" } ?? "", $asked, detail: chosen.map { "\($0.gift) \($0.was) → \($0.now). It stays for good." }, detailID: "universe.question", [
+            .ask(chosen.map { "Choose \($0.name)?" } ?? "", $asked, detail: chosen.map { "\($0.gift) \($0.was) to \($0.now). It stays for good." }, detailID: "universe.question", [
                 Answer("Choose", "universe.confirm") { choose() }, Answer("Cancel", "universe.cancel", .other)
             ])
         }
@@ -118,7 +118,7 @@ struct UniversesView: View {
                 Sprite(dim ? "lock" : Art.law(p.item), 32, tint: dim ? Color.dull : mark(p) ?? .ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).font(.pixel(24))
-                    Text(one.map { "\($0.gift) \($0.was) → \($0.now)" } ?? p.opens.map { "Opens with " + $0 } ?? "\(p.gift) · \(p.done) of \(NetworksCatalog.Universes.own)").font(.pixel(19)).foregroundStyle(Color.faint)
+                    Text(one.map { "\($0.gift) \($0.was) to \($0.now)" } ?? p.opens.map { "Opens with " + $0 } ?? "\(p.gift) · \(p.done) of \(NetworksCatalog.Universes.own)").font(.pixel(19)).foregroundStyle(Color.faint)
                 }
                 Spacer(minLength: 0)
             }.padding(8).frame(maxWidth: .infinity, alignment: .leading).background(selected(p) ? Color.raised : .deck).border(selected(p) ? Color.gold : .edge, width: 2).contentShape(Rectangle())
@@ -206,7 +206,7 @@ struct UniversesView: View {
         VStack(spacing: 6) {
             Ends { Text("Star \(full.number) is full").font(.pixel(27)).foregroundStyle(Color.gold).accessibilityAddTraits(.isHeader) } end: { Text(full.factor).foregroundStyle(Color.sea) }
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text(chosen.map { "\($0.name) · \($0.gift) \($0.was) → \($0.now)" } ?? "Touch one to make it stronger for good").font(.pixel(21)).lineLimit(large ? nil : 1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
+            Text(chosen.map { "\($0.name) · \($0.gift) \($0.was) to \($0.now)" } ?? "Touch one to make it stronger for good").font(.pixel(21)).lineLimit(large ? nil : 1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(chosen?.spoken ?? "Touch one to make it stronger for good").accessibilityIdentifier("universe.gift")
             Spacer(minLength: 0)
             Button { asked = true } label: { Text(chosen.map { "Choose " + $0.name } ?? "Choose one").lineLimit(1).minimumScaleFactor(0.6) }.buttonStyle(ArcadeKey(wide: true)).disabled(chosen == nil || sending).accessibilityIdentifier("universe.choose")
