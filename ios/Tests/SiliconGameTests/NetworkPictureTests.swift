@@ -5,7 +5,7 @@ import Testing
 private typealias Row = (places: Int, first: Double, full: Double)
 /// The tables of the design for the stages from Data Center on, in the order Compute, Memory, Power, Network.
 private let table: [(stage: String, parts: [Row])] = [
-    ("dataCenter", [(10, 9.1e18, 1.7e21), (20, 9.9e18, 1.1e21), (12, 9.9e18, 1.1e21), (8, 1e19, 1.1e21)]),
+    ("dataCenter", [(10, 2.6e18, 1.7e21), (20, 2.6e18, 1.1e21), (12, 2.4e18, 1.1e21), (8, 2.6e18, 1.1e21)]),
     ("edgeNetwork", [(13, 1.7e21, 1.6e23), (16, 1.1e21, 3e23), (12, 1.1e21, 1.4e23), (12, 1.1e21, 1.4e23)]),
     ("computeGrid", [(12, 1.6e23, 1.2e26), (32, 3e23, 1.3e26), (12, 1.4e23, 1.3e26), (17, 1.4e23, 1.3e26)]),
     ("quantumComputer", [(17, 1.2e26, 4.9e29), (16, 1.3e26, 3.8e29), (9, 1.3e26, 3.7e29), (24, 1.3e26, 6.3e29)]),

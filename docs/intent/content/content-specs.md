@@ -163,4 +163,4 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-MIG-041**: When a solo state migrates between two rule 9 catalogs, the migration shall keep its universes with their amounts and progress, its stars, lines, marks and hearts and a chosen pair, except as ECO-UNI-024 (higher points or hearts) states.
 - [x] **CAT-MIG-042**: When a solo state with a research plan migrates into a rule 9 catalog and keeps the plan, the migration shall raise the highest price of the plan to 10^1000.
 - [x] **CAT-MIG-043**: When a new list lets the plan of a player hold several projects and the old one did not, the notice under CAT-MIG-016 (a short notice) shall say so if the player can set a plan.
-- [ ] **CAT-MIG-044**: When a new list lowers goals that the player had not reached yet, the notice under CAT-MIG-016 (a short notice) shall name their stages and say that they need fewer Operations now.
+- [x] **CAT-MIG-044**: When a new list lowers goals that the player had not reached yet, the notice under CAT-MIG-016 (a short notice) shall name their stages and say that they need fewer Operations now.
