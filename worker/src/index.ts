@@ -13,7 +13,7 @@ export type { Env } from './env'
 export { Player } from './player'
 
 const KIB = 1024, PLAYER_LIMIT = new Set(['link', 'revoke', 'deleteAccount', 'restore', 'recoverSave'])
-const BODY: Record<string, number> = { submit: 256 * KIB, notification: 512 * KIB, registerGuest: 16 * KIB, challenge: 16 * KIB, signIn: 16 * KIB, link: 16 * KIB, reauthenticate: 16 * KIB, refresh: 16 * KIB, deleteAccount: 16 * KIB }
+const BODY: Record<string, number> = { submit: 256 * KIB, stage: 256 * KIB, notification: 512 * KIB, registerGuest: 16 * KIB, challenge: 16 * KIB, signIn: 16 * KIB, link: 16 * KIB, reauthenticate: 16 * KIB, refresh: 16 * KIB, deleteAccount: 16 * KIB }
 /** Operations answered from D1. Every other player operation belongs to the player object. */
 const ACCOUNT: Record<string, (c: Call) => Promise<Reply>> = {
   bootstrap, getCatalog, registerGuest: access.registerGuest, challenge: access.challenge, signIn: access.signIn, link: access.link, reauthenticate: access.reauthenticate, refresh: access.refresh,

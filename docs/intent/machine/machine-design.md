@@ -79,6 +79,9 @@ Replay each branch independently from the common checkpoint. Remove only a prove
 - **Climbs of an outpost** follow from time and finished jobs, so the union calculates them anew. When they come and how many there are is not a difference.
 - **An outpost** that both devices opened keeps the earlier leader. A leader who was sent to two places stays at the first, and the second place stays closed with its Insights unspent. The player opens it again with one tap.
 - **A change of a leader** is free once for each stage. The earlier one counts, and one that finds no free change in the union is left out. It costs nothing, so nothing is lost that would be worth a question.
+- **Universes** follow from Operations, so the union calculates anew which begin and end, and when. With the work of both devices they end sooner. That is not a difference, and neither is a line or a star that lights earlier.
+- **The next pair of laws** that both devices chose is the later one, as long as that universe has not begun. A choice for one that has begun in the union, or for a line that is taken there, is left out. Nothing was paid, and every line of a star comes in the end.
+- **A heart** counts once for each full star. If both devices chose for the same star, the earlier choice stays and the later one is left out, also when it names another law. A heart is for good, but the player loses none: the star gave one, and the next star gives another. A question about two saves would cost more than it saves.
 
 What is left out stays in the record with the combination, and its receipt says leftOut. The device that made it still builds on it until it adopts the union. When its branch is [rebuilt](#replay-protocol) for a later upload, these decisions go back to their places. Otherwise a second start that was lawful there would look illegal, and the server would refuse everything after it.
 
@@ -93,7 +96,7 @@ Histories under different catalogs are never combined. Two cases need no choice 
 
 If both sides hold decisions, the comparison moves the older one to the newer rules at zero time. The app picks the save that is further along, and that is only fair when both speak the same language: under machines.4 no machine is past Supercomputer, however much it has done.
 
-**An app that cannot read the save.** State 5 writes the numbers of parts as text, which builds before Networks cannot decode, and builds before Awakening do not know companions, and builds before Expansion know neither outposts nor amounts of more than 256 digits. GET /v1/sync carries the build of the app. A build that is too old, or a request without one, gets 409 unsupportedVersion with the required build when the state has version 5 or later. Installed apps know this answer: they stop, keep their play and ask for the update. Their pending decisions go up after it.
+**An app that cannot read the save.** State 5 writes the numbers of parts as text, which builds before Networks cannot decode, and builds before Awakening do not know companions, and builds before Expansion know neither outposts nor amounts of more than 256 digits. Those before Infinite know neither universes nor amounts of more than 1,024. GET /v1/sync carries the build of the app. A build that is too old, or a request without one, gets 409 unsupportedVersion with the required build when the state has version 5 or later. Installed apps know this answer: they stop, keep their play and ask for the update. Their pending decisions go up after it.
 
 ### Comparisons and choices
 

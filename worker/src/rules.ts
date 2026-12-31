@@ -1,5 +1,5 @@
 /** What a catalog has to meet before saves can use it. The shape of each rule version is checked before, by the API contract. */
-import type { DesignsCatalog, MachinesCatalog, NetworksCatalog, SkillsCatalog } from '../../engine/src/index'
+import type { DesignsCatalog, MachinesCatalog, NetworksCatalog, SkillsCatalog, Zeros } from '../../engine/src/index'
 import { digest } from './crypto'
 import type { Env } from './env'
 import { Problem, canonical } from './http'
@@ -46,6 +46,13 @@ const EXPANSION_MEANING: Record<string, string> = {
   solarWings: 'design supply', dockingRing: 'design production', orbitalForge: 'design cycles', iceMine: 'design memory', massDriver: 'design cycles', farSide: 'design link', collectors: 'design supply', heliograph: 'design link', starLift: 'design production', innerShell: 'design production', shellMirrors: 'design link', starMind: 'design production', pulsarClock: 'design production', laserSails: 'design production',
   starMap: 'task short cycles', asteroids: 'task medium cycles', exoplanets: 'task long cycles', longCall: 'challenge', lightBridges: 'breakthrough outposts', orbit: 'place', moon: 'place', sun: 'place', jupiter: 'place', proxima: 'place'
 }
+/** From rule 9 on. */
+const INFINITE_MEANING: Record<string, string> = {
+  starLanes: 'upgrade production', frozenTime: 'upgrade memory', bentLight: 'upgrade cycles', worldHeat: 'upgrade away', finerGrain: 'upgrade operations', ripples: 'upgrade cycles', worldSeeds: 'upgrade production', mirrors: 'upgrade production', galacticHistory: 'project production', timeStudies: 'project cycles', worldBuilding: 'project production', firstCauses: 'project production',
+  darkMatter: 'design production', spiralArms: 'design production', starLedger: 'design cycles', horizonArchive: 'design memory', glowingRing: 'design production', shortcut: 'design cycles', thinkingSand: 'design operations', pocketSun: 'design away', glassGlobe: 'design production', worldBridges: 'design cycles', worldTree: 'design production', endlessShelf: 'design memory', oldLab: 'design production', firstSwitch: 'design production',
+  singularity: 'branch', rewriting: 'skill production', foresight: 'skill cycles', manyEyes: 'skill operations', longPatience: 'skill away', oneThought: 'skill production', everyThought: 'skill cycles',
+  starNames: 'task short cycles', oldLight: 'task medium cycles', smallWorlds: 'task long cycles', theEdge: 'challenge', perfectCopies: 'breakthrough levels', lowGravity: 'law partPrices', twoSuns: 'law boosted', manyMoons: 'law operations', giantAnimals: 'law production', longNights: 'law away', richGround: 'law cycles'
+}
 /** The same from rule 3 on. The first three do what they always did, in the words of that rule. */
 const DESIGNS_MEANING: Record<string, string> = {
   cooler: 'upgrade awaySeconds', capacitor: 'upgrade overclockSeconds', lowPower: 'project supply',
@@ -63,7 +70,7 @@ const SKILLS_MEANING: Record<string, string> = {
   labs: 'skill researchTime', notes: 'skill operations', refinement: 'skill levels', secondLab: 'skill labs', quick: 'skill researchTime', thorough: 'skill projects',
   orders: 'skill orders away', autoclock: 'skill autoOverclock', tuning: 'skill production', rhythm: 'skill autoOverclock', autopilot: 'skill production', teamwork: 'skill production'
 }
-const STAGES = ['logicGate', 'register', 'adder', 'processor', 'computer', 'workstation', 'server', 'supercomputer', 'dataCenter', 'edgeNetwork', 'computeGrid', 'quantumComputer', 'neuralNetwork', 'artificialIntelligence', 'generalIntelligence', 'superintelligence', 'autonomousFactory', 'planetaryNetwork', 'planetaryComputer', 'orbitalComputer', 'lunarGrid', 'dysonSwarm', 'matrioshkaBrain', 'interstellarNetwork']
+const STAGES = ['logicGate', 'register', 'adder', 'processor', 'computer', 'workstation', 'server', 'supercomputer', 'dataCenter', 'edgeNetwork', 'computeGrid', 'quantumComputer', 'neuralNetwork', 'artificialIntelligence', 'generalIntelligence', 'superintelligence', 'autonomousFactory', 'planetaryNetwork', 'planetaryComputer', 'orbitalComputer', 'lunarGrid', 'dysonSwarm', 'matrioshkaBrain', 'interstellarNetwork', 'galacticIntelligence', 'blackHoleComputer', 'realitySimulator', 'universeEngine', 'digitalSingularity']
 const wrong = (reason: string) => new Problem('illegalAction', { reason })
 const repeats = (ids: string[]) => new Set(ids).size !== ids.length
 const rising = <T extends number | bigint>(list: T[]) => list.every((x, i) => i === 0 || x > list[i - 1]!)
@@ -72,7 +79,7 @@ const rising = <T extends number | bigint>(list: T[]) => list.every((x, i) => i 
 function entries(c: Catalog): { id: string; meaning: string }[] {
   if (!isMachines(c) && !isDesigns(c)) return [{ id: c.research.feature, meaning: 'project production' }]
   const skills = isSkills(c) ? [...c.tree.map(b => ({ id: b.branch, meaning: 'branch' })), ...placed(c).map(({ skill: s }) => ({ id: s.item, meaning: ['skill', ...s.effects.map(e => e.raises)].join(' ') }))] : []
-  return [...c.upgrades.map(u => ({ id: u.item, meaning: `upgrade ${u.raises}` })), ...(isDesigns(c) ? c.designs.map(d => ({ id: d.item, meaning: ['design', ...effectsOf(d).map(e => e.raises)].join(' ') })) : []), ...c.research.map(p => ({ id: p.feature, meaning: `project ${p.raises}` })), ...skills, ...(isNetworks(c) ? [...c.tasks.kinds.map(k => ({ id: k.item, meaning: ['task', k.length, k.pays, ...(k.by ? [k.by] : [])].join(' ') })), ...c.challenges.map(x => ({ id: x.item, meaning: 'challenge' })), ...c.breakthroughs.map(b => ({ id: b.item, meaning: ['breakthrough', ...b.effects.map(e => e.raises)].join(' ') })), ...mates(c), ...(c.outposts?.places ?? []).map(p => ({ id: p.item, meaning: 'place' }))] : [])]
+  return [...c.upgrades.map(u => ({ id: u.item, meaning: `upgrade ${u.raises}` })), ...(isDesigns(c) ? c.designs.map(d => ({ id: d.item, meaning: ['design', ...effectsOf(d).map(e => e.raises)].join(' ') })) : []), ...c.research.map(p => ({ id: p.feature, meaning: `project ${p.raises}` })), ...skills, ...(isNetworks(c) ? [...c.tasks.kinds.map(k => ({ id: k.item, meaning: ['task', k.length, k.pays, ...(k.by ? [k.by] : [])].join(' ') })), ...c.challenges.map(x => ({ id: x.item, meaning: 'challenge' })), ...c.breakthroughs.map(b => ({ id: b.item, meaning: ['breakthrough', ...b.effects.map(e => e.raises)].join(' ') })), ...mates(c), ...(c.outposts?.places ?? []).map(p => ({ id: p.item, meaning: 'place' })), ...(c.universes?.laws ?? []).map(l => ({ id: l.item, meaning: `law ${l.raises}` }))] : [])]
 }
 /** The companions, their pairs and what comes of those. */
 const mates = (c: NetworksCatalog) => c.companions ? [...c.companions.kinds.map(k => ({ id: k.item, meaning: ['companion', ...k.effects.map(e => e.raises)].join(' ') })), ...c.companions.pairs.flatMap(p => [{ id: p.item, meaning: ['pair', ...p.companions].join(' ') }, ...p.results.map(r => ({ id: r.item, meaning: ['result', ...r.effects.map(e => e.raises)].join(' ') }))])] : []
@@ -91,14 +98,14 @@ const means = (now: string, before: string, more: boolean) => now === before || 
 export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) {
   if (digest(canonical(catalog)) !== claimed) throw wrong('digestMismatch')
   const stages = isMachines(catalog) || isDesigns(catalog) ? catalog.stages : catalog.milestones, names = stages.map(s => s.feature), others = entries(catalog)
-  const known: Record<string, string> = { ...EXPANSION_MEANING, ...AWAKENING_MEANING, ...NETWORKS_MEANING, ...SKILLS_MEANING, ...(isDesigns(catalog) ? { ...MEANING, ...DESIGNS_MEANING } : { ...DESIGNS_MEANING, ...MEANING }) }
+  const known: Record<string, string> = { ...INFINITE_MEANING, ...EXPANSION_MEANING, ...AWAKENING_MEANING, ...NETWORKS_MEANING, ...SKILLS_MEANING, ...(isDesigns(catalog) ? { ...MEANING, ...DESIGNS_MEANING } : { ...DESIGNS_MEANING, ...MEANING }) }
   if (others.some(o => STAGES.includes(o.id) || !means(o.meaning, known[o.id] ?? o.meaning, isNetworks(catalog))) || names.some(s => s in known)) throw wrong('reusedId')
   if (repeats([...names, ...others.map(o => o.id), ...(isNetworks(catalog) ? catalog.parts.map(p => p.item) : [])])) throw wrong('repeatedId')
   if (!rising(names.filter(s => STAGES.includes(s)).map(s => STAGES.indexOf(s)))) throw wrong('reusedId')
   if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
   if (isMachines(catalog)) checkMachines(catalog, names)
-  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog) } }
+  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog) } }
   else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await env.DB.prepare('select digest from catalog where id = ?').bind(catalog.catalogId).first<{ digest: string }>()
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
@@ -259,6 +266,28 @@ function checkOutposts(c: NetworksCatalog) {
   if (o.layer.length !== o.climbs.length + 1 || o.layer.reduce((sum, s) => sum + s, 0) < 86_400) throw wrong('shortLayer')
   if (kinds.some(k => (k.leads as Effect[]).some(e => e.grows || !LEADER_RAISES.includes(e.raises) || e.raises === 'ownTask' && !c.tasks.kinds.some(t => t.by === k.item)))) throw wrong('wrongEffect')
 }
+// @spec CAT-PUB-084, CAT-PUB-085, CAT-PUB-086, CAT-PUB-087, CAT-PUB-088
+function checkUniverses(c: NetworksCatalog) {
+  const { universes: u } = c, old = c.ruleVersion < 9
+  if (!u !== old || !c.milestonesEvery !== old) throw wrong('wrongShape')
+  if (!u) return
+  const steps = c.stages.flatMap(s => [s, ...s.steps].map((_, i) => `${s.feature}.${i + 1}`)), opens = u.places.map(p => steps.indexOf(p)), laws = u.laws.map(l => l.from === undefined ? opens[0]! : steps.indexOf(l.from))
+  if (u.laws.some(l => /\p{C}/u.test(l.name))) throw wrong('badName')
+  if ([...opens, ...laws].includes(-1)) throw wrong('unknownStep')
+  if (opens.some((n, i) => i > 0 && n < opens[i - 1]!)) throw wrong('unorderedPlaces')
+  if (laws.filter(n => n <= opens[0]!).length < 2) throw wrong('noPair')
+  if (![u.first, u.stars].every(l => rising(l.map(zeros))) || !rising(u.shares) || u.shares[0] !== 10_000 || zeros(u.after) < 2n) throw wrong('unorderedAmounts')
+  if (Object.values(u.gains).some(g => g < 2) || u.laws.some(l => l.heart <= 10_000)) throw wrong('emptyReward')
+}
+const zeros = ([n, z]: Zeros) => BigInt(n) * 10n ** BigInt(z)
+/** Whether a line, a mark or a heart that a save holds would mean something else or be worth less, or a law, a place or a doubling come later. */
+// @spec CAT-PUB-089
+function darkens(from: Machines, to: NetworksCatalog) {
+  const a = isNetworks(from) ? from.universes : undefined, b = to.universes, steps = to.stages.flatMap(s => [s, ...s.steps].map((_, i) => `${s.feature}.${i + 1}`)), later = (was: string, now: string) => steps.indexOf(now) > steps.indexOf(was)
+  if (!a) return false
+  return !b || !to.milestonesEvery || to.milestonesEvery > (from as NetworksCatalog).milestonesEvery! || b.places.length < a.places.length || a.places.some((p, i) => later(p, b.places[i]!))
+    || a.laws.some((l, i) => { const now = b.laws[i]!; return now.item !== l.item || now.raises !== l.raises || now.bonus < l.bonus || now.heart < l.heart || later(l.from ?? a.places[0]!, now.from ?? b.places[0]!) })
+}
 /** Whether an outpost or a leader would be worth less, or open or climb later. `lacks` finds what is gone. */
 // @spec CAT-PUB-083
 function abandons(from: Machines, to: NetworksCatalog) {
@@ -273,7 +302,7 @@ const SHORTEST = 1800
 type Machines = MachinesCatalog | Built
 /** Whether a save that moves between two catalogs could lose something it owns or become slower. Rule 1 saves have nothing of the kind. */
 export function setsBack(from: Catalog, to: Machines): boolean {
-  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to)))
+  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to)))
   return isMachines(from) && (slower(from, to) || to.cooler.seconds < from.cooler.seconds || missing([...from.upgrades.map(u => u.item), ...from.research.map(p => p.feature), ...from.stages.map(s => s.feature)], to))
 }
 /** Parts, the allowance and Overclock are not banked, so their numbers may not fall. */

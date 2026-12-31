@@ -77,7 +77,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-001**: When two solo branches share a base, generation and catalog, the player object shall test whether every decision from both remains lawful in one history ordered by validated time.
 - [x] **MCH-MERGE-002**: When a combined history preserves every decision's preconditions, cost, target, granted level, unlock cause and dependent choices, the player object shall commit it without asking the player.
 - [x] **MCH-MERGE-003**: When only a milestone's tick, the number of power supplies granted with it or a later end of an Overclock that the other branch's purchase made longer differs in a combined history and its source matches, the player object shall treat the branches as compatible.
-- [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002 or one of its exceptions (MCH-MERGE-019 to MCH-MERGE-036), then the player object shall retain both complete histories and create a conflict.
+- [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002 or one of its exceptions (MCH-MERGE-019 to MCH-MERGE-039), then the player object shall retain both complete histories and create a conflict.
 - [x] **MCH-MERGE-005**: If branches differ in generation or catalog, or their elapsed time is disputed, then the player object shall not combine them automatically.
 - [x] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.
 - [x] **MCH-MERGE-007**: When confirmed and pending decisions fall on the same validated tick in a combined history, the player object shall apply the confirmed decisions first and keep each stream's order.
@@ -110,6 +110,9 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-034**: When comparing two histories, the player object shall not count as a difference when an outpost climbs, how many climbs it has made or which outpost a job pushed, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-035**: If a place is already open in the combined history, or its leader leads another one there, then the player object shall leave out the later opening, without its Insights, and combine the branches if every other decision stays lawful.
 - [x] **MCH-MERGE-036**: If a change of a leader finds no free change, no such outpost or this leader already there in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [ ] **MCH-MERGE-037**: When comparing two histories, the player object shall not count as a difference which universes began or ended, when they did, which lines they lit or which stars became full, as long as every other decision of the player stays lawful.
+- [ ] **MCH-MERGE-038**: When both branches chose the pair for the next universe, the player object shall let the later choice count, and if a choice names a universe that has begun in the combined history, a line that is taken or a law that is closed there, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [ ] **MCH-MERGE-039**: If a choice of a heart finds no full star without a heart in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 
 ## Choosing a version
 

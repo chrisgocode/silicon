@@ -6,7 +6,7 @@ Requirements for the [access design](access-design.md) and its [OpenAPI contract
 
 - [x] **ACC-HTTP-001**: The Worker shall accept only requests that match a host, path, method and body schema in the OpenAPI contract.
 - [x] **ACC-HTTP-002**: If a request body contains a duplicate key, unknown field or invalid number, then the Worker shall return 400 before calling another module.
-- [x] **ACC-HTTP-003**: If a decoded request body exceeds 256 KiB for a replay chunk, 64 KiB for another player command, 16 KiB for sign-in or 512 KiB for an Apple store notification, then the Worker shall return 413.
+- [x] **ACC-HTTP-003**: If a decoded request body exceeds 256 KiB for a replay chunk or a catalog, 64 KiB for another player command, 16 KiB for sign-in or 512 KiB for an Apple store notification, then the Worker shall return 413.
 - [x] **ACC-HTTP-004**: If a request body is compressed or is not JSON, then the Worker shall return 415.
 - [x] **ACC-HTTP-005**: The Worker shall include a unique X-Request-Id in every response.
 - [x] **ACC-HTTP-006**: The Worker shall return Cache-Control: no-store on every response except an immutable catalog.

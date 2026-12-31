@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.23
+  version: 1.0.0-draft.24
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -13,7 +13,7 @@ info:
     rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
     and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
     Rule 5 adds startTask, setAutoTasks and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
-    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256.
+    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256. Rule 9 adds chooseUniverse and chooseHeart, and amounts of up to 4,096 digits.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:
@@ -3180,8 +3180,8 @@ components:
       pattern: ^[0-9a-f]{64}$
     Amount:
       type: string
-      description: More than 256 digits only from rule 8 on.
-      pattern: ^(0|[1-9][0-9]{0,1023})$
+      description: More than 256 digits only from rule 8 on, more than 1,024 only from rule 9 on.
+      pattern: ^(0|[1-9][0-9]{0,4095})$
     Cursor:
       type: string
       minLength: 1
@@ -4265,6 +4265,244 @@ components:
       - layersFrom
       - overclockFrom
       - pushBps
+    Zeros:
+      description: A whole number and how many zeros follow it.
+      type: array
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+      - type: integer
+        minimum: 1
+        maximum: 1000000
+      - type: integer
+        minimum: 0
+        maximum: 4096
+      items: false
+    Laws:
+      description: Two different laws in the order of the catalog.
+      type: array
+      minItems: 2
+      maxItems: 2
+      uniqueItems: true
+      items:
+        $ref: '#/components/schemas/Id'
+    Law:
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        raises:
+          description: Boosted is what the machine makes while Overclock runs. PartPrices divides them.
+          type: string
+          enum:
+          - production
+          - operations
+          - cycles
+          - away
+          - boosted
+          - partPrices
+        bonus:
+          description: Basis points for each mark.
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        heart:
+          description: The factor of each heart in basis points.
+          type: integer
+          minimum: 10000
+          maximum: 1000000
+        from:
+          description: The step that opens it. Without one it opens with the first place.
+          $ref: '#/components/schemas/Id'
+      required:
+      - item
+      - name
+      - raises
+      - bonus
+      - heart
+    UniverseRules:
+      description: Only from rule 9 on, and required there.
+      type: object
+      additionalProperties: false
+      properties:
+        laws:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/Law'
+        places:
+          description: The steps that open the places in which universes run, in that order.
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Id'
+        gains:
+          description: The factors for speed of a universe in the first star, of one in a later star, and of a full star.
+          type: object
+          additionalProperties: false
+          properties:
+            first:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            later:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            full:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+          required:
+          - first
+          - later
+          - full
+        first:
+          description: The amounts of the first star in the order in which its universes begin. More than 15, because lines can repeat there.
+          type: array
+          minItems: 15
+          maxItems: 64
+          items:
+            $ref: '#/components/schemas/Zeros'
+        stars:
+          description: The amount of the first universe of every star from the second on.
+          type: array
+          minItems: 1
+          maxItems: 1024
+          items:
+            $ref: '#/components/schemas/Zeros'
+        after:
+          description: The factor from star to star after the last listed one.
+          $ref: '#/components/schemas/Zeros'
+        shares:
+          description: What each of the 15 universes of a later star needs, in basis points of the first.
+          type: array
+          minItems: 15
+          maxItems: 15
+          items:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+      required:
+      - laws
+      - places
+      - gains
+      - first
+      - stars
+      - after
+      - shares
+    RunningUniverse:
+      type: object
+      additionalProperties: false
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        star:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        laws:
+          $ref: '#/components/schemas/Laws'
+        size:
+          description: The Operations it needs, in thousandths. Fixed when it begins.
+          $ref: '#/components/schemas/Amount'
+        done:
+          description: Those made since then, in thousandths.
+          $ref: '#/components/schemas/Amount'
+      required:
+      - number
+      - star
+      - laws
+      - size
+      - done
+    Universes:
+      type: object
+      additionalProperties: false
+      properties:
+        begun:
+          description: How many have begun.
+          $ref: '#/components/schemas/Count'
+        done:
+          description: How many have ended.
+          $ref: '#/components/schemas/Count'
+        full:
+          description: How many stars are full.
+          $ref: '#/components/schemas/Count'
+        heart:
+          description: The law that was chosen last as a heart.
+          $ref: '#/components/schemas/Id'
+        laws:
+          description: The marks and hearts of every law that has any, in catalog order.
+          type: array
+          minItems: 0
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              item:
+                $ref: '#/components/schemas/Id'
+              marks:
+                $ref: '#/components/schemas/Count'
+              hearts:
+                $ref: '#/components/schemas/Count'
+            required:
+            - item
+            - marks
+            - hearts
+        next:
+          description: The pair that the player chose for the next universe.
+          $ref: '#/components/schemas/Laws'
+        running:
+          description: In the order in which they began.
+          type: array
+          minItems: 0
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/RunningUniverse'
+        stars:
+          description: Every star in which a universe has begun and that is not full, in order.
+          type: array
+          minItems: 0
+          maxItems: 9
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              star:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              begun:
+                description: How many universes have begun in it, repeated lines included.
+                $ref: '#/components/schemas/Count'
+              lit:
+                description: The lines that are lit, in that order.
+                type: array
+                minItems: 0
+                maxItems: 14
+                items:
+                  $ref: '#/components/schemas/Laws'
+            required:
+            - star
+            - begun
+            - lit
+      required:
+      - begun
+      - done
+      - full
+      - laws
+      - running
+      - stars
     Outpost:
       type: object
       additionalProperties: false
@@ -5102,6 +5340,13 @@ components:
           $ref: '#/components/schemas/CompanionRules'
         outposts:
           $ref: '#/components/schemas/OutpostRules'
+        milestonesEvery:
+          description: After the last listed number a part doubles again at every further so many zeros. Only from rule 9 on, and required there.
+          type: integer
+          minimum: 1
+          maximum: 4096
+        universes:
+          $ref: '#/components/schemas/UniverseRules'
         earlierGoals:
           description: The threshold of each stage under rule 3, for saves that enter from there. In stage order.
           type: array
@@ -6243,6 +6488,9 @@ components:
         leaderChange:
           description: Whether an outpost can get another leader now.
           type: boolean
+        universes:
+          description: Only from state 9 on, and required there.
+          $ref: '#/components/schemas/Universes'
         plan:
           $ref: '#/components/schemas/Plan'
         unlocks:
@@ -6617,6 +6865,39 @@ components:
       - kind
       - item
       - companion
+    ChooseUniverse:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - chooseUniverse
+        laws:
+          $ref: '#/components/schemas/Laws'
+        number:
+          description: The number of the universe, one more than have begun.
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - kind
+      - laws
+      - number
+    ChooseHeart:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - chooseHeart
+        item:
+          description: The law.
+          $ref: '#/components/schemas/Id'
+      required:
+      - kind
+      - item
     SetAutoTasks:
       type: object
       additionalProperties: false
@@ -6672,6 +6953,8 @@ components:
       - $ref: '#/components/schemas/ChoosePair'
       - $ref: '#/components/schemas/OpenOutpost'
       - $ref: '#/components/schemas/LeadOutpost'
+      - $ref: '#/components/schemas/ChooseUniverse'
+      - $ref: '#/components/schemas/ChooseHeart'
     LocalEvent:
       type: object
       additionalProperties: false

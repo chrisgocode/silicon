@@ -1250,6 +1250,101 @@ A state of version 8 enters at zero elapsed time with nothing changed and withou
 ### Stages, upgrades, designs and projects of the last era
 
 <!-- infinite-tables -->
+| Stage | Speed × | Step I | Step II | Step III | Step IV | Step V |
+|---|---|---|---|---|---|---|
+| Galactic Intelligence | 10 | 1.9 × 10^256 | 4 × 10^262 | 2 × 10^269 | 4.5 × 10^272 | 1.1 × 10^275 |
+| Black Hole Computer | 10 | 9.5 × 10^275 | 6 × 10^282 | 2.3 × 10^286 | 1.9 × 10^288 | 7.2 × 10^289 |
+| Reality Simulator | 10 | 4.1 × 10^291 | 1.7 × 10^297 | 5.3 × 10^299 | 2.2 × 10^302 | 5.9 × 10^303 |
+| Universe Engine | 10 | 5.9 × 10^305 | 5.9 × 10^313 | 5.7 × 10^318 | 7.3 × 10^322 | 1.2 × 10^327 |
+| Digital Singularity | 10 | 8.6 × 10^328 | 2 × 10^339 | 4.1 × 10^343 | 1.9 × 10^346 | 2.9 × 10^347 |
+
+The first steps of the five stages pay 10, 20, 20, 20, 10 Insights and every other step 3.
+
+| Upgrade | From | Raises | First level | Each level | Limit |
+|---|---|---|---|---|---|
+| Star lanes | Galactic Intelligence | production | 1.9 × 10^244 | 60 | 300 |
+| Frozen time | Black Hole Computer | memory | 8.1 × 10^264 | 110 | 850 |
+| Bent light | Black Hole Computer | cycles | 8.1 × 10^264 | 70 | 850 |
+| World heat | Reality Simulator | away | 9.3 × 10^280 | 70 | 850 |
+| Finer grain | Reality Simulator | operations | 9.3 × 10^280 | 90 | 850 |
+| Ripples | Universe Engine | cycles | 5.8 × 10^294 | 100 | 850 |
+| World seeds | Universe Engine | production | 5.8 × 10^294 | 90 | 850 |
+| Mirrors | Digital Singularity | production | 6.6 × 10^319 | 120 | 850 |
+
+Prices rise by 30% for each level and bonuses compound. The limits keep the stored points exact.
+
+| Design | From | Needs | Price | Raises |
+|---|---|---|---|---|
+| Dark matter wells | Galactic Intelligence | 7.7 × 10^84 supplies | 5.4 × 10^251 | production 35,000 |
+| Spiral arms | Galactic Intelligence | 2.3 × 10^86 cores | 5.7 × 10^256 | production 40,000 |
+| Star ledger | Galactic Intelligence | 1.8 × 10^89 memory | 2.5 × 10^264 | cycles 25,000 |
+| Horizon archive | Black Hole Computer | 1.6 × 10^90 memory | 5.8 × 10^268 | memory 40,000,000 |
+| Glowing ring | Black Hole Computer | 3.1 × 10^92 cores, 3.5 × 10^92 supplies | 5 × 10^273 | production 45,000 |
+| Shortcut | Black Hole Computer | 3.5 × 10^93 links | 4.7 × 10^277 | cycles 30,000 |
+| Thinking sand | Reality Simulator | 4 × 10^96 cores | 2.9 × 10^287 | operations 60,000 |
+| Pocket sun | Reality Simulator | 5.1 × 10^97 supplies | 2.3 × 10^289 | away 40,000 |
+| Glass globe | Reality Simulator | 7.1 × 10^98 cores, 1.7 × 10^99 memory | 2.1 × 10^293 | production 50,000 |
+| World bridges | Universe Engine | 3.8 × 10^101 links | 5.2 × 10^301 | cycles 45,000 |
+| World tree | Universe Engine | 2.6 × 10^103 cores, 2.9 × 10^103 supplies | 2.3 × 10^307 | production 60,000 |
+| Endless shelf | Universe Engine | 1.9 × 10^105 memory | 2.6 × 10^312 | memory 150,000 |
+| The old lab | Digital Singularity | 9.7 × 10^108 links, 9.7 × 10^108 supplies | 3.8 × 10^323 | production 90,000 |
+| The first switch | Digital Singularity | 1.6 × 10^113 cores, 4.1 × 10^113 memory, 1.8 × 10^113 supplies, 1.8 × 10^113 links | 4.9 × 10^335 | production 150,000 |
+
+| Project | From | Raises | Each level | First level | Seconds | Levels |
+|---|---|---|---|---|---|---|
+| Galactic history | Galactic Intelligence | production | 2,500 | 9.6 × 10^243 | 3,600 | 20 |
+| Time studies | Reality Simulator | cycles | 2,500 | 4.6 × 10^280 | 3,600 | 20 |
+| World building | Universe Engine | production | 2,800 | 2.9 × 10^294 | 3,600 | 20 |
+| First causes | Digital Singularity | production | 3,000 | 3.3 × 10^319 | 3,600 | 20 |
+
+The branch Singularity opens with Galactic Intelligence II. Each of its skills costs 30 Insights.
+
+| Skill | After | Raises |
+|---|---|---|
+| Self-rewriting |  | production 50,000 |
+| Foresight | Self-rewriting | cycles 50,000 |
+| Many eyes | Foresight | operations 60,000 |
+| Long patience | Self-rewriting | away 60,000 |
+| One thought | Long patience | production 60,000 |
+| Every thought | Long patience | cycles 70,000 |
+
+The Edge starts with Universe Engine, needs 1.8 × 10^327 Operations, and each job that finishes counts 0.5% of that. It brings the Breakthrough Perfect copies, which raises levels by 800, beside those that were not chosen before. Jobs get one more kind of each length: Star names (short) with Galactic Intelligence, Old light (medium) with Black Hole Computer, Small worlds (long) with Reality Simulator. All pay Cycles, and 1 Insight the first time.
+
+Parts double at 10^81 and 10^86 and then at every fifth zero more. The limit of a part is 10^1300.
+
+### Laws, universes and stars
+
+| Law | Opens with | Raises | Each mark | Each heart × |
+|---|---|---|---|---|
+| Low gravity | Galactic Intelligence I | partPrices | 2,000 | 4 |
+| Two suns | Galactic Intelligence I | boosted | 2,000 | 4 |
+| Many moons | Galactic Intelligence I | operations | 2,000 | 2.3 |
+| Giant animals | Black Hole Computer I | production | 2,000 | 1.8 |
+| Long nights | Reality Simulator I | away | 2,000 | 4 |
+| Rich ground | Universe Engine I | cycles | 2,000 | 4 |
+
+Places for universes open with Galactic Intelligence I and Universe Engine I. A universe of the first star multiplies speed by 15, one of a later star by 2, and a full star by 10.
+
+The amounts of the first star, in the order in which its universes begin:
+
+|  | +1 | +2 | +3 | +4 | +5 | +6 |
+|---|---|---|---|---|---|---|
+| 0 | 2 × 10^256 | 3.8 × 10^267 | 7 × 10^273 | 6.5 × 10^281 | 1.6 × 10^287 | 7.5 × 10^295 |
+| 6 | 4.1 × 10^305 | 8.9 × 10^313 | 8.7 × 10^317 | 7.3 × 10^327 | 6.4 × 10^332 | 6.5 × 10^339 |
+| 12 | 8.6 × 10^341 | 6.2 × 10^346 | 4.3 × 10^348 | 4.3 × 10^350 | 4.3 × 10^352 | 4.3 × 10^354 |
+| 18 | 4.3 × 10^356 | 4.3 × 10^358 | 4.3 × 10^360 | 4.3 × 10^362 | 4.3 × 10^364 | 4.3 × 10^366 |
+
+The first amounts of the stars after it, up to star 30. From then on each is 1.3 × 10^9 times the one before.
+
+|  | +1 | +2 | +3 | +4 | +5 | +6 |
+|---|---|---|---|---|---|---|
+| 1 | 10^357 | 3 × 10^371 | 10^384 | 7 × 10^395 | 7 × 10^406 | 7.1 × 10^416 |
+| 7 | 6.3 × 10^426 | 3.9 × 10^436 | 2.8 × 10^446 | 3.3 × 10^456 | 1.6 × 10^466 | 4 × 10^475 |
+| 13 | 1.2 × 10^485 | 3.8 × 10^494 | 1.1 × 10^504 | 8.3 × 10^513 | 2.1 × 10^523 | 3.1 × 10^532 |
+| 19 | 7.8 × 10^541 | 1.4 × 10^551 | 3.1 × 10^560 | 1.7 × 10^570 | 3 × 10^579 | 3.8 × 10^588 |
+| 25 | 7.5 × 10^597 | 1.1 × 10^607 | 2.2 × 10^616 | 8.2 × 10^625 | 1.3 × 10^635 |  |
+
+The 15 universes of such a star need 1, 4, 1,400, 7,000, 57,000, 160,000, 920,000, 2,900,000, 1.4 × 10^7, 4.6 × 10^7, 2.2 × 10^8, 7.1 × 10^8, 3.8 × 10^9, 1.2 × 10^10, 1.2 × 10^11 times its first amount.
 <!-- /infinite-tables -->
 
 ## Checking the pace

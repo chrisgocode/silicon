@@ -37,12 +37,12 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 /** `lab` marks an Overclock that paid lab time. */
 export interface Trace { key: string; source: string; kind: string; lab?: true }
 export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string; labSeconds?: number }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind, ...(e.kind === 'boostStarted' && e.labSeconds ? { lab: true as const } : {}) })
-const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel', 'outpostStage'])
-/** Without what jobs, Challenges, companions and outposts do by themselves. A job or an Overclock that paid lab time can also move the end of a project. */
-// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031, MCH-MERGE-034
+const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel', 'outpostStage', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled'])
+/** Without what jobs, Challenges, companions, outposts and universes do by themselves. A job or an Overclock that paid lab time can also move the end of a project. */
+// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031, MCH-MERGE-034, MCH-MERGE-037
 export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished' || t.lab); return all.filter(t => !FREE.has(t.kind) && !(lab && t.kind === 'jobFinished')) }
 /** Whether a decision may be left out of a combined history for this reason. `pair` names the pair to which a result belongs. */
-// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033, MCH-MERGE-035, MCH-MERGE-036
+// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033, MCH-MERGE-035, MCH-MERGE-036, MCH-MERGE-038, MCH-MERGE-039
 export const spare = (all: Item[], at: number, reason: string, pair: (result: string) => string | undefined = () => undefined): boolean => {
   const { kind, item } = all[at]!.action as { kind: string; item?: string }, before = (same: (id: string) => boolean) => all.slice(0, at).some(i => i.action.kind === kind && same(i.action.item as string))
   if (kind === 'startTask') return reason === 'locked' || reason === 'slotBusy'
@@ -50,6 +50,9 @@ export const spare = (all: Item[], at: number, reason: string, pair: (result: st
   if (kind === 'choosePair') return ['maxLevel', 'priceChanged', 'locked'].includes(reason) && before(id => pair(id) === pair(item!))
   // An outpost keeps the earlier opening and the earlier leader. What the later one would have paid stays unspent.
   if (kind === 'openOutpost' || kind === 'leadOutpost') return reason === 'locked' || reason === 'maxLevel'
+  // The choice of a pair is for one universe and the union may have begun it. A heart that found no star is not lost, the star already has one.
+  if (kind === 'chooseUniverse') return reason === 'locked' || reason === 'maxLevel'
+  if (kind === 'chooseHeart') return reason === 'locked'
   return kind === 'chooseBreakthrough' && reason === 'maxLevel' && before(id => id === item)
 }
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */

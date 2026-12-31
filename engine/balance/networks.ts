@@ -451,7 +451,7 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
     const ready = Math.max(0, state!.cooldownUntil - now())
     if (look(state!).lasting() && ready <= 60 && now() + ready < end) send([...(ready ? [wait(ready)] : []), event({ kind: 'overclock' })])
   }
-  const fresh = !state, calendar = Array.from({ length: days + 1 }, (_, day) => visits.map(([hour, seconds]) => ({ at: Math.round(day * DAY + hour * 3600), seconds }))).flat()
+  const fresh = !state, calendar = Array.from({ length: Math.ceil(days) + 1 }, (_, day) => visits.map(([hour, seconds]) => ({ at: Math.round(day * DAY + hour * 3600), seconds }))).flat()
   send([wait(0)])
   if (fresh) visit(player.first, visits[0]![0] * 3600)
   for (const [i, { at, seconds }] of calendar.entries()) {
