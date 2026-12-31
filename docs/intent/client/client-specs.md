@@ -313,19 +313,19 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## The Hub
 
 - [x] **CLI-HUB-001**: When the Hub tab is opened, the app shall show the page of tiles, also if a page of a system was open when the Hub was left.
-- [x] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and shall leave each at its place whatever its state.
+- [ ] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and Universes below them over the full width, and shall leave each at its place whatever its state.
 - [x] **CLI-HUB-003**: While a system is closed, its tile shall be gray and name the stage, step, Challenge or tab that opens it.
-- [x] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, and while it uses rules before rule 8 the tile for Outposts, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
+- [ ] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, while it uses rules before rule 8 the tile for Outposts, and while it uses rules before rule 9 the tile for Universes, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
 - [x] **CLI-HUB-005**: While jobs run, the Jobs tile shall show the time left of the one that ends first and a bar with its share done.
 - [x] **CLI-HUB-006**: While a Challenge runs, its tile shall show the time left and a bar with its share done, and shall say Done once no Challenge is left.
-- [x] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, the Companions tile the faces of those who are here with the outline of the next one and the steps until it comes, the Outposts tile the five places with the one that reaches its next stage first and the longest time until then, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
-- [x] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), a result of a pair can be chosen and paid, or a place for an outpost can be opened and paid, the tile of that system shall carry the word READY and no other tile shall.
+- [ ] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, the Companions tile the faces of those who are here with the outline of the next one and the steps until it comes, the Outposts tile the five places with the one that reaches its next stage first and the longest time until then, the Universes tile the age that is reached first with its time, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
+- [ ] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), a result of a pair can be chosen and paid, a place for an outpost can be opened and paid, the first universe can be started, or a full star waits for a choice, the tile of that system shall carry the word READY and no other tile shall.
 - [x] **CLI-HUB-009**: When the state, line or mark of a tile changes, the page shall keep the size and place of every tile.
 - [x] **CLI-HUB-010**: When a tile is tapped, the app shall open the page of that system with a key back to the tiles, and shall say on the page of a closed system in one sentence what it does and what opens it.
-- [x] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage, or an earlier step if one opens a branch, and show what it brings: the system, section or branch that it opens, otherwise the companion that comes with it, or otherwise its production factor. It shall show one mark for each stage, lead to the list of stages, and say that every stage is reached once none is left.
+- [ ] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage, or an earlier step if one opens a branch, and show what it brings: the system, section or branch that it opens, otherwise the companion that comes with it, or otherwise its production factor. It shall show one mark for each stage, lead to the list of stages, and once none is left show the running star with its fifteen lines as marks and the next age of its universe, or under rules without universes say that every stage is reached.
 - [x] **CLI-HUB-012**: While the default text size is used, the page of tiles shall fit without scrolling on every supported phone, and at accessibility sizes it shall use one column.
 - [x] **CLI-HUB-013**: While the installed rules have a system that the app does not know, the Hub shall leave it out without an empty tile.
-- [x] **CLI-HUB-014**: While jobs are open, Machine shall split the row of the Lab shortcut into two equal keys and show in the second one Breakthrough while one can be chosen that the player has not seen on its page yet, otherwise Meet with the name of the first companion that has not been met, otherwise Open with the name of the first place whose outpost can be opened and paid, otherwise Choose a job while a slot is free, otherwise Breakthrough while one can be chosen, otherwise the names of a pair whose result can be chosen and paid, and otherwise the time left of the job that ends first.
+- [ ] **CLI-HUB-014**: While jobs are open, Machine shall split the row of the Lab shortcut into two equal keys and show in the second one Breakthrough while one can be chosen that the player has not seen on its page yet, otherwise Meet with the name of the first companion that has not been met, otherwise Open with the name of the first place whose outpost can be opened and paid, otherwise Start a universe while the first one can be started, otherwise Choose a job while a slot is free, otherwise Breakthrough while one can be chosen, otherwise the names of a pair whose result can be chosen and paid, and otherwise the time left of the job that ends first.
 - [x] **CLI-HUB-015**: While a phone of 375 by 667 points is held upright at the default text size, Machine shall show its name, progress, picture, message line, Overclock with its time, the Lab shortcut and the key of CLI-HUB-014 without scrolling and without cutting a word.
 
 ## Jobs, Challenge and Breakthroughs on screen
@@ -394,6 +394,40 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-POST-017**: While the default text size is used, the page Outposts and the choice of a leader shall fit without scrolling on every supported phone, and at accessibility sizes the map shall be a list in the order of the route.
 - [x] **CLI-POST-018**: VoiceOver shall read the places in the order of the route, each with its name, stage, leader and time, or with what opens it.
 - [x] **CLI-POST-019**: The app shall remember for each save and outpost on this device which stage it has shown last.
+
+## Universes on screen
+
+- [ ] **CLI-UNI-001**: While Universes is open, the app shall show the laws of the active rules as points of a star at places that never change, each with its symbol, its name and what it raises, and a closed one with the stage that opens it instead.
+- [ ] **CLI-UNI-002**: The star shall show the line of every pair of open laws and tell a complete one, one of a running universe with its share done, the next one and one that is still open apart by thickness and pattern as well as by color.
+- [ ] **CLI-UNI-003**: While all five lines of a law are complete in this star, its point shall be filled and say that its gift counts twice.
+- [ ] **CLI-UNI-004**: While full stars have been given to a law, its point shall show a small star with their number.
+- [ ] **CLI-UNI-005**: The card below the star shall have the same height in every state and show each running universe with its two laws, the next age, the time until then and a bar for the present age, a place that is still closed with the stage that opens it, and the pair that comes next with the factor that it will bring.
+- [ ] **CLI-UNI-006**: The app shall take the age of a universe from the share of its amount alone, with the ages Life, Fire, Cities, Electricity, Computers and Complete at 10^-12, 10^-9, 10^-6, 10^-4, 10^-2 and 1, and shall fill the bar of an age by the logarithm of the share, from 10^-15 on for the first one.
+- [ ] **CLI-UNI-007**: The app shall work out the time to an age from normal production without Overclock and leave it out if it is longer than a day, except for the last age.
+- [ ] **CLI-UNI-008**: When an open point is touched, the app shall make it and the point touched before it the next pair, or it and its first free partner in catalog order if that line is taken, and shall save the choice with the number of the next universe without asking.
+- [ ] **CLI-UNI-009**: When a point is touched, the line below the rows shall name the law with what it raises, the stage that opens it, or that all five are done, and touching a closed point or one without a free line shall change nothing in the save.
+- [ ] **CLI-UNI-010**: While no universe has begun, the page shall show the engine's proposal as the pair, say in one sentence what a universe is and what makes it grow, and offer one key that starts it.
+- [ ] **CLI-UNI-011**: When a running universe is touched in the card, the middle of the star shall show its world and the line below the rows its words, and the page shall open with the universe that reaches its next age first.
+- [ ] **CLI-UNI-012**: The app shall draw a world from its two laws, its age and the law chosen last alone, so that the same universe looks the same on every device and each of the six ages and each law changes at least 1% of its pixels.
+- [ ] **CLI-UNI-013**: The words of a world shall come from its first law up to the age Cities and from its second one after that, shall be System started. Awaiting instructions. from the age Computers on, and shall fit in one line at the default text size.
+- [ ] **CLI-UNI-014**: While a machine has more full stars than chosen laws, the page shall show the full star, its factor and a universe that runs, and offer every law of the rules with what the choice would change from the engine's quote, with none chosen in advance.
+- [ ] **CLI-UNI-015**: When the key of a full star is tapped, the app shall ask once and name the law and that it stays, and shall choose it only after that.
+- [ ] **CLI-UNI-016**: If the number of the next universe, the free lines or the laws to choose from differ between touch and decision, then the app shall choose nothing and show the present state.
+- [ ] **CLI-UNI-017**: When the page opens and lines were lit since this device last showed the star, the page shall light them one after the other in the order of their numbers within at most five seconds, and a touch shall end that.
+- [ ] **CLI-UNI-018**: When a universe ends while the page is visible, its line shall close, its row shall show the factor for three seconds and the next universe shall follow in the same place, all without a touch.
+- [ ] **CLI-UNI-019**: While Reduce Motion is on, the world shall stand still and nothing on the page shall play again.
+- [ ] **CLI-UNI-020**: While the default text size is used, the page Universes shall fit without scrolling on every supported phone with points of at least 44 points, and at accessibility sizes the star shall be a list of the laws in catalog order.
+- [ ] **CLI-UNI-021**: VoiceOver shall read each law with what it raises, how many of its five lines are complete, what opens it, and whether it runs or comes next, and each universe with its two laws, its next age and the time.
+- [ ] **CLI-UNI-022**: The title of the page shall say how many of the fifteen lines are complete, and from the second star on which star it is.
+- [ ] **CLI-UNI-023**: When universes ended during an absence, the return summary shall say in one line how many, or that a star is full, and lead to Universes.
+- [ ] **CLI-UNI-024**: When universes end while the app is open, the app shall tell it in one message with the laws and the factor, or with their number if there are several, in the place of other short messages.
+- [ ] **CLI-UNI-025**: When a stage card belongs to a stage that opens the first universe, a law or a second place, the card shall say so.
+- [ ] **CLI-UNI-026**: While a universe runs and the scene of an Infinite stage is shown, the scene shall show the world that reaches its next age first at its fixed place with a ring for the present age, without covering the machine's picture or reacting to touch, and VoiceOver shall name it with the picture.
+- [ ] **CLI-UNI-027**: When this device reaches the last step of the last stage of rules with universes, Machine shall play the ending once as soon as it is in sight, from the last screen to the last message, in at most eight seconds. A touch shall go to its end, and the next one shall lead back.
+- [ ] **CLI-UNI-028**: When a save has reached that step on another device or before this app was installed, the app shall not play the ending by itself, and Machine log shall offer it on every device from that step on.
+- [ ] **CLI-UNI-029**: The app shall remember for each save on this device how many universes it has shown and whether the ending has played.
+- [ ] **CLI-UNI-030**: While the last step is reached, the scene shall be the first room, and the line below the picture the words of the world that the scene shows.
+- [ ] **CLI-UNI-031**: No text on the screen shall call anything a law, a line, an age or a heart.
 
 ## Automation on one page
 
@@ -542,7 +576,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-136**: While playing a rule 6 save, the app shall apply the requirements that name a rule 5 save, except where one that names rule 6 says otherwise.
 - [x] **CLI-UI-137**: While Build shows a machine under rule 6, the app shall offer every purchase quantity, the largest affordable one included, from the first purchase on.
 - [x] **CLI-UI-138**: When showing an abbreviated amount of at least 10^66 and below 10^303, the app shall use a unit of its own of at most three letters for every step of 1,000.
-- [x] **CLI-UI-139**: When an amount has more digits than a number of the phone can hold, up to 1,024, the app shall show and compare it, and work out shares and bars from it, as exactly as smaller ones.
+- [ ] **CLI-UI-139**: When an amount has more digits than a number of the phone can hold, up to 4,096, the app shall show and compare it, and work out shares and bars from it, as exactly as smaller ones.
 
 ## The living machine
 
@@ -564,20 +598,20 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PIC-012**: While Overclock runs, the picture shall let every line, filled place and block glow.
 - [x] **CLI-PIC-013**: The app shall not brighten any area of the picture larger than one place more than twice within a second.
 - [x] **CLI-PIC-014**: If the machine has reached a stage that the app has no picture for, then the app shall draw the last stage it knows.
-- [x] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, awakening.1 and expansion.1, with places for links as well as for the other parts.
+- [ ] **CLI-PIC-063**: The app shall have a picture and at least one message of its own for every stage of networks.1, awakening.1, expansion.1 and infinite.1, with places for links as well as for the other parts.
 - [x] **CLI-PIC-064**: While a machine has links, the picture shall draw their main line as a fourth one and describe their number and share to VoiceOver.
 - [x] **CLI-PIC-065**: While the open save has reached Data Center, Machine, Build and Designs shall show the scene that the client design gives to its highest known stage, with the machine's picture on the screen inside it, and before that the lab room.
 - [x] **CLI-PIC-066**: When a zoom leads to a stage with another scene, the app shall change the scene within the zoom in whole pixels, moving the screen to its new place and size once, at half of the zoom while the blocks cover it, and with Reduce Motion by one fade of at most half a second.
 - [x] **CLI-PIC-067**: While Machine, Build or Designs is open on a supported phone in portrait, the whole screen with the machine's picture shall lie inside the visible part of the scene, and no key or card, the Overclock key of Build and Designs included, shall cover it at the default text size except the card of a new stage.
 - [x] **CLI-PIC-068**: The app shall draw every scene in whole pixels with a loop of eight frames whose last leads into the first with no larger change than between the others, and with a second version for Overclock in which the small face is glad and at least 2% of the pixels differ, in the whole scene and in the part that Build shows, and shall let it stand still whenever the picture does.
 - [x] **CLI-PIC-069**: The picture shall draw every place of Compute, Memory, Power and Network in the color that Build gives its section, in every stage, and in a shape of its own that can be told from the others at four points: a box, a cell half full, two bars and a ring.
-- [x] **CLI-PIC-070**: The scenes of the Networks era shall add at most one megabyte to the app, and those of the Awakening era and of the Expansion era as well.
+- [ ] **CLI-PIC-070**: The scenes of the Networks era shall add at most one megabyte to the app, and those of the Awakening, the Expansion and the Infinite era as well.
 - [x] **CLI-PIC-071**: When a save opens, changes or moves to other rules, the app shall show the scene of its stage at once without passing through others.
-- [x] **CLI-PIC-072**: The picture of every stage of networks.1, awakening.1 and expansion.1 shall give each main line a length of at least 60 of its 390 units.
+- [ ] **CLI-PIC-072**: The picture of every stage of networks.1, awakening.1, expansion.1 and infinite.1 shall give each main line a length of at least 60 of its 390 units.
 - [x] **CLI-PIC-073**: The picture shall draw research in the color of text, which no section and no output uses.
 - [x] **CLI-PIC-074**: While companions are here, the scene shall show up to three of them on the upper edge of the screen, first those not met yet and then those that a running job trains, without covering the machine's picture and without reacting to touch, and VoiceOver shall name them with the picture.
-- [x] **CLI-PIC-075**: When a regular player under networks.2, awakening.1 or expansion.1 reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
-- [x] **CLI-PIC-076**: While an outpost exists and the scene of an Expansion stage is shown, the scene shall show for each outpost at its fixed place a small screen with the picture of the stage reached and the small face of its leader, without covering the machine's picture or reacting to touch, and VoiceOver shall name the outposts with the picture.
+- [ ] **CLI-PIC-075**: When a regular player under networks.2, awakening.1, expansion.1 or infinite.1 reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
+- [ ] **CLI-PIC-076**: While an outpost exists and the scene of an Expansion or Infinite stage is shown, the scene shall show for each outpost at its fixed place a small screen with the picture of the stage reached and the small face of its leader, without covering the machine's picture or reacting to touch, and VoiceOver shall name the outposts with the picture.
 - [x] **CLI-PIC-077**: When an outpost reaches a stage while its small screen is visible, the frame of that screen shall light up once for at most two seconds.
 
 ### Purchases
@@ -632,7 +666,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ### Messages
 
-- [x] **CLI-MSG-001**: While the main machine is visible, the app shall show below the picture the last message in the order of the design whose condition the save meets.
+- [ ] **CLI-MSG-001**: While the main machine is visible, the app shall show below the picture the last message in the order of the design whose condition the save meets, except under CLI-UNI-030 (after the last step).
 - [x] **CLI-MSG-002**: The app shall decide which messages are reached from the save alone, so that the same save has the same messages on every device.
 - [x] **CLI-MSG-003**: While a zoom to a new stage waits or runs, the app shall keep the earlier message, and shall show the new one when the zoom ends.
 - [x] **CLI-MSG-004**: The app shall show a message without covering a control and without asking for a tap.

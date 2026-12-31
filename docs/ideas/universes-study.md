@@ -102,6 +102,6 @@ Five agents looked at the pages after the approval: first glance, layout, feel, 
 |---|---|---|
 | Size of a list of rules when it is published | 64 KiB, about 400 bytes free | Must be raised first |
 | Number of one part | 10^120 | The trials reach 10^103 to 10^133 |
-| Digits of an amount | 1,024, then the engine refuses to count | Full in less than two years. Room for about nine years, and then it stops growing instead |
+| Digits of an amount | 1,024, then the engine refuses to count | Full in less than two years. Room for more than five years, and then it stops growing instead |
 | Factors that are sent as numbers | Up to 2^53 | Universes need text |
 | Copies of old saves on the server | Never cleaned up | About 3.6 years until a player's space is 90% full, also without this era |

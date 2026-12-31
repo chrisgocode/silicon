@@ -206,7 +206,7 @@ It starts right after Planetary Computer V. **The goal is ten to fourteen days**
 
 It starts right after Interstellar Network V and has the last five stages. **The goal is eight to eleven days** for a regular player, with something new at least once a day. Then the game has an ending, and it goes on.
 
-**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. It needs a published amount of Operations and grows with the production of the machine, so each purchase and each Overclock brings the end closer. The machine keeps all of it. The first ages pass within minutes, while the player looks.
+**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. It needs a published amount of Operations and grows with the production of the machine, so each purchase and each Overclock brings the end closer. The machine keeps all of it. From the second star on the first ages pass within minutes, while the player looks.
 
 | | Outpost | Universe |
 |---|---|---|
@@ -221,8 +221,8 @@ It starts right after Interstellar Network V and has the last five stages. **The
 |---|---|---|
 | Low gravity | Islands float | Parts cost less |
 | Two suns | A second sun | Overclock is stronger |
-| Many moons | Three moons | Outposts make more Operations |
-| Giant animals | A back rises out of the sea | Companions are stronger |
+| Many moons | Three moons | More Operations |
+| Giant animals | A back rises out of the sea | More production |
 | Long nights | More than half of the world is dark, full of lights | More production while away |
 | Rich ground | Gold in the land | More Cycles |
 
@@ -230,11 +230,11 @@ It starts right after Interstellar Network V and has the last five stages. **The
 
 **The player starts the first universe. After that the next one begins by itself,** as Chorus starts its job, so no night passes without a world and there is no key to press every day. The page always shows which pair comes next, and the player can change it by touching a point: the last two points touched are the next pair. The proposal is always a line that is still dark, and a point whose partner is already lit takes its first dark partner instead. Nothing is lost by never choosing.
 
-**Progress is always in sight.** A universe has six ages, from dust to a universe of its own, and its bar fills once for each of them. The first two pass within minutes. The page names the next age and the time to it, because the time to the end would be wrong: the machine grows while the world does. A running world also stands in the picture of the machine, where the player buys.
+**Progress is always in sight.** A universe has six ages, from dust to a universe of its own, and its bar fills once for each of them. From the second star on the first ones pass within minutes. In the first star, where the amounts grow fastest, some take a few hours. The page names the next age and the time to it, because the time to the end would be wrong: the machine grows while the world does. A running world also stands in the picture of the machine, where the player buys.
 
 **All five lines of a law double its gift.** So the order matters: a player can finish the law that helps most, or light the star evenly. In the end everybody has all of them. Two orders differ by at most 10%, so none is wrong.
 
-**Every complete universe makes the whole machine stronger, for good.** In the first star it multiplies production by about 15, and from then on by 2. The first number is so large because the machine grows by a hundred digits in this era, and a small factor would not be felt. Phase 5 measures it. A universe costs nothing, cannot fail and never ends badly. Its people go on living, as a small light on their line.
+**Every complete universe makes the whole machine stronger, for good.** In the first star it multiplies production by about 15, and from then on by 2. The first number is so large because the machine grows by a hundred digits in this era, and a small factor would not be felt. A universe costs nothing, cannot fail and never ends badly. Its people go on living, as a small light on their line.
 
 | Stage | What it adds |
 |---|---|
@@ -244,15 +244,15 @@ It starts right after Interstellar Network V and has the last five stages. **The
 | Universe Engine | The law Rich ground, **two universes at once**, and the fourth Grand Challenge |
 | Digital Singularity | Its Breakthrough, the largest jump, and **the ending** |
 
-A regular player has lit about eleven lines at the ending. The first star is full about two days later. If a slow player has no dark line left before the next law comes, a line can be used again and gives the same.
+A regular player has lit about twelve lines at the ending. The first star is full a little more than a day later. If a slow player has no dark line left before the next law comes, a line can be used again and gives the same.
 
 **A full star is a large step, and the player chooses its heart.** It multiplies all production at once, and the next star begins at once, so nothing waits for a decision. When the player chooses, one of the six laws becomes the heart and strengthens its gift for good. Hearts of the same law multiply, so the seventh choice is worth as much as the first. A full star then stays as a small gold star with a number at the point of its law. So five, ten or forty full stars fit in the same place. The heart also decides the landscape and the color of the star that is running, for example the ice of Long nights. Two orders of hearts differ by at most 10%.
 
 Each full star also allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
 
-**The amounts are set in advance.** Every universe has its number, and its amount depends on that number alone, never on how strong the machine is. So getting stronger always helps. Within a star the first universes take a regular player about three hours and the last most of a day. A star takes about a week. The step at its end makes the next one start fast again. **While the player is away universes go on** for the time that a machine runs alone. They count normal production and Overclock, as jobs do, but not what the machine makes more of while the player is away. Otherwise they would hardly move while somebody plays.
+**The amounts are set in advance.** Every universe has its number, and its amount depends on that number alone, never on how strong the machine is. So getting stronger always helps. In the first star a universe takes a regular player between four and 28 hours. The stars after it take four to seven days each. The step at its end makes the next one start fast again. **While the player is away universes go on** for the time that a machine runs alone. They count normal production and Overclock, as jobs do, but not what the machine makes more of while the player is away. Otherwise they would hardly move while somebody plays.
 
-**The ladder of amounts has to fit the machine exactly.** If every amount were the same factor above the last, small gains would add up: in a model with matched gifts the first star took a week, the second fifteen hours, and the tenth less than three. If the ladder is measured against the growth of the real machine, a star takes about a week for all five years of the model. A machine ten times as strong then needs about six days and does not run away. The outposts are what holds it: they grow by hours, so nobody can hurry all of the growth. An error of one percent shows within months. So the ladder is measured with the real engine for years ahead, and a later rule version can correct it for universes that have not begun.
+**The ladder of amounts has to fit the machine exactly.** If every amount were the same factor above the last, small gains would add up: in a model with matched gifts the first star took a week, the second fifteen hours, and the tenth less than three. If the ladder is measured against the growth of the real machine, every star takes about as long as the one before. In the simulator thirty stars take a regular player 161 days. The outposts are what holds it: they grow by hours, so nobody can hurry all of the growth. An error of one percent shows within months. So the ladder is measured with the real engine for years ahead, and a later rule version can correct it for universes that have not begun.
 
 **The branch Singularity costs Insights, like the five before it.** It has the same shape and grows down from the processor. There is no currency for this era. Consciousness, as the first plan called it, would buy six skills and then have no use.
 
@@ -264,9 +264,9 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **The story answers its question as far as it can.** Expansion ends with “Then who started me?”. In the first stage of this era the machine asks every star, and nobody answers. So it starts a world itself. It keeps still while the people there look up. Once, their first computer says what the machine itself said on its first day. Who is above stays open.
 
-**A machine that is far ahead goes through the first universes quickly.** It passes the steps that it has earned at once. The earlier eras promise at least three days after a wait of 120 days, and this one does not, because only hours could promise it. Nobody has waited that long: the game is not public yet. The target is at least two days left after a wait of two weeks, and the balance tests measure it.
+**A machine that is far ahead goes through the first universes quickly.** It passes the steps that it has earned at once. The earlier eras promise at least three days after a wait of 120 days, and this one does not, because only hours could promise it. Nobody has waited that long: the game is not public yet. At least one day is left after a wait of two weeks, and the balance tests measure it.
 
-**Nobody may reach the end of the numbers.** After the ending the amounts grow by about 450 digits a year and would fill the 1,024 digits of an amount in less than two years. This rule version therefore makes room for about nine years, and the number of a part gets more room as well. A machine that would still get there stops growing instead of refusing to count. That is only a safety net, because then a purchase would give nothing. Names for numbers end at 10^303, and powers of ten follow, as planned.
+**Nobody may reach the end of the numbers.** After the ending the amounts grow by about 450 digits a year and would fill the 1,024 digits of an amount in less than two years. This rule version therefore makes room for more than five years, and the number of a part gets more room as well. A machine that would still get there stops growing instead of refusing to count. That is only a safety net, because then a purchase would give nothing. Names for numbers end at 10^303, and powers of ten follow, as planned.
 
 **Two phones that were offline never disagree about a universe.** Each has a number. If both chose different laws for the same number, the later choice counts as long as that universe has not begun, and a pair that is already lit makes way for the next dark one.
 

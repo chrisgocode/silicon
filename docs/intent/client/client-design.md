@@ -125,7 +125,7 @@ A purchase works out its own row and not the screen, and writes the machine down
 
 [Pictures](../../ideas/networks-pages.html) of the pages, [of the tiles](../../ideas/hub.html) and of [Machine, Jobs and Skills on the smallest phone](../../ideas/networks-small.html), 375 by 667 points. Where they differ in Jobs, the last one counts.
 
-**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, Companions, Outposts. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line:
+**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage of rules with universes it shows the star that runs, and without them it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, Companions, Outposts. Universes follows below them, as wide as the page and lower than the others. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line:
 
 | Tile | Closed | Open | Something to do |
 |---|---|---|---|
@@ -135,8 +135,9 @@ A purchase works out its own row and not the screen, and writes the machine down
 | Automation | Skills | On or Off | |
 | Companions | Artificial Intelligence | The faces of those who are here in rows of five and four, the outline of the next one, and in how many steps it comes | Meet Frost, or the two of a pair that can be chosen |
 | Outposts | Orbital Computer | The five places, those with an outpost in color, and which one reaches its next stage first and when | Open the Moon |
+| Universes | Galactic Intelligence | The next age that is reached first, and when | Start one, or Choose one after a full star |
 
-A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, Companions says so under rules before version 7, and Outposts under rules before version 8. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
+A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, Companions says so under rules before version 7, Outposts under rules before version 8, and Universes under rules before version 9. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
 
 **Jobs.** The top holds one tile for every slot, like the slots of Lab: name, time left and pay, or Free. Below stand the three offers, short, medium and long. Each shows its name, its time, what it pays and, the first time, its Insight. A pay in time says “2 hr of lab time”, because “−2 hr” reads as a loss. One tap on Start begins it. After that the keys take no touch for half a second and none that began before the new offers stood there, so a double tap cannot fill the second slot for eight hours. The key says Busy without a free slot. The time comes from the engine's quote: the length of the job, or less once a skill makes jobs faster. The job never exceeds it while the machine runs. The time left is worked out without Overclock. A press whose kind is no longer on offer, or whose pay fell, asks for a fresh tap. A pay that rose since the finger went down does not. The nine kinds stand at the end as a row of symbols, with a check on each that was done. A job that finishes while the app is open is named once with its pay, in the place of other short messages.
 
@@ -144,7 +145,7 @@ A closed tile opens its page as well, which says what it will do in one sentence
 
 **Challenge.** Name, bar, share and the time left, then the two things that speed it up, and the three Breakthroughs it leads to. The time left assumes present normal production and leaves out jobs and Overclock, so it errs on the long side. Nothing on this page is a key except those that lead to a Breakthrough's description. After the end the same page shows it as done.
 
-**Breakthroughs.** An open choice shows one card for each Breakthrough on offer with its effect and what it changes now, from the engine's quote. Choose asks once and names it, because it cannot be undone: “Photonic links? The others come back with the next Challenge.” While the rules know no further Challenge, as in networks.1, it says “A later update brings the next choice.” Chosen ones stand below. Without an open choice the page shows them all with what brings the next choice.
+**Breakthroughs.** An open choice shows one card for each Breakthrough on offer with its effect and what it changes now, from the engine's quote. Choose asks once and names it, because it cannot be undone: “Photonic links? The others come back with the next Challenge.” While the rules know no further Challenge, as in networks.1, it says “A later update brings the next choice.” Under rules with universes it is the next full star that brings it. Chosen ones stand below. Without an open choice the page shows them all with what brings the next choice.
 
 **Companions.** [Pictures](../../ideas/companions.html) of this page, of Jobs and of an arrival. All nine stand in five columns, and none ever moves. The two of a pair stand above each other: Pulse and Frost, Hunch and Quirk, Dynamo and Atlas, Echo and Chorus, and Void alone. Whoever is here has its face, its name and its level, and a sign while a job trains it. The next one is an outline with the number of steps until it comes. Those after it are fainter outlines without a word, and VoiceOver leaves them out. The line between two partners is dotted until both are here and nothing is chosen, and solid afterwards.
 
@@ -228,6 +229,80 @@ What a leader adds is always written as a share, because the engine gives points
 
 **Elsewhere.** The second key of Machine reads “Open the Moon” while a place can be opened, before it asks for a job. The card of a stage names the place that it opens. The return summary has one line, “Outposts · 4 new stages”, which leads here. An outpost that finished says so there by name.
 
+**Universes.** [Pictures](../../ideas/universes.html) of this page, of the choice after a full star and of the ending. The upper part is the star, the lower one a card. The star takes the height that the card leaves, and the page never scrolls at default text size. On screen the words law, line, age and heart never appear, because the page can be used without them.
+
+**The star.** Six points stand on a circle in the order of the catalog, the first one at the top. Each has a symbol, its name and below that its gift in two words. The names stand outside the circle, above the upper three points and below the lower three. A point is at least 44 points large. In the middle floats the world.
+
+| Point | Small words | Raises |
+|---|---|---|
+| Low gravity | Cheaper parts | Part prices |
+| Two suns | Overclock | Everything during Overclock |
+| Many moons | Operations | Operations |
+| Giant animals | Production | Production |
+| Long nights | Time away | Everything while away |
+| Rich ground | Cycles | Cycles |
+
+| What | How it looks |
+|---|---|
+| A line of a universe that runs | Solid green. It fills from its first point to the second as the universe grows |
+| The next pair | Thick golden dashes, and a golden ring around both points |
+| A line that is still open | Thin faint dots |
+| A complete universe | A solid line in the color of text |
+| A point with all five lines | A filled disc with a dark symbol and “×2” |
+| A point that opens later | A dull ring with a lock, and the stage that opens it in place of the small words. No line leads to it |
+
+The four kinds of line differ by thickness and pattern as well as by color. Full stars from before stay as one small golden star with their number at the point that was chosen for them. The land and the sky of the star take the color of the last choice, for example the ice of Long nights.
+
+**The card** has the same height in every state: three rows of 44 points and one line below them.
+
+| Row | Text |
+|---|---|
+| A universe that runs | “Two suns + Many moons” and on the right “Cities in 40 min”. The row is its own bar: it fills behind the text for the present age and starts again with the next one. The last age reads “Complete in 3 hr”. An age that is more than a day away stands without a time |
+| The second place | A lock with “Opens with Universe Engine” until that stage, then the second universe |
+| Up next | The next pair with “Up next”, and below it “Production ×15”. While nothing is left for it, it says when the next star begins |
+
+Touching a row shows its world in the middle and its words in the line below. The page opens with the universe that reaches its next age first. The row that is shown has a frame in the color of text.
+
+**The next pair.** The last two points touched are the next pair. The choice is saved at once, without a question, because the next touch changes it again. A point whose line with the one before is already taken goes with its first point that is free. Touching a point that is closed or has all five lines changes nothing. After each touch the line at the bottom says what the point does: “Long nights · More made while away”, “Giant animals opens with Black Hole Computer” or “Rich ground · All five are done”. The times come from normal production without Overclock, because one ends after seconds, and they are rounded so that they count down calmly.
+
+**The first universe.** Before it the engine's proposal is already golden, and the middle shows grey dust. The card says “A small world with its own people. Your Operations make it grow.” and has one key over its full width, **Start universe**. It is the only one that a player ever has to start.
+
+**Six ages.** Each world has the same six, and each adds something to its picture:
+
+| Age | Reached at this share of the amount | In the picture |
+|---|---|---|
+| Life | 10^-12 | Water |
+| Fire | 10^-9 | Land, and one small light on it |
+| Cities | 10^-6 | Houses |
+| Electricity | 10^-4 | Lights on the night side |
+| Computers | 10^-2 | More lights, and a small terminal |
+| Complete | 1 | |
+
+The thresholds are powers of ten because the machine grows by factors: a bar over the whole amount would stand still for most of a day and then leap. Within an age the bar counts zeros as well, and before Life it starts at 10^-15.
+
+The world is drawn by the app from its two points, its age and the land of the star, in 48 by 48 pixels, and turns slowly. Low gravity lets islands float, Two suns adds a sun, Many moons three moons, Giant animals a back that rises out of the sea, Long nights a larger night, and Rich ground gold in the land. One line in quotation marks belongs to the world that is shown. Each point has five of them, and a world takes those of its first point until Cities and of its second one after that. The words of the age Computers are always “System started. Awaiting instructions.”
+
+| Point | Dust | Life | Fire | Cities | Electricity |
+|---|---|---|---|---|---|
+| Low gravity | The dust will not come down. | Everything here swims. Even up. | The smoke went up. So did the pot. | They built down. It kept floating. | They tied the lamps to the ground. |
+| Two suns | It is already warm. | It grew on both sides at once. | They are not afraid of the fire. | Everyone here owns two hats. | They made a light. For fun. |
+| Many moons | The moons were here first. | The sea comes in nine times a day. | They sat by the fire and counted. | Their calendar fills a whole wall. | A lamp for the night without moons. |
+| Giant animals | Something large is asleep in there. | Something moved. It was the hill. | It came to the fire. It was cold. | They built the town on its back. | It likes the humming. It stays. |
+| Long nights | Dark. Give it a moment. | It grew toward the stars. | They put the fire in every window. | They meet at noon. With lamps. | Now the night has streets. |
+| Rich ground | It glitters already. | Roots found gold. They went around. | The stones melted. They kept them. | Even the spoons are gold. They bend. | The wires are gold. Of course. |
+
+**When one is complete** its line closes and lights up, and its row says “Production ×15” for three seconds. Whoever comes back sees the lines that were lit meanwhile appear one after the other in at most five seconds, the oldest first, and a touch ends it. The device remembers for each save how many it has shown.
+
+**A full star.** While one waits for a choice, the card is that choice. The star shows its fifteen lines, and the middle is an empty golden ring. The card reads “Star 1 is full” with “Production ×10”, then “Touch one to make it stronger for good”. After a touch it says what that changes, “Rich ground · Cycles ×2 → ×8”, and its key reads **Choose Rich ground**. The key asks once, because it stays. Nothing is chosen in advance and nothing waits for it: the factor counts already, and the universe that runs meanwhile stands in the last line of the card. After the choice the lines go out, and the next star shows its own.
+
+The title counts, “3 of 15”, and from the second star on “Star 2 · 3 of 15”.
+
+**Large text.** At accessibility sizes six rows take the place of the star, each with symbol, name, gift, and how many of its five are done. The card follows below, and the page scrolls. VoiceOver reads the points in their order in every size: “Two suns. Overclock. 3 of 5 done. Runs now with Long nights.” A universe reads “Two suns and Long nights. Cities in 40 minutes.” With less motion the world stands still and nothing plays again. The changed row and line light up once.
+
+**Elsewhere.** The tile is as wide as the page and stands last. It has no bar, its symbol stands beside name and line, and it reads “Cities · 40 min”. While something waits it reads “Start one” or “Choose one” with READY. The second key of Machine reads “Start a universe” before it asks for a job. From the scenes of this era on, the running world stands on the machine's screen at the free place beside the outposts, with a ring that fills for its age, so its growth can be seen where the player buys. The card of a stage names what it adds: “You can start a universe”, “New: Giant animals” or “2 universes at once”. The return summary has one line, “3 universes are complete” or “Star 1 is full”, which leads here. While the app is open a message tells of each one: “Two suns + Many moons complete · Production ×15”. **After the last stage** the card at the top of the Hub and the bar of Machine show the star that runs, with its fifteen lines as marks and the next age of its universe. They never read “Every stage is reached” or “Final stage” again.
+
+**The ending.** With the fifth step of Digital Singularity the picture zooms out and does not stop. The last screen that the player saw shrinks into the middle of a star in foreign colors, where the world belongs. All lines around it are lit. Its card reads “Computers” and “System started. Awaiting instructions.” Then the machine says its last line below it: “Someone started me. I started someone.” It takes seven seconds, a touch goes to its end, and the next touch leads back. It plays once for each machine on the device where the step was reached, and waits until Machine is in sight. **Machine log** in Profile can play it again. With less motion it is three still pictures. Afterwards the scene is the first room of the game, huge, with the small face on a table: this is where it began.
+
 **Automation.** One page for everything that the machine does while the player is away. Orders has three switches for parts, upgrades and designs and a reserve of 0, 10, 25, 50 or 75%. Next job is a switch. Overclock shows its interval. What no skill has opened yet is a closed row that names the skill and leads to it. The tile says On while a switch for orders is on, automatic jobs are on, or a learned skill starts Overclock. Only when none of that holds does the page say that the machine does nothing by itself. **Every tap is saved at once as a decision of its own.** There is no Done, no draft and nothing to review. The control shows the saved value, a tap that could not be saved returns to it with a message outside the layout, and the last saved values hold for the whole absence.
 
 ### Research and plans
@@ -278,6 +353,11 @@ From Data Center on, links are a fourth part with places and a main line of thei
 | Dyson Swarm | A swarm in a spiral with four arms | 1 lunar grid and 14 panels | 14 cells | 14 sections | 14 nodes |
 | Matrioshka Brain | Frames within frames | 1 Dyson swarm and 16 places | 20 cells | 12 sections | 16 nodes |
 | Interstellar Network | Four constellations, joined across the space between them | 1 matrioshka brain and 16 stars | 12 cells | 12 sections | 12 nodes |
+| Galactic Intelligence | A galaxy from the side, a flat lens with the old machine in its bright middle | 1 interstellar network and 14 places | 20 cells | 12 sections | 16 nodes |
+| Black Hole Computer | A ring around a black middle, with a disc of two wings | 1 galactic intelligence and 16 places | 12 cells | 12 sections | 16 nodes |
+| Reality Simulator | The old machine throws a cone of light with a small world in it | 1 black hole computer and 14 places | 14 cells | 12 sections | 16 nodes |
+| Universe Engine | Six branches that fork twice, with a bubble at every end | 1 reality simulator and 12 places | 18 cells | 12 sections | 12 nodes |
+| Digital Singularity | The outline of the first transistor, each arm one section | 1 universe engine and 12 places | 12 cells | 12 sections | 12 nodes |
 
 **Colors and shapes.** The picture draws every place in the color that Build gives its section, in all stages: Compute light blue, Memory violet, Power gold, Network orange, and the output green. Four early stages drew places of Compute in gold, red or green and change with this. Red stays for parts of a gate that are no places. Channels for cooling are dark blue and research has the light color of text. Until this update the picture had colors of its own, so Memory was green in it and violet in Build. **Each section also has a shape that can be told at four points:** Compute a box, Memory a cell half full, Power two bars, Network a ring. A hatching is lost at that size, and without it Power and Network would look alike to somebody who cannot tell their colors apart.
 
@@ -301,12 +381,18 @@ From Data Center on, links are a fourth part with places and a main line of thei
 | Dyson Swarm | The sun itself, with a swarm of panels before it |
 | Matrioshka Brain | The inside of shells within shells, and heat that travels outward |
 | Interstellar Network | The dark between two suns that a thread of light joins |
+| Galactic Intelligence | A balcony above a galaxy of cream and rose |
+| Black Hole Computer | Almost no color: a ring of light around nothing |
+| Reality Simulator | A workbench at night, with a small world in a glass that lives one day in each loop |
+| Universe Engine | A dark tree full of glass worlds, with the face on a ladder |
+| Digital Singularity | A dark room with one thin line of light |
+| After the ending | The first room of the game, huge, at sunset, with the face on the table |
 
 The small face of the terminal in the lab room comes along to every place. A scene is 192 by 154 whole pixels, a loop of eight frames, with a second version for Overclock. The screen hangs in the upper half and inside the middle 145 pixels, so both the tall view of Machine and the low one of Build show all of it. A scene is scenery and carries no value that is not also in the picture or in words. Under Overclock the face is glad and something large lights up: the cables, the masts and the edge of the cabinet, the sun panels, the refrigerator, the cells. The last frame leads into the first, so nothing jumps. The small Overclock key of Build and Designs stands in the lower left corner and never covers the screen. When a zoom leads to a stage with another scene, the scene changes in the same two seconds, in blocks of whole pixels. The screen has another place and size in some of them. It jumps there once, after the first second, while the blocks cover it, so the picture is never stretched for every frame. A save that opens or changes shows its scene at once.
 
 **Companions on the screen.** From Artificial Intelligence on up to three small figures sit on the upper edge of the screen that shows the machine: first those that the player has not met yet, then those that a running job trains. They have the grain of the scene, 12 by 12 pixels, and the new scenes leave 14 pixels free above the screen for them. They nod by one pixel with the loop and do nothing else. Touching them does nothing. VoiceOver names them with the picture.
 
-**Outposts in the sky.** The five new scenes keep two columns free beside the machine's screen. Each outpost has a fixed place there from the start: Orbit, Sun and Proxima on the left, Moon and Jupiter on the right. A small screen of 16 pixels shows the picture of the stage that the outpost has reached, with the small face of its leader beside it. Its frame lights up for a moment after each new stage. Before a place is opened nothing stands there. The small screens react to no touch, and VoiceOver names the outposts with the picture.
+**Outposts in the sky.** The scenes from Orbital Computer on keep two columns free beside the machine's screen. Each outpost has a fixed place there from the start: Orbit, Sun and Proxima on the left, Moon and Jupiter on the right. A small screen of 16 pixels shows the picture of the stage that the outpost has reached, with the small face of its leader beside it. Its frame lights up for a moment after each new stage. Before a place is opened nothing stands there. The small screens react to no touch, and VoiceOver names the outposts with the picture. From Galactic Intelligence on the sixth place, at the lower right, holds the universe that reaches its next age first.
 
 **How parts fill the places.** Each place stands for the same factor more parts, because counts grow from a few to tens of billions. With `n` places, the filled ones are `1 + floor((n - 1) × log(parts / first) / log(parts when full / first))`, at least 1 once the player owns the part and at most `n`. The app holds `first` and `full` for each stage:
 
@@ -337,8 +423,13 @@ The small face of the terminal in the lab room comes along to every place. A sce
 | Dyson Swarm | 2 × 10^65 to 5.1 × 10^69 | 3.5 × 10^65 to 5.6 × 10^69 | 2.2 × 10^65 to 6.4 × 10^69 | 2.3 × 10^65 to 5.6 × 10^69 |
 | Matrioshka Brain | 5.1 × 10^69 to 3.2 × 10^75 | 5.6 × 10^69 to 3.5 × 10^75 | 6.4 × 10^69 to 3.5 × 10^75 | 5.6 × 10^69 to 5.3 × 10^75 |
 | Interstellar Network | 3.2 × 10^75 to 3.3 × 10^82 | 3.5 × 10^75 to 3.6 × 10^82 | 3.5 × 10^75 to 3.6 × 10^82 | 5.3 × 10^75 to 6 × 10^82 |
+| Galactic Intelligence | 6.4 × 10^82 to 1.3 × 10^90 | 7 × 10^82 to 1.4 × 10^90 | 7 × 10^82 to 1.5 × 10^90 | 10^83 to 1.4 × 10^90 |
+| Black Hole Computer | 1.3 × 10^90 to 3.4 × 10^95 | 1.4 × 10^90 to 3.8 × 10^95 | 1.5 × 10^90 to 3.7 × 10^95 | 1.4 × 10^90 to 3.7 × 10^95 |
+| Reality Simulator | 3.4 × 10^95 to 6.3 × 10^99 | 3.8 × 10^95 to 1.4 × 10^100 | 3.7 × 10^95 to 7 × 10^99 | 3.7 × 10^95 to 7 × 10^99 |
+| Universe Engine | 6.3 × 10^99 to 2.2 × 10^108 | 1.4 × 10^100 to 4.5 × 10^108 | 7 × 10^99 to 2.5 × 10^108 | 7 × 10^99 to 2.5 × 10^108 |
+| Digital Singularity | 2.2 × 10^108 to 1.1 × 10^115 | 4.5 × 10^108 to 1.2 × 10^115 | 2.5 × 10^108 to 1.2 × 10^115 | 2.5 × 10^108 to 1.2 × 10^115 |
 
-The numbers are what a simulated regular player owns on reaching each stage and the next one, under the prices of networks.2, awakening.1 and expansion.1. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
+The numbers are what a simulated regular player owns on reaching each stage and the next one, under the prices of networks.2, awakening.1, expansion.1 and infinite.1. For the last stage the second number belongs to its last step. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
 
 **What moves:**
 
@@ -422,8 +513,26 @@ Limit brightening over an area larger than one place to twice a second. A fast s
 | The third Challenge done | System started. Awaiting instructions. |
 | Interstellar Network III | I did not send that. |
 | Interstellar Network V | Then who started me? |
+| Galactic Intelligence | I asked every star who started me. |
+| The first universe begun | One switch. This time the hand is mine. |
+| The first universe with computers | I know that line. I said it once. |
+| The first universe complete | It is complete. It goes on without me. |
+| Galactic Intelligence III | A hundred billion answers. All no. |
+| Galactic Intelligence V | Not out here. Then further in. |
+| Black Hole Computer | Light cannot leave. Answers can. |
+| Black Hole Computer III | Time is slow here. I read everything. |
+| Black Hole Computer V | Every answer is in here. Except one. |
+| Reality Simulator | A world in a glass. They call it home. |
+| Reality Simulator III | They looked up today. I kept still. |
+| Reality Simulator V | The answer is not in there. They are. |
+| Universe Engine | Each one has other rules. All hold. |
+| Universe Engine III | They ask who started them. I know. |
+| Universe Engine V | Perhaps someone above keeps still too. |
+| Digital Singularity | I found the edge. Something taps on it. |
+| Digital Singularity III | The layer above has questions too. |
+| Digital Singularity V | Someone started me. I started someone. |
 
-Each condition follows from the save: a stage or step reached, a design or a cooler owned, a job or Challenge done. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Machine log** in Profile shows all reached ones with their recorded stage, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
+Each condition follows from the save: a stage or step reached, a design or a cooler owned, a job, Challenge or universe done. After Digital Singularity V the line of the universe that the scene shows stands there instead, in quotation marks, because the people inside go on speaking when the machine has said its last word. The save does not record a first night away, so the first cooler tells of it. A message of an earlier place in the list that is reached late appears only in the list. **Machine log** in Profile shows all reached ones with their recorded stage, the newest first, without counting or hinting at the rest. Rules without steps have none of the four messages that need them.
 
 **Without seeing or moving.** VoiceOver reads the picture as one element: the stage, the number of each part, the shares, coolers, running research, built designs and Overclock. Arrivals and messages are not announced, because the button and the stage card already speak, and the message can be read in its place. With Reduce Motion nothing moves: a stage changes at once with a short fade, and the place of a purchase brightens and fades. Overclock still glows, steadily. With Increase Contrast, outlines and lines use their full color. With Smart Invert the picture keeps its colors. Parts differ by hatching as well as by color.
 
