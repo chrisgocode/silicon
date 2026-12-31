@@ -65,7 +65,7 @@ D1 [works on one query at a time](https://developers.cloudflare.com/d1/platform/
 
 These are calculations from the prices, not bills. The rest of the game shares the included amounts.
 
-**Writing the score** adds about two rows to each confirmed upload, which writes about 26 today. Phase 5 measures it.
+**Writing the score** adds two rows to each confirmed upload, which writes about 26 without it. A test holds it there.
 
 ## Other ways that were considered
 

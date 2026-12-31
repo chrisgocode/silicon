@@ -22,7 +22,7 @@ import XCTest
 }
 
 @MainActor final class HubJourneyTests: XCTestCase {
-    // @spec CLI-HUB-001, CLI-HUB-002, CLI-HUB-010, CLI-HUB-012
+    // @spec CLI-HUB-001, CLI-HUB-002, CLI-HUB-010, CLI-HUB-012, CLI-RANK-001
     func testTheTilesFitAndTheTabAlwaysOpensThem() {
         let app = scenario("hub.jobs"); app.go("tab.hub")
         assertWhole("hub.goal", in: app)
@@ -31,7 +31,9 @@ import XCTest
         XCTAssertEqual(f[0].minY, f[1].minY, accuracy: 1); XCTAssertEqual(f[2].minY, f[3].minY, accuracy: 1); XCTAssertLessThan(f[0].maxY, f[2].minY)
         XCTAssertEqual(f[0].minX, f[2].minX, accuracy: 1); XCTAssertLessThan(f[0].maxX, f[1].minX); XCTAssertEqual(f[0].width, f[1].width, accuracy: 1)
         XCTAssertLessThan(f[2].maxY, f[4].minY); XCTAssertEqual(f[4].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[4].minY, f[5].minY, accuracy: 1); XCTAssertEqual(f[5].maxX, f[1].maxX, accuracy: 1)
-        XCTAssertLessThan(f[4].maxY, f[6].minY); XCTAssertEqual(f[6].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[6].maxX, f[1].maxX, accuracy: 1, "the seventh takes the whole row")
+        XCTAssertLessThan(f[4].maxY, f[6].minY); XCTAssertEqual(f[6].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[6].maxX, f[0].maxX, accuracy: 1)
+        assertWhole("hub.ranking", in: app); let key = app.element("hub.ranking").frame
+        XCTAssertEqual(key.minY, f[6].minY, accuracy: 1); XCTAssertEqual(key.height, f[6].height, accuracy: 1); XCTAssertEqual(key.maxX, f[1].maxX, accuracy: 1, "the ranking shares the last row")
         for s in Self.systems {
             app.go("hub.tile.\(s)"); app.show("hub.page.\(s)"); app.absent("hub.goal")
             app.go("hub.back"); app.show("hub.goal")
@@ -278,5 +280,40 @@ import XCTest
         app.go("skill.priority"); app.says("skill.detail", "3 skills", "59 Insights"); app.go("skill.toward")
         XCTAssertTrue(app.element("skill.lanes").isSelected); XCTAssertEqual(app.element("insights").label, initial)
         app.absent("learned.lanes")
+    }
+}
+
+// `hub.ranking` is `hub.jobs` with a server that answers only about the ranking. The player is in place 1,204 of 9,870.
+@MainActor final class RankingJourneyTests: XCTestCase {
+    // @spec CLI-RANK-001, CLI-RANK-004, CLI-RANK-005, CLI-RANK-009, CLI-RANK-015
+    func testTheRankingFitsTheScreen() {
+        let app = scenario("hub.ranking"); app.go("tab.hub"); app.says("hub.ranking", "1,204 of 9,870")
+        app.go("hub.ranking"); app.says("ranking.card", "1,204", "9,870", "87%")
+        for id in ["ranking.card", "ranking.row.1", "ranking.row.3", "ranking.row.1203", "ranking.own", "ranking.row.1205", "ranking.top", "ranking.name"] { assertWhole(id, in: app) }
+        XCTAssertGreaterThan(app.element("ranking.row.1202").frame.minY - app.element("ranking.row.3").frame.maxY, app.element("ranking.row.2").frame.minY - app.element("ranking.row.1").frame.maxY + 5, "a gap shows that places are left out")
+        app.go("ranking.top"); app.show("ranking.page.top"); app.show("ranking.row.1")
+        app.go("hub.back"); app.show("ranking.card"); app.go("hub.back"); app.show("hub.goal")
+        app.go("hub.ranking", "tab.lab", "tab.hub"); app.show("hub.goal"); app.absent("ranking.card")
+    }
+    // @spec CLI-RANK-010, CLI-RANK-011, CLI-RANK-013
+    func testANameChangesAndThePlayerCanHide() {
+        let app = scenario("hub.ranking"); app.go("tab.hub", "hub.ranking", "ranking.name")
+        app.says("ranking.yours", "Quiet Relay 41"); for id in ["ranking.another", "ranking.seen", "ranking.shown"] { assertWhole(id, in: app) }
+        let before = app.element("ranking.shown").frame
+        app.go("ranking.another"); app.says("ranking.yours", "Patient Circuit 88"); XCTAssertEqual(app.element("ranking.shown").frame, before)
+        XCTAssertEqual(app.textFields.count, 0)
+        app.go("ranking.shown", "hub.back"); app.says("ranking.card", "You are hidden"); app.absent("ranking.own")
+        app.go("hub.back"); app.says("hub.ranking", "You are hidden")
+        app.go("hub.ranking", "ranking.name", "ranking.shown", "hub.back"); app.says("ranking.own", "Patient Circuit 88")
+    }
+    // @spec CLI-RANK-007
+    func testWithoutAServerThePageSaysSo() {
+        let app = scenario("hub.jobs"); app.go("tab.hub"); app.says("hub.ranking", "All players")
+        app.go("hub.ranking"); app.says("ranking.trouble", "reach the server"); app.go("ranking.again"); app.says("ranking.trouble", "reach the server")
+    }
+    // @spec CLI-RANK-015
+    func testLargestTextCutsNoWord() throws {
+        let app = scenario("hub.ranking", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); app.go("tab.hub", "hub.ranking")
+        app.says("ranking.card", "1,204"); _ = bring("ranking.name", in: app); app.go("ranking.name"); app.says("ranking.yours", "Quiet Relay 41")
     }
 }

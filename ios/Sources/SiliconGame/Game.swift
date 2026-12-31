@@ -12,6 +12,8 @@ import Observation
     /// The last purchase, for the picture, and whether the settings offer the measurement.
     public private(set) var arrived: Arrived?
     public private(set) var offersMeasuring = false
+    /// What the last answers said about the ranking.
+    public internal(set) var ranking = Ranking()
 
     @ObservationIgnored let environment: Environment
     /// Taps on buy keys that are not saved yet.
@@ -153,7 +155,7 @@ import Observation
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
         profile = nil; profileSave = nil; browsingOpen = false; profileIdentity = nil; closedAccount = false
         batch = .one; arrived = nil; restorePreview = nil; dismissed = []; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
-        treeOpen = false; view = TreeView(); seenInsights = await store.record.seenInsights ?? 0
+        treeOpen = false; view = TreeView(); ranking = Ranking(); seenInsights = await store.record.seenInsights ?? 0 // @spec CLI-RANK-014
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
         try await display()

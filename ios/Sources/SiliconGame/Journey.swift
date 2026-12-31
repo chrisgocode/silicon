@@ -18,6 +18,7 @@ extension Environment {
             transport = JourneyService(name)
             connection = { .wifi }
         }
+        if name == "hub.ranking" { transport = JourneyRanking() }
         // The scenarios of the Hub play by the newest rules, and the others by those they were written for.
         if !name.hasPrefix("hub.") { catalogs = { Array(try Catalog.bundled().prefix(5)) } }
         if name.hasPrefix("oldRules.") || name == "incompatibleBuild" {
@@ -148,6 +149,9 @@ extension Game {
             await store.failNextEntry("planOn")
         }
         if name == "orderWriteFails" { await store.failNextEntry("setOrders") }
+        if environment.transport is JourneyRanking {
+            try Vault(store: environment.secrets).keep(.init(.init(profileId: "journey", deviceId: "device", sessionId: "session", linked: false, accessToken: "fake", refreshToken: "fake")), for: screen.saveId)
+        }
         if let service = environment.transport as? JourneyService {
             let session = Vault.Session(.init(profileId:"journey",deviceId:"device",sessionId:"session",linked:true,accessToken:"fake",refreshToken:"fake"))
             try Vault(store:environment.secrets).keep(session,for:screen.saveId)
@@ -489,6 +493,29 @@ actor JourneyService: Transport {
             restored = true
             self.current = earlier
             return try reply([:])
+        default: throw NotNow.offline
+        }
+    }
+}
+/// Answers only about the ranking, with the player in place 1,204 of 9,870. Everything else is offline.
+actor JourneyRanking: Transport {
+    private var name = "Quiet Relay 41", portrait = 0, hidden = false, names = 0
+    private func entry(_ place: Int) -> [String: Any] {
+        let own = place == 1204 && !hidden, words = ["Lunar Byte", "Copper Comet", "Velvet Signal", "Hidden Harbor", "Patient Circuit", "Silver Orbit", "Little Engine"]
+        return ["place": place, "name": own ? name : "\(words[place % 7]) \(1 + place * 7 % 99)", "portrait": own ? portrait : place % 4, "stage": place < 4 ? "digitalSingularity" : place < 100 ? "universeEngine" : "quantumComputer", "step": place < 4 ? 5 - place : 2, "digits": "\(987 - place % 800)", "length": place < 100 ? 140 - place / 2 : 27, "own": own]
+    }
+    private var own: [String: Any] { ["status": hidden ? "hidden" : "shown", "name": name, "portrait": portrait].merging(hidden ? [:] : ["place": 1204]) { $1 } }
+    func send(_ request: Request) async throws -> Response {
+        func reply(_ body: [String: Any]) throws -> Response { .init(status: 200, body: try JSONSerialization.data(withJSONObject: body)) }
+        switch request.path {
+        case "/v1/ranking": return try reply(["players": hidden ? 9869 : 9870, "entries": (hidden ? Array(1...7) : [1, 2, 3, 1202, 1203, 1204, 1205]).map(entry), "own": own])
+        case "/v1/ranking/top": return try reply(["entries": (1...100).map(entry)])
+        case "/v1/ranking/entry":
+            let change = try request.body.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            if change["anotherThan"] as? String == name { names += 1; name = ["Copper Comet 7", "Patient Circuit 88"][names % 2] }
+            if let p = change["portrait"] as? Int { portrait = p }
+            if let h = change["hidden"] as? Bool { hidden = h }
+            return try reply(own)
         default: throw NotNow.offline
         }
     }

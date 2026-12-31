@@ -49,6 +49,13 @@ final class FakeCloud: Transport, @unchecked Sendable {
     var bootstrap: JSON = [:], recovery: JSON = ["status": "none"], evidence: [JSON] = [], outcomes: [String: Data] = [:], known: Set<String> = []
     /// How long the app collects decisions. Most tests send each one alone. Nil means an older server that does not say.
     var syncSeconds: Int? = 0
+    /// The ranking: how many are ahead of the player and behind, and the player's own entry. `portrait` counts the changes too.
+    var ahead = 0, behind = 0, own: JSON = ["status": "shown", "name": "Quiet Relay 41", "portrait": 0]
+    func ranked(_ place: Int) -> JSON {
+        let mine = own["status"] as? String == "shown" && place == ahead + 1
+        return ["place": place, "name": mine ? own["name"]! : "Lunar Byte \(place)", "portrait": mine ? own["portrait"]! : place % 4, "stage": "server", "step": 1 + place % 3, "digits": "123456789012345", "length": 60 - min(place, 40), "own": mine]
+    }
+    private var standing: JSON { own["status"] as? String == "shown" ? own.merging(["place": ahead + 1]) { $1 } : own }
     /// How far the server's clock differs from true time.
     var offset = 0.0
     /// The save is damaged: sync and uploads are refused until proof arrives, then uploads are held.
@@ -228,6 +235,16 @@ final class FakeCloud: Transport, @unchecked Sendable {
             guard let moved = try? TestEngine.run([], from: save.state, catalog: save.catalog).0 else { return fail(409, "unsupportedVersion") }
             save.state = moved; save.revision += 1; saves[save.id] = save
             return reply(200, checkpoint(save.id, device: me.device))
+        case "GET /v1/ranking":
+            let shown = own["status"] as? String == "shown", all = ahead + behind + (shown ? 1 : 0), place = ahead + 1
+            let from = min(place - 2, all - 3), places = !shown || place < 7 ? Array(1...max(1, min(7, all))) : [1, 2, 3] + Array(from...min(all, from + 3))
+            return reply(200, ["players": all, "entries": all == 0 ? [] : places.map(ranked), "own": standing])
+        case "GET /v1/ranking/top": return reply(200, ["entries": (1...max(1, min(100, ahead + behind + 1))).map(ranked)])
+        case "POST /v1/ranking/entry":
+            if let old = s.body["anotherThan"] as? String, old == own["name"] as? String { own["name"] = "Copper Comet \(sent.count)" }
+            if let p = s.body["portrait"] { own["portrait"] = p }
+            if let hidden = s.body["hidden"] as? Bool { own["status"] = hidden ? "hidden" : "shown" }
+            return reply(200, standing)
         case "GET /v1/archives": return reply(200, ["items": save.archives])
         case let x where x.hasPrefix("POST /v1/archives/"): save.generation += 1; return reply(200, ["jobId": "job-archive", "status": "succeeded", "position": save.position])
         case "GET /v1/conflicts/\(save.conflicts.first ?? "none")": return reply(200, conflicts[save.conflicts[0]]!.merging(undecided ? ["choices": [String]()] : [:]) { $1 })

@@ -13,6 +13,8 @@ struct HubRoom: View {
     @State private var problem: String?
     /// The place whose leader is being chosen on the page Outposts.
     @State private var asking: Item?
+    /// The page of the ranking that is open. Opening the Hub again shows the tiles.
+    @State private var ranking: RankingPage?
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     var hub: Hub { game.screen.hub }
     var body: some View {
@@ -36,9 +38,10 @@ struct HubRoom: View {
                 .id(system).accessibilityElement(children: .contain).accessibilityIdentifier("hub.page." + system.rawValue)
                 .onAppear { game.opened(system) }
                 .onChange(of: hub.breakthroughs.open.isEmpty) { game.opened(system) }
-            } else { tiles }
+            } else if ranking != nil { RankingRoom(game: game, page: $ranking) } else { tiles }
         }.feedback(problem, id: "offer.changed") { problem = nil }
-        .onChange(of: system) { problem = nil; asking = nil }
+        .onChange(of: system) { problem = nil; asking = nil; ranking = nil }
+        .task { await game.lookAtRanking(after: 300, quietly: true) } // @spec CLI-RANK-002
     }
     @ViewBuilder private func page(_ system: HubSystem, low: Bool) -> some View {
         switch system {
@@ -71,12 +74,13 @@ struct HubRoom: View {
             ScrollView {
                 VStack(spacing: 8) {
                     if let goal = hub.goal { card(goal) }
-                    if size.isAccessibilitySize { ForEach(hub.tiles, id: \.system) { tile($0) } } else {
+                    if size.isAccessibilitySize { ForEach(hub.tiles, id: \.system) { tile($0) }; places } else {
                         let six = hub.tiles.filter { $0.system != .universes }, short = area.size.height < 700 && six.count < hub.tiles.count || area.size.height < 620
                         ForEach(Array(stride(from: 0, to: six.count, by: 2)), id: \.self) { i in
                             HStack(spacing: 8) { ForEach(six[i..<min(i + 2, six.count)], id: \.system) { tile($0, low: short) } }
                         }
-                        if let last = hub.tiles.first(where: { $0.system == .universes }) { wide(last) }
+                        let last = hub.tiles.first { $0.system == .universes }
+                        HStack(spacing: 8) { if let last { wide(last) }; places }
                     }
                 }.padding(8).frame(maxWidth: 580).frame(maxWidth: .infinity, minHeight: area.size.height)
             }.scrollBounceBehavior(.basedOnSize)
@@ -100,23 +104,33 @@ struct HubRoom: View {
             }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.deck).border(Color.sky, width: 2).contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(goal.spoken).accessibilityHint("Shows every stage").accessibilityIdentifier("hub.goal")
     }
-    /// The seventh tile takes the whole width below the others, in one line of its symbol and two texts.
+    /// The last row is lower than the others, with the symbol beside two lines.
     // @spec CLI-HUB-002, CLI-HUB-008
     private func wide(_ t: HubTile) -> some View {
         let hue = t.system.color
         return Button { system = t.system } label: {
-            HStack(spacing: 10) {
-                Sprite(Art.system(t.system), 32, tint: t.closed ? Color.dull : hue)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(t.name).font(.pixel(24)).foregroundStyle(t.closed ? Color.faint : .ink)
-                    HStack(spacing: 4) { if t.closed { Sprite("lock", 16, tint: .faint) }; Text(t.line).font(.pixel(19)).foregroundStyle(Color.faint) }
-                }.lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: 0)
-                if t.ready { Text("READY").tag() }
-            }.padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 64)
+            low(Art.system(t.system), t.closed ? .dull : hue, t.name, t.line, closed: t.closed)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
-                .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }.contentShape(Rectangle())
+                .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
+                .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, 4) } }.contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(t.spoken).accessibilityIdentifier("hub.tile." + t.system.rawValue)
+    }
+    // @spec CLI-RANK-001
+    private var places: some View {
+        Button { ranking = .all } label: {
+            low("trophy", .gold, "Ranking", game.ranking.line, closed: false).background(Color.raised).border(Color.edge, width: 2)
+                .overlay(alignment: .top) { Color.gold.frame(height: 4) }.contentShape(Rectangle())
+        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel("Ranking. " + game.ranking.line).accessibilityIdentifier("hub.ranking")
+    }
+    private func low(_ art: String, _ hue: Color, _ name: String, _ line: String, closed: Bool) -> some View {
+        HStack(spacing: 8) {
+            Sprite(art, 26, tint: hue)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).font(.pixel(24)).foregroundStyle(closed ? Color.faint : .ink)
+                HStack(spacing: 4) { if closed { Sprite("lock", 16, tint: .faint) }; Text(line).font(.pixel(19)).foregroundStyle(Color.faint) }
+            }.lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5)
+            Spacer(minLength: 0)
+        }.padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 64)
     }
     // @spec CLI-HUB-003, CLI-HUB-005, CLI-HUB-006, CLI-HUB-008, CLI-HUB-009
     /// Where the height is short, the symbol stands beside the name.
