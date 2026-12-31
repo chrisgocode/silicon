@@ -258,7 +258,18 @@ extension NetworksCatalog {
     // @spec CLI-UI-058
     var further: [String] {
         guard let every = milestonesEvery, every > 0, let last = milestones.last, let most = parts.map(\.limit.count).max() else { return [] }
-        return stride(from: last.count + every, through: most, by: every).map { "1" + String(repeating: "0", count: $0 - 1) }
+        return Zeros.kept.list(from: last.count + every, through: most, by: every)
+    }
+    /// These numbers are long, and every screen reads the goods many times, so each list is written only once.
+    private final class Zeros: @unchecked Sendable {
+        static let kept = Zeros()
+        private let lock = NSLock(); private var lists: [[Int]: [String]] = [:]
+        func list(from: Int, through: Int, by: Int) -> [String] {
+            lock.withLock {
+                if let known = lists[[from, through, by]] { return known }
+                let new = stride(from: from, through: through, by: by).map { "1" + String(repeating: "0", count: $0 - 1) }; lists[[from, through, by]] = new; return new
+            }
+        }
     }
 }
 /// Steps, Insights and skills, which rules 4 and 5 list in the same way.

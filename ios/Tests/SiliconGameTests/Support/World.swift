@@ -86,6 +86,8 @@ final class ScriptedEngine: SimulationEngine, @unchecked Sendable {
     }
     func quote(_ input: Data) throws -> Data {
         lock.withLock { count += 1 }
+        // Nothing to change, so the engine's own answer goes on as it is.
+        if ignores.isEmpty, changeQuote == nil { return try inner.quote(input) }
         var asked = input
         if !ignores.isEmpty { var v = try JSONSerialization.jsonObject(with: input) as! JSON; hide(&v); asked = try JSONSerialization.data(withJSONObject: v, options: [.sortedKeys, .withoutEscapingSlashes]) }
         var q = try JSONSerialization.jsonObject(with: inner.quote(asked)) as! JSON

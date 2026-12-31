@@ -39,7 +39,11 @@ struct TestEngine: SimulationEngine {
             let r = try MachinesEngine.run(i.events!, from: i.state, catalog: i.catalog); return try canonical(Complete(state: r.0, effects: r.1))
         } catch let r as Refused { return try canonical(Rejected(index: r.index, reason: r.reason)) } catch let f as MachinesEngine.Fault { return try canonical(Failed(cause: f.cause)) }
     }
-    private static func version(_ input: Data) throws -> Int { try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion }
+    /// The app writes without spaces, so the number stands right behind its name. Reading the whole catalog for it would take most of the time of a test.
+    private static func version(_ input: Data) throws -> Int {
+        if let name = input.range(of: Data(#""ruleVersion":"#.utf8)), let n = Int(String(decoding: input[name.upperBound...].prefix { $0 >= 48 && $0 <= 57 }, as: UTF8.self)) { return n }
+        return try JSONDecoder().decode(Which.self, from: input).catalog.ruleVersion
+    }
     static func run(_ events: [Event], from start: MachineState?, catalog: any Published) throws -> (MachineState, [Effect]) {
         if let n = catalog as? NetworksCatalog { return try NetworksRules.run(events, from: start, catalog: n, effects: Effect.self) }
         if let s = catalog as? SkillsCatalog { return try SkillsRules.run(events, from: start, catalog: s, effects: Effect.self) }
@@ -160,18 +164,20 @@ struct TestEngine: SimulationEngine {
 }
 
 extension TestEngine.Move {
-    private enum Key: String, CodingKey { case kind, item, quotedCost, ceiling, levels, order, quotedInsights, skills, orders, on, companion }
+    private enum Key: String, CodingKey { case kind, item, quotedCost, ceiling, levels, order, quotedInsights, skills, orders, on, companion, laws, number }
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: Key.self), whole = try? c.decodeIfPresent(Int.self, forKey: .levels)
         self.init(kind: try c.decode(String.self, forKey: .kind), item: try c.decodeIfPresent(String.self, forKey: .item), quotedCost: try c.decodeIfPresent(String.self, forKey: .quotedCost), ceiling: try c.decodeIfPresent(String.self, forKey: .ceiling),
             levels: whole, order: try c.decodeIfPresent([String].self, forKey: .order), quotedInsights: try c.decodeIfPresent(Int.self, forKey: .quotedInsights), skills: try c.decodeIfPresent([String].self, forKey: .skills),
-            orders: try c.decodeIfPresent(OrderSettings.self, forKey: .orders), on: try c.decodeIfPresent(Bool.self, forKey: .on), count: whole == nil ? try c.decodeIfPresent(String.self, forKey: .levels) : nil, companion: try c.decodeIfPresent(String.self, forKey: .companion))
+            orders: try c.decodeIfPresent(OrderSettings.self, forKey: .orders), on: try c.decodeIfPresent(Bool.self, forKey: .on), count: whole == nil ? try c.decodeIfPresent(String.self, forKey: .levels) : nil, companion: try c.decodeIfPresent(String.self, forKey: .companion),
+            laws: try c.decodeIfPresent([String].self, forKey: .laws), number: try c.decodeIfPresent(Int.self, forKey: .number))
     }
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: Key.self)
         try c.encode(kind, forKey: .kind); try c.encodeIfPresent(item, forKey: .item); try c.encodeIfPresent(quotedCost, forKey: .quotedCost); try c.encodeIfPresent(ceiling, forKey: .ceiling)
         if let count { try c.encode(count, forKey: .levels) } else { try c.encodeIfPresent(levels, forKey: .levels) }
         try c.encodeIfPresent(order, forKey: .order); try c.encodeIfPresent(quotedInsights, forKey: .quotedInsights); try c.encodeIfPresent(skills, forKey: .skills); try c.encodeIfPresent(orders, forKey: .orders); try c.encodeIfPresent(on, forKey: .on); try c.encodeIfPresent(companion, forKey: .companion)
+        try c.encodeIfPresent(laws, forKey: .laws); try c.encodeIfPresent(number, forKey: .number)
     }
 }
 

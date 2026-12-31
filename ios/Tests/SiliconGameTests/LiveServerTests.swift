@@ -710,7 +710,17 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite"], lateEra 
     /// Two new players' phones on a second catalog with so many Cycles at the start that companions, outposts or universes come within a few purchases.
     private func rich(_ owner: Handset) async throws -> (Handset, Handset) {
         var object = try JSONSerialization.jsonObject(with: catalog()) as! JSON
-        object["catalogId"] = Self.new + ".2"; object["startCycles"] = "1" + String(repeating: "0", count: Self.last ? 320 : Self.far ? 240 : 170)
+        object["catalogId"] = Self.new + ".2"; object["startCycles"] = "1" + String(repeating: "0", count: Self.last ? 250 : Self.far ? 240 : 170)
+        if Self.last {
+            // The first rules hold at most 256 digits, so nobody can start richer. The last stages stand closer together instead, ten times apart, and the universes are as much smaller.
+            var stages = object["stages"] as! [JSON], zeros = 215, universes = object["universes"] as! JSON
+            for i in stages.indices.drop(while: { stages[$0]["feature"] as? String != "matrioshkaBrain" }) {
+                if stages[i]["feature"] as? String != "matrioshkaBrain" { stages[i]["operations"] = "1" + String(repeating: "0", count: zeros); zeros += 1 }
+                stages[i]["steps"] = (stages[i]["steps"] as! [JSON]).map { step in var s = step; s["operations"] = "1" + String(repeating: "0", count: zeros); zeros += 1; return s }
+            }
+            for list in ["first", "stars"] { universes[list] = (universes[list] as! [[Int]]).map { [$0[0], $0[1] - 32] } }
+            object["stages"] = stages; object["universes"] = universes
+        }
         let bytes = try canonical(JSONDecoder().decode(NetworksCatalog.self, from: JSONSerialization.data(withJSONObject: object)))
         if !Handset.published(Self.new + ".1") { try await owner.publish(Self.new + ".1", catalog()) }
         try await owner.publish(Self.new + ".2", bytes)
@@ -735,7 +745,7 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite"], lateEra 
         var dice = Dice(seed)
         let owner = Handset("Owner"); try await history(owner)
         let (p, q) = try await rich(owner), phones = [p, q]
-        for _ in 0..<200 where Self.last ? p.game.screen.hub.universes.next == nil : Self.far ? p.game.screen.hub.outposts.ready == nil : p.state.companions.count < 2 { await p.play(60); await shop(p) }
+        for _ in 0..<200 where Self.last ? p.game.screen.hub.universes.next == nil : Self.far ? p.game.screen.hub.outposts.ready == nil : p.state.companions.count < 2 { await p.play(Self.last ? 300 : 60); await shop(p) }
         if Self.far {
             let place = try #require(p.game.screen.hub.outposts.ready, "\(p.state.unlocks.last?.feature ?? "")"); #expect(await p.game.tap(.openOutpost(place.item, leader: Item("echo"), quoted: place.cost)) == .saved)
         }
