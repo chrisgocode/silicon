@@ -150,7 +150,7 @@ export class Player extends DurableObject<Env> {
     if (owner.linked) throw new Problem('accountExists')
     if (from === p.player || head.generation > 1 || head.revision > 0 || used()) throw new Problem('conflict', { reason: 'progressExists' })
     if ((await core.catalog(checkpoint.catalog.catalogId)).digest !== checkpoint.catalog.digest) throw new Problem('illegalAction', { reason: 'invalidProof' })
-    return ok(core.view(core.atomic(() => core.publish({ kind: 'import', catalog: checkpoint.catalog.catalogId, state: checkpoint.state, anchor: checkpoint.anchor ? Date.parse(checkpoint.anchor) : null, deviceName: p.deviceName, generation: 1, revision: 1 })), p.device))
+    return ok(core.view(core.atomic(() => { core.set('cameFrom', from); return core.publish({ kind: 'import', catalog: checkpoint.catalog.catalogId, state: checkpoint.state, anchor: checkpoint.anchor ? Date.parse(checkpoint.anchor) : null, deviceName: p.deviceName, generation: 1, revision: 1 }) }), p.device))
   }
 
   // ---- Work from the server itself -------------------------------------------------------------------------------
@@ -219,13 +219,13 @@ export class Player extends DurableObject<Env> {
     })
   }
   /** Called by the scheduled scan. Finds damage and work whose wake-up was lost. Returns when the oldest waiting work began. */
-  // @spec OPS-DEL-009, OPS-MON-002, OPS-DR-001
-  async repair(known: Known): Promise<number | null> {
+  // @spec OPS-DEL-009, OPS-MON-002, OPS-DR-001, RANK-ENTRY-004, RANK-ENTRY-005
+  async repair(known: Known & { listed?: number }): Promise<number | null> {
     const found = await this.lock(async () => {
       const { core } = this
       if (core.get('closed')) return false
       if (!core.started && !this.recovery.hold) { if (known.revision > 0 || known.generation > 1) this.recovery.begin(known); else return false }
-      if (core.started && (known.generation !== core.head().generation || known.revision !== core.head().revision)) await core.announce().catch(() => undefined)
+      if (core.started && (known.generation !== core.head().generation || known.revision !== core.head().revision || (known.listed === 0 && core.head().kind !== 'genesis'))) await core.announce().catch(() => undefined)
       this.tidy()
       return true
     })

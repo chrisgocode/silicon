@@ -4,6 +4,7 @@ import { cursor, digest, newId, newSecret, seal, unseal } from './crypto'
 import type { Env } from './env'
 import { Problem, accepted, ok, type Reply } from './http'
 import { decode, verifyJwt } from './jwt'
+import { withdraw } from './ranking'
 import { attempt } from './work'
 
 const MINUTE = 60_000, DAY = 86_400_000, RETRY = 10 * MINUTE
@@ -273,7 +274,7 @@ export async function deleteAccount({ env, principal, body, bodyDigest, key }: C
     env.DB.prepare(`insert into deletion(id, player, secret, key, body, stage, accepted, updated) values (?1, ?2, ?3, ?4, ?5, 'fencing', ?6, ?6)`).bind(id, principal.player, digest(body.statusSecret), digest(key), bodyDigest, now),
     env.DB.prepare(`update player set state = 'deleted' where id = ?`).bind(principal.player),
     env.DB.prepare('update session set revoked = ? where player = ? and revoked is null').bind(now, principal.player),
-    env.DB.prepare('delete from identity where player = ?').bind(principal.player), env.DB.prepare('delete from registration where player = ?').bind(principal.player), env.DB.prepare('delete from stepup where player = ?').bind(principal.player),
+    env.DB.prepare('delete from identity where player = ?').bind(principal.player), withdraw(env, principal.player), env.DB.prepare('delete from registration where player = ?').bind(principal.player), env.DB.prepare('delete from stepup where player = ?').bind(principal.player),
     env.DB.prepare('insert into tombstone(player, at) values (?, ?)').bind(principal.player, now),
     env.DB.prepare(`insert into work(id, type, player, payload, due, created) values (?, 'erase', ?, ?, ?, ?)`).bind(newId('w'), principal.player, JSON.stringify({ deletion: id, credentials }), now, now)
   ])

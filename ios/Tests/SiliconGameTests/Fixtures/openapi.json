@@ -503,6 +503,58 @@
   },
   {
    "method": "GET",
+   "path": "/v1/ranking",
+   "responses": {
+    "200": "Ranking",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/v1/ranking/top",
+   "responses": {
+    "200": "RankingTop",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/v1/ranking/entry",
+   "body": "RankingChange",
+   "responses": {
+    "200": "RankingOwn",
+    "400": "Problem",
+    "401": "Problem",
+    "403": "Problem",
+    "404": "Problem",
+    "409": "Problem",
+    "410": "Problem",
+    "422": "Problem",
+    "429": "Problem",
+    "500": "Problem",
+    "503": "Problem"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/v1/seasons",
    "responses": {
     "200": "Seasons",
@@ -867,6 +919,153 @@
   "UUID": {
    "type": "string",
    "format": "uuid"
+  },
+  "RankingEntry": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "Operations are the first digits and how many digits the number has.",
+   "properties": {
+    "place": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "portrait": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3
+    },
+    "stage": {
+     "$ref": "#/components/schemas/Id"
+    },
+    "step": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "digits": {
+     "type": "string",
+     "pattern": "^(0|[1-9][0-9]{0,14})$"
+    },
+    "length": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4096
+    },
+    "own": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "place",
+    "name",
+    "portrait",
+    "stage",
+    "step",
+    "digits",
+    "length",
+    "own"
+   ]
+  },
+  "RankingOwn": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "The place is there while the entry is shown, and the date while it waits. Before the first confirmed upload only the status is there.",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "shown",
+      "hidden",
+      "waiting",
+      "none"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "portrait": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3
+    },
+    "place": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "from": {
+     "$ref": "#/components/schemas/Time"
+    }
+   },
+   "required": [
+    "status"
+   ]
+  },
+  "Ranking": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "players": {
+     "$ref": "#/components/schemas/Count"
+    },
+    "entries": {
+     "type": "array",
+     "maxItems": 7,
+     "items": {
+      "$ref": "#/components/schemas/RankingEntry"
+     }
+    },
+    "own": {
+     "$ref": "#/components/schemas/RankingOwn"
+    }
+   },
+   "required": [
+    "players",
+    "entries",
+    "own"
+   ]
+  },
+  "RankingTop": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "entries": {
+     "type": "array",
+     "maxItems": 100,
+     "items": {
+      "$ref": "#/components/schemas/RankingEntry"
+     }
+    }
+   },
+   "required": [
+    "entries"
+   ]
+  },
+  "RankingChange": {
+   "type": "object",
+   "additionalProperties": false,
+   "minProperties": 1,
+   "description": "anotherThan names the present name, so a repeated request changes nothing more.",
+   "properties": {
+    "anotherThan": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "portrait": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3
+    },
+    "hidden": {
+     "type": "boolean"
+    }
+   }
   },
   "Problem": {
    "type": "object",

@@ -2,6 +2,7 @@ import { readPolicy, revokeApple, type Known } from './access'
 import { digest, newId, seal, unseal, type Position } from './crypto'
 import type { Env } from './env'
 import { alert } from './http'
+import { pass } from './ranking'
 
 const DAY = 86_400_000
 export const playerObject = (env: Env, player: string) => env.PLAYER.get(env.PLAYER.idFromName(player))
@@ -133,9 +134,9 @@ export async function scan(env: Env) {
     oldest = Math.min(oldest, (await env.DB.prepare(`select min(created) as at from work where state in ('queued', 'running')`).first<{ at: number | null }>())?.at ?? now)
   })
   await part(async () => {
-    const [recent, dormant] = await env.DB.batch<Known & { id: string }>([
-      env.DB.prepare(`select id, generation, revision, checkpoint, digest from player where state = 'active' and activeAt >= checkedAt order by checkedAt limit 50`),
-      env.DB.prepare(`select id, generation, revision, checkpoint, digest from player where state = 'active' and activeAt < checkedAt order by checkedAt limit 10`)
+    const [recent, dormant] = await env.DB.batch<Known & { id: string; listed: number }>([
+      env.DB.prepare(`select id, generation, revision, checkpoint, digest, exists (select 1 from standing s where s.player = player.id) as listed from player where state = 'active' and activeAt >= checkedAt order by checkedAt limit 50`),
+      env.DB.prepare(`select id, generation, revision, checkpoint, digest, exists (select 1 from standing s where s.player = player.id) as listed from player where state = 'active' and activeAt < checkedAt order by checkedAt limit 10`)
     ])
     for (const { id, ...known } of [...recent!.results, ...dormant!.results]) await part(async () => {
       let pending: number | null = now
@@ -144,6 +145,7 @@ export async function scan(env: Env) {
       }
     })
   })
+  await part(() => pass(env))
   if (now - oldest > 5 * 60_000) alert('workOverdue', { seconds: Math.floor((now - oldest) / 1000) })
   await part(async () => {
     for (const d of (await env.DB.prepare('select id, body from dead where due <= ? limit 50').bind(now).all<{ id: string; body: string }>()).results) {

@@ -4,6 +4,7 @@ import type { Catalog } from './rules'
 import { digest, newId, prove, type Position } from './crypto'
 import type { Env } from './env'
 import { Problem, alert, canonical, type Reply } from './http'
+import { entry, stageOf } from './ranking'
 import type { Body, EngineEvent, Item } from './timeline'
 import type { Save } from './work'
 
@@ -150,11 +151,14 @@ export class Core {
     return this.row(id)!
   }
   send(type: string, body: object, created = Date.now(), wait = 0) { this.run('insert into outbox(id, type, body, created, due) values (?, ?, ?, ?, ?)', newId('m'), type, JSON.stringify(body), created, Math.max(Date.now(), created + wait)) }
-  /** Tells D1 the newest position without making the player wait. The outbox repeats it if this fails. */
+  /** Tells D1 the newest position and the place in the ranking without making the player wait. The repair scan repeats it if this fails. */
+  // @spec RANK-ENTRY-001, RANK-ENTRY-004
   async announce(r = this.head()) {
-    const at = Date.now()
-    await this.env.DB.prepare(`update player set generation = ?1, revision = ?2, checkpoint = ?3, digest = ?4, catalog = ?5, savedAt = ?6, activeAt = max(activeAt, ?6)
-      where id = ?7 and state = 'active' and (generation < ?1 or (generation = ?1 and revision < ?2))`).bind(r.generation, r.revision, r.id, digest(r.state), r.catalog, at, this.player).run()
+    const at = Date.now(), state = JSON.parse(r.state) as State & { operations: string; steps?: number; unlocks?: string[] }, from = this.get<string>('cameFrom')
+    const place = { checkpoint: r.id, operations: state.operations, ...stageOf((await this.catalog(r.catalog)).body, state), began: (r.anchor ?? at) - state.tick * 1000, ...(from ? { from } : {}) }
+    await this.env.DB.batch([this.env.DB.prepare(`update player set generation = ?1, revision = ?2, checkpoint = ?3, digest = ?4, catalog = ?5, savedAt = ?6, activeAt = max(activeAt, ?6)
+      where id = ?7 and state = 'active' and (generation < ?1 or (generation = ?1 and revision < ?2))`).bind(r.generation, r.revision, r.id, digest(r.state), r.catalog, at, this.player), ...entry(this.env, this.player, place)])
+    if (from) this.set('cameFrom', undefined)
   }
 
   finishJob(id: string, body: object = {}) { this.run('insert or replace into job(id, body, at) values (?, ?, ?)', id, JSON.stringify({ jobId: id, status: 'succeeded', ...body }), Date.now()) }

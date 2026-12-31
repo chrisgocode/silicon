@@ -6,6 +6,7 @@ import { checkBody, isId, routes, type Route } from './contract'
 import { digest, newId } from './crypto'
 import type { Env } from './env'
 import { Problem, canonical, failure, problemBody, readBody, type Reply } from './http'
+import { ranking, rankingEntry, rankingTop } from './ranking'
 import * as staff from './staff'
 import { playerObject, queue, scan } from './work'
 
@@ -17,7 +18,7 @@ const BODY: Record<string, number> = { submit: 256 * KIB, stage: 256 * KIB, noti
 /** Operations answered from D1. Every other player operation belongs to the player object. */
 const ACCOUNT: Record<string, (c: Call) => Promise<Reply>> = {
   bootstrap, getCatalog, registerGuest: access.registerGuest, challenge: access.challenge, signIn: access.signIn, link: access.link, reauthenticate: access.reauthenticate, refresh: access.refresh,
-  sessions: access.sessions, revoke: access.revoke, deleteAccount: access.deleteAccount, deletionStatus: access.deletionStatus
+  sessions: access.sessions, revoke: access.revoke, deleteAccount: access.deleteAccount, deletionStatus: access.deletionStatus, ranking, rankingTop, rankingEntry
 }
 const STAFF: Record<string, (c: any) => Promise<Reply>> = {
   stage: c => staff.propose('stage', c), publish: c => staff.propose('publish', c), correct: c => staff.propose('correct', c), recover: c => staff.propose('recover', c),
