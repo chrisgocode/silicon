@@ -79,6 +79,8 @@ Late in an era the machine works on one great task, such as The First Thought. W
 
 ### Era 6: simulated universes
 
+**This was the first draft.** The [phase 1 review](infinite-phase-1-review.md) has the present version, with six laws instead of six kinds, without a share of the machine and without Consciousness.
+
 - You start a universe and choose its kind: Genesis, Inferno, Hyperion, Eden, Terminus or Paradox. Each gives another reward.
 - You set the speed of time and how much of your machine it may use.
 - Its civilization develops, also while you are away, and pays **Consciousness**, which buys the last branch of the tree.
@@ -93,7 +95,7 @@ Late in an era the machine works on one great task, such as The First Thought. W
 | Heat slows the machine from 70 °C | Heat keeps its present role: it limits how long the machine runs without you | A slower machine would punish you for buying |
 | 25% income while away at first, for two hours | Stays at 100% for two to eight hours. Later eras extend it, up to 24 hours | A lower rate would set back every player |
 | Rare discoveries by chance | Breakthroughs you choose | Nobody has to be lucky. Two devices also always agree |
-| Five currencies | Operations and Cycles now, Insights next, Consciousness in era 6. Breakthroughs are a choice, not a currency | Each new one arrives when the others are familiar |
+| Five currencies | Operations, Cycles and Insights. Consciousness was dropped in the design of era 6. Breakthroughs are a choice, not a currency | Each new one arrives when the others are familiar |
 | Loyalty of AI companions | Left out | It would punish a break from the game |
 | TypeScript, PixiJS and Capacitor | The native app stays | It is built and works. The shared engine could also run on Android or Steam later |
 

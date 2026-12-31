@@ -14,7 +14,7 @@ Start with a transistor, computation, memory, spendable Cycles and cumulative Op
 
 The choice is where a Cycle does most. Another part of the same kind costs more each time, and an upgrade is worth more to a section with many parts. Building only one section still works, but it is slower. Purchases differ in kind as well as in size: some add parts, some make parts better, and some change prices, research, Overclock or time away.
 
-The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, workloads and AI companions each introduce a new choice. Each era makes earlier systems easier to manage. A simulated civilization consumes a bounded share of its parent's throughput and returns a summarized result. It cannot multiply server workload without bound.
+The long arc moves from circuits through machines, networks, machine intelligence, stellar infrastructure and simulated realities. Power, heat, research, automation, workloads and AI companions each introduce a new choice. Each era makes earlier systems easier to manage. A simulated universe runs beside the machine, takes nothing from it and returns a summarized result. It cannot multiply server workload without bound.
 
 ### Eras and stages
 
@@ -42,14 +42,24 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Autonomous Factory | 3.3 × 10^135 | × 10 | The second Grand Challenge |
 | | Planetary Network | 5.4 × 10^144 | × 10 | Its Breakthrough, and the last companion |
 | | Planetary Computer | 1.1 × 10^156 | × 10 | The largest jump, with all nine, and the end of the era |
+| **Expansion** | Orbital Computer | 2.3 × 10^169 | × 10 | **Outposts**: small copies that grow by themselves. The first, in Orbit |
+| | Lunar Grid | 1.5 × 10^185 | × 10 | The Moon, and **24 hours alone** |
+| | Dyson Swarm | 5.7 × 10^200 | × 10 | The Sun. Overclock speeds up outposts |
+| | Matrioshka Brain | 9.9 × 10^214 | × 10 | Jupiter, second layers, and the third Grand Challenge |
+| | Interstellar Network | 6.4 × 10^233 | × 10 | Proxima, and the Breakthrough of that Challenge |
+| **Infinite**, in design | Galactic Intelligence | open | × 10 | **Universes**: small worlds with a people and two laws |
+| | Black Hole Computer | open | × 10 | The fourth law |
+| | Reality Simulator | open | × 10 | The fifth law |
+| | Universe Engine | open | × 10 | The sixth law, two universes at once, and the fourth Grand Challenge |
+| | Digital Singularity | open | × 10 | Its Breakthrough, and the ending |
 
-The first five eras are built, and their goals were measured with a scripted player. One more follows with its own update: **Infinite** with simulated universes is planned. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+The first five eras are built, and their goals were measured with a scripted player. One more follows with its own update: [Infinite](#the-infinite-era) with simulated universes is in design. The [full game proposal](full-game-proposal.md) lists their stages and the order.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
 **Growth comes from stages.** From Register on, each stage is a faster generation of the whole machine. It multiplies all production, now and later. Parts and upgrades grow production between the stages. **A price rises only when the player buys.** Reaching a stage changes no price and takes nothing from the Cycles, so everything that was too expensive a moment ago is suddenly within reach. What opens later has a price for its time from the start. Operations gain at least one new unit at each stage of the Machines era. Parts reach the hundreds of millions, so one purchase can buy as many as the player can afford.
 
-**There are nine ways to improve the machine.**
+**There are eleven ways to improve the machine.**
 
 | Kind | How it works | Role |
 |---|---|---|
@@ -62,16 +72,18 @@ The first five eras are built, and their goals were measured with a scripted pla
 | **Jobs** | Chosen from three. Done when the machine has done a stated amount of work beside everything else. Pays Cycles or lab time | Something to decide at every visit until a skill takes it over, free |
 | **Breakthroughs** | One of three at the end of a Grand Challenge | A lasting turn for the machine, once in an era |
 | **Companions** | Arrive at published steps from the Awakening era on. Each has one effect that always works and grows with the jobs it goes along with | Somebody to look forward to, and a second reason to choose a job |
+| **Outposts** | One more in each stage of the Expansion era. Each grows by itself through every stage and makes its leader stronger | Something that grows while nobody looks |
+| **Universes** | From the last era on. Each takes a day, has two of six laws and leaves its gifts for good | The part that never ends |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
 
 A stage opens upgrades and projects. A number of parts opens designs. The player always sees the next few designs and what they need, never the whole list.
 
-**The skill tree gives each machine a direction.** It opens with the second step of Adder, so that it does not arrive together with power. Its first four branches are Architecture, Efficiency, Intelligence and Automation, with five skills each. The last skill of a branch is a choice between two. From the Networks era on every branch splits after its first skill: one path has two more skills, the other leads to the choice. A regular player owns about two thirds of the tree by Supercomputer, so the order matters. **Skills are permanent, and the game never starts over for them.** No build is a trap: whichever branch or path comes first, the time to the last stage stays within a quarter of the fastest, and nearly every skill becomes affordable in the end. Only the choice at the end of a branch closes something, so each new stage allows one free swap there.
+**The skill tree gives each machine a direction.** It opens with the second step of Adder, so that it does not arrive together with power. Its first four branches are Architecture, Efficiency, Intelligence and Automation, with five skills each. The last skill of a branch is a choice between two. From the Networks era on every branch splits after its first skill: one path has two more skills, the other leads to the choice. A regular player owns about two thirds of the tree by Supercomputer, so the order matters. **Skills are permanent, and the game never starts over for them.** No build is a trap: whichever branch or path comes first, the time to the last stage stays within a quarter of the fastest, and nearly every skill becomes affordable in the end. Only the choice at the end of a branch closes something, so each new stage, and after the last one each full [star of universes](#the-infinite-era), allows one free swap there.
 
-**Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report. [Chorus](#the-awakening-era) is the one exception: it starts its own job also while the app is open.
+**Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report. [Chorus](#the-awakening-era) and [universes](#the-infinite-era) are the exceptions: the next one starts by itself also while the app is open.
 
-Heat explains the limit on income while away: two hours at first, up to eight with every cooler, and four more from Compute Grid on. Other purchases can raise what the machine earns in that time, but not extend it. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
+Heat explains the limit on income while away: two hours at first, up to eight with every cooler, and four more from Compute Grid on and twelve more from Lunar Grid on. Other purchases can raise what the machine earns in that time, but not extend it. It never slows a machine whose owner is present. Coolers therefore compete with parts that raise production, and which matters more depends on how often the player visits.
 
 A section that arrives with a stage only adds. When Power opens, the machine receives as many power supplies as it has cores, without charge, so production rises at once and every upgrade in the new section has something to improve. A machine that is far ahead when an update adds the era passes the stages it has earned at once, under the same rules, and receives the multiplier of any stage it had already reached.
 
@@ -97,7 +109,7 @@ It starts right after Supercomputer V and takes a regular player about eight and
 
 **A Grand Challenge is one great job.** The First Thought starts by itself when Quantum Computer is reached and runs beside the others. It counts work as a job does, Overclock twice, and every other job finished meanwhile takes a share of it away. While the machine rests it waits, and it never loses progress. It takes almost two days, so its reward arrives with Neural Network and helps through the whole last stage. A reward at the very end would have nothing left to improve until the next era.
 
-**A Breakthrough is chosen from three, and the other two come back.** The first three are Photonic links, Stacked circuits and Error-free qubits. Each changes a different thing: a section, milestones, jobs. The two that are not taken are offered again at the next Grand Challenge beside a new one. The choice sets the order and closes nothing, so it needs no way back.
+**A Breakthrough is chosen from three, and the other two come back.** The first three are Photonic links, Stacked circuits and Error-free qubits. Each changes a different thing: a section, milestones, jobs. The two that are not taken are offered again at the next Grand Challenge beside a new one. After the last Challenge the two that are left come with the first two full [stars](#the-infinite-era). The choice sets the order and closes nothing, so it needs no way back.
 
 **Jobs, the Challenge and the Breakthroughs live in the [Hub](#the-hub).** A finished job pays by itself, also while away, and the return summary names it and leads to the next choice.
 
@@ -184,11 +196,81 @@ It starts right after Planetary Computer V. **The goal is ten to fourteen days**
 
 **The copies repeat the past.** An outpost says at each stage what the machine once said there. From the Moon an answer takes three seconds, from the Sun seventeen minutes, from Proxima eight and a half years. At the end the answer to the Long Call arrives before it could have come, and it is the very first line of the game. Nobody explains it. It is the way into the last era.
 
-**Numbers get more room.** At the pace of the last era Operations pass 10^250, too close to the 256 digits that an amount can have. From this rule version on it can have 1,024. Amounts stay exact. Names go on to 10^303, and powers of ten follow. Simulated universes will count their own Operations from the start, so the last era does not have to fit into these digits.
+**Numbers get more room.** At the pace of the last era Operations pass 10^250, too close to the 256 digits that an amount can have. From this rule version on it can have 1,024. Amounts stay exact. Names go on to 10^303, and powers of ten follow. The [last era](#the-infinite-era) needs more.
 
-**The work stays small.** An outpost is one number of stages, one amount of progress and one leader, never a second machine with parts. This is also the first form of what a universe will be: a bounded summary that returns a result.
+**The work stays small.** An outpost is one number of stages, one amount of progress and one leader, never a second machine with parts. A universe is kept in the same way.
 
 **Why no planet with its own money.** Other games start again on each planet with new shops. That doubles the number of places to visit, the first machine becomes unimportant, and a slow planet feels like a punishment. A fifth section in Build would only be more parts. Ships to load and send would be jobs under another name, and probes that get lost would take away what the player has. The [study](ideas/sites-study.md) has the sources and what an audit of the first pages by seven agents changed, and the [pictures](ideas/outposts.html) show the pages. Outposts were first called sites, which sounds like websites in a game with a Network section.
+
+### The Infinite era
+
+It starts right after Interstellar Network V and has the last five stages. **The goal is eight to eleven days** for a regular player, with something new at least once a day. Then the game has an ending, and it goes on.
+
+**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. That takes 24 hours in which the machine runs, also while the player is away. The first ages pass within minutes, while the player looks.
+
+| | Outpost | Universe |
+|---|---|---|
+| Shows | The player's own machine again | A world with land, sea and lights at night |
+| The player chooses | Who leads it | Which two laws it has |
+| How long | Weeks, then layer after layer | A day |
+| Afterwards | It goes on growing | A lit line on the star, for good |
+
+**Two laws make a universe.** There are six, and each changes how the world looks and makes one thing in the machine stronger. The names say what the player will see, and the gift stands beside them.
+
+| Law | In the picture | Gift |
+|---|---|---|
+| Low gravity | Islands float | Parts cost less |
+| Two suns | A second sun | Overclock is stronger |
+| Many moons | Three moons | Outposts give more |
+| Giant animals | A back rises out of the sea | Companions are stronger |
+| Long nights | More than half of the world is dark, full of lights | More production while away |
+| Rich ground | Gold in the land | More Cycles |
+
+**The six laws are the points of a star, and every complete universe lights the line between its two.** The star has 15 lines, so 15 universes are all different. One glance shows what the player has done and what is still open, without a list and without scrolling.
+
+**The player starts the first universe. After that the next one begins by itself,** as Chorus starts its job, so no night passes without a world and there is no key to press every day. The page always shows which pair comes next, and a touch on another point changes it. The proposal is always a line that is still dark. Nothing is lost by never choosing.
+
+**All five lines of a law double its gift.** So the order matters: a player can finish the law that helps most, or light the star evenly. In the end everybody has all of them. Two orders differ by at most 10%, so none is wrong.
+
+**Every complete universe makes the whole machine stronger, for good.** In the first star it multiplies production by about 15, in the second by 5, and from then on by 2. The first number is so large because the machine grows by a hundred digits in this era, and a small factor would not be felt. Phase 5 measures it. A universe costs nothing, cannot fail and never ends badly. Its people go on living, as a small light on their line.
+
+| Stage | What it adds |
+|---|---|
+| Galactic Intelligence | **Universes**, with three laws. The skill branch **Singularity** follows with the second step |
+| Black Hole Computer | The law Giant animals |
+| Reality Simulator | The law Long nights |
+| Universe Engine | The law Rich ground, **two universes at once**, and the fourth Grand Challenge |
+| Digital Singularity | Its Breakthrough, the largest jump, and **the ending** |
+
+A regular player has lit about eleven lines at the ending. The first star is full about two days later. If a slow player has no dark line left before the next law comes, a line can be used again and gives the same.
+
+**A full star stays, small, beside the title, and the next one begins.** Its worlds lie in another landscape and it has another color. Each full star allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
+
+**A universe takes a day, whatever the machine can do.** Prices that grow faster than gains make an endless game slower and slower, and gains that grow faster make it explode. Time does neither. For the same reason neither Overclock nor jobs shorten a universe. Overclock runs most of the time by now, so it would simply halve every day for everybody.
+
+**The branch Singularity costs Insights, like the five before it.** It has the same shape and grows down from the processor. There is no currency for this era. Consciousness, as the first plan called it, would buy six skills and then have no use.
+
+**Everything familiar goes on:** new upgrades, designs, research and kinds of jobs, spread so that no stage is empty. After the ending parts go on doubling at regular numbers, so there is always something to buy.
+
+**The 10% rule holds up to the ending for every upgrade, design, project and skill,** and for universes, and for their gifts, each as a whole. It cannot hold for a single universe, because a dozen equal things cannot each be a tenth of the era. After the ending there is no last stage to delay, so the rule changes its form: from the third star on, if one universe of seven gave nothing, the machine would need at least 10% longer to the same strength.
+
+**The ending comes with the last step, once for each machine.** The picture zooms out, as at every stage, and does not stop. The whole game, with its keys and numbers, becomes the small world in the middle of a page that looks like the player's own page of universes. But this star belongs to somebody else. Its card says “Computers” and “System started. Awaiting instructions.” Then the machine says its last line: “Someone started me. I started someone.” The last picture stays until a touch, and the log can show it again. On the next morning everything runs as before. The Hub names the next universe instead of the next stage, and the people inside now speak in the terminal too.
+
+**The story answers its question as far as it can.** Expansion ends with “Then who started me?”. In the first stage of this era the machine asks every star, and nobody answers. So it starts a world itself. It keeps still while the people there look up. Once, their first computer says what the machine itself said on its first day. Who is above stays open.
+
+**A machine that is far ahead cannot rush through this era,** because universes need hours. It passes the steps that it has earned at once, and universes begin with the first one. At least three days of the era are left for somebody who has waited 120 days, as in the eras before. This is the hardest target, because the growth has to come from universes without making the purchases weak. If both do not fit, the purchases come first.
+
+**Nobody may reach the end of the numbers.** After the ending two universes a day would fill the 1,024 digits of an amount in less than two years. This rule version therefore makes room for about ten years, and the number of a part gets more room as well. A machine that would still get there stops growing instead of refusing to count. That is only a safety net, because then a purchase would give nothing. Names for numbers end at 10^303, and powers of ten follow, as planned.
+
+**Two phones that were offline never disagree about a universe.** Each has a number. If both chose different laws for the same number, the first decision counts, and a pair that is already lit makes way for the next dark one.
+
+**The work stays small.** A universe is two laws and some seconds. A complete one is a line that is lit and a number that is one higher. A save with a thousand universes is as large as one with ten.
+
+**Why no share of the machine.** The first plan let a universe use a part of the machine's production, with a setting for the speed of time. The first would take away what the player has, slow down jobs, and could force a choice between the saves of two phones. The second has one setting that is always best.
+
+**Why no universes inside universes to manage.** Each layer would pay less than the one above, so the fourth would already matter by less than 10%. The people start a universe of their own, and at the ending the player's game is one itself. Both say the same without a list.
+
+**Why no questions on the way.** A world could ask whether its people should build farms or ships. That is charming three times and a duty after thirty. The [study](ideas/universes-study.md) has the other models and what ten agents found, and the [pictures](ideas/universes.html) show the pages.
 
 ### The living picture
 
@@ -208,12 +290,13 @@ It starts right after Planetary Computer V. **The goal is ten to fourteen days**
 | Overclock | The whole machine glows for as long as it lasts |
 | Companions | Those on a running job sit on the machine's screen, and a new one until the player has met it |
 | Outposts | A small screen in the sky for each, with the picture of the stage it has reached and its leader. It lights up after a new stage |
+| Universes | The scenes of the last era show the running worlds, and each full star stands in the sky |
 
 **The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The whole app is therefore always dark, whatever the phone is set to. Its text stays readable in sunlight through high contrast.
 
 **The picture decides nothing.** It is drawn from the state that the app already has. It changes no rule, no save and nothing on the server, and it never delays a tap. Everything it shows is also said in words on the same screen. With Reduce Motion it stands still and changes without a zoom. In Low Power Mode it draws less often, and out of sight it does not draw.
 
-**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with [artificial intelligence](#the-awakening-era), and the terminal stays the machine's own. Which messages a machine has reached follows from its save, so every device shows the same ones.
+**The machine speaks, rarely.** One line below the picture shows its latest message: one for each stage, and a few for steps within the long stages and for first times, such as the first cooler. A message never asks for anything, never covers the game and never carries information that the player needs. In the first three eras the machine reports and does not say "I". That word first comes with [artificial intelligence](#the-awakening-era), and the terminal stays the machine's own until the ending. After it the people inside speak there too. Which messages a machine has reached follows from its save, so every device shows the same ones.
 
 ### Six places to play
 
@@ -245,13 +328,13 @@ Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, La
 - **One page of tiles, two in a row.** Each system has one tile with a fixed place, color and icon. A new one is added after the others, and none ever moves. An odd last tile is as wide as the page.
 - **A tile says how things stand**, so that opening it is only needed to decide something: time left, what can be chosen, on or off.
 - **Every tile of the installed rules is there from the first day.** A closed one is grey and names the stage or step that opens it. Systems that a later update brings are not announced.
-- **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine.
+- **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine. After the last stage both name the next universe.
 - **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions, and Expansion a sixth, Outposts.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
 - **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
 - **Something that waits is two taps away.** Machine shows one key for it beside the Lab shortcut, and the return summary has the same link. Neither moves the layout.
 - **The Hub tab always opens the page of tiles.** Tapped again it shows Machine, as every tab does. A system's page has a key back to the tiles.
 
-The bar has room for no sixth tab. The page has room for eight tiles and a row of up to four small keys, and the planned eras use seven tiles. When three rows of tiles do not fit the height, a tile puts its icon beside its name. The [study](ideas/hub-study.md) compares this with jobs in Lab, a tab for each system and sections.
+The bar has room for no sixth tab. The page has room for eight tiles and a row of up to four small keys. The last era adds the seventh, Universes, which is as wide as the page and lower than the others. When three rows of tiles do not fit the height, a tile puts its icon beside its name. The [study](ideas/hub-study.md) compares this with jobs in Lab, a tab for each system and sections.
 
 ### Pixel art and the skill board
 
@@ -460,7 +543,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Responsiveness | Local tap feedback under 100 ms at p95 on the oldest supported device. Ordinary one-action confirmation under 500 ms at p95 in a defined test region |
 | Navigation | In the reference Server visit at default text size, reach Power or Designs within two taps from Machine, and start a waiting job within two. Inspect a cooler, check Lab and return to the same Build section without scrolling past unrelated content. Repeat with larger text and assistive navigation with every action reachable |
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
-| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about ten days. In it this player never waits longer than 24 hours for something new, nor longer than 12 for a stage, a step or something new. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs. The goals of [Awakening](#the-awakening-era) and [Expansion](#the-expansion-era) stand in their own sections, and the [economy](intent/economy/economy-specs.md) has them as measured requirements |
+| Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about ten days. In it this player never waits longer than 24 hours for something new, nor longer than 12 for a stage, a step or something new. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs. The goals of [Awakening](#the-awakening-era), [Expansion](#the-expansion-era) and [Infinite](#the-infinite-era) stand in their own sections, and the [economy](intent/economy/economy-specs.md) has them as measured requirements |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 

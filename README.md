@@ -6,7 +6,7 @@
 
 **In development · Four-tab navigation.** [Phase 1 is approved](docs/navigation-phase-1-review.md). [Phase 2 is approved](docs/navigation-phase-2-review.md). [Phase 3 is approved](docs/navigation-phase-3-review.md). [Phase 4 is approved](docs/navigation-phase-4-review.md). [Phase 5 is approved](docs/navigation-phase-5-review.md). [Phase 6 is approved](docs/navigation-phase-6-review.md) with 61 simulator tests passing. [Try the 8-bit game study](docs/ideas/pixel-navigation.html) with Machine, Build, Lab and Skills. Designs lives in Build. Tap the portrait for Profile and Settings. [Read the screen review](docs/navigation-screen-review.md).
 
-**Expansion, the fifth era, is live on staging** with outposts that grow by themselves: see the [review](docs/expansion-review.md).
+**Expansion, the fifth era, is live on staging** with outposts that grow by themselves: see the [review](docs/expansion-review.md). **Infinite, the last era, is in design:** see its [phase 1 review](docs/infinite-phase-1-review.md).
 
 **Awakening, the fourth era, is live on staging** with nine AI companions: see the [review](docs/awakening-review.md).
 
