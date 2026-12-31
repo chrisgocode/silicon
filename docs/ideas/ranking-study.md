@@ -1,6 +1,6 @@
 # SILICON · Ranking study
 
-Research and measurements behind [the ranking](../high-level-design.md#the-ranking-shows-what-the-server-has-confirmed), 31 December 2026. The [pictures](ranking.html) use sample names and numbers.
+Research and measurements behind [the ranking](../high-level-design.md#the-ranking-shows-what-the-server-has-confirmed), 31 December 2026. The [pictures](ranking.html) use sample names and numbers. **What was decided afterwards:** one list with everybody on it by default, guests included, and no comparison by start. The tables stay as the reason why such a comparison can be added later.
 
 ## The question
 
@@ -35,7 +35,7 @@ These are scripted players on one calendar, not real ones. Real players will dif
 | Pretend to be present day and night | Slower. A scripted player who was never away needed 20 days to Data Center, a keen one 5, because skills reward time away |
 | Buy perfectly with a program | Possible, and nothing in the rules stops it. How much it gains is not measured |
 | Reinstall long after the first download, then claim the time in between | Possible today for solo play. Closed for the ranking: at most three days before the server first saw the player |
-| Many entries for one person | One for each Apple account |
+| Many entries for one person | Possible, because guests are listed too. Each entry needs a save that was really played, and nothing can be won |
 
 What remains is worth a place, not a prize. Players of other idle games describe boards [full of cheaters for years](https://steamcommunity.com/app/346900/discussions/0/598523446215869516). The usual cause is a board that believes the app.
 
@@ -71,7 +71,7 @@ These are calculations from the prices, not bills. The rest of the game shares t
 
 | Way | Why not |
 |---|---|
-| **Game Center** | Free, with friends and names. But its scores are [64-bit whole numbers](https://developer.apple.com/help/app-store-connect/reference/leaderboards/), which end near 9 × 10^18, a total that most scripted players pass on the first day and all of them by the second. A shortened score would have to stand in, and Same start would not be possible. It can still be added later for friends |
+| **Game Center** | Free, with friends and names. But its scores are [64-bit whole numbers](https://developer.apple.com/help/app-store-connect/reference/leaderboards/), which end near 9 × 10^18, a total that most scripted players pass on the first day and all of them by the second. A shortened score would have to stand in. It can still be added later for friends |
 | **One Durable Object that holds the whole list** | Quick, but [about 1,000 requests a second](https://developers.cloudflare.com/durable-objects/platform/limits/) is its limit, and it would be a second copy of the scores to keep right |
 | **A Redis service** | Finds places very quickly. One more supplier, bill and point of failure for something that D1 does well enough |
 | **Leagues with a new board each week** | The strongest candidate for later. It needs enough active players to fill groups and a fair weekly score |
@@ -80,4 +80,4 @@ These are calculations from the prices, not bills. The rest of the game shares t
 
 ## Where it ends
 
-The design should hold to several hundred thousand players who joined. Before a million the pass over the list takes most of a second, and D1 waits meanwhile. Then the list moves to a database of its own, or the pass to a read replica. Neither changes the app.
+The design should hold to several hundred thousand players. Before a million the pass over the list takes most of a second, and D1 waits meanwhile. Then the list moves to a database of its own, or the pass to a read replica. Neither changes the app.

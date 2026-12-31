@@ -1,0 +1,40 @@
+# Ranking · Review
+
+**Status: waiting for the owner's review.** The [idea](ranking-phase-1-review.md) was approved on 31 December 2026 with one change: a single list of everyone, and everybody is on it by default. Requirements, tests and code were done in one go, as agreed.
+
+## What you get
+
+1. **A list of all players by Operations.** [Pictures](ideas/ranking.html). It shows the first three, your neighbors and your own row, and behind a key the first hundred.
+2. **Everybody is on it without doing anything,** guests included. A player appears with the first save that the server has confirmed.
+3. **A key in the last row of the Hub,** beside Universes, with your place, such as “1,204 of 9,870”.
+4. **Names made by the game,** such as Quiet Relay 41. A key gives you another one. Nobody can type a name, so nothing has to be moderated.
+5. **A switch, Show me in the ranking.** Off takes you out at once and keeps your name for later.
+6. **No prizes,** as agreed.
+
+## How it stays quick and cheap
+
+| Step | Cost |
+|---|---|
+| A confirmed save writes the score in the same step as today's report | 2 more written rows, next to about 26 |
+| Every five minutes one pass stores the number of players and up to 1,000 marks | Each entry read once |
+| A look finds the nearest mark and counts from there | At most 300 read rows in a list of 100,000. A test holds it there |
+
+With 100,000 players who look three times a day, this stays within what the Cloudflare plan includes. That is calculated from the prices, not from a bill.
+
+## What keeps it fair
+
+- The app sends no score. The server takes the Operations from the save that it recalculated itself.
+- Someone who played without a connection first is listed at once if it was three days or less. A longer claimed time waits as long as it claims. A claimed year therefore gains nothing.
+- A save that continues after a reinstall keeps its name and leaves no second entry.
+- Deleting the account deletes the entry in the same step.
+
+## Good to know
+
+- **Who started first is mostly ahead.** That is the price of a single list. A comparison with players of the same age can be added later without changing the scores.
+- **A place can be a few minutes old** while others move. The order of the rows is always exact.
+- **One person can have several entries,** one for each device that plays as a guest.
+- **Your stage is visible** in the ranking even if Profile hides it there. The page Your name says so.
+
+## Before the App Store
+
+The privacy details and the privacy policy must name the ranking. If the store ever sells something that raises Operations, decide first whether its buyers take part.

@@ -97,7 +97,7 @@ struct RankingRoom: View {
     // @spec CLI-RANK-004, CLI-RANK-015
     private func row(_ r: RankRow) -> some View {
         let place = Text(r.place).font(.pixel(r.place.count > 4 ? 19 : 24)).foregroundStyle(r.number == 1 ? Color.gold : r.own ? .sea : .faint).lineLimit(1).minimumScaleFactor(0.5)
-        let amount = HStack(spacing: 4) { Sprite("wave", 16); Text(r.operations.short).font(.pixel(21)).lineLimit(1) }
+        let amount = HStack(spacing: 4) { Sprite("wave", 16); Text(r.operations.short).font(.pixel(21)).foregroundStyle(Color.sea).lineLimit(1) }
         return Group {
             if large {
                 VStack(alignment: .leading, spacing: 4) {
@@ -116,7 +116,7 @@ struct RankingRoom: View {
                     amount.fixedSize()
                 }.padding(.trailing, 8).frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
             }
-        }.background(r.own ? Color.raised : .deck).border(r.own ? Color.sea : .clear, width: 2)
+        }.background(r.own ? Color(hex: 0x1b4547) : .deck).border(r.own ? Color.sea : r.number == 1 ? .gold : .dim, width: 2)
             .accessibilityElement(children: .ignore).accessibilityLabel(r.spoken).accessibilityIdentifier(r.own ? "ranking.own" : "ranking.row.\(r.number)")
     }
 

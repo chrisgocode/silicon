@@ -172,6 +172,19 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         #expect(p.state.cores == 3)
         #expect(p.line.wrong == [])
     }
+    // @spec RANK-ENTRY-002, RANK-NAME-002, RANK-NAME-004, CLI-RANK-004
+    @Test func everybodyIsRankedAfterTheFirstSync() async throws {
+        let p = Handset("Phone"); try await p.open(); await p.play(60); #expect(await p.buy(.core) == .saved); try await p.settle()
+        #expect(p.game.screen.status == .synced)
+        await p.game.lookAtRanking()
+        let name = try #require(p.game.ranking.name), own = try #require(p.game.ranking.rows.first(where: \.own))
+        #expect(p.game.ranking.standing == .shown(own.number) && own.name == name && p.game.ranking.players >= 1 && p.game.ranking.trouble == nil)
+        try await p.game.anotherName(); #expect(p.game.ranking.name != name)
+        try await p.game.showInRanking(false); #expect(p.game.ranking.hidden && !p.game.ranking.rows.contains(where: \.own))
+        try await p.game.showInRanking(true); await p.game.lookAtTop()
+        #expect(p.game.ranking.top?.contains { $0.own && $0.name == p.game.ranking.name } == true)
+        #expect(p.line.wrong == [])
+    }
     @Test func theFurtherOfTwoSavesIsKeptAndTheOtherStaysRecoverable() async throws {
         let (p, q) = try await pair()
         p.line.connected = false; q.line.connected = false

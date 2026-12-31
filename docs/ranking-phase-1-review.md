@@ -1,6 +1,8 @@
 # Ranking · Phase 1 review
 
-**Status: waiting for approval.** This phase changes the [high-level design](high-level-design.md#the-ranking-shows-what-the-server-has-confirmed) only. No requirement, rule, server or app code has changed. The [pictures](ideas/ranking.html) show the pages, and the [study](ideas/ranking-study.md) has the research and measurements.
+**Status: approved on 31 December 2026 with one change: a single list of everyone, and everybody is on it by default.** So there is no Same start and no joining, guests are listed too, and a switch hides whoever does not want to be seen. The rest was approved as written, with the remaining phases in one go. What was built is in the [review](ranking-review.md). Below is the proposal as it was.
+
+This phase changes the [high-level design](high-level-design.md#the-ranking-shows-what-the-server-has-confirmed) only. No requirement, rule, server or app code has changed. The [pictures](ideas/ranking.html) show the pages, and the [study](ideas/ranking-study.md) has the research and measurements.
 
 ## The idea
 
