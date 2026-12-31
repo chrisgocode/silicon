@@ -1253,7 +1253,7 @@ From Computer on both lists play the same. What was checked about the pace of in
 
 Catalog infinite.3 is infinite.2 with other goals for Server and Supercomputer. Nothing else changes, no price, strength or Insight.
 
-Server took a regular player two and a half to three days, and players with fewer or longer visits up to three and a half. No other stage takes that long before Quantum Computer. It lies between the second and the fifth day, when most players decide whether they go on. Its first steps stood far apart and its last ones needed nothing but waiting: between step III and step IV a player with three visits a day saw nothing new for more than a day.
+Server took a regular player two and a half to three days, and players with fewer or longer visits up to four and a half. No other stage takes that long before Quantum Computer. It lies between the second and the fifth day, when most players decide whether they go on. Its first steps stood far apart and its last ones needed nothing but waiting: between step III and step IV a player with three visits a day saw nothing new for more than a day.
 
 | Step | infinite.2 | infinite.3 |
 |---|---|---|
@@ -1263,14 +1263,14 @@ Server took a regular player two and a half to three days, and players with fewe
 | Server IV | 5 × 10^44 | 3 × 10^41 |
 | Server V | 7 × 10^45 | 8 × 10^42 |
 | Supercomputer I | 1.8 × 10^47 | 2 × 10^44 |
-| Supercomputer II | 7.5 × 10^50 | 10^48 |
-| Supercomputer III | 3.4 × 10^53 | 1.2 × 10^51 |
-| Supercomputer IV | 1.4 × 10^54 | 1.5 × 10^53 |
-| Supercomputer V | 3.5 × 10^55 | 8 × 10^54 |
+| Supercomputer II | 7.5 × 10^50 | 1.5 × 10^48 |
+| Supercomputer III | 3.4 × 10^53 | 3 × 10^51 |
+| Supercomputer IV | 1.4 × 10^54 | 4 × 10^53 |
+| Supercomputer V | 3.5 × 10^55 | 1.5 × 10^55 |
 
 **Both stages change together.** With lower goals for Server alone its wait moved into Supercomputer, whose second step then took a day. The steps are measured so that one comes about every seven hours. Server now takes about a day and a half and Supercomputer two, and everything after them comes about a day and a half to two days sooner. From Data Center on the goals are the old ones, so each later stage takes as long as before.
 
-**Every purchase before Data Center still matters by a tenth,** measured again under the new goals and up to the last step of Supercomputer.
+**Every purchase before Data Center still matters by a tenth,** measured again under the new goals and up to the last step of Supercomputer. It also sets a limit to how short these stages can be: with Supercomputer V at 8 × 10^54, Paging, Power grid, Memory pool and Cluster fell to between 9 and 10%, because too little of the era was left after them.
 
 **A save that waits in one of these stages reaches at once what it has earned.** Lower goals take nothing away, so the machine keeps its Operations and Cycles and receives the steps with their Insights.
 

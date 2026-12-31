@@ -5,4 +5,5 @@ import { engine } from './support'
 export const HOUR = 3600, DAY = 24 * HOUR
 type List = 'infinite.2' | 'infinite.3'
 export const game = (list: List, more: Partial<NetworksSetup> = {}) => playNetworks({ engine, catalog: published(list), reaction: 60, until: 'dataCenter.1', days: 60, ...more })
-export const sooner = (list: List, more?: Partial<NetworksSetup>) => game(list, more).steps
+/** Every step up to Data Center. Its second one can fall on the same tick. */
+export const sooner = (list: List, more?: Partial<NetworksSetup>) => Object.fromEntries(Object.entries(game(list, more).steps).filter(([id]) => id !== 'dataCenter.2'))

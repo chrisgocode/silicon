@@ -57,7 +57,7 @@ let planning: NetworksCatalog = { var c = endless; c.catalogId = "infinite.2"; c
 /// infinite.3, with lower goals for Server and Supercomputer.
 let closer: NetworksCatalog = {
     var c = planning; c.catalogId = "infinite.3"
-    for (stage, goals) in [("server", [("25", 29), ("6", 35), ("1", 39), ("3", 41), ("8", 42)]), ("supercomputer", [("2", 44), ("1", 48), ("12", 50), ("15", 52), ("8", 54)])] {
+    for (stage, goals) in [("server", [("25", 29), ("6", 35), ("1", 39), ("3", 41), ("8", 42)]), ("supercomputer", [("2", 44), ("15", 47), ("3", 51), ("4", 53), ("15", 54)])] {
         let i = c.stages.firstIndex { $0.feature == stage }!, all = goals.map { $0.0 + String(repeating: "0", count: $0.1) }
         c.stages[i].operations = all[0]; for k in 1..<5 { c.stages[i].steps[k - 1].operations = all[k] }
     }
