@@ -73,6 +73,7 @@ import XCTest
         let app = scenario("hub.plan")
         app.go("tab.lab", "plan.edit")
         app.show("plan.row.parallelism", "plan.row.lithography")
+        app.absent("plan.row.lowPower")
         XCTAssertFalse(app.staticTexts["Price limit"].exists)
         app.go("plan.earlier.lithography", "plan.save")
         app.show("plan.edit")
@@ -114,6 +115,8 @@ import XCTest
         app.go("keepEditing")
         XCUIDevice.shared.press(.home)
         app.activate()
+        // iOS drops touches while it still draws the way back from the Home Screen.
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
         XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), mine)
         app.go("plan.save")
         // The first write is slow and fails. Until then nothing on the page answers.

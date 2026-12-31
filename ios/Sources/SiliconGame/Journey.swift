@@ -193,7 +193,7 @@ extension Game {
         let rungs = g.ladder, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)], late = i > c.stages.firstIndex { $0.feature == "neuralNetwork" }!
         let count = name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
         // About half of what the picture of the stage has places for.
-        let zeros = ["dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53, "orbitalComputer": 57, "lunarGrid": 62, "dysonSwarm": 67, "matrioshkaBrain": 72, "interstellarNetwork": 78, "galacticIntelligence": 84, "blackHoleComputer": 92, "realitySimulator": 97, "universeEngine": 102, "digitalSingularity": 112][stage] ?? 12
+        let zeros = ["processor": 3, "dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53, "orbitalComputer": 57, "lunarGrid": 62, "dysonSwarm": 67, "matrioshkaBrain": 72, "interstellarNetwork": 78, "galacticIntelligence": 84, "blackHoleComputer": 92, "realitySimulator": 97, "universeEngine": 102, "digitalSingularity": 112][stage] ?? 12
         let parts = "3" + String(repeating: "0", count: zeros)
         try await store.change { r in
             var s = r.state
