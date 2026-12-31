@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, quick4, quick5, quick6, quick7, quick8, camp, send, train, later, join, job, networks, pick, skills, story, study, know, worth4, worth5, type Checkpoint, type Event, type Position, type Step } from './world'
+import { Device, act, active, alarm, away, bindings, begin, boost, buy, clock, eventually, expected, foundation, gone, got, machines, migrate, overclock, pair, planOff, planOn, repeatOff, repeatOn, research, staff, take, wait, worth, worth3, designs, get, priced, quick, quick4, quick5, quick6, quick7, quick8, quick9, begins, heart, camp, send, train, later, join, job, networks, pick, skills, story, study, know, worth4, worth5, type Checkpoint, type Event, type Position, type Step } from './world'
 import type { DesignsCatalog, DesignsState, Event as Foundation, MachinesState, NetworksCatalog, NetworksState, SkillsCatalog, SkillsState, State } from '../../../engine/src/contract'
 
 /** Repeatable random numbers, so a failure can be run again from its seed. */
@@ -13,8 +13,8 @@ type Dice = ReturnType<typeof dice>
 class Phone {
   base!: Checkpoint; local: Event[] = []; sent = 0; held = ''; state!: any
   constructor(readonly d: Device, readonly rule3: DesignsCatalog = designs, readonly rule4: SkillsCatalog = skills, readonly rule5: NetworksCatalog = networks) { this.adopt(d.head) }
-  /** The list of rule 5 to 8 that this phone plays by at the moment. */
-  private get now5() { return this.base.catalog.catalogId === 'expansion.1' ? quick8 : this.base.catalog.catalogId === 'awakening.1' ? quick7 : this.base.catalog.catalogId === 'networks.2' ? quick6 : this.rule5 }
+  /** The list of rule 5 to 9 that this phone plays by at the moment. */
+  private get now5() { return this.base.catalog.catalogId === 'infinite.1' ? quick9 : this.base.catalog.catalogId === 'expansion.1' ? quick8 : this.base.catalog.catalogId === 'awakening.1' ? quick7 : this.base.catalog.catalogId === 'networks.2' ? quick6 : this.rule5 }
   adopt(head: Checkpoint) { this.base = head; this.local = []; this.sent = 0; this.held = ''; this.state = head.state }
   play(r: Dice, time: number) {
     const span = r.upTo(time + 1), [e, idle] = this.state.stateVersion >= 5 ? this.networks(r, span) : this.base.catalog.catalogId === 'machines.3' ? this.skills(r, span) : this.base.catalog.catalogId === 'machines.2' ? this.designs(r, span) : this.base.catalog.catalogId === 'machines.1' ? this.machines(r, span) : this.foundation(r, span)
@@ -70,8 +70,10 @@ class Phone {
     const awake = m ? [() => decide(train(r.pick(c.tasks.kinds).item, whom()))(), () => decide(later(r.pick(c.tasks.kinds).item, r.chance(0.5) ? whom() : undefined))(), () => decide(later(r.pick(c.tasks.kinds.slice(0, 4)).item, whom()))(), result, result, result] : []
     // And those of rule 8: a place, and who leads it.
     const o = c.outposts, wide = o ? [0, 1, 2].map(() => () => { const p = r.pick(o.places); return decide(r.chance(0.7) ? camp(p.item, whom()) : send(p.item, whom()))() }) : []
+    // And those of rule 9: the pair for the next universe, or for a wrong one now and then, and a heart.
+    const u = c.universes, ids = u?.laws.map(l => l.item) ?? [], pairs = ids.flatMap((a, i) => ids.slice(i + 1).map((b): [string, string] => [a, b])), stars = u ? [0, 1, 2, 3, 4].map(i => () => i > 3 ? decide(heart(r.pick(ids)))() : decide(begins(r.pick(pairs), s.universes!.begun + (r.chance(0.85) ? 1 : r.upTo(3))))()) : []
     const e = r.pick<() => Event | undefined>([
-      ...awake, ...wide, () => gone(span), () => gone(span), start, start, start, start, decide({ kind: 'setAutoTasks', on: r.chance(0.5) }), () => decide(pick(r.pick(c.breakthroughs).item))(), buy(c.parts, 1 + r.upTo(4)), buy(c.upgrades, 1), buy(c.designs, 1), () => boost(span), () => priced(c, s, study(r.pick(c.research).feature), span),
+      ...awake, ...wide, ...stars, () => gone(span), () => gone(span), start, start, start, start, decide({ kind: 'setAutoTasks', on: r.chance(0.5) }), () => decide(pick(r.pick(c.breakthroughs).item))(), buy(c.parts, 1 + r.upTo(4)), buy(c.upgrades, 1), buy(c.designs, 1), () => boost(span), () => priced(c, s, study(r.pick(c.research).feature), span),
       () => { const k = r.pick(open.length ? open : tree); return decide({ kind: 'learn', item: k.item, quotedInsights: k.cost })() }, decide({ kind: 'rebuild', skills: keep, quotedInsights: keep.reduce((n, i) => n + s.skills.find(k => k.item === i)!.cost, 0) }), decide({ kind: 'setOrders', orders: { parts: r.chance(0.5), upgrades: r.chance(0.5), designs: r.chance(0.5), reserveBps: r.pick([0, 5000, 9000]) } })
     ])() ?? wait(span), away = long && r.chance(0.7)
     return away ? [{ ...e, activity: 'away' } as Event, gone(span)] : [e, wait(span)]
@@ -134,6 +136,17 @@ const starts: Record<string, (r: Dice) => Promise<Awaited<ReturnType<typeof pair
     await staff.publish(quick8)
     return { ...await pair({ catalogId: 'expansion.1', play: story<NetworksState>(quick8, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [r.pick([450, 900, 3300])], [0, know('lanes')], ...r.chance(0.5) ? [[0, know('autoJobs')] as Step] : [], ...r.chance(0.7) ? [[0, camp('orbit', 'frost')] as Step] : [], [0, train('weather', 'frost')], [r.pick([1, 700, 2600])]).events }), catalog5: quick8 }
   },
+  'infinite.1 with universes': async r => {
+    await staff.publish(quick9)
+    return { ...await pair({ catalogId: 'infinite.1', play: story<NetworksState>(quick9, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [600], [0, begins(['lowGravity', 'twoSuns'], 1)], ...r.chance(0.5) ? [[0, know('lanes')] as Step, [0, know('autoJobs')] as Step] : [], ...r.chance(0.7) ? [[0, camp('orbit', 'frost')] as Step] : [], [r.pick([1, 160, 500, 900])]).events }), catalog5: quick9 }
+  },
+  'an expansion.1 save that moved to infinite.1': async r => {
+    await staff.publish(quick8)
+    const p = await pair({ catalogId: 'expansion.1', play: story<NetworksState>(quick8, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [r.pick([600, 1200])], [0, know('lanes')], [0, camp('orbit', 'dynamo')], [100]).events })
+    await staff.publish(quick9)
+    await migrate(p.phone, 'infinite.1')
+    return { ...p, catalog5: quick8 } // The iPad has not heard of it.
+  },
   'an awakening.1 save that moved to expansion.1': async r => {
     await staff.publish(quick7)
     const p = await pair({ catalogId: 'awakening.1', play: story<NetworksState>(quick7, undefined, [1500, get('core', 5)], [0, get('memory', 5)], [0, get('supply', 5)], [r.pick([400, 1200])], [0, know('lanes')], [0, train('weather', 'dynamo')], [100]).events })
@@ -168,13 +181,18 @@ export async function game(rules: string, seed: number) {
       const { running, finished } = s.tasks as NetworksState['tasks'], slots = 1 + (s.skills.some((k: { item: string }) => k.item === 'secondJob') ? 1 : 0)
       expect(running.filter(t => t.item !== 'harmony').length, 'no job without a slot').toBeLessThanOrEqual(slots + 1) // A rebuild lets a job end in a slot that is gone.
       expect(new Set(running.map(t => t.item)).size, 'no kind runs twice').toBe(running.length)
-      expect(s.breakthroughs.length, 'one Breakthrough for each Challenge').toBeLessThanOrEqual(s.challengesDone.length)
+      expect(s.breakthroughs.length, 'one Breakthrough for each Challenge and each full star').toBeLessThanOrEqual(s.challengesDone.length + (s.universes?.full ?? 0))
       let accepted = 0
       for (const id of chosen ? [] : starts5) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.body.status === 'accepted') accepted++; if (o.body.status === 'leftOut') expect(['locked', 'slotBusy']).toContain(o.body.reason) }
       expect(finished.reduce((n, k) => n + k.count, 0) + running.length, 'no accepted job is lost').toBeGreaterThanOrEqual(accepted)
     }
     if (s.stateVersion >= 7) expect(new Set(quick7.companions!.pairs.filter(p => p.results.some(x => s.pairs.some((o: { item: string }) => o.item === x.item))).map(p => p.item)).size, 'one result for each pair').toBe(s.pairs.length)
     if (s.stateVersion >= 8) for (const key of ['item', 'companion']) expect(new Set(s.outposts.map((o: any) => o[key])).size, `one outpost for each ${key}`).toBe(s.outposts.length)
+    if (s.stateVersion >= 9) {
+      const u = s.universes as NonNullable<NetworksState['universes']>, lines = u.stars.flatMap(x => [...x.lit, ...u.running.filter(w => w.star === x.star).map(w => w.laws)].map(l => `${x.star} ${l.join(' ')}`))
+      expect(u.laws.reduce((n, l) => n + l.hearts, 0), 'one heart for each full star').toBeLessThanOrEqual(u.full); expect(u.begun - u.done, 'every universe runs or is done').toBe(u.running.length)
+      if (!u.stars.some(x => x.begun > 15)) expect(new Set(lines).size, 'no line twice').toBe(lines.length)
+    }
     if (chosen) return
     let accepted = 0, supplies = 0
     for (const [id, b] of bought) { const o = await phone.call('GET', `/v1/decisions/${id}`); if (o.status === 200 && o.body.status === 'accepted') { if (b.item === 'supply' || b.item === 'link') supplies += Number(b.levels); else accepted += Number(b.levels ?? 1); expect(o.body.price).toBe(b.quotedCost) } }

@@ -6,6 +6,7 @@ import type { Event, State } from '../src/index'
 import * as A from './awakening-support'
 import * as D from './designs-support'
 import * as E from './expansion-support'
+import * as I from './infinite-support'
 import { gentle } from './gentle-support'
 import * as M from './machines-support'
 import * as K from './skills-support'
@@ -323,7 +324,38 @@ collect('expansion-1', put => {
   ask('a job that pushes', large('lunarGrid.2', 61, { outposts: three.slice(0, 2) }), { kind: 'startTask', item: 'weather', companion: 'echo' })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1'])('pinned corpus %s', name => {
+collect('infinite-1', put => {
+  const { boost, done, gone, knows, own, wait } = N, { at, edited, ending, heart, laws, lines, owned, pick, rung, rungs, sky, vast } = I
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = vast) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `e${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), before = (step: string) => String(BigInt(rung(step).operations) - 1n), [gravity, suns, moons, animals] = laws as [string, string, string, string]
+  const five = [E.post('orbit', 'dynamo', 30, 90), E.post('moon', 'echo', 25, 4), E.post('sun', 'pulse', 22), E.post('jupiter', 'void', 14), E.post('proxima', 'hunch', 24, 9)]
+  const large = (step: string, zeros: number, changes: Parameters<typeof at>[1] = {}) => at(step, { cycles: n('5', zeros * 3), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), upgrades: [own('clock', 40), own('cooler', 24)], research: [done('parallelism', 9)], skills: knows('lanes', 'secondJob', 'autoJobs'), outposts: five, ...changes })
+  const after = (full: number, changes: Parameters<typeof sky>[1] = {}) => sky([], { begun: 15 * full, done: 15 * full, full, laws: owned(Object.fromEntries(laws.map((l, i) => [l, [10 * full, Math.floor((full + i) / 6)] as [number, number]]))), heart: suns, ...changes })
+  history('new machine', [])
+  for (const step of ['galacticIntelligence.1', 'realitySimulator.1', 'digitalSingularity.5']) history(`${step} and what it opens`, [wait(1), wait(100), gone(4000)], large(rungs[rungs.findIndex(r => r.id === step) - 1]!.id, 84, { operations: before(step), cycles: '777' }))
+  history('the first universe', [pick([gravity, suns], 1), wait(60), gone(9000)], large('galacticIntelligence.1', 85))
+  history('a universe ends, its line lights and the next one follows', [pick([gravity, moons], 3), wait(5), gone(3000)], large('blackHoleComputer.2', 90, { universes: sky([lines[0]!], { begun: 2, done: 1, laws: owned({ [gravity]: [1], [suns]: [1] }), stars: [{ star: 1, begun: 2, lit: [lines[0]!] }], running: [ending(2, [suns, moons])] }) }))
+  history('a law and a star become full', [wait(3), heart(animals, 2), wait(30)], large('digitalSingularity.5', 125, { universes: { ...sky(lines.slice(0, 14)), begun: 15, laws: owned({ [gravity]: [10] }), stars: [{ star: 1, begun: 15, lit: lines.slice(0, 14) }], running: [ending(15, lines[14]!)] } }))
+  history('lines repeat until a law opens', [wait(4), wait(4)], large('blackHoleComputer.1', 90, { universes: { ...sky(lines.slice(0, 3)), begun: 4, stars: [{ star: 1, begun: 4, lit: lines.slice(0, 3) }], running: [ending(4, [suns, moons])] } }))
+  history('later stars, with two at once', [wait(20), gone(86_400), wait(9)], large('digitalSingularity.5', 140, { operations: n('4', 420), universes: after(5) }))
+  history('a hundred stars, beyond the list', [wait(20), pick([suns, moons], 1503), wait(900)], large('digitalSingularity.5', 400, { operations: n('4', 1300), speed: n('7', 500), universes: after(100) }))
+  history('a Breakthrough for a full star', [N.act({ kind: 'chooseBreakthrough', item: 'stacked' }), wait(9)], large('digitalSingularity.5', 125, { challengesDone: vast.challenges.map(c => c.item), breakthroughs: ['photonic', 'joinedMinds', 'lightBridges', 'perfectCopies'].map(item => ({ item, bonuses: vast.breakthroughs.find(b => b.item === item)!.effects.map(e => e.bonus) })), universes: after(1) }))
+  history('Overclock with Two suns', [boost(), wait(60)], large('digitalSingularity.5', 125, { universes: after(2) }))
+  history('days of automatic jobs and universes', [gone(90_000), wait(5)], large('universeEngine.2', 104, { tasks: { ...at('universeEngine.2').tasks, auto: true }, universes: sky(lines.slice(0, 6), { laws: owned({ [gravity]: [10], [suns]: [3] }) }) }))
+  history('amounts of four thousand digits', [wait(40)], large('digitalSingularity.5', 1290, { cycles: '9'.repeat(4096), universes: after(300) }))
+  for (const step of ['orbitalComputer.1', 'interstellarNetwork.5']) history(`entering from expansion.1 at ${step}`, [wait(1), gone(9000)], { ...E.at(step), tick: 50, cycles: '7' })
+  history('entering from awakening.1', [wait(1), gone(9000)], { ...A.at('planetaryComputer.5'), tick: 50, cycles: '7' })
+  history('entering from machines.4', [wait(1), gone(9000)], { ...K.at('supercomputer', { tick: 50, cycles: '777', cores: 9_000_000, memory: 8_000_000, supplies: 9_500_000, designs: D.built('copper', 'sleep'), skills: K.knows('dense', 'masks') }) })
+  history('a law that is closed', [pick([gravity, 'richGround'], 1)], large('galacticIntelligence.2', 85)); history('a line that is lit', [pick(lines[0]!, 2)], large('galacticIntelligence.2', 85, { universes: sky([lines[0]!]) })); history('no star is full', [heart(suns)], large('galacticIntelligence.2', 85))
+  history('a later list with stronger hearts', [wait(1)], large('digitalSingularity.5', 125, { universes: after(8) }), edited(c => { c.catalogId = 'infinite.2'; for (const l of c.universes!.laws) l.heart += 1000 }))
+  history('a universe under expansion.1 is refused', [pick([gravity, suns], 1)], E.at('interstellarNetwork.5'), E.wide)
+  const ask = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: vast, state, action })
+  ask('a level of Clock speed at the end', large('digitalSingularity.5', 125, { universes: after(3) }), { kind: 'buy', item: 'clock', levels: '1' })
+  ask('a pair', large('galacticIntelligence.2', 85), { kind: 'chooseUniverse', laws: [gravity, suns], number: 1 })
+  ask('a heart', large('digitalSingularity.5', 125, { universes: { ...after(6), laws: owned({ [suns]: [60, 5] }) } }), { kind: 'chooseHeart', item: suns })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

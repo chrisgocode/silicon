@@ -163,6 +163,21 @@ export const manned = (original: NetworksCatalog, catalogId = 'expansion.1'): Ne
 }
 /** The quick list under rule 8. */
 export const quick8 = manned(quick7)
+/** The published list of rule 9. */
+export const infinite = shipped('infinite.1')
+/** Any list of rule 8 under rule 9, with the laws of infinite.1 and small universes. The first ones begin soon after Edge Network, the second place opens with Quantum Computer. */
+export const starry = (original: NetworksCatalog, catalogId = 'infinite.1'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 9, stateVersion: 9, milestonesEvery: 5 }, new9 = structuredClone(infinite.universes!), opens: Record<string, string> = { giantAnimals: 'edgeNetwork.4', longNights: 'computeGrid.2', richGround: 'quantumComputer.1' }
+  c.universes = {
+    ...new9, places: ['edgeNetwork.2', 'quantumComputer.1'], gains: { first: 2, later: 2, full: 2 }, laws: new9.laws.map(l => ({ ...l, ...(opens[l.item] ? { from: opens[l.item]! } : {}) })),
+    first: Array.from({ length: 24 }, (_, i): [number, number] => [2 ** (i % 10 + 1), 4 + 3 * Math.floor(i / 10)]), stars: [[1, 10], [1, 15]], after: [1, 5], shares: Array.from({ length: 15 }, (_, i) => 10_000 * 2 ** i)
+  }
+  return c
+}
+/** The quick list under rule 9. */
+export const quick9 = starry(quick8)
+export const begins = (laws: [string, string], number: number) => ({ kind: 'chooseUniverse' as const, laws, number })
+export const heart = (item: string) => ({ kind: 'chooseHeart' as const, item })
 export const camp = (item: string, companion: string, quotedInsights = 2) => ({ kind: 'openOutpost' as const, item, companion, quotedInsights })
 export const send = (item: string, companion: string) => ({ kind: 'leadOutpost' as const, item, companion })
 export const train = (item: string, companion: string) => ({ kind: 'startTask' as const, item, companion })
