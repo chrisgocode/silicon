@@ -6,6 +6,8 @@
 //! player chooses for the next free slot. Everything else is as under rule 6.
 //! Rule version 8, Expansion: outposts that pass through every stage by themselves, each led by a companion, and amounts of
 //! up to 1,024 digits. Everything else is as under rule 7.
+//! Rule version 9, Infinite: universes with two laws that grow with Operations, stars of 15 of them, and a machine that stops
+//! growing at the largest amount. Everything else is as under rule 8.
 
 use std::cell::RefCell;
 
@@ -21,12 +23,18 @@ pub type EvaluateNetworks<S> = EvaluateInput<NetworksCatalog, S, NetworksMove, N
 
 const ONE: u64 = 10_000;
 /// How many things an effect can raise.
-const KINDS: usize = NetworkRaises::Outposts as usize + 1;
+const KINDS: usize = NetworkRaises::Boosted as usize + 1;
 const MOST_RESERVE: u64 = 9000;
 /// The most levels of upgrades that one automatic order buys.
 const MOST_ORDERED: usize = 100;
 /// The most digits of an amount from rule 8 on.
 const MORE_DIGITS: usize = 1024;
+/// The same from rule 9 on.
+const MOST_DIGITS: usize = 4096;
+/// The laws of a universe, the lines between them, and the lines of one law.
+const LAWS: usize = 6;
+const LINES: usize = 15;
+const OWN_LINES: usize = LAWS - 1;
 /// The factor of an outpost is counted in these.
 const MILLION: u32 = 1_000_000;
 /// What a machine that moves to fixed prices gets on top of the parts that make up for its speed, so that no later step comes
@@ -67,6 +75,8 @@ enum Item {
 }
 /// A result of a pair, by the places of both.
 type Result2 = (usize, usize);
+/// Two different laws by their places, the smaller one first.
+type Line = (usize, usize);
 /// What a player asked for, with every field already checked. Everything is named by its place in the catalog.
 enum Action {
     Buy { item: Item, levels: BigUint, quoted: Option<BigUint> },
@@ -86,6 +96,9 @@ enum Action {
     LeadOutpost(usize, usize),
     SetAutoTasks(bool),
     ChooseBreakthrough(usize),
+    /// Two laws and the number of the universe.
+    ChooseUniverse(Line, u64),
+    ChooseHeart(usize),
 }
 /// `quoted` is true for journal events, which must state the price the player saw. `None` only lets time pass.
 // @spec ECO-COUNT-003, ECO-NEXT-007, ECO-TASK-020, ECO-BREAK-006, ECO-MATE-004, ECO-LESSON-007
@@ -128,6 +141,12 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
             let companion = rest.companion.take().and_then(|id| rules.companion(&id)).ok_or(Fault::Malformed)?;
             Some(if asked.kind == "leadOutpost" { Action::LeadOutpost(place, companion) } else { Action::OpenOutpost { place, companion, quoted: insights(rest.quoted_insights.take())? } })
         }
+        // @spec ECO-UNI-002, ECO-UNI-016
+        "chooseUniverse" if rules.universes.is_some() => {
+            let line = rules.line(&rest.laws.take().ok_or(Fault::Malformed)?).ok_or(Fault::Malformed)?;
+            Some(Action::ChooseUniverse(line, rest.number.take().filter(|&n| n <= MAX_INTEGER).ok_or(Fault::Malformed)?))
+        }
+        "chooseHeart" if rules.universes.is_some() => Some(Action::ChooseHeart(item(&|id| rules.law(id))?)),
         "chooseBreakthrough" => Some(Action::ChooseBreakthrough(item(&|id| rules.breakthrough(id))?)),
         "wait" if quoted => None,
         "planOff" if quoted => Some(Action::PlanOff),
@@ -139,7 +158,7 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
         "setAutoTasks" if quoted => Some(Action::SetAutoTasks(rest.on.take().ok_or(Fault::Malformed)?)),
         _ => return Err(Fault::Malformed),
     };
-    let NetworksMove { ceiling: None, companion: None, item: None, kind: _, levels: None, on: None, order: None, orders: None, quoted_cost: None, quoted_insights: None, skills: None } = rest else {
+    let NetworksMove { ceiling: None, companion: None, item: None, kind: _, laws: None, levels: None, number: None, on: None, order: None, orders: None, quoted_cost: None, quoted_insights: None, skills: None } = rest else {
         return Err(Fault::Malformed);
     };
     Ok(action)
@@ -188,6 +207,13 @@ struct Rules<'a> {
     outposts: Option<&'a OutpostRules>,
     /// For every place how many steps open it.
     openings: Vec<u64>,
+    /// From rule 9 on.
+    universes: Option<&'a UniverseRules>,
+    /// For every law and for every place of a universe how many steps open it.
+    laws: Vec<u64>,
+    worlds: Vec<u64>,
+    /// The largest amount, where a machine stops growing.
+    top: Option<BigUint>,
     /// The most digits of an amount.
     digits: usize,
     /// For every companion how many steps bring it.
@@ -198,15 +224,19 @@ struct Rules<'a> {
 impl<'a> Rules<'a> {
     // @spec ECO-PATH-002, ECO-VER-025, ECO-COST-006, ECO-VER-032, ECO-VER-038
     fn new(c: &'a NetworksCatalog) -> Result<Self, Fault> {
-        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6) | (7, 7) | (8, 8)) {
+        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6) | (7, 7) | (8, 8) | (9, 9)) {
             return Err(Fault::VersionMismatch);
         }
-        let expands = c.rule_version > 7;
+        let (expands, endless) = (c.rule_version > 7, c.rule_version > 8);
         let leads = || c.companions.iter().flat_map(|m| &m.kinds).map(|k| &k.leads);
         if (c.rule_version > 6) != c.companions.is_some() || expands != c.outposts.is_some() || leads().any(|l| l.as_ref().is_some_and(|l| !l.is_empty()) != expands) {
             return Err(Fault::Malformed);
         }
-        let digits = if expands { MORE_DIGITS } else { DIGITS };
+        // @spec ECO-VER-046
+        if endless != c.universes.is_some() || endless != c.milestones_every.is_some() || c.milestones_every == Some(0) {
+            return Err(Fault::Malformed);
+        }
+        let digits = if endless { MOST_DIGITS } else if expands { MORE_DIGITS } else { DIGITS };
         let amount = |text: &str| amount_of(text, digits);
         let fixed = c.rule_version > 5;
         let mut skills = vec![];
@@ -223,7 +253,7 @@ impl<'a> Rules<'a> {
         let effects = || skills.iter().flat_map(|k| &k.rule.effects).chain(c.designs.iter().flat_map(|d| &d.effects)).chain(c.breakthroughs.iter().flat_map(|b| &b.effects))
             .chain(c.companions.iter().flat_map(|m| m.kinds.iter().flat_map(|k| &k.effects).chain(m.pairs.iter().flat_map(|p| p.results.iter().flat_map(|r| &r.effects)))));
         // What a leader raises grows with its outpost and with nothing else.
-        if !expands && effects().any(|e| e.raises == NetworkRaises::Outposts) || leads().flatten().flatten().any(|e| e.grows.is_some()) {
+        if !expands && effects().any(|e| e.raises == NetworkRaises::Outposts) || leads().flatten().flatten().any(|e| e.grows.is_some()) || effects().chain(leads().flatten().flatten()).any(|e| e.raises == NetworkRaises::Boosted) {
             return Err(Fault::Malformed);
         }
         let positive = [c.boost.duration, c.tasks.overclock].into_iter()
@@ -236,6 +266,7 @@ impl<'a> Rules<'a> {
             .chain(c.companions.iter().flat_map(|m| [m.every].into_iter().chain(m.pairs.iter().flat_map(|p| p.results.iter().map(|r| r.cost)))))
             .chain(c.outposts.iter().flat_map(|o| o.climbs.iter().chain(&o.layer).copied().chain(o.places.iter().flat_map(|p| [p.bonus, p.cost]))))
             .chain(leads().flatten().flatten().map(|e| e.bonus))
+            .chain(c.universes.iter().flat_map(|u| [u.gains.first, u.gains.full, u.gains.later, u.after.0].into_iter().chain(u.laws.iter().flat_map(|l| [l.bonus, l.heart])).chain(u.shares.iter().copied()).chain(u.first.iter().chain(&u.stars).map(|a| a.0))))
             .chain(effects().flat_map(|e| [e.bonus, e.grows.as_ref().map_or(1, |g| g.every), e.grows.as_ref().and_then(|g| g.most).unwrap_or(1)]));
         let paid = c.stages.iter().flat_map(|s| [s.insights, s.away_seconds.unwrap_or(0)].into_iter().chain(s.steps.iter().map(|x| x.insights)));
         let others = [c.away_seconds, c.minimum_build, c.boost.cooldown, c.boost.cycles_factor, c.boost.ops_factor].into_iter().chain(paid)
@@ -271,6 +302,13 @@ impl<'a> Rules<'a> {
         let steps = |from: &String| ladder.iter().position(|r| format!("{}.{}", r.stage, r.number) == *from).map(|i| i as u64 + 1).ok_or(Fault::Malformed);
         let arrivals = c.companions.iter().flat_map(|m| &m.kinds).map(|k| steps(&k.from)).collect::<Result<Vec<_>, _>>()?;
         let openings = c.outposts.iter().flat_map(|o| &o.places).map(|p| steps(&p.from)).collect::<Result<Vec<_>, _>>()?;
+        let laws = c.universes.iter().flat_map(|u| &u.laws).map(|l| l.from.as_ref().map_or(Ok(0), steps)).collect::<Result<Vec<_>, _>>()?;
+        let worlds = c.universes.iter().flat_map(|u| &u.places).map(steps).collect::<Result<Vec<_>, _>>()?;
+        let gives = [NetworkRaises::Production, NetworkRaises::Operations, NetworkRaises::Cycles, NetworkRaises::Away, NetworkRaises::Boosted, NetworkRaises::PartPrices];
+        if c.universes.as_ref().is_some_and(|u| u.laws.len() != LAWS || u.shares.len() != LINES || u.places.is_empty() || u.first.len() < LINES || u.stars.is_empty() || u.first.iter().chain(&u.stars).chain([&u.after]).any(|a| a.1 as usize > MOST_DIGITS)
+            || u.laws.iter().enumerate().any(|(i, l)| !gives.contains(&l.raises) || u.laws[..i].iter().any(|o| o.item == l.item || o.raises == l.raises))) {
+            return Err(Fault::Malformed);
+        }
         let stage = |id: &String| c.stages.iter().any(|s| s.feature == *id);
         if c.outposts.as_ref().is_some_and(|o| o.climbs.is_empty() || o.layer.len() != o.climbs.len() + 1 || o.places.is_empty() || o.push_bps == 0 || o.push_bps > ONE || !stage(&o.layers_from) || !stage(&o.overclock_from)) {
             return Err(Fault::Malformed);
@@ -283,16 +321,23 @@ impl<'a> Rules<'a> {
         let first = arrivals.iter().min().map_or(0, |&n| n as usize - 1);
         let since = c.stages.iter().position(|s| ladder.get(first).is_some_and(|r| r.stage == s.feature)).unwrap_or(0);
         let before = ladder.iter().position(|r| r.stage == c.stages[since].feature).unwrap_or(0) as u64;
+        let limits = numbers(c.parts.iter().map(|p| &p.limit).collect())?;
+        let mut milestones = numbers(c.milestones.iter().collect())?;
+        // @spec ECO-VER-052
+        if let (Some(zeros), Some(most), Some(last)) = (c.milestones_every, limits.iter().max(), milestones.last().cloned()) {
+            let step = BigUint::from(10u32).pow(zeros);
+            milestones.extend(std::iter::successors(Some(last * &step), |m| Some(m * &step)).take_while(|m| m <= most));
+        }
         let power = c.parts.iter().find(|p| p.item == NetworkPart::Supply).and_then(|p| p.from.as_ref());
         Ok(Rules {
             catalog: c,
             parts: amounts(c.parts.iter().map(|p| &p.base_cost).collect())?,
-            limits: numbers(c.parts.iter().map(|p| &p.limit).collect())?,
+            limits, laws, worlds, universes: c.universes.as_ref(), top: endless.then(|| BigUint::from(10u32).pow(digits as u32) - 1u32),
             upgrades: amounts(c.upgrades.iter().map(|u| &u.base_cost).collect())?,
             designs: amounts(c.designs.iter().map(|d| &d.base_cost).collect())?,
             needs: c.designs.iter().map(|d| Ok(d.needs.iter().map(|n| n.item).zip(numbers(d.needs.iter().map(|n| &n.count).collect())?).collect())).collect::<Result<_, _>>()?,
             projects: amounts(c.research.iter().map(|p| &p.base_cost).collect())?,
-            milestones: numbers(c.milestones.iter().collect())?,
+            milestones,
             challenges: numbers(c.challenges.iter().map(|x| &x.operations).collect())?.into_iter().map(|n| n * 1000u32).collect(),
             growing, ladder, skills, fixed, arrivals, companions: c.companions.as_ref(), outposts: c.outposts.as_ref(), openings, digits, since: (since, before),
             rebuilds: power.and_then(|f| c.stages.iter().position(|s| s.feature == *f)).unwrap_or(0),
@@ -305,6 +350,43 @@ impl<'a> Rules<'a> {
     }
     fn place(&self, id: &str) -> Option<usize> {
         self.outposts?.places.iter().position(|p| p.item == id)
+    }
+    fn law(&self, id: &str) -> Option<usize> {
+        self.universes?.laws.iter().position(|l| l.item == id)
+    }
+    /// Two different laws in the order of the catalog.
+    fn line(&self, laws: &[String]) -> Option<Line> {
+        let [a, b] = laws else { return None };
+        let (a, b) = (self.law(a)?, self.law(b)?);
+        (a != b).then_some((a.min(b), a.max(b)))
+    }
+    fn named(&self, (a, b): Line) -> Vec<String> {
+        self.universes.map_or(vec![], |u| vec![u.laws[a].item.clone(), u.laws[b].item.clone()])
+    }
+    /// What a universe needs in thousandths, after so many others in its star. None if the catalog has no amount for it.
+    // @spec ECO-UNI-009, ECO-UNI-010
+    fn amount_for(&self, star: u64, before: u64) -> Option<BigUint> {
+        let u = self.universes?;
+        let whole = |&(n, zeros): &(u64, u32)| BigUint::from(10u32).pow(zeros) * n;
+        let size = if star == 1 {
+            whole(u.first.get(usize::try_from(before).ok()?)?)
+        } else {
+            let (share, at) = (*u.shares.get(usize::try_from(before).ok()?)?, usize::try_from(star - 2).ok()?);
+            let first = match u.stars.get(at) {
+                Some(a) => whole(a),
+                // No star so late can have an amount that fits.
+                None if at - u.stars.len() >= MOST_DIGITS => return None,
+                None => whole(&u.stars[u.stars.len() - 1]) * whole(&u.after).pow((at + 1 - u.stars.len()) as u32),
+            };
+            Ratio(first * share, ONE.into()).ceil()
+        } * 1000u32;
+        self.top.as_ref().is_some_and(|top| size <= *top).then_some(size)
+    }
+    fn capped(&self, n: BigUint) -> BigUint {
+        match &self.top {
+            Some(top) if n > *top => top.clone(),
+            _ => n,
+        }
     }
     fn item(&self, id: &str) -> Option<Item> {
         self.catalog.parts.iter().position(|p| name(p.item) == id).map(Item::Part)
@@ -356,6 +438,7 @@ impl<'a> Rules<'a> {
     fn genesis(&self) -> NetworksState {
         let (awake, expands) = (self.companions.is_some(), self.outposts.is_some());
         NetworksState {
+            universes: self.universes.map(|_| nothing_yet()),
             outposts: expands.then(Vec::new), leader_change: expands.then_some(false), spare_seconds: expands.then_some(0),
             companions: awake.then(Vec::new), pairs: awake.then(Vec::new), exchange: awake.then_some(false),
             away: None, boost: None, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: 0, cores: "1".into(), cycles: self.catalog.start_cycles.clone(), cycles_remainder: 0, designs: vec![],
@@ -367,6 +450,9 @@ impl<'a> Rules<'a> {
 fn no_tasks() -> Tasks {
     Tasks { auto: true, favorite: None, finished: vec![], lab_seconds: 0, next: None, running: vec![] }
 }
+fn nothing_yet() -> Universes {
+    Universes { begun: 0, done: 0, full: 0, heart: None, laws: vec![], next: None, running: vec![], stars: vec![] }
+}
 /// A save of rule 4 in the shape of rule 5, before it moves with its goal.
 // @spec ECO-MOVE-028, ECO-MOVE-029, ECO-MOVE-030
 fn convert(old: SkillsState) -> Result<NetworksState, Fault> {
@@ -374,7 +460,7 @@ fn convert(old: SkillsState) -> Result<NetworksState, Fault> {
         return Err(Fault::VersionMismatch);
     }
     Ok(NetworksState {
-        companions: None, pairs: None, exchange: None, outposts: None, leader_change: None, spare_seconds: None,
+        companions: None, pairs: None, exchange: None, outposts: None, leader_change: None, spare_seconds: None, universes: None,
         away: old.away, boost: old.boost, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: old.cooldown_until, cores: old.cores.to_string(), cycles: old.cycles, cycles_remainder: old.cycles_remainder,
         designs: old.designs.into_iter().map(|d| Banked { bonuses: vec![d.bonus], item: d.item }).collect(), goal: old.goal, insights: old.insights, jobs: old.jobs, links: "0".into(), memory: old.memory.to_string(),
         operations: old.operations, ops_remainder: old.ops_remainder, orders: old.orders, plan: old.plan, price_level: old.price_level, rebuild: old.rebuild, research: old.research, skills: old.skills, speed: old.speed,
@@ -399,6 +485,20 @@ impl Work {
     fn least(&self) -> BigUint {
         (&self.size + self.seconds - 1u32) / self.seconds
     }
+}
+/// A running universe with its numbers parsed.
+struct World {
+    line: Line,
+    number: u64,
+    star: u64,
+    size: BigUint,
+    done: BigUint,
+}
+/// The universe that would begin next.
+struct Coming {
+    line: Line,
+    star: u64,
+    size: BigUint,
 }
 /// The Challenge that runs.
 struct Trial {
@@ -429,6 +529,7 @@ struct Networks<'a> {
     counts: [BigUint; 4],
     tasks: Vec<Work>,
     trial: Option<Trial>,
+    worlds: Vec<World>,
     pace: Option<Pace>,
     /// The place in the rules of every learned skill, in the order of the state.
     known: Vec<Option<usize>>,
@@ -470,7 +571,14 @@ impl<'a> Networks<'a> {
         if !mine || [s.companions.is_some(), s.pairs.is_some(), s.exchange.is_some()].iter().any(|&there| there != awake) {
             return Err(Fault::InvalidState);
         }
-        let books = Books::with(rules.digits, (&s.cycles, s.cycles_remainder), (&s.operations, s.ops_remainder), counted)?;
+        // @spec ECO-VER-046
+        let worlds = match (&mut s.universes, rules.universes) {
+            (None, None) => vec![],
+            (Some(u), Some(_)) => settled_universes(rules, u)?,
+            _ => return Err(Fault::InvalidState),
+        };
+        let mut books = Books::with(rules.digits, (&s.cycles, s.cycles_remainder), (&s.operations, s.ops_remainder), counted)?;
+        books.stops = rules.top.is_some();
         let (speed, price_level) = (rules.amount(&s.speed)?, rules.amount(&s.price_level)?);
         let ceiling = s.plan.as_ref().map(|p| rules.amount(&p.ceiling)).transpose()?;
         for j in &s.jobs {
@@ -497,7 +605,7 @@ impl<'a> Networks<'a> {
             return Err(Fault::InvalidState);
         }
         let known = s.skills.iter().map(|k| rules.skill(&k.item)).collect();
-        Ok(Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, pace: None, known, factors: RefCell::default(), sorted: false })
+        Ok(Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, worlds, pace: None, known, factors: RefCell::default(), sorted: false })
     }
     /// If the goal a machine is heading for has risen, the machine grows by the same factor, and the factor is returned.
     // @spec ECO-TASK-016, ECO-CHAL-007, ECO-GOAL-008
@@ -839,7 +947,7 @@ impl<'a> Networks<'a> {
             for points in upgrades.into_iter().chain(projects).chain(others) {
                 all = all.times(&share(ONE - points.min((ONE - 1).into())));
             }
-            return all;
+            return if raises == NetworkRaises::PartPrices { all.over(&self.gift(raises)) } else { all };
         }
         for (entries, strengthened) in [(upgrades, NetworkRaises::Levels), (projects, NetworkRaises::Projects)] {
             if entries.is_empty() {
@@ -856,7 +964,23 @@ impl<'a> Networks<'a> {
                 all = all.times(&Ratio(self.grown_by(post), MILLION.into()));
             }
         }
-        all
+        if self.rules.universes.is_some() { all.times(&self.gift(raises)) } else { all }
+    }
+    /// What a law gives with so many marks and hearts.
+    // @spec ECO-UNI-017
+    fn gives(&self, law: &LawRule) -> Ratio {
+        let Some(own) = self.s.universes.iter().flat_map(|u| &u.laws).find(|o| o.item == law.item) else { return Ratio::whole(1u32) };
+        let (heart, times) = (share(law.heart.into()), u32::try_from(own.hearts).unwrap_or(u32::MAX));
+        share(BigUint::from(law.bonus) * own.marks + ONE).times(&Ratio(heart.0.pow(times), heart.1.pow(times)))
+    }
+    /// The gift of the law that raises this, or 1.
+    // @spec ECO-UNI-018
+    fn gift(&self, raises: NetworkRaises) -> Ratio {
+        self.rules.universes.and_then(|u| u.laws.iter().find(|l| l.raises == raises)).map_or(Ratio::whole(1u32), |l| self.gives(l))
+    }
+    /// What the machine makes, with the gift for the time in which Overclock runs.
+    fn driven(&self, base: Ratio, on: bool) -> Ratio {
+        if on && self.rules.universes.is_some() { base.times(&self.factor(NetworkRaises::Boosted)) } else { base }
     }
     /// The factor of an outpost for production in millionths: a share of a share for each stage of the first layer, and equal
     /// shares after that.
@@ -932,7 +1056,7 @@ impl<'a> Networks<'a> {
     }
     /// Milli-Operations or milli-Cycles per second, rounded down once.
     fn rate(&self, base: &Ratio, raises: NetworkRaises, bps: u64) -> BigUint {
-        base.clone().times(&self.factor(raises)).times(&Ratio(bps.into(), ONE.into())).floor()
+        self.rules.capped(base.clone().times(&self.factor(raises)).times(&Ratio(bps.into(), ONE.into())).floor())
     }
     fn away_base(&self, base: &Ratio) -> Ratio {
         base.clone().times(&self.factor(NetworkRaises::Away))
@@ -949,7 +1073,7 @@ impl<'a> Networks<'a> {
         let base = self.base();
         let on = self.s.boost.as_ref().filter(|b| self.s.tick < b.end_tick);
         let (ops, cycles) = on.map_or((ONE, ONE), |b| (b.ops_bps, b.cycles_bps));
-        let shared = if away { self.away_base(&base) } else { base.clone() };
+        let shared = self.driven(if away { self.away_base(&base) } else { base.clone() }, on.is_some());
         let trial = self.normal(&base) * on.map_or(1, |_| self.rules.catalog.tasks.overclock);
         let work = Ratio::whole(trial.clone()).times(&self.factor(NetworkRaises::TaskWork)).floor();
         let pace = Pace { away, operations: self.rate(&shared, NetworkRaises::Operations, ops), cycles: self.rate(&shared, NetworkRaises::Cycles, cycles), work, trial };
@@ -976,7 +1100,9 @@ impl<'a> Networks<'a> {
         // Every machine has a core, so the sum is never zero.
         let shares = all.into_iter().map(|(item, part)| Ok(NetworkShare { bps: small(part.times(&Ratio::whole(ONE)).over(&sum).floor())?, item })).collect::<Result<_, _>>()?;
         let base = self.base();
-        let on = self.s.boost.as_ref().filter(|b| self.s.tick < b.end_tick).map_or((ONE, ONE), |b| (b.ops_bps, b.cycles_bps));
+        let running = self.s.boost.as_ref().filter(|b| self.s.tick < b.end_tick);
+        let on = running.map_or((ONE, ONE), |b| (b.ops_bps, b.cycles_bps));
+        let present = self.driven(base.clone(), running.is_some());
         let rates = |base: &Ratio, bps: (u64, u64)| Rates { cycles_milli: self.rate(base, NetworkRaises::Cycles, bps.1).to_string(), operations_milli: self.rate(base, NetworkRaises::Operations, bps.0).to_string() };
         let millionths = |raises| small(self.factor(raises).times(&Ratio::whole(1_000_000u32)).floor());
         let growing = |item: &str, effects: &[NetworkEffect], own: Option<&[u64]>, skill: Option<&str>| {
@@ -998,18 +1124,159 @@ impl<'a> Networks<'a> {
             Ok(OutpostOutput { climbed: o.climbed, factor: small(self.grown_by(o))?, item: o.item.clone(), points: leads.iter().copied().flatten().map(|e| small(led(e, o))).collect::<Result<_, _>>()?, seconds: self.soonest(i, &work) })
         }).collect::<Result<Vec<_>, Fault>>()).transpose()?;
         Ok(NetworksOutput {
-            companions, outposts,
+            companions, outposts, universes: self.rules.universes.map(|u| self.sky(u, &base)),
             away: AwayOutput { rates: rates(&self.away_base(&base), (ONE, ONE)), seconds: self.allowance()? },
             growing: designs.collect::<Result<_, _>>()?,
             growing_skills: skills.collect::<Result<_, _>>()?,
             labs: self.slots(NetworkRaises::Labs)?,
             overclock: self.overclock()?,
             part_prices: millionths(NetworkRaises::PartPrices)?,
-            rates: rates(&base, on),
+            rates: rates(&present, on),
             research_time: millionths(NetworkRaises::ResearchTime)?,
             shares,
             tasks: TaskOutput { pay: millionths(NetworkRaises::TaskPay)?, slots: self.slots(NetworkRaises::TaskSlots)?, work: millionths(NetworkRaises::TaskWork)? },
         })
+    }
+
+    // MARK: Universes
+
+    fn universes(&self) -> Option<&Universes> {
+        self.s.universes.as_ref()
+    }
+    /// How many universes can run at once.
+    fn places(&self) -> usize {
+        self.rules.worlds.iter().filter(|&&steps| steps <= self.s.steps).count()
+    }
+    /// The lines of a star that are lit or whose universe runs.
+    fn taken(&self, star: &OpenStar) -> Vec<Line> {
+        let mut all: Vec<_> = star.lit.iter().filter_map(|l| self.rules.line(l)).collect();
+        all.extend(self.worlds.iter().filter(|w| w.star == star.star).map(|w| w.line).filter(|l| !star.lit.iter().any(|lit| self.rules.line(lit) == Some(*l))));
+        all
+    }
+    /// The star in which the next universe begins, with its taken lines and how many began there. The last value says whether
+    /// it has a free line.
+    // @spec ECO-UNI-007
+    fn aim(&self) -> Option<(u64, Vec<Line>, u64, bool)> {
+        let u = self.universes()?;
+        if self.places() == 0 {
+            return None;
+        }
+        let free = |taken: &[Line]| (0..LAWS).any(|a| (a + 1..LAWS).any(|b| self.grants(a) && self.grants(b) && !taken.contains(&(a, b))));
+        for star in &u.stars {
+            let taken = self.taken(star);
+            if free(&taken) {
+                return Some((star.star, taken, star.begun, true));
+            }
+            if taken.len() < LINES {
+                return Some((star.star, taken, star.begun, false));
+            }
+        }
+        Some((u.full + u.stars.len() as u64 + 1, vec![], 0, true))
+    }
+    /// Whether a law is open.
+    fn grants(&self, law: usize) -> bool {
+        self.rules.laws[law] <= self.s.steps
+    }
+    /// The next universe: what the player chose if it still can be, or the proposal.
+    // @spec ECO-UNI-005, ECO-UNI-006, ECO-UNI-008
+    fn coming(&self) -> Option<Coming> {
+        let (u, (star, taken, before, dark)) = (self.universes()?, self.aim()?);
+        let size = self.rules.amount_for(star, before)?;
+        if !dark {
+            let lit = &u.stars.iter().find(|s| s.star == star)?.lit;
+            let line = self.rules.line(lit.get((before as usize).checked_sub(taken.len())? % lit.len().max(1))?)?;
+            return Some(Coming { line, star, size });
+        }
+        let free = |a: usize, b: usize| a != b && self.grants(a) && self.grants(b) && !taken.contains(&(a.min(b), a.max(b)));
+        let chosen = u.next.as_ref().and_then(|n| self.rules.line(n)).filter(|&(a, b)| free(a, b));
+        let line = match chosen {
+            Some(line) => line,
+            None => {
+                let heart = u.heart.as_ref().filter(|_| star > 1).and_then(|h| self.rules.law(h));
+                // Of several with the same number the last one of a reversed list is the first in the catalog.
+                let law = (0..LAWS).rev().filter(|&a| (0..LAWS).any(|b| free(a, b))).max_by_key(|&a| (heart == Some(a), taken.iter().filter(|l| l.0 == a || l.1 == a).count()))?;
+                let other = (0..LAWS).find(|&b| free(law, b))?;
+                (law.min(other), law.max(other))
+            }
+        };
+        Some(Coming { line, star, size })
+    }
+    /// Whether a universe can begin now.
+    fn dawns(&self) -> bool {
+        self.universes().is_some_and(|u| u.begun > 0 || u.next.is_some()) && self.worlds.len() < self.places() && self.coming().is_some()
+    }
+    /// Begins a universe in every free place.
+    // @spec ECO-UNI-001, ECO-UNI-004, ECO-UNI-021
+    fn begin(&mut self) -> Result<(), Fault> {
+        while self.dawns() && let Some(Coming { line, star, size }) = self.coming() {
+            let rules = self.rules;
+            let Some(u) = &mut self.s.universes else { return Err(Fault::InvalidState) };
+            u.begun = tick(&[u.begun, 1])?;
+            u.next.take_if(|n| rules.line(n) == Some(line));
+            match u.stars.iter_mut().find(|s| s.star == star) {
+                Some(s) => s.begun = tick(&[s.begun, 1])?,
+                None => u.stars.push(OpenStar { begun: 1, lit: vec![], star }),
+            }
+            let number = u.begun;
+            self.worlds.push(World { line, number, star, size, done: BigUint::ZERO });
+            let effect = self.note(&format!("universe.{number}"), "universeStarted", "universe");
+            (effect.laws, effect.level) = (Some(rules.named(line)), Some(number));
+        }
+        Ok(())
+    }
+    /// Ends every universe that has what it needs, first begun first.
+    // @spec ECO-UNI-012, ECO-UNI-013, ECO-UNI-014, ECO-UNI-015
+    fn complete(&mut self) -> Result<(), Fault> {
+        let Some(rule) = self.rules.universes else { return Ok(()) };
+        while let Some(at) = self.worlds.iter().position(|w| w.done >= w.size) {
+            let (World { line, number, star, .. }, rules) = (self.worlds.remove(at), self.rules);
+            self.speed = rules.capped(&self.speed * if star == 1 { rule.gains.first } else { rule.gains.later });
+            let Some(u) = &mut self.s.universes else { return Err(Fault::InvalidState) };
+            u.done = tick(&[u.done, 1])?;
+            let i = u.stars.iter().position(|s| s.star == star).ok_or(Fault::InvalidState)?;
+            let (names, mut filled) = (rules.named(line), vec![]);
+            if !u.stars[i].lit.contains(&names) {
+                u.stars[i].lit.push(names.clone());
+                for law in &names {
+                    let full = u.stars[i].lit.iter().filter(|l| l.contains(law)).count() == OWN_LINES;
+                    let marks = if full { 1 + OWN_LINES as u64 } else { 1 };
+                    u.own(law).marks += marks;
+                    if full {
+                        filled.push(law.clone());
+                    }
+                }
+                u.laws.sort_by_key(|l| rules.law(&l.item));
+            }
+            let lines = u.stars[i].lit.len();
+            let last = lines == LINES;
+            if last {
+                u.stars.remove(i);
+                u.full += 1;
+                self.speed = rules.capped(&self.speed * rule.gains.full);
+                (self.s.rebuild, self.s.exchange, self.s.leader_change) = (true, Some(true), Some(true));
+            }
+            self.refresh();
+            let effect = self.note(&format!("universe.{number}"), "universeFinished", "universe");
+            (effect.laws, effect.level) = (Some(names), Some(lines as u64));
+            for law in filled {
+                self.note(&format!("star.{star}"), "lawFilled", &law);
+            }
+            if last {
+                self.note(&format!("star.{star}"), "starFilled", "star").level = Some(star);
+            }
+        }
+        Ok(())
+    }
+    /// What a quote says about universes.
+    // @spec ECO-UNI-023
+    fn sky(&self, rule: &UniverseRules, base: &Ratio) -> UniversesOutput {
+        let work = self.normal(base);
+        UniversesOutput {
+            gifts: rule.laws.iter().map(|l| Gift { factor: self.gives(l).times(&Ratio::whole(MILLION)).floor().to_string(), item: l.item.clone() }).collect(),
+            next: self.coming().map(|c| UniverseAhead { laws: self.rules.named(c.line), number: self.universes().map_or(0, |u| u.begun) + 1, size: c.size.to_string(), star: c.star }),
+            places: self.places() as u64,
+            running: self.worlds.iter().map(|w| UniverseNow { done: w.done.to_string(), laws: self.rules.named(w.line), number: w.number, seconds: until(&w.size, &w.done, &work), size: w.size.to_string(), star: w.star }).collect(),
+        }
     }
 
     // MARK: Prices
@@ -1234,7 +1501,7 @@ impl<'a> Networks<'a> {
         // The catalog has a length for every kind.
         let length = c.lengths.iter().find(|l| l.length == c.kinds[kind].length).ok_or(Fault::Malformed)?;
         let base = self.base();
-        let size = self.normal(&base) * length.seconds;
+        let size = self.rules.capped(self.normal(&base) * length.seconds);
         let pay = if c.kinds[kind].pays == Pays::LabTime {
             BigUint::from(length.seconds) * 1000u32 * length.lab_bps / ONE
         } else {
@@ -1243,13 +1510,16 @@ impl<'a> Networks<'a> {
             let more = match self.interval(NetworkRaises::AutoOverclock)? {
                 Some(every) => {
                     let on = self.overclock()?;
-                    alone.clone().times(&Ratio(BigUint::from(on.cycles_bps.saturating_sub(ONE)) * on.seconds.min(every), BigUint::from(ONE) * every))
+                    // @spec ECO-UNI-019
+                    let Ratio(over, under) = self.driven(Ratio(on.cycles_bps.into(), ONE.into()), true);
+                    let more = if over > under { over - &under } else { BigUint::ZERO };
+                    alone.clone().times(&Ratio(more * on.seconds.min(every), under * every))
                 }
                 None => Ratio::whole(0u32),
             };
             alone.plus(&more).times(&Ratio(BigUint::from(length.seconds) * length.cycles_bps, ONE.into())).floor()
         };
-        Ok(Offer { seconds: length.seconds, size, pay })
+        Ok(Offer { seconds: length.seconds, size, pay: self.rules.capped(pay) })
     }
     /// What a task pays with the bonuses of this moment, in thousandths. Lab time comes in whole seconds.
     // @spec ECO-TASK-008
@@ -1557,6 +1827,21 @@ impl<'a> Networks<'a> {
         self.refresh();
         Ok(())
     }
+    fn prefer(&mut self, line: Line) {
+        let named = self.rules.named(line);
+        if let Some(u) = &mut self.s.universes {
+            u.next = Some(named);
+        }
+    }
+    fn adore(&mut self, law: usize) -> Result<(), Fault> {
+        let rules = self.rules;
+        let (Some(u), Some(rule)) = (&mut self.s.universes, rules.universes) else { return Err(Fault::Malformed) };
+        u.own(&rule.laws[law].item).hearts += 1;
+        u.laws.sort_by_key(|l| rules.law(&l.item));
+        u.heart = Some(rule.laws[law].item.clone());
+        self.refresh();
+        Ok(())
+    }
     fn choose(&mut self, breakthrough: usize) -> Result<(), Fault> {
         let rule = &self.rules.catalog.breakthroughs[breakthrough];
         self.s.breakthroughs.push(bank(&rule.item, &rule.effects));
@@ -1618,7 +1903,7 @@ impl<'a> Networks<'a> {
     // @spec ECO-LINK-002, ECO-CHAL-008, ECO-STAGE-014
     fn arrive(&mut self, stage: &NetworkStage) -> Result<(), Fault> {
         self.emit(&stage.feature, "unlock", &stage.feature, None, 1);
-        self.speed *= stage.speed;
+        self.speed = self.rules.capped(&self.speed * stage.speed);
         self.price_level *= stage.prices;
         self.books.cycles *= stage.prices;
         self.books.check()?;
@@ -1831,6 +2116,39 @@ fn share(points: BigUint) -> Ratio {
 fn led(effect: &NetworkEffect, post: &Outpost) -> BigUint {
     BigUint::from(effect.bonus) * (post.climbed + 1)
 }
+impl Universes {
+    /// What the player has of a law, from the first mark or heart on.
+    fn own(&mut self, law: &str) -> &mut OwnedLaw {
+        let at = self.laws.iter().position(|l| l.item == law).unwrap_or_else(|| {
+            self.laws.push(OwnedLaw { hearts: 0, item: law.into(), marks: 0 });
+            self.laws.len() - 1
+        });
+        &mut self.laws[at]
+    }
+}
+/// Checks the universes of a state and takes those that run.
+fn settled_universes(rules: &Rules, u: &mut Universes) -> Result<Vec<World>, Fault> {
+    // A line is written in the order of the catalog, so it has one form only.
+    let line = |laws: &Vec<String>| rules.line(laws).filter(|&l| rules.named(l) == *laws).ok_or(Fault::InvalidState);
+    let twice = |all: &[Line]| all.iter().enumerate().any(|(i, l)| all[..i].contains(l));
+    for (i, star) in u.stars.iter().enumerate() {
+        let lit = star.lit.iter().map(line).collect::<Result<Vec<_>, _>>()?;
+        if twice(&lit) || lit.len() >= LINES || star.star == 0 || star.begun > MAX_INTEGER || star.begun < lit.len() as u64 || u.stars[..i].iter().any(|s| s.star >= star.star) {
+            return Err(Fault::InvalidState);
+        }
+    }
+    u.next.iter().try_for_each(|n| line(n).map(|_| ()))?;
+    let hearts = u.laws.iter().try_fold(0u64, |sum, l| sum.checked_add(l.hearts));
+    let known = u.laws.iter().enumerate().all(|(i, l)| l.marks <= MAX_INTEGER && rules.law(&l.item).is_some() && !u.laws[..i].iter().any(|o| o.item == l.item)) && u.heart.iter().all(|h| rules.law(h).is_some());
+    if !known || [u.begun, u.done, u.full].iter().any(|&n| n > MAX_INTEGER) || hearts.is_none_or(|n| n > u.full) {
+        return Err(Fault::InvalidState);
+    }
+    let worlds = std::mem::take(&mut u.running).into_iter().map(|w| Ok(World { line: line(&w.laws)?, number: w.number, star: w.star, size: rules.amount(&w.size)?, done: rules.amount(&w.done)? })).collect::<Result<Vec<_>, Fault>>()?;
+    if worlds.iter().enumerate().any(|(i, w)| w.number == 0 || w.number > u.begun || w.done >= w.size || !u.stars.iter().any(|s| s.star == w.star) || worlds[..i].iter().any(|o| o.number >= w.number)) {
+        return Err(Fault::InvalidState);
+    }
+    Ok(worlds)
+}
 /// Something owned, with the bonuses that the catalog gives it now.
 fn bank(item: &str, effects: &[NetworkEffect]) -> Banked {
     Banked { bonuses: effects.iter().map(|e| e.bonus).collect(), item: item.into() }
@@ -1911,12 +2229,22 @@ impl Machine for Networks<'_> {
                 let rule = &c.breakthroughs[*i];
                 return if self.s.breakthroughs.iter().any(|b| b.item == rule.item) {
                     Some("maxLevel")
-                } else if self.s.challenges_done.len() > self.s.breakthroughs.len() && self.s.challenges_done.contains(&rule.from) {
+                } else if self.s.challenges_done.len() as u64 + self.universes().map_or(0, |u| u.full) > self.s.breakthroughs.len() as u64 && self.s.challenges_done.contains(&rule.from) {
                     None
                 } else {
                     Some("locked")
                 };
             }
+            // @spec ECO-UNI-003
+            Action::ChooseUniverse(line, number) => {
+                let begun = self.universes().map_or(0, |u| u.begun);
+                return match self.aim() {
+                    Some((_, taken, _, dark)) if *number == begun + 1 && self.grants(line.0) && self.grants(line.1) && (dark || taken.contains(line)) => taken.contains(line).then_some("maxLevel"),
+                    _ => Some("locked"),
+                };
+            }
+            // @spec ECO-UNI-016
+            Action::ChooseHeart(_) => return if self.universes().is_some_and(|u| u.laws.iter().map(|l| l.hearts).sum::<u64>() < u.full) { None } else { Some("locked") },
             Action::Learn { skill, quoted } => {
                 return if self.knows(*skill) {
                     Some("maxLevel")
@@ -2001,6 +2329,9 @@ impl Machine for Networks<'_> {
                 }
             }
         }
+        if works && self.dawns() {
+            stop(1);
+        }
         // A Challenge that waits for the one before it starts on the next tick.
         if self.waiting().is_some() {
             stop(1);
@@ -2009,6 +2340,12 @@ impl Machine for Networks<'_> {
             for t in &self.tasks {
                 let rate = t.least().max(pace.work.clone());
                 if let Some(seconds) = if t.done < t.size { until(&t.size, &t.done, &rate) } else { Some(1) } {
+                    stop(seconds);
+                }
+            }
+            // Only what is certain stops the clock: a universe never ends before its amount is reached.
+            for w in self.worlds.iter().filter(|_| works) {
+                if let Some(seconds) = until(&w.size, &w.done, &pace.trial) {
                     stop(seconds);
                 }
             }
@@ -2033,6 +2370,10 @@ impl Machine for Networks<'_> {
             self.books.earn(&pace.operations, &pace.cycles, span)?;
             for t in &mut self.tasks {
                 t.done += t.least().max(pace.work.clone()) * span;
+            }
+            // @spec ECO-UNI-011
+            for w in self.worlds.iter_mut().filter(|_| works) {
+                w.done += &pace.trial * span;
             }
             if let Some(t) = &mut self.trial {
                 t.done += pace.trial * span;
@@ -2068,6 +2409,7 @@ impl Machine for Networks<'_> {
                 }
             }
             self.rise()?;
+            self.complete()?;
         }
         self.stages(false, !ended)?;
         self.shorten();
@@ -2083,6 +2425,9 @@ impl Machine for Networks<'_> {
         }
         if away && paid {
             self.automate()?;
+        }
+        if works && self.s.away.as_ref().is_none_or(|a| a.used < a.allowance) {
+            self.begin()?;
         }
         Ok(span)
     }
@@ -2156,6 +2501,11 @@ impl Machine for Networks<'_> {
                 self.change(|m| m.choose(i))?;
                 self.note(id, "breakthroughChosen", &c.breakthroughs[i].item);
             }
+            Action::ChooseUniverse(line, _) => self.prefer(line),
+            Action::ChooseHeart(law) => {
+                self.change(|m| m.adore(law))?;
+                self.note(id, "heartChosen", &c.universes.as_ref().map_or("", |u| &u.laws[law].item));
+            }
         }
         Ok(())
     }
@@ -2167,6 +2517,9 @@ impl Machine for Networks<'_> {
         self.s.tasks.running = self.tasks.into_iter().map(|t| RunningTask {
             companion: t.companion, done: t.done.to_string(), item: self.rules.catalog.tasks.kinds[t.kind].item.clone(), pay: t.pay.to_string(), push: t.push, seconds: t.seconds, size: t.size.to_string(), start_id: t.start_id,
         }).collect();
+        if let Some(u) = &mut self.s.universes {
+            u.running = self.worlds.into_iter().map(|w| RunningUniverse { done: w.done.to_string(), laws: self.rules.named(w.line), number: w.number, size: w.size.to_string(), star: w.star }).collect();
+        }
         self.s.challenge = self.trial.map(|t| RunningChallenge { done: t.done.to_string(), goal: t.goal.to_string(), item: t.item });
         (self.s, self.books.effects)
     }
@@ -2252,8 +2605,12 @@ pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<
                 (start.companions, start.pairs, start.exchange) = (Some(vec![]), Some(vec![]), Some(false));
             }
             // @spec ECO-MOVE-047, ECO-MOVE-048
-            if wakes && rules.outposts.is_some() {
+            if wakes && start.state_version < 8 && rules.outposts.is_some() {
                 (start.outposts, start.leader_change, start.spare_seconds) = (Some(vec![]), Some(false), Some(0));
+            }
+            // @spec ECO-MOVE-050, ECO-MOVE-051
+            if wakes && rules.universes.is_some() {
+                start.universes = Some(nothing_yet());
             }
             if settles || wakes {
                 start.state_version = catalog.state_version;
@@ -2348,11 +2705,19 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
             price = None;
             machine.change(|m| m.choose(i))?;
         }
+        Action::ChooseUniverse(line, _) => {
+            price = None;
+            machine.prefer(line);
+        }
+        Action::ChooseHeart(law) => {
+            price = None;
+            machine.change(|m| m.adore(law))?;
+        }
         _ => {
             let fresh = machine.overclock()?;
             machine.boost(fresh, "")?;
         }
     }
-    let NetworksOutput { away, companions, growing, growing_skills, labs, outposts, overclock, part_prices, rates, research_time, shares, tasks } = machine.output()?;
-    Ok(NetworksQuoted::Allowed { allowed: true, away, back, companions, growing, growing_skills, insights, labs, most, outposts, overclock, part_prices, present: Box::new(present), price, rates, research_time, seconds, shares, tasks })
+    let NetworksOutput { away, companions, growing, growing_skills, labs, outposts, overclock, part_prices, rates, research_time, shares, tasks, universes } = machine.output()?;
+    Ok(NetworksQuoted::Allowed { allowed: true, away, back, companions, growing, growing_skills, insights, labs, most, outposts, overclock, part_prices, present: Box::new(present), price, rates, research_time, seconds, shares, tasks, universes })
 }

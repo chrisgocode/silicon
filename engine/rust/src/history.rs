@@ -12,6 +12,8 @@ pub struct Books {
     pub effects: Vec<Effect>,
     /// The first milli-amount that has too many digits.
     limit: BigUint,
+    /// Whether a balance stays at the limit instead of ending the evaluation, as from rule 9 on.
+    pub stops: bool,
     ordinal: u64,
     intervals: u64,
 }
@@ -30,7 +32,7 @@ impl Books {
         let milli = |(whole, rest): (&str, u64)| amount_of(whole, digits).map(|w| w * 1000u32 + rest);
         Ok(Books {
             cycles: milli(cycles)?, operations: milli(operations)?, effects: vec![],
-            limit: BigUint::from(10u32).pow(digits as u32 + 3), ordinal: counted.ordinal, intervals: counted.intervals,
+            limit: BigUint::from(10u32).pow(digits as u32 + 3), stops: false, ordinal: counted.ordinal, intervals: counted.intervals,
         })
     }
     pub fn emit(&mut self, tick: u64, source: &str, kind: &str, target: &str, cost: Option<&BigUint>, level: u64) {
@@ -40,7 +42,7 @@ impl Books {
     /// An effect that has no level. The caller adds what else it says.
     pub fn note(&mut self, tick: u64, source: &str, kind: &str, target: &str) -> &mut Effect {
         self.effects.push(Effect {
-            bought: None, companion: None, cycles_back: None, cycles_delta: None, cycles_milli: None, insights: None, kind: kind.into(), lab_seconds: None, lessons: None, level: None, levels: None, ordinal: self.ordinal, outpost: None, owned: None, push: None,
+            bought: None, companion: None, cycles_back: None, cycles_delta: None, cycles_milli: None, insights: None, kind: kind.into(), lab_seconds: None, laws: None, lessons: None, level: None, levels: None, ordinal: self.ordinal, outpost: None, owned: None, push: None,
             source_id: source.into(), target_id: target.into(), tick,
         });
         self.ordinal += 1;
@@ -60,8 +62,15 @@ impl Books {
         self.cycles += cycles * span;
         self.check()
     }
-    // @spec ECO-NUM-004
-    pub fn check(&self) -> Result<(), Fault> {
+    // @spec ECO-NUM-004, ECO-NUM-009
+    pub fn check(&mut self) -> Result<(), Fault> {
+        if self.stops {
+            for balance in [&mut self.operations, &mut self.cycles] {
+                if *balance >= self.limit {
+                    *balance = &self.limit - 1u32;
+                }
+            }
+        }
         if self.operations >= self.limit || self.cycles >= self.limit { Err(Fault::NumericLimit) } else { Ok(()) }
     }
     pub fn count_interval(&mut self) {

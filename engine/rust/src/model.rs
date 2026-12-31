@@ -603,6 +603,72 @@ model! {
         /// The seconds of growth since the last climb.
         pub worked: u64,
     }
+    /// One of the six laws. A mark adds the bonus to its gift, and a heart multiplies it.
+    pub struct LawRule {
+        pub bonus: u64,
+        /// The step that opens it, unless it is there from the first universe on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        /// In basis points.
+        pub heart: u64,
+        pub item: String,
+        pub name: String,
+        pub raises: NetworkRaises,
+    }
+    /// The factors for production of a universe in the first star, of a full star and of a universe in a later one.
+    pub struct UniverseGains {
+        pub first: u64,
+        pub full: u64,
+        pub later: u64,
+    }
+    /// Amounts are a number and its zeros.
+    pub struct UniverseRules {
+        /// The factor from star to star after the last listed one.
+        pub after: (u64, u32),
+        /// The amounts of the first star, in the order in which universes begin.
+        pub first: Vec<(u64, u32)>,
+        pub gains: UniverseGains,
+        pub laws: Vec<LawRule>,
+        /// The steps that open the places in which universes run.
+        pub places: Vec<String>,
+        /// The amount of each universe of a later star as a share of the first one there.
+        pub shares: Vec<u64>,
+        /// The first amount of every later star.
+        pub stars: Vec<(u64, u32)>,
+    }
+    /// A universe that runs. Amount and progress are in thousandths.
+    pub struct RunningUniverse {
+        pub done: String,
+        pub laws: Vec<String>,
+        pub number: u64,
+        pub size: String,
+        pub star: u64,
+    }
+    /// A star that is not full, with its lit lines and how many universes began in it.
+    pub struct OpenStar {
+        pub begun: u64,
+        pub lit: Vec<Vec<String>>,
+        pub star: u64,
+    }
+    pub struct OwnedLaw {
+        pub hearts: u64,
+        pub item: String,
+        pub marks: u64,
+    }
+    pub struct Universes {
+        pub begun: u64,
+        pub done: u64,
+        pub full: u64,
+        /// The law that was chosen last as a heart.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub heart: Option<String>,
+        pub laws: Vec<OwnedLaw>,
+        /// The pair that the player chose for the next one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub next: Option<Vec<String>>,
+        pub running: Vec<RunningUniverse>,
+        pub stars: Vec<OpenStar>,
+    }
     /// Two companions that do one of two things together. A result costs Insights as a skill does.
     pub struct PairRule {
         pub companions: Vec<String>,
@@ -633,6 +699,9 @@ model! {
         pub designs: Vec<NetworkDesign>,
         pub earlier_goals: Vec<Milestone>,
         pub milestones: Vec<String>,
+        /// The zeros between two numbers that double a part after the last listed one, from rule 9 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub milestones_every: Option<u32>,
         pub minimum_build: u64,
         /// From rule 8 on.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -648,6 +717,9 @@ model! {
         pub state_version: u64,
         pub tasks: TaskRules,
         pub tree: Vec<NetworkBranch>,
+        /// From rule 9 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub universes: Option<UniverseRules>,
         pub upgrades: Vec<NetworkUpgrade>,
     }
     /// An owned design or a chosen Breakthrough with the bonus of each of its effects.
@@ -746,6 +818,9 @@ model! {
         pub supplies: String,
         pub tasks: Tasks,
         pub tick: u64,
+        /// From state 9 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub universes: Option<Universes>,
         pub unlocks: Vec<Unlock>,
         pub upgrades: Vec<Installed>,
     }
@@ -757,8 +832,13 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub item: Option<String>,
         pub kind: String,
+        /// A pair of laws and the number of the universe that it is for.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub laws: Option<Vec<String>>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub levels: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub number: Option<u64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub on: Option<bool>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -831,6 +911,9 @@ model! {
         /// Paid by a task.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub lab_seconds: Option<u64>,
+        /// The laws of a universe.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub laws: Option<Vec<String>>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub lessons: Option<u64>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1174,6 +1257,8 @@ pub enum NetworkRaises {
     Companions,
     /// Only for Breakthroughs of rule 8.
     Outposts,
+    /// Only for laws of rule 9: what the machine makes while Overclock runs.
+    Boosted,
 }
 /// Each word of rule 3 beside the same one of rule 5.
 const SAME: [(Effects, NetworkRaises); 14] = [
@@ -1231,6 +1316,38 @@ pub struct OutpostOutput {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seconds: Option<u64>,
 }
+/// The gift of a law in millionths. No whole number would hold it for long.
+#[derive(Serialize)]
+pub struct Gift {
+    pub factor: String,
+    pub item: String,
+}
+#[derive(Serialize)]
+pub struct UniverseAhead {
+    pub laws: Vec<String>,
+    pub number: u64,
+    pub size: String,
+    pub star: u64,
+}
+/// A running universe and the seconds until it is done without Overclock.
+#[derive(Serialize)]
+pub struct UniverseNow {
+    pub done: String,
+    pub laws: Vec<String>,
+    pub number: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    pub size: String,
+    pub star: u64,
+}
+#[derive(Serialize)]
+pub struct UniversesOutput {
+    pub gifts: Vec<Gift>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<UniverseAhead>,
+    pub places: u64,
+    pub running: Vec<UniverseNow>,
+}
 /// Everything a rule 5 machine does, as numbers a screen can show.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1250,6 +1367,8 @@ pub struct NetworksOutput {
     pub research_time: u64,
     pub shares: Vec<NetworkShare>,
     pub tasks: TaskOutput,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub universes: Option<UniversesOutput>,
 }
 #[derive(Serialize)]
 #[serde(untagged, rename_all_fields = "camelCase")]
@@ -1282,6 +1401,8 @@ pub enum NetworksQuoted {
         seconds: Option<u64>,
         shares: Vec<NetworkShare>,
         tasks: TaskOutput,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        universes: Option<UniversesOutput>,
     },
     /// What a task would be. A reason says that no slot is free for it now.
     Task {
