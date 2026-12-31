@@ -1,10 +1,10 @@
 # Infinite · Phase 1 review
 
-**Status: waiting for your decision.** This phase changes the [high-level design](high-level-design.md#the-infinite-era) only. No requirement, rule, server or app code has changed. The [pictures](ideas/universes.html) show the pages, and the [study](ideas/universes-study.md) has the research.
+**Status: approved on 31 December 2026, with one change: universes grow with Operations and not by hours.** This phase changes the [high-level design](high-level-design.md#the-infinite-era) only. No requirement, rule, server or app code has changed. The [pictures](ideas/universes.html) show the pages, and the [study](ideas/universes-study.md) has the research.
 
 ## The idea
 
-**Your machine starts small worlds of its own. Each has a people, takes a day from dust to its first computer, and makes your machine much stronger for good.**
+**Your machine starts small worlds of its own. Each has a people, grows with your Operations from dust to its first computer, and makes your machine much stronger for good.**
 
 You choose two of six laws for each world, for example Two suns and Many moons. The laws are the points of a star, and each finished world lights the line between its two. The star has 15 lines.
 
@@ -21,6 +21,7 @@ New upgrades, designs, research and jobs come with every stage, as before.
 ## What you decide
 
 - **Which world comes next.** Each law strengthens one thing, such as Cycles, Overclock or companions. All five lines of a law double that, so the order matters.
+- **The heart of every full star:** one law whose gift becomes stronger for good. A full star is a large step for the whole machine.
 - **Your last Breakthroughs,** and one free swap with every full star.
 
 You start only the first universe. After that the next one begins by itself. It costs nothing and cannot fail.
@@ -32,10 +33,13 @@ At the last step the picture zooms out and does not stop. Your whole game become
 ## What is not known yet
 
 - **All strengths and the length are estimates.** Phase 5 measures them with the real engine.
-- **The hardest target:** somebody who has waited 120 days should still have at least three days of this era left, and purchases must stay strong. If both do not fit, the purchases come first.
-- **After the ending the 10% rule needs another form,** because no last stage is left to delay. From the third star on it asks: if one of seven universes gave nothing, would the machine need at least 10% longer to the same strength? Small models say yes at a doubling.
+- **The amounts have to be tuned very exactly.** An error of one percent shows within months. They are measured for years ahead, and an update can correct them.
+- **Somebody who has played for months before this update** flies through the first universes. The game is not public yet, so this meets almost nobody.
+- **After the ending the 10% rule needs another form,** because no last stage is left to delay. A star takes its place: without the hearts, or without the lines of one star, the next one must take at least 10% longer.
 
-## Questions
+## Decided on 31 December 2026
+
+All five as recommended. The owner added: Operations instead of hours, and a permanent choice with every full star.
 
 1. **Is the idea right: small worlds with two laws, drawn as a star?** Recommended: yes. You see at a glance what is done and what is open, and 15 worlds come from six simple laws.
 2. **Eight to eleven days, then an ending, and the game goes on?** Recommended: yes. A real ending is worth more than a last stage that only gets slower.

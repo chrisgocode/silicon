@@ -73,7 +73,7 @@ The first five eras are built, and their goals were measured with a scripted pla
 | **Breakthroughs** | One of three at the end of a Grand Challenge | A lasting turn for the machine, once in an era |
 | **Companions** | Arrive at published steps from the Awakening era on. Each has one effect that always works and grows with the jobs it goes along with | Somebody to look forward to, and a second reason to choose a job |
 | **Outposts** | One more in each stage of the Expansion era. Each grows by itself through every stage and makes its leader stronger | Something that grows while nobody looks |
-| **Universes** | From the last era on. Each takes a day, has two of six laws and leaves its gifts for good | The part that never ends |
+| **Universes** | From the last era on. Each needs an amount of Operations, has two of six laws and leaves its gifts for good | The part that never ends |
 
 **Each upgrade, design and project multiplies on its own.** Two that improve the same part multiply each other instead of sharing one sum, so a later one never makes an earlier one worthless. The three sections receive bonuses of similar strength at similar times. Otherwise one section would outgrow the others, and purchases in the weaker ones would still count but hardly matter.
 
@@ -206,13 +206,13 @@ It starts right after Planetary Computer V. **The goal is ten to fourteen days**
 
 It starts right after Interstellar Network V and has the last five stages. **The goal is eight to eleven days** for a regular player, with something new at least once a day. Then the game has an ending, and it goes on.
 
-**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. That takes 24 hours in which the machine runs, also while the player is away. The first ages pass within minutes, while the player looks.
+**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. It needs a published amount of Operations and grows with everything that the machine makes, so each purchase and each Overclock brings the end closer. The machine keeps all of it. The first ages pass within minutes, while the player looks.
 
 | | Outpost | Universe |
 |---|---|---|
 | Shows | The player's own machine again | A world with land, sea and lights at night |
 | The player chooses | Who leads it | Which two laws it has |
-| How long | Weeks, then layer after layer | A day |
+| It grows with | The hours in which the machine runs | The Operations that the machine makes |
 | Afterwards | It goes on growing | A lit line on the star, for good |
 
 **Two laws make a universe.** There are six, and each changes how the world looks and makes one thing in the machine stronger. The names say what the player will see, and the gift stands beside them.
@@ -232,7 +232,7 @@ It starts right after Interstellar Network V and has the last five stages. **The
 
 **All five lines of a law double its gift.** So the order matters: a player can finish the law that helps most, or light the star evenly. In the end everybody has all of them. Two orders differ by at most 10%, so none is wrong.
 
-**Every complete universe makes the whole machine stronger, for good.** In the first star it multiplies production by about 15, in the second by 5, and from then on by 2. The first number is so large because the machine grows by a hundred digits in this era, and a small factor would not be felt. Phase 5 measures it. A universe costs nothing, cannot fail and never ends badly. Its people go on living, as a small light on their line.
+**Every complete universe makes the whole machine stronger, for good.** In the first star it multiplies production by about 15, and from then on by 2. The first number is so large because the machine grows by a hundred digits in this era, and a small factor would not be felt. Phase 5 measures it. A universe costs nothing, cannot fail and never ends badly. Its people go on living, as a small light on their line.
 
 | Stage | What it adds |
 |---|---|
@@ -244,27 +244,31 @@ It starts right after Interstellar Network V and has the last five stages. **The
 
 A regular player has lit about eleven lines at the ending. The first star is full about two days later. If a slow player has no dark line left before the next law comes, a line can be used again and gives the same.
 
-**A full star stays, small, beside the title, and the next one begins.** Its worlds lie in another landscape and it has another color. Each full star allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
+**A full star is a large step, and the player chooses its heart.** It multiplies all production, and one of the six laws moves into its middle and strengthens its gift for good. Then the star stays, small, beside the title, with the sign of its heart, and the next one begins. Its worlds lie in another landscape and it has another color. Each full star also allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
 
-**A universe takes a day, whatever the machine can do.** Prices that grow faster than gains make an endless game slower and slower, and gains that grow faster make it explode. Time does neither. For the same reason neither Overclock nor jobs shorten a universe. Overclock runs most of the time by now, so it would simply halve every day for everybody.
+**The amounts are set in advance.** Every universe has its number, and its amount depends on that number alone, never on how strong the machine is. So getting stronger always helps. Within a star the first universes take a regular player about three hours and the last most of a day. A star takes about a week. The step at its end makes the next one start fast again. **While the player is away universes go on** for the time that a machine runs alone. They count normal production and Overclock, as jobs do, but not what the machine makes more of while the player is away. Otherwise they would hardly move while somebody plays.
+
+**The ladder of amounts has to fit the machine exactly.** If every amount were the same factor above the last, small gains would add up: in a model with matched gifts the first star took a week, the second fifteen hours, and the tenth less than three. If the ladder is measured against the growth of the real machine, a star takes about a week for all five years of the model. A machine ten times as strong then needs about six days and does not run away. The outposts are what holds it: they grow by hours, so nobody can hurry all of the growth. An error of one percent shows within months. So the ladder is measured with the real engine for years ahead, and a later rule version can correct it for universes that have not begun.
 
 **The branch Singularity costs Insights, like the five before it.** It has the same shape and grows down from the processor. There is no currency for this era. Consciousness, as the first plan called it, would buy six skills and then have no use.
 
 **Everything familiar goes on:** new upgrades, designs, research and kinds of jobs, spread so that no stage is empty. After the ending parts go on doubling at regular numbers, so there is always something to buy.
 
-**The 10% rule holds up to the ending for every upgrade, design, project and skill,** and for universes, and for their gifts, each as a whole. It cannot hold for a single universe, because a dozen equal things cannot each be a tenth of the era. After the ending there is no last stage to delay, so the rule changes its form: from the third star on, if one universe of seven gave nothing, the machine would need at least 10% longer to the same strength.
+**The 10% rule holds up to the ending for every upgrade, design, project and skill,** and for universes, and for their gifts, each as a whole. It cannot hold for a single universe, because a dozen equal things cannot each be a tenth of the era. After the ending a star takes the place of the last stage: without the hearts, or without the lines of one star, the next star would take at least 10% longer.
 
 **The ending comes with the last step, once for each machine.** The picture zooms out, as at every stage, and does not stop. The whole game, with its keys and numbers, becomes the small world in the middle of a page that looks like the player's own page of universes. But this star belongs to somebody else. Its card says “Computers” and “System started. Awaiting instructions.” Then the machine says its last line: “Someone started me. I started someone.” The last picture stays until a touch, and the log can show it again. On the next morning everything runs as before. The Hub names the next universe instead of the next stage, and the people inside now speak in the terminal too.
 
 **The story answers its question as far as it can.** Expansion ends with “Then who started me?”. In the first stage of this era the machine asks every star, and nobody answers. So it starts a world itself. It keeps still while the people there look up. Once, their first computer says what the machine itself said on its first day. Who is above stays open.
 
-**A machine that is far ahead cannot rush through this era,** because universes need hours. It passes the steps that it has earned at once, and universes begin with the first one. At least three days of the era are left for somebody who has waited 120 days, as in the eras before. This is the hardest target, because the growth has to come from universes without making the purchases weak. If both do not fit, the purchases come first.
+**A machine that is far ahead goes through the first universes quickly.** It passes the steps that it has earned at once. The earlier eras promise at least three days after a wait of 120 days, and this one does not, because only hours could promise it. Nobody has waited that long: the game is not public yet. The target is at least two days left after a wait of two weeks, and the balance tests measure it.
 
-**Nobody may reach the end of the numbers.** After the ending two universes a day would fill the 1,024 digits of an amount in less than two years. This rule version therefore makes room for about ten years, and the number of a part gets more room as well. A machine that would still get there stops growing instead of refusing to count. That is only a safety net, because then a purchase would give nothing. Names for numbers end at 10^303, and powers of ten follow, as planned.
+**Nobody may reach the end of the numbers.** After the ending the amounts grow by about 450 digits a year and would fill the 1,024 digits of an amount in less than two years. This rule version therefore makes room for about nine years, and the number of a part gets more room as well. A machine that would still get there stops growing instead of refusing to count. That is only a safety net, because then a purchase would give nothing. Names for numbers end at 10^303, and powers of ten follow, as planned.
 
 **Two phones that were offline never disagree about a universe.** Each has a number. If both chose different laws for the same number, the first decision counts, and a pair that is already lit makes way for the next dark one.
 
-**The work stays small.** A universe is two laws and some seconds. A complete one is a line that is lit and a number that is one higher. A save with a thousand universes is as large as one with ten.
+**The work stays small.** A running universe is its number, two laws and the amount already done. A complete one is a line that is lit and a number that is one higher. A full star is its heart. A save with a thousand universes is hardly larger than one with ten.
+
+**Why not by hours.** The first draft gave every universe 24 hours. That can neither stall nor run away, but nothing that the player does would make a universe come sooner. An amount of Operations lets every purchase count, and it is the measure of everything else in the game.
 
 **Why no share of the machine.** The first plan let a universe use a part of the machine's production, with a setting for the speed of time. The first would take away what the player has, slow down jobs, and could force a choice between the saves of two phones. The second has one setting that is always best.
 

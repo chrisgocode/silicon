@@ -37,9 +37,21 @@ Small models, most of them without the engine:
 | Price grows 15%, gain 10%, as in most idle games | 1, 1.4, 2.3, 5.4 and 17 days |
 | The pace of Expansion, forever | Always 12 hours, but the digits are full on day 82 |
 | Every universe adds the same amount | Always a day, but the hundredth is worth 1% |
-| **Fixed hours, and each doubles the machine** | **Always a day, and each is worth as much as all before** |
+| Fixed hours, and each doubles the machine | Always a day, and each is worth as much as all before |
 
 If one of seven universes gave nothing, reaching the same strength took 7% longer at a factor of 1.25, 9% at 1.5 and 11% at 2.
+
+**Hours were taken first and given up again.** The owner prefers Operations, as in Orbivore's endless part, so that getting stronger brings a universe closer. A second model looked at five years of it. Tenfold strength gives 1.6 digits of Operations, and the machine also grows by itself through its outposts, both as measured with the engine.
+
+| Ladder of amounts | Days for star 1, 2, 5, 10, 50 and 100 |
+|---|---|
+| The same factor every time | 7.5, 0.6, 0.2, 0.1, 0.02, 0.01 |
+| 5% steeper | 7.5, 1.0, 0.7, 0.9, 5.9, 65 |
+| **Measured against the machine** | **7.5 throughout** |
+| Measured, machine ten times as strong | 5.6, then 6.3 throughout |
+| Measured, gifts 1% too strong | 7.4, 7.3, 6.9, 6.3, 2.8, 0.7 |
+| Measured, gifts 1% too weak | 7.6, 7.7, 8.2, 8.9, 17, more than five years in all |
+| Measured, gifts 0.1% off | 7.4 to 7.6 after ten stars, 6.3 to 8.9 after a hundred |
 
 ## The length of the era
 
@@ -51,7 +63,7 @@ A trial with the real engine: five invented stages, 26 purchases, no universes, 
 | 9 days | 25.9 hours |
 | 10 days | 31.9 hours |
 
-**Somebody who has waited 120 days** had 0.3 days of the era left with purchases alone, and 3.2 with strong stand-ins that grow by hours. So the target of at least three days needs universes that carry a large part of the growth.
+**Somebody who has waited 120 days** had 0.3 days of the era left with purchases alone, and 3.2 with strong stand-ins that grow by hours. With Operations nothing can hold such a machine back, so that target was given up for this era.
 
 ## What the critics changed
 
@@ -70,6 +82,6 @@ A trial with the real engine: five invented stages, 26 purchases, no universes, 
 |---|---|---|
 | Size of a list of rules when it is published | 64 KiB, about 400 bytes free | Must be raised first |
 | Number of one part | 10^120 | The trials reach 10^103 to 10^133 |
-| Digits of an amount | 1,024, then the engine refuses to count | Full in less than two years at two universes a day. Room for about ten years, and then it stops growing instead |
+| Digits of an amount | 1,024, then the engine refuses to count | Full in less than two years. Room for about nine years, and then it stops growing instead |
 | Factors that are sent as numbers | Up to 2^53 | Universes need text |
 | Copies of old saves on the server | Never cleaned up | About 3.6 years until a player's space is 90% full, also without this era |
