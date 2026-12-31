@@ -67,6 +67,25 @@ import XCTest
         XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), ids.filter { $0 != "plan.row.lowPower" })
     }
 
+    // Processor opens a second project, and only Computer opens plans with several.
+    // @spec CLI-UI-044, CLI-LAB-010, CLI-LAB-013
+    func testBeforeComputerOneProjectIsChosenAndSaved() {
+        let app = scenario("planForOneProject")
+        app.go("tab.lab", "plan.edit")
+        app.show("plan.only.parallelism", "plan.only.lithography")
+        XCTAssertTrue(app.element("plan.only.parallelism").isSelected)
+        app.go("plan.only.lithography")
+        XCTAssertTrue(app.element("plan.only.lithography").isSelected)
+        XCTAssertFalse(app.element("plan.only.parallelism").isSelected)
+        app.go("plan.save")
+        app.show("plan.edit")
+        app.absent("plan.error")
+        app.says("plan.summary", "Lithography")
+        app.go("plan.edit", "plan.off")
+        app.show("plan.edit")
+        app.says("plan.summary", "off")
+    }
+
     // @spec CLI-EDIT-001, CLI-EDIT-002, CLI-EDIT-004, CLI-EDIT-006, CLI-EDIT-007, CLI-EDIT-009, CLI-EDIT-019, CLI-EDIT-024, CLI-EDIT-027
     func testAPlanThatCannotBeSavedStaysOpenAsItWas() {
         let app = scenario("planWriteFails")

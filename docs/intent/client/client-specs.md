@@ -257,6 +257,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-LAB-010**: When a player selects Plan, Lab shall open the applicable editor under CLI-UI-023 or CLI-UI-044.
 - [x] **CLI-LAB-011**: When editing a multi-project plan, the app shall offer keys to move a project earlier, move it later or remove it.
 - [x] **CLI-LAB-012**: When a new eligible project opens, the app shall leave the saved plan unchanged until explicitly edited.
+- [x] **CLI-LAB-013**: While a plan can hold only one project, the plan editor shall start with the cheapest open project unless a plan is set, show every open project as a choice of one, and put the touched project in place of the chosen one.
 
 ## Skill selection and availability
 

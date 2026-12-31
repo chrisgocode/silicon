@@ -308,3 +308,27 @@ private func fifth(_ s: MachineState) -> MachineState {
         #expect(now.screen.state.networks?.cores == p.save.state.networks?.cores && now.screen.status == .synced && p.contractProblems.isEmpty)
     }
 }
+
+@MainActor @Suite(.timeLimit(.minutes(1))) struct PlansBeforeComputer {
+    // Pins: before the stage for plans with several projects a plan holds one open project (ECO-PLAN-008).
+    // @spec CLI-UI-044, CLI-LAB-013
+    @Test(arguments: [("register", ["parallelism"]), ("processor", ["parallelism", "lithography"])]) func whatTheEditorProposesCanBeSaved(stage: String, open: [String]) async throws {
+        let (_, g) = try await Phone.networker(networked(stage, 1, endless) { $0.skills = masters("labs"); $0.networks!.tasks.auto = false }, endless)
+        let plan = try #require(g.screen.panel.plan), projects = g.screen.panel.projects
+        #expect(projects.map(\.feature) == open && !plan.several && !plan.locked && plan.order.isEmpty)
+        var draft = PlanDraft(plan, projects, ceiling: "9000000000")
+        #expect(draft.order == ["parallelism"], "the cheapest one")
+        if open.count > 1 {
+            // This is what the editor proposed before.
+            #expect(await g.tap(.plan(order: open, ceiling: draft.ceiling)) == .refused("This is not unlocked yet."))
+            draft.choose(open[1])
+        }
+        #expect(await g.tap(draft.tap) == .saved && g.screen.state.plan?.order == [open.last!])
+        #expect(try PlanDraft(#require(g.screen.panel.plan), projects, ceiling: "1") == draft, "it opens again as it was saved")
+    }
+    // @spec CLI-UI-023
+    @Test func fromComputerOnItProposesEverythingOpen() async throws {
+        let (_, g) = try await Phone.networker(networked("computer", 1, endless) { $0.skills = masters("labs") }, endless), draft = PlanDraft(g.screen.panel.plan, g.screen.panel.projects, ceiling: "9000000000")
+        #expect(draft.order == ["parallelism", "lithography", "lowPower"]); #expect(await g.tap(draft.tap) == .saved)
+    }
+}

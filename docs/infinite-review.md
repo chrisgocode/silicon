@@ -1,6 +1,6 @@
 # Infinite · Review
 
-**Status: built, tested and live on staging since 31 December 2026, waiting for your approval. TestFlight and the direct install are both build 30000036.** The [idea](infinite-phase-1-review.md) was approved on 31 December 2026. The audit, requirements, tests and code were done in one go, as agreed. With this era the game has an ending, and it goes on after it.
+**Status: built, tested and live on staging since 31 December 2026, waiting for your approval. TestFlight and the direct install are both build 30000037.** The [idea](infinite-phase-1-review.md) was approved on 31 December 2026. The audit, requirements, tests and code were done in one go, as agreed. With this era the game has an ending, and it goes on after it.
 
 ## What you get
 
@@ -49,6 +49,7 @@ Everything stays as it is, prices too. What you have already earned counts at on
 
 ## Mistakes found on the way
 
+- **Automatic research could not be saved at Processor,** found by the owner in build 30000036. Until Computer a plan holds one project, but the page put both open ones into it. Now one is chosen there. Fixed in build 30000037.
 - **The late game was slow to calculate.** One answer of the engine took three times as long as it has to. Every screen asks about 250, so buying late in the game gets quicker with this version.
 - **The app wrote a list of very long numbers again and again** for every screen. It is written once now.
 - **An arrow was missing in the pixel font** and would have appeared in another one. It says “to” now.
@@ -62,7 +63,7 @@ Everything stays as it is, prices too. What you have already earned counts at on
 | Rules | 1,515 tests. The engine and a separate calculator give the same result in random games |
 | Pace | 446 tests with scripted players, all on the final list or on parts of it that did not change afterwards |
 | Server | 1,512 tests |
-| The app's logic | 602 tests, 63 of them the same again with older rules |
+| The app's logic | 606 tests, 65 of them the same again with older rules |
 | The screens | All 97 screen tests in Xcode Cloud, build 30000035. The universe tests also on a small iPhone |
 | The app with the real server code | Two phones, a bad connection and three random games of 166 to 208 universes, past the ending. Both phones and the server agree |
 | Staging | The new rules are active. A trial save on `machines.4` moved to them and was deleted afterwards. Older apps ask for the update and can go on playing |

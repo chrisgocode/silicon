@@ -68,6 +68,15 @@ extension PlanPanel {
     }
 }
 extension PlanDraft {
+    /// Where the editor starts: at the plan that is set, or else at everything that a plan can hold now.
+    // @spec CLI-UI-044, CLI-LAB-013
+    init(_ plan: PlanPanel?, _ projects: [Research], ceiling: String) {
+        let open = projects.compactMap { p in p.price.map { (feature: p.feature, price: $0.exact) } }, cheapest = open.min { !Digits.atLeast($0.price, $1.price) }
+        self.init(order: plan?.order.isEmpty == false ? plan!.order : plan?.several == false ? cheapest.map { [$0.feature] } ?? [] : open.map(\.feature), ceiling: plan?.ceiling?.exact ?? ceiling)
+    }
+    /// The only project of a plan that can hold one.
+    // @spec CLI-LAB-013
+    mutating func choose(_ project: String) { order = [project] }
     // @spec CLI-UI-023, CLI-UI-024
     public mutating func add(_ project: String) { if !order.contains(project) { order.append(project) } }
     public mutating func remove(_ project: String) { order.removeAll { $0 == project } }

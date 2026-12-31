@@ -11,7 +11,7 @@ private struct StillClock: DeviceClock {
 extension Environment {
     public mutating func prepareJourney(_ name: String) throws {
         try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
-        if ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","planWriteFails","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
+        if ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","oneOpenSlowCommit","tiedJobs","planEligibilityChanges","planWriteFails","planForOneProject","ordersOffHourAway","duplicateNameFrozenClock","frozenOverclock","frozenServer","boardFits","threeInsights","adaServer","recoveredServerNewDevice","longBuild","twoEditedMatchesThenThirdAndDuplicate"].contains(name) { clock = StillClock() }
         if name.hasPrefix("changeDuringPress.") || name == "returnBoundary" { clock = StillClock() }
         if JourneyService.handles(name) {
             clock = StillClock()
@@ -31,7 +31,7 @@ extension Game {
     public func seedJourney(_ name: String) async throws {
         if name == "incompatibleBuild" { try await store.require(build:environment.build+1) }
         if let rules, let book = rules.catalog.growth {
-            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","swapEnds","swapTakenOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","orderWriteFails","planWriteFails"]
+            let server = ["powerCatalogRevisions","cappedReturnWithNewCopper","removeCopperOnReportLink","replaceSiblingDuringConfirmation","swapEnds","swapTakenOnConfirm","oneOpenSlowCommit","slowUploadThenSlowRestore","firstSwitchFailsThenSucceeds","signedInUnsentAccountWarning","longBuild","frozenOverclock","frozenServer","adaServer","recoveredServerNewDevice","boardFits","threeInsights","durationChangesOnPress","planEligibilityChanges","tiedJobs","ordersOffHourAway","orderWriteFails","planWriteFails","planForOneProject"]
             if server.contains(name) || name.hasPrefix("changeDuringPress.") {
                 try await seedMachine(store,book:book,name:name)
             }
@@ -253,9 +253,10 @@ extension Game {
     }
 
     private func seedMachine(_ store:Store, book:Growth, name:String) async throws {
-        let early = name == "threeInsights"
-        let stages = Array(book.stages.prefix { $0.feature != (early ? "processor" : "supercomputer") })
-        let ladder = book.ladder.prefix { $0.stage != (early ? "processor" : "server") || (!early && $0.number == 1 && $0.stage == "server") }
+        // The stage that is still to come.
+        let ahead = ["threeInsights": "processor", "planForOneProject": "computer"][name]
+        let stages = Array(book.stages.prefix { $0.feature != ahead ?? "supercomputer" })
+        let ladder = book.ladder.prefix { $0.stage != ahead ?? "server" || (ahead == nil && $0.number == 1 && $0.stage == "server") }
         try await store.change { r in
             var s = r.state
             s.steps = ladder.count
@@ -283,7 +284,7 @@ extension Game {
                 s.jobs = [.init(startId:"first",feature:"parallelism",level:5,dueTick:5,paid:"1",bonusBps:500),
                           .init(startId:"second",feature:"lithography",level:1,dueTick:5,paid:"1",bonusBps:500)]
             }
-            if ["planEligibilityChanges","planWriteFails"].contains(name) { s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == book.planSkill }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) } }
+            if ["planEligibilityChanges","planWriteFails","planForOneProject"].contains(name) { s.skills = book.tree.flatMap(\.places).joined().filter { $0.item == book.planSkill }.map { .init(item:$0.item,cost:$0.cost,bonuses:$0.effects.map(\.bonus)) } }
             if name == "longBuild" {
                 s.cores = 100; s.memory = 100
                 s.designs = book.goods.designs.filter { ["copper","bus","trench"].contains($0.item) }.map { .init(item:$0.item,bonus:$0.effects[0].bonus) }
