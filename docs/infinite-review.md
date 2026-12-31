@@ -1,6 +1,6 @@
 # Infinite · Review
 
-**Status: built, tested and live on staging since 31 December 2026, waiting for your approval. TestFlight and the direct install are both build 30000037.** The [idea](infinite-phase-1-review.md) was approved on 31 December 2026. The audit, requirements, tests and code were done in one go, as agreed. With this era the game has an ending, and it goes on after it.
+**Status: approved. Built, tested and live on staging since 31 December 2026. TestFlight and the direct install are both build 30000037.** The [idea](infinite-phase-1-review.md) was approved on 31 December 2026. The audit, requirements, tests and code were done in one go, as agreed. With this era the game has an ending, and it goes on after it.
 
 ## What you get
 
