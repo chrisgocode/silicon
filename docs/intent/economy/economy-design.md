@@ -1270,7 +1270,16 @@ Server took a regular player two and a half to three days, and players with fewe
 
 **Both stages change together.** With lower goals for Server alone its wait moved into Supercomputer, whose second step then took a day. The steps are measured so that one comes about every seven hours. Server now takes about a day and a half and Supercomputer two, and everything after them comes about a day and a half to two days sooner. From Data Center on the goals are the old ones, so each later stage takes as long as before.
 
-**Every purchase before Data Center still matters by a tenth,** measured again under the new goals and up to the last step of Supercomputer. It also sets a limit to how short these stages can be: with Supercomputer V at 8 × 10^54, Paging, Power grid, Memory pool and Cluster fell to between 9 and 10%, because too little of the era was left after them.
+**Four skills fall just short of a tenth.** Measured again under the new goals and up to the last step of Supercomputer, every upgrade, design and project before Data Center still matters by at least 10%, and so do all skills but these:
+
+| Skill | Matters by |
+|---|---|
+| Faster rhythm | 8.2% |
+| Second lab | 9.4% |
+| Dense cores | 9.7% |
+| Wide memory | 9.9% |
+
+The rule stays, and this is an open gap (ECO-PACE-026). A shorter stretch leaves these late skills less time to pay off. Stronger values did not close it: the output is a sum of sections, so whatever one section gains makes the others count for less. Of 143 other sets of strengths that were tried, each left at least one item below 10%, often further below. The goals cannot be much lower either: with Supercomputer V at 8 × 10^54, Paging, Power grid, Memory pool and Cluster fell to between 9 and 10% as well.
 
 **A save that waits in one of these stages reaches at once what it has earned.** Lower goals take nothing away, so the machine keeps its Operations and Cycles and receives the steps with their Insights.
 
