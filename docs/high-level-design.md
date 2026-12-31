@@ -440,7 +440,7 @@ Each row names a future LID design owner. Access owns the public contract conven
 | **Economy** | Deterministic settlement, prices, progression, research, automation, workloads and grant effects | Defines one portable contract for the native app, Worker and simulator. Owns behavior when a timer or threshold is crossed |
 | **Content** | Versioned rules data, stable item IDs, compatibility policy, activation and rollback | D1 owns immutable publications. Bundles and optional caches distribute known versions |
 | **Seasons** | Eligibility, isolated competitive runs, scoring, closure, ranked rewards and published standings | Authoritative runs live in player objects. D1 owns season definitions, enrollment and finalized results |
-| **Ranking** | Joining and leaving, public names, the order by confirmed Operations and its published views | Reads what Machine confirms and never changes a save. D1 owns the entries. Pays nothing |
+| **Ranking** | Public names, who is shown, and the order by confirmed Operations | Reads what Machine confirms and never changes a save. D1 owns the entries. Pays nothing |
 | **Commerce** | Verified store transactions, reversals, account-bound benefits and fulfillment tracking | D1 enforces global purchase identity. Machine applies each verified grant once. Paid rights survive a choice of solo save |
 | **Operations** | Authorized support, audit, delivery retries, disaster recovery, observability and environment isolation | Admin actions go through the owning module. Recovery copies and telemetry cannot authorize a spend |
 
@@ -455,7 +455,7 @@ The public contract uses versioned HTTPS and JSON. The iOS app speaks only to th
 | Sync and action submission | An authenticated device retrieves its checkpoint, submits one action or resumes an interrupted history upload | Return confirmed position and decisions, or a recoverable conflict. A timeout can be retried safely |
 | Recovery | An authenticated owner inspects competing histories and resolves a divergence | Only the selected, validated history becomes current. A stale decision cannot overwrite newer progress |
 | Seasons | Players enter, act, inspect standings and obtain finalized rewards | Server timing and eligibility govern every competitive action. Published standings identify their freshness |
-| Ranking | A linked player joins, leaves, takes another suggested name or looks at a view. Guests can look | The place follows from the confirmed save. The app never sends a score. Each view names its age |
+| Ranking | A player looks at the list, takes another suggested name or hides | The place follows from the confirmed save. The app never sends a score |
 | Commerce | Devices submit store evidence and retrieve owned benefits. Apple delivers lifecycle notifications | Only verified evidence grants account benefits. Duplicate delivery cannot duplicate a grant |
 | Operations | Authorized staff publish balance versions, investigate progress, restore or compensate | Separate authorization, recorded reason, audit history and repeat-safe execution |
 
@@ -499,13 +499,15 @@ No network protocol can give two disconnected devices immediate knowledge of eac
 
 ### The ranking shows what the server has confirmed
 
-This binds **Ranking, Machine, Access and Client**. The ranking orders players by the Operations of their confirmed save. The server has replayed every decision in that save with its own engine and has bounded its time by its own clock, so the app never reports a score. This is weaker evidence than a season: the server cannot tell whether an offline tap was made by a hand. The ranking therefore pays nothing, and a season with prizes keeps its own machine.
+This binds **Ranking, Machine, Access and Client**. One list orders all players by the Operations of their confirmed save. The server has replayed every decision in that save with its own engine and has bounded its time by its own clock, so the app never reports a score. This is weaker evidence than a season: the server cannot tell whether an offline tap was made by a hand. The ranking therefore pays nothing, and a season with prizes keeps its own machine.
 
-**Two views.** *Same start* shows the 50 active players whose machines are closest in age to the player's own, ordered by Operations. *Everyone* shows the top 100 and the player's own place. Same start opens first. Operations gain about seven zeros a day, so a list of everyone mostly shows who began first: after a month, everything that a regular player does better than the slowest daily players is worth three to four days.
+**Everyone is in it from the first confirmed save**, guests included, without asking for it. The page shows the first three, the player's own place and who comes next, and leads to the first hundred. Operations gain about seven zeros a day, so this list mostly shows who began first. The owner chose one list for everyone over groups of the same age.
 
-**Who takes part.** A player joins with one deliberate tap and needs a linked Apple account, so each person has one entry. A guest can look and sees which place the machine would have. The game suggests every public name from its own words. Nobody types one, so nobody can offend with one. The private name on Profile stays private. Leaving or deleting the account removes the entry at once. A machine that claims more than three days before the server first saw its player does not take part.
+**What others see** is a name, a portrait, the stage and the Operations. The game makes the name from its own words. Nobody types one, so nobody can offend with one, and the private name on Profile stays private. A player can take another name or hide with one switch. Deleting the account removes the entry at once.
 
-**It never slows a save.** The place is written together with the position that Machine already reports to D1. If that write fails, the save is still confirmed and the existing repair writes it later. Nobody counts all players to find one place. Every five minutes one pass over the list stores the top and a thousand marks with their exact places. A view finds the nearest mark and counts only from there. An outage of the ranking leaves play and sync untouched.
+**Time from before the first contact.** A first upload may reach back to the day Apple first delivered the app. If that is more than three days before the server first saw the player, the place appears once the server has known them for as long as the time they brought. Nobody passes others with a year that no server has seen.
+
+**It never slows a save.** The entry is written together with the position that Machine already reports to D1. If that write fails, the save is still confirmed and the existing repair writes it later. Nobody counts all players to find one place. Every five minutes one pass over the list stores a thousand marks with their exact places. A look finds the nearest mark and counts only from there. An outage of the ranking leaves play and sync untouched.
 
 **What a store may sell.** A purchase that raises Operations would turn the ranking into a price list. Before any such product exists, decide whether its buyers take part.
 
@@ -542,7 +544,7 @@ These examples count prospective design areas whose behavior changes. They do no
 | Give Designs its own tab | **1 · Client** | Route notices to Designs and keep the section and quantity of Build. Keep the existing quote and purchase paths |
 | Show a new kind of system, such as companions | **1 · Client** | Once its rules exist, add one tile and its page. The bar and every other tile stay as they are |
 | Expand a return summary | **1 · Client** | Add only relevant work to the existing modal. The tabs keep their positions |
-| Add a view to the ranking, such as friends | **2 · Ranking, Client** | Choose which entries it holds and add its page. Scores, joining and names stay as they are |
+| Add a view to the ranking, such as friends | **2 · Ranking, Client** | Choose which entries it holds and add its page. Scores and names stay as they are |
 | Add a seasonal leaderboard | **5 · Seasons, Content, Machine, Access, Client** | Pin a season, accept server-timed actions, persist score evidence, expose ranked operations and render provisional or final results. Shared delivery and audit are reusable Operations capabilities |
 
 The first six changes should have no effect on identity or paid purchase validation. A seasonal leaderboard should require no changes to the solo production formula. If these examples require rewriting those areas, revisit ownership before assigning permanent requirement IDs.
@@ -568,7 +570,7 @@ These are proposed acceptance targets. Each needs a measured workload and suppor
 | Picture | 60 frames per second on a supported iPhone and at most 30 in Low Power Mode. Ten minutes of watching do not make the phone report more than a fair thermal state. A tap is answered as fast as without the picture |
 | Pace | In the balance simulator, a regular player meets a new stage within the first two hours, on the first day and at least once more before the fifth day. On every day of the era this player buys at least ten different parts, upgrades and designs, and never waits longer than 36 hours for one that is new, skills included. Leaving out any one choice delays the last stage of its era by at least 10%. For a skill this is measured for a player who learns its branch first, and its Insights stay unspent. A save that moves to new rules never reaches its next stage later than it would have without them. The Networks era takes the same player about ten days. In it this player never waits longer than 24 hours for something new, nor longer than 12 for a stage, a step or something new. Doing no jobs, or taking no Breakthrough, delays its last step by at least 10% of the era, and nobody needs more than twice as long because they do no jobs. The goals of [Awakening](#the-awakening-era), [Expansion](#the-expansion-era) and [Infinite](#the-infinite-era) stand in their own sections, and the [economy](intent/economy/economy-specs.md) has them as measured requirements |
 | Reconnection | A representative day containing 500 decisions confirms within five seconds at p95 on a healthy test connection. Longer replay can resume without blocking solo play |
-| Ranking | Opening a view answers within 300 ms at p95 with 100,000 entries and reads at most 300 rows. Confirming a save takes no longer than without it. A changed score appears in Same start at the next look and in Everyone within five minutes |
+| Ranking | A look answers within 300 ms at p95 with 100,000 entries and reads at most 300 rows. Confirming a save takes no longer than without it. A changed score counts at the next look |
 | Competition and operations | Every finalized entrant is accounted for. No duplicate paid or seasonal grants under delivery retries and recovery drills. Stale boards display freshness |
 
 ## Delivery sequence

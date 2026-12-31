@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.24
+  version: 1.0.0-draft.25
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -1903,6 +1903,156 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
+  /v1/ranking:
+    get:
+      x-requirements:
+      - RANK-LOOK-001
+      - RANK-LOOK-003
+      - RANK-LOOK-004
+      - RANK-PLACE-003
+      tags:
+      - Ranking
+      operationId: ranking
+      summary: Read the own place with the first and nearest entries
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ranking'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /v1/ranking/top:
+    get:
+      x-requirements:
+      - RANK-LOOK-002
+      - RANK-LOOK-003
+      tags:
+      - Ranking
+      operationId: rankingTop
+      summary: Read the first hundred entries
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankingTop'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /v1/ranking/entry:
+    post:
+      x-requirements:
+      - RANK-NAME-001
+      - RANK-NAME-002
+      - RANK-NAME-003
+      - RANK-NAME-004
+      - RANK-NAME-005
+      - RANK-NAME-006
+      tags:
+      - Ranking
+      operationId: rankingEntry
+      summary: Take another name, choose the portrait, hide or show
+      security:
+      - Player: []
+      responses:
+        '200':
+          description: Complete or current status
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Server-Time:
+              $ref: '#/components/headers/ServerTime'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankingOwn'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '410':
+          $ref: '#/components/responses/Error410'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RankingChange'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 96
+          pattern: ^[A-Za-z0-9._-]+$
   /v1/seasons:
     get:
       x-requirements:
@@ -3193,6 +3343,116 @@ components:
     UUID:
       type: string
       format: uuid
+    RankingEntry:
+      type: object
+      additionalProperties: false
+      description: Operations are the first digits and how many digits the number has.
+      properties:
+        place:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        portrait:
+          type: integer
+          minimum: 0
+          maximum: 3
+        stage:
+          $ref: '#/components/schemas/Id'
+        step:
+          type: integer
+          minimum: 1
+        digits:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,14})$
+        length:
+          type: integer
+          minimum: 1
+          maximum: 4096
+        own:
+          type: boolean
+      required:
+      - place
+      - name
+      - portrait
+      - stage
+      - step
+      - digits
+      - length
+      - own
+    RankingOwn:
+      type: object
+      additionalProperties: false
+      description: The place is there while the entry is shown, and the date while it waits. Before the first confirmed upload only the status is there.
+      properties:
+        status:
+          type: string
+          enum:
+          - shown
+          - hidden
+          - waiting
+          - none
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        portrait:
+          type: integer
+          minimum: 0
+          maximum: 3
+        place:
+          type: integer
+          minimum: 1
+        from:
+          $ref: '#/components/schemas/Time'
+      required:
+      - status
+    Ranking:
+      type: object
+      additionalProperties: false
+      properties:
+        players:
+          $ref: '#/components/schemas/Count'
+        entries:
+          type: array
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/RankingEntry'
+        own:
+          $ref: '#/components/schemas/RankingOwn'
+      required:
+      - players
+      - entries
+      - own
+    RankingTop:
+      type: object
+      additionalProperties: false
+      properties:
+        entries:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/RankingEntry'
+      required:
+      - entries
+    RankingChange:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: anotherThan names the present name, so a repeated request changes nothing more.
+      properties:
+        anotherThan:
+          type: string
+          minLength: 1
+          maxLength: 40
+        portrait:
+          type: integer
+          minimum: 0
+          maximum: 3
+        hidden:
+          type: boolean
     Problem:
       type: object
       additionalProperties: false

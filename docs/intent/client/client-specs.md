@@ -317,7 +317,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## The Hub
 
 - [x] **CLI-HUB-001**: When the Hub tab is opened, the app shall show the page of tiles, also if a page of a system was open when the Hub was left.
-- [x] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and Universes below them over the full width, and shall leave each at its place whatever its state.
+- [x] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and Universes and the key of CLI-RANK-001 in a lower row below them, and shall leave each at its place whatever its state.
 - [x] **CLI-HUB-003**: While a system is closed, its tile shall be gray and name the stage, step, Challenge or tab that opens it.
 - [x] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, while it uses rules before rule 8 the tile for Outposts, and while it uses rules before rule 9 the tile for Universes, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
 - [x] **CLI-HUB-005**: While jobs run, the Jobs tile shall show the time left of the one that ends first and a bar with its share done.
@@ -446,6 +446,25 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-AUTO-009**: When the app settles an absence, it shall use the settings last saved before it.
 - [x] **CLI-AUTO-010**: When the open save changes under the page, the page shall show the settings of the new state without asking.
 - [x] **CLI-AUTO-011**: While the Automation tile would show Off under CLI-HUB-007, the page shall say that the machine does nothing by itself.
+
+## Ranking on screen
+
+- [ ] **CLI-RANK-001**: The page of tiles shall show a key for the ranking beside Universes, or alone over the full width without it, with the player's place and the number of players once they are known, and shall keep its size and place whatever it says.
+- [ ] **CLI-RANK-002**: When the Hub is opened and the last answer about the ranking is older than five minutes, the app shall ask for a new one without showing a failure.
+- [ ] **CLI-RANK-003**: When the ranking is opened and the last answer is older than ten seconds, the app shall ask for a new one and leave the rows as they are until it arrives.
+- [ ] **CLI-RANK-004**: The ranking shall show the returned rows in their order, each with its place, portrait, name, stage, step and Operations, shall mark the player's own with a word, and shall show a gap where places are left out.
+- [ ] **CLI-RANK-005**: While the player has a place, the card at the top shall show it with the number of players, the share of players behind from 1% on, and the name directly ahead.
+- [ ] **CLI-RANK-006**: While the player has no place, the card shall say that it comes with the next sync, on which date it comes, or that the player is hidden.
+- [ ] **CLI-RANK-007**: If the ranking cannot be loaded, then the app shall keep the last rows with a message outside the layout, or without any show what is wrong with a key to try again.
+- [ ] **CLI-RANK-008**: If a request about the ranking fails, then the app shall sync at the same times as without it.
+- [ ] **CLI-RANK-009**: When the player opens Top 100, the app shall show the first hundred entries in the same form.
+- [ ] **CLI-RANK-010**: When the player asks for another name, the app shall send the name shown and then show the one that the server returns.
+- [ ] **CLI-RANK-011**: When the player changes the switch Show me in the ranking, the app shall send it at once and show the state that the server returns, or the former one with a message if it was not taken.
+- [ ] **CLI-RANK-012**: When the ranking is opened and the player's entry has another portrait than Profile, the app shall send the number of the present one.
+- [ ] **CLI-RANK-013**: The page Your name shall say everything that others see of the player, and shall offer no field for a name.
+- [ ] **CLI-RANK-014**: When another save is opened, the app shall drop what it knows of the ranking and ignore answers that arrive for the former one.
+- [ ] **CLI-RANK-015**: While the default text size is used, the ranking shall fit without scrolling on every supported phone, and at accessibility sizes no word shall be cut.
+- [ ] **CLI-RANK-016**: While Wi-Fi only is chosen, the app shall not ask for the ranking over mobile data and shall say why when the ranking is opened.
 
 ## Main screen
 
@@ -714,7 +733,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-OWN-001**: When initializing an offline guest, the app shall bind its machine to a fresh opaque local owner key that is never reused.
 - [x] **CLI-OWN-002**: The app shall create a local appearance record only during explicit owner initialization, including the first opening of an existing save without local appearance data.
 - [x] **CLI-OWN-003**: The app shall store one versioned appearance per owner in protected device-only storage separate from machine history, checkpoints and archives.
-- [x] **CLI-OWN-004**: The app shall exclude local appearance data and private machine labels from transfer, backups, sync payloads, logs, analytics and rankings.
+- [x] **CLI-OWN-004**: The app shall exclude local appearance data and private machine labels from transfer, backups, sync payloads, logs, analytics and rankings, except the number of the portrait under CLI-RANK-012.
 - [x] **CLI-OWN-005**: When a fresh installation recovers a cloud machine without local appearance data, the app shall use the defaults of CLI-PROF-005.
 - [x] **CLI-OWN-006**: When a guest registers, links under ACC-APPLE-006, renews credentials, continues from a signed checkpoint or restores a branch, the app shall retain the owner's local appearance subject to CLI-OWN-013.
 - [x] **CLI-OWN-007**: When another player signs in, the app shall select only the record mapped to that verified player in this environment or initialize a fresh owner.
