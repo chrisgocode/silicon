@@ -34,6 +34,9 @@ struct Move: Codable, Sendable, Equatable {
     var laws: [String]? = nil, number: Int? = nil
     static let wait = Move(kind: "wait")
     var decides: Bool { kind != "wait" }
+    /// A highest price above every price that a project can have under these rules, with room for the stages that multiply it up to rule 5.
+    // @spec CLI-LAB-014
+    static func unlimited(_ rule: Int) -> String { "1" + String(repeating: "0", count: rule > 7 ? 1000 : rule > 1 ? 200 : 15) }
     /// The same decision in the form of these rules.
     // @spec CLI-SYNC-036
     // @spec CLI-SYNC-037

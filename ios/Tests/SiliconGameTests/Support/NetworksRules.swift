@@ -52,6 +52,8 @@ let awake: NetworksCatalog = { var c = rules(awakeCorpus); c.minimumBuild = risi
 let wide: NetworksCatalog = { var c = rules(wideCorpus); c.minimumBuild = rising.minimumBuild; return c }()
 /// infinite.1, from the shared corpus too.
 let endless: NetworksCatalog = { var c = rules(endlessCorpus); c.minimumBuild = rising.minimumBuild; return c }()
+/// infinite.2, which differs from it in one value.
+let planning: NetworksCatalog = { var c = endless; c.catalogId = "infinite.2"; c.planFrom = c.stages[0].feature; return c }()
 /// The rules that the tests of the Hub, jobs and four sections play by. `scripts/test-app.sh` runs them a second time with fixed prices.
 let playsFixed = ProcessInfo.processInfo.environment["SILICON_RULES"] == "networks.2"
 let networks = playsFixed ? steady : rising

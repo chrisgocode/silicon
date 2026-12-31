@@ -1,6 +1,6 @@
 import XCTest
 
-// The scenarios begin with a machine on the newest rules, infinite.1. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
+// The scenarios begin with a machine on the newest rules, infinite.2. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
 // Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open with 200 Insights and nothing learned.
 // `hub.outposts` stands in Lunar Grid with an outpost in Orbit and the Moon still to open, `hub.leaders` in Dyson Swarm with two outposts and a free change.
 // `hub.universes` can start its first universe, `hub.worlds` has six complete lines and two universes under way, `hub.star` has to choose a law for its first full star, and `hub.ending` reaches the last step at once.

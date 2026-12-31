@@ -346,9 +346,11 @@ extension Words {
         let known = Set(a.skills.map(\.item) + (a.networks?.listed.map(\.item) ?? [])), new = (b.skills.map { ($0.item, $0.name) } + (b.networks?.listed ?? [])).filter { !known.contains($0.item) }.map(\.name)
         // @spec CAT-MIG-025
         let learn = b.plans.flatMap { k in a.planSkill == nil && !s.knows(k.item) ? "Automatic research now needs the skill \(k.name)." + (s.plan == nil ? "" : " Yours keeps running.") : nil }
+        // @spec CAT-MIG-043
+        let several = !s.has(a.goods.planFrom) && s.has(b.goods.planFrom) && (s.plan != nil || b.plans.map { s.knows($0.item) } ?? true) ? ["A research plan can hold several projects now."] : []
         let paid = b.ladder.prefix(was.steps).reduce(0) { $0 + $1.insights } - was.insights
         let arrived = s.companions.filter { one in !was.companions.contains { $0.item == one.item } }.compactMap { b.networks?.companion($0.item)?.name } // @spec CAT-MIG-037
-        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + several + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
     }
     /// Learned skills and chosen Breakthroughs that give more in a new list.
     // @spec CAT-MIG-029

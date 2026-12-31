@@ -8,6 +8,8 @@ import { readBackup } from './work'
 
 /** What one slice may cost at most: 128 decisions and 512 scheduled boundaries. An evaluation stops after ALLOWANCE of them. */
 const DECISIONS = 128, UNITS = 512, ALLOWANCE = 256, PAGE = 128
+/** Above every price of a project. */
+const NO_LIMIT = '1' + '0'.repeat(1000)
 
 export interface Upload {
   number: number; id: string; device: string; deviceName: string; session: string; base: string; catalog: string
@@ -353,11 +355,14 @@ export class Replays {
     const { results } = await this.core.env.DB.prepare('select target from transition where (source = ?1 and target = ?2) or (source = ?2 and target = ?1)').bind(from, to).all<{ target: string }>()
     return results.some(r => r.target === to) ? to : results[0]?.target
   }
-  /** A state under other rules, without any time passing. New prices need the player's consent, so automatic spending stops unless research costs no more. */
+  /** A state under other rules, without any time passing. New prices need the player's consent, so automatic spending stops unless research costs no more. The app shows no price limit, so a plan that stays has none under rule 9. */
+  // @spec CAT-MIG-042
   async move(state: State, from: string, to: string): Promise<State> {
     const { repeatCeiling: _, plan, ...rest } = state as State & { plan?: { order: string[] } }, catalog = (await this.core.catalog(to)).body
     const moved = await this.core.evaluate({ catalog, events: [], state: (plan && keepsPlan((await this.core.catalog(from)).body, catalog, plan.order) ? { ...rest, plan } : rest) as State, start: state.tick })
     if (moved.result !== 'complete') throw new Problem('unsupportedVersion', { catalogId: to })
+    const kept = (moved.state as { plan?: { ceiling: string } }).plan
+    if (kept && catalog.ruleVersion > 8) kept.ceiling = NO_LIMIT
     return moved.state
   }
 

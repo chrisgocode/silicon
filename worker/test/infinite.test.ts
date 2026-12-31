@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { NetworksCatalog, NetworksState } from '../../engine/src/contract'
 import { activate, live, offer } from './support/catalog-checks'
+import { shipped } from '../../engine/test/fixed-support'
 import { problems } from './support/contract'
 import { Device, api, begins, bindings, camp, canonical, clock, expansion, get, got, heart, infinite, know, migrate, moved, pair, quick8, quick9, seconds, staff, story, train, uid, worth5, type Event, type Step } from './support/world'
 
@@ -71,6 +72,30 @@ describe('replacing a list with universes', () => {
     await staff.publish(quick9)
     await staff.publish(next(c => { const u = sky(c); u.first[0] = [1, 1]; u.stars.push([1, 30]); u.gains.first = 3; u.gains.full = 5; law(c, 'manyMoons').bonus++; law(c, 'manyMoons').heart++; law(c, 'richGround').from = 'computeGrid.1'; u.places.push('quantumComputer.3'); c.milestonesEvery = 4 }))
     expect(await live()).toBe('infinite.2')
+  })
+})
+
+describe('infinite.2', () => {
+  const real2 = shipped('infinite.2')
+  // @spec CAT-PUB-089, CAT-PUB-005
+  test('it follows infinite.1', async () => {
+    for (const c of [infinite, real2]) await staff.publish({ ...c, minimumBuild: 1 })
+    expect(await live()).toBe('infinite.2')
+    expect(canonical(got(await api('GET', '/v1/catalogs/infinite.2'), 200))).toBe(canonical({ ...real2, minimumBuild: 1 }))
+  })
+  // Pins: a plan with a lower ceiling is raised when its save moves to new rules (economy, Research plans from the first stage).
+  // @spec CAT-MIG-042
+  test.each<[string, NetworksCatalog]>([['infinite.1', quick9], ['expansion.1', quick8]])('a plan of %s loses its price limit in the move and nothing else changes', async (id, from) => {
+    const limited = { kind: 'planOn' as const, order: ['parallelism'], ceiling: '777' }, steps: Step[] = [...parts, [1, know('labs')], [1, limited], [5]]
+    await staff.publish(from)
+    const d = await Device.guest({ catalogId: id }), s = (await d.play(...story<NetworksState>(from, undefined, ...steps).events)).state as NetworksState
+    expect(s.plan).toEqual({ order: ['parallelism'], ceiling: '777' })
+    await staff.publish(near(c => { c.planFrom = c.stages[0]!.feature }, 'infinite.2'))
+    const { state } = await migrate(d, 'infinite.2'), is = state as NetworksState
+    expect(is.plan).toEqual({ order: ['parallelism'], ceiling: `1${'0'.repeat(1000)}` })
+    expect({ ...is, plan: s.plan }).toEqual(worth5([], s, quick9))
+    const more = (await d.play(...story<NetworksState>({ ...quick9, planFrom: quick9.stages[0]!.feature }, is, [1, { ...limited, order: ['lithography', 'parallelism'] }]).events)).state as NetworksState
+    expect(more.plan!.order).toEqual(['lithography', 'parallelism'])
   })
 })
 

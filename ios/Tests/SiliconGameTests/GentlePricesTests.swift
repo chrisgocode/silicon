@@ -84,17 +84,17 @@ private let rich = String(repeating: "9", count: 60)
         let (_, g) = try await shop(), plan = try #require(g.screen.panel.plan)
         #expect(plan.locked && plan.needs == .init(item: Item("labs"), name: "Faster labs") && says(plan.text, "needs the skill Faster labs"))
         #expect(Brief.plan(plan, g.screen.panel.projects) == "Auto research")
-        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "5")) == .refused("This is not unlocked yet."))
+        #expect(await g.tap(.plan(order: ["parallelism"])) == .refused("This is not unlocked yet."))
         #expect(await g.tap(.learn(Item("labs"), quoted: 2)) == .saved)
         let open = try #require(g.screen.panel.plan)
         #expect(!open.locked && open.needs == nil && Brief.plan(open, g.screen.panel.projects) == "Auto research · Off")
-        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "5")) == .saved)
+        #expect(await g.tap(.plan(order: ["parallelism"])) == .saved)
     }
     // @spec CLI-UI-119, ECO-PLAN-017
     @Test func aPlanFromBeforeTheSkillCanBeChanged() async throws {
         let (_, g) = try await shop { $0.plan = .init(order: ["parallelism"], ceiling: "5") }, plan = try #require(g.screen.panel.plan)
         #expect(!plan.locked && plan.needs?.name == "Faster labs")
-        #expect(await g.tap(.plan(order: ["lowPower"], ceiling: "7")) == .saved)
+        #expect(await g.tap(.plan(order: ["lowPower"])) == .saved)
         #expect(await g.tap(.stopPlan) == .saved && g.screen.panel.plan?.locked == true)
     }
     // @spec CLI-UI-119

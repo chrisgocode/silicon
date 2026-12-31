@@ -448,9 +448,8 @@ private let rich = String(repeating: "9", count: 20)
         #expect(none.screen.panel.plan == nil)
         let (_, g) = try await Phone.machine(at("register") { $0.cycles = "2000" })
         #expect(g.screen.panel.plan?.several == false)
-        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "3200")) == .saved)
-        #expect(g.screen.state.plan == .init(order: ["parallelism"], ceiling: "3200"))
-        #expect(g.screen.panel.plan?.ceiling?.exact == "3200")
+        #expect(await g.tap(.plan(order: ["parallelism"])) == .saved)
+        #expect(g.screen.state.plan == .init(order: ["parallelism"], ceiling: Move.unlimited(2)))
         #expect(await g.tap(.stopPlan) == .saved)
         #expect(g.screen.state.plan == nil)
     }
@@ -459,7 +458,7 @@ private let rich = String(repeating: "9", count: 20)
         let (_, game) = try await Phone.machine(at("computer"))
         let shown = game.screen.state.plan
         let changed = MachineState.Plan(order:["parallelism"],ceiling:"2000")
-        let proposed = PlanDraft(order:["lowPower"],ceiling:"3000")
+        let proposed = PlanDraft(order:["lowPower"])
         try await game.store.change { $0.state.plan = changed }
         guard case .refused = await game.tap(proposed.tap,checking:.plan(shown)) else {
             Issue.record("The stale editor overwrote the new plan"); return
@@ -469,14 +468,15 @@ private let rich = String(repeating: "9", count: 20)
         #expect(game.screen.state.plan?.order == proposed.order)
     }
 
-    // @spec CLI-UI-023, CLI-UI-025
+    // Pins: a plan from the app never stops at a price (economy, Research plans from the first stage).
+    // @spec CLI-UI-023, CLI-UI-025, CLI-LAB-014
     @Test func aPlanWithSeveralProjectsIsOneDecision() async throws {
         let (p, g) = try await Phone.machine(at("computer"))
         #expect(g.screen.panel.plan?.several == true)
-        var draft = PlanDraft(order: ["parallelism"], ceiling: "819200000")
-        draft.add("lowPower"); draft.moveUp("lowPower"); draft.ceiling = "90000000000"
+        var draft = PlanDraft(order: ["parallelism"])
+        draft.add("lowPower"); draft.moveUp("lowPower")
         #expect(await g.tap(draft.tap) == .saved); await p.sync(g)
-        #expect(g.screen.state.plan == .init(order: ["lowPower", "parallelism"], ceiling: "90000000000"))
+        #expect(g.screen.state.plan == .init(order: ["lowPower", "parallelism"], ceiling: Move.unlimited(2)))
         #expect(g.screen.panel.plan?.order == ["lowPower", "parallelism"])
         let sent = p.cloud.uploadsSent.flatMap(\.actions)
         #expect(sent.count == 1)
@@ -485,14 +485,14 @@ private let rich = String(repeating: "9", count: 20)
     }
     // @spec CLI-UI-023, CLI-UI-024
     @Test func theOrderChangesWithoutDragging() {
-        var d = PlanDraft(order: ["parallelism", "lowPower"], ceiling: "5")
+        var d = PlanDraft(order: ["parallelism", "lowPower"])
         d.add("pipelining"); d.add("lowPower")
         #expect(d.order == ["parallelism", "lowPower", "pipelining"])
         d.moveUp("pipelining"); #expect(d.order == ["parallelism", "pipelining", "lowPower"])
         d.moveDown("parallelism"); #expect(d.order == ["pipelining", "parallelism", "lowPower"])
         d.moveUp("pipelining"); d.moveDown("lowPower"); #expect(d.order == ["pipelining", "parallelism", "lowPower"])
         d.remove("parallelism"); #expect(d.order == ["pipelining", "lowPower"])
-        #expect(d.tap == .plan(order: ["pipelining", "lowPower"], ceiling: "5"))
+        #expect(d.tap == .plan(order: ["pipelining", "lowPower"]))
         d.remove("pipelining"); d.remove("lowPower"); #expect(d.tap == .stopPlan)
     }
     // Pins: the plan starts the first project that is open, not finished and not above the ceiling, and waits for it (economy, Machines rules).
@@ -512,13 +512,15 @@ private let rich = String(repeating: "9", count: 20)
             if let next { #expect(says(shown.text, next == "lowPower" ? "low-power" : "parallelism")) }
         }
     }
-    // @spec CLI-UI-026
-    @Test func thePlanTellsAMissingPlanFromALowCeiling() async throws {
+    // @spec CLI-UI-026, CLI-LAB-015
+    @Test func aPlanThatAnOldLimitStopsRunsAgainOnceItIsSaved() async throws {
         let (p, g) = try await Phone.machine(at("computer")), off = try #require(g.screen.panel.plan?.text)
         p.become(at("computer") { $0.plan = .init(order: ["lowPower"], ceiling: "5") }); await p.connect(g)
         let low = try #require(g.screen.panel.plan?.text)
-        #expect(says(low, "price"))
+        #expect(says(low, "old price limit", "Save the plan again"))
         #expect(low != off)
+        #expect(await g.tap(PlanDraft(g.screen.panel.plan, g.screen.panel.projects).tap) == .saved)
+        #expect(g.screen.panel.plan?.next == "lowPower" && g.screen.panel.plan?.order == ["lowPower"])
     }
     // @spec CLI-UI-027
     @Test func anOpenProjectOutsideThePlanIsOffered() async throws {

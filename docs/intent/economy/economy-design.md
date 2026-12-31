@@ -388,7 +388,7 @@ The machines get stronger by this, so the goals from Computer on are set again. 
 | Server | 4.3 × 10^29 | 6.8 × 10^40 | 5.6 × 10^42 | 5.8 × 10^43 | 3.5 × 10^44 |
 | Supercomputer | 1.2 × 10^45 | 2.5 × 10^47 | 9.3 × 10^47 | 2.7 × 10^48 | 1.2 × 10^49 |
 
-**Automatic research is a skill now.** The catalog names a skill that opens research plans, here Faster labs, the first of Intelligence. Until a player learns it, every level is started by hand and a plan is locked. The stage for plans with several projects stays Computer. Three rules keep a plan from vanishing without the player's doing:
+**Automatic research is a skill now.** The catalog names a skill that opens research plans, here Faster labs, the first of Intelligence. Until a player learns it, every level is started by hand and a plan is locked. The stage for plans with several projects stays Computer until [infinite.2](#research-plans-from-the-first-stage). Three rules keep a plan from vanishing without the player's doing:
 
 - A plan that is already set goes on without the skill and can be changed. Once it is turned off, setting one needs the skill.
 - A move between two rule 4 catalogs with the same projects at the same prices keeps the plan.
@@ -1240,6 +1240,14 @@ State 9 holds the fields of state 8 and one more, the universes: how many have b
 ### Entering rule 9
 
 A state of version 8 enters at zero elapsed time with nothing changed and without a universe. It then reaches the stages and steps it has earned. Parts that are past a new doubling have it at once. A state of version 1 to 7 first takes the steps of [rule 8](#entering-rule-8) with the stages of infinite.1, in the same evaluation. No state returns to an earlier rule version.
+
+### Research plans from the first stage
+
+Catalog infinite.2 is infinite.1 with one change: the stage that opens plans with several projects is Logic Gate, the first one. So only the skill Faster labs opens research plans, and whoever has it can plan every project at once. Before, a player with the skill could plan one project until Computer, although Processor opens a second one. Nothing about this change is stronger or cheaper. A plan that is set stays as it is, and the player adds what they want.
+
+From Computer on both lists play the same. What was checked about the pace of infinite.1 after that stage therefore holds for infinite.2 from the same state.
+
+**No price limit any more.** The rules still know a ceiling for the price of a level. The app offers none, because a forgotten limit stops research without a visible reason, and the order of the plan already says what matters more. Every plan that the app sets has a ceiling above every price: 10^1000 from rule 8 on, 10^200 under rules 2 to 7. The last level of the dearest project of infinite.2 costs less than 10^323. A plan with a lower ceiling is raised to 10^1000 when its save [moves to new rules](../content/content-design.md#migration-and-rollback).
 
 ### The ladder
 

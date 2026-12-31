@@ -47,3 +47,14 @@ test('everything else is expansion.1', () => {
   expect(rest.milestones.splice(-2)).toEqual([81, 86].map(n => `1${'0'.repeat(n)}`)); expect(vast.milestonesEvery).toBe(5); expect(vast.parts.every(p => p.limit === `1${'0'.repeat(1300)}`)).toBe(true)
   expect(rest).toEqual({ ...old, catalogId: 'infinite.1', ruleVersion: 9, stateVersion: 9, minimumBuild: vast.minimumBuild }); expect(vast.research.at(-1)!.feature).toBe('distributed')
 })
+// @spec ECO-VER-053
+test('infinite.2 is infinite.1 with plans of several projects from the first stage on', () => {
+  const next = shipped('infinite.2')
+  expect(readFileSync(file('engine/catalogs/infinite.2.json'), 'utf8')).toBe(canonical(next)); expect(next.minimumBuild).toBeGreaterThan(vast.minimumBuild)
+  expect(next).toEqual({ ...vast, catalogId: 'infinite.2', minimumBuild: next.minimumBuild, planFrom: vast.stages[0]!.feature }); expect(vast.planFrom).toBe('computer')
+})
+// @spec ECO-VER-054
+test('no project ever costs as much as the ceiling that the app sets', () => {
+  const last = shipped('infinite.2').research.map(p => BigInt(p.baseCost) * BigInt(p.limit) ** BigInt(p.costPower)), dearest = last.reduce((a, b) => a > b ? a : b)
+  expect(dearest < 10n ** 323n).toBe(true); expect(dearest > 10n ** 300n).toBe(true)
+})

@@ -53,26 +53,26 @@ extension Research {
     var nextLevel: Int { level + ahead + 1 }
 }
 extension PlanPanel {
-    // @spec CLI-UI-023, CLI-UI-026, CLI-UI-027, CLI-UI-044
+    // @spec CLI-UI-023, CLI-UI-026, CLI-UI-027, CLI-UI-044, CLI-LAB-015
     /// `full` says that no other project can start now.
     init(_ s: MachineState, planFrom: String, _ open: [Research], full: Bool) {
         let several = s.has(planFrom)
-        guard let plan = s.plan else { self.init(order: [], ceiling: nil, several: several, text: "Automatic research is off. You start every level yourself.", next: nil, missing: []); return }
+        guard let plan = s.plan else { self.init(order: [], several: several, text: "Automatic research is off. You start every level yourself.", next: nil, missing: []); return }
         let listed = plan.order.compactMap { name in open.first { $0.feature == name } }, unfinished = listed.filter { $0.price != nil }
-        let next = unfinished.first { Digits.atLeast(plan.ceiling, $0.price!.exact) }, ceiling = Amount(plan.ceiling)
+        let next = unfinished.first { Digits.atLeast(plan.ceiling, $0.price!.exact) }
         let text = if let next { "Next: \(next.name), level \(next.nextLevel) for \(next.price!.short) Cycles" + (full ? ", after the running level" : next.available ? "" : ", once you have them") }
-            else if !unfinished.isEmpty { "Nothing starts. Every next level costs more than your highest price of \(ceiling.short) Cycles." }
+            else if !unfinished.isEmpty { "Nothing starts. An old price limit stops it. Save the plan again." }
             else if listed.isEmpty { "Nothing starts until a project in the plan opens." }
             else { "Nothing is left to start. Every open project in the plan is at its highest level." }
-        self.init(order: plan.order, ceiling: ceiling, several: several, text: text, next: next?.feature, missing: open.map(\.feature).filter { !plan.order.contains($0) })
+        self.init(order: plan.order, several: several, text: text, next: next?.feature, missing: open.map(\.feature).filter { !plan.order.contains($0) })
     }
 }
 extension PlanDraft {
     /// Where the editor starts: at the plan that is set, or else at everything that a plan can hold now.
     // @spec CLI-UI-044, CLI-LAB-013
-    init(_ plan: PlanPanel?, _ projects: [Research], ceiling: String) {
+    init(_ plan: PlanPanel?, _ projects: [Research]) {
         let open = projects.compactMap { p in p.price.map { (feature: p.feature, price: $0.exact) } }, cheapest = open.min { !Digits.atLeast($0.price, $1.price) }
-        self.init(order: plan?.order.isEmpty == false ? plan!.order : plan?.several == false ? cheapest.map { [$0.feature] } ?? [] : open.map(\.feature), ceiling: plan?.ceiling?.exact ?? ceiling)
+        self.init(order: plan?.order.isEmpty == false ? plan!.order : plan?.several == false ? cheapest.map { [$0.feature] } ?? [] : open.map(\.feature))
     }
     /// The only project of a plan that can hold one.
     // @spec CLI-LAB-013
@@ -84,14 +84,14 @@ extension PlanDraft {
     public mutating func moveDown(_ project: String) { if let i = order.firstIndex(of: project), i < order.count - 1 { order.swapAt(i, i + 1) } }
     /// The whole plan as one decision.
     // @spec CLI-UI-025
-    public var tap: Tap { order.isEmpty ? .stopPlan : .plan(order: order, ceiling: ceiling) }
+    public var tap: Tap { order.isEmpty ? .stopPlan : .plan(order: order) }
 }
 
 extension Rulebook {
     /// What reaching a stage makes available.
-    // @spec CLI-UI-028, CLI-UI-073
+    // @spec CLI-UI-028, CLI-UI-073, CLI-LAB-016
     func opens(_ stage: String) -> [String] {
-        let several = { (plan: String) in plan == stage ? ["Research plans with several projects"] : [] }
+        let first = stages.first?.feature, several = { (plan: String) in plan == stage && plan != first ? ["Research plans with several projects"] : [] }
         switch self {
         case .foundation: return []
         case .machines(let c): return Item.fixed.filter { c.opening($0) == stage }.map { Words.several($0.rawValue) } + c.research.filter { $0.from == stage }.map { "\(Words.name($0.feature)) research" } + several(c.planFrom)

@@ -686,6 +686,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-050**: When creating a machine from infinite.1, the engine shall start it as ECO-VER-042 (start of expansion.1) states, without a universe, a full star, a mark or a heart.
 - [x] **ECO-VER-051**: The engine shall meet for rule 9 every requirement that names rule 8, except where one that names rule 9 says otherwise.
 - [x] **ECO-VER-052**: While a rule 9 machine owns more of a part than the last listed milestone, the engine shall count one more doubling for every further number of zeros that the catalog states.
+- [x] **ECO-VER-053**: The infinite.2 catalog shall contain the values of infinite.1, except for its ID, its minimum client build and the first stage as the one that opens plans with several projects.
+- [x] **ECO-VER-054**: The price of the last level of every project of infinite.2 shall be below 10^1000.
 - [x] **ECO-MOVE-050**: When a version 8 state is evaluated with a rule 9 catalog, the engine shall keep every field, begin no universe, and then reach the stages and steps that its Operations meet, with their factors and Insights.
 - [x] **ECO-MOVE-051**: When a state of version 1 to 7 is evaluated with a rule 9 catalog, the engine shall meet ECO-MOVE-048 (moving to rule 8) with the stages of that catalog and then ECO-MOVE-050 (moving to rule 9), in the same evaluation.
 - [x] **ECO-MOVE-052**: When a decision was made under rule 8 and is evaluated after the move to infinite.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
@@ -765,6 +767,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-063**: When the balance simulator moves a machine of expansion.1 to infinite.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
 - [x] **ECO-PACE-064**: When the balance simulator moves a machine that has waited after the last step of Interstellar Network to infinite.1, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and after 14 days shall still have at least one day of the Infinite era before it.
 - [x] **ECO-PACE-065**: When the balance simulator plays infinite.1 up to the last step of Interstellar Network, every player of ECO-PACE-028 (no step later than before) shall reach every step before Interstellar Network on the same tick as with expansion.1, and the steps of that stage no later.
+- [x] **ECO-PACE-066**: When the balance simulator plays infinite.2 up to the last step of Supercomputer, every player of ECO-PACE-028 (no step later than before) shall reach every step up to the first of Computer no later than with infinite.1, and every later step at most 1% later.
 
 ## Engine selection
 

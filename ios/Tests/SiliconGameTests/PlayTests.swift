@@ -29,7 +29,7 @@ import Testing
         #expect(await g.tap(.overclock) == .saved)
         await p.play(g, 200)
         #expect(await g.tap(.research(quoted: "200")) == .saved)
-        #expect(await g.tap(.repeatOn(ceiling: "2000")) == .saved)
+        #expect(await g.tap(.repeatOn) == .saved)
         await p.play(g, 40 * 86_400, step: 3600)
         #expect(g.screen.state.researchLevel == 10)
         #expect(g.screen.state.tick == 205 + 40 * 86_400)

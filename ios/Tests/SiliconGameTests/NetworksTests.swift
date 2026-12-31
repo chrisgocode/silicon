@@ -316,19 +316,46 @@ private func fifth(_ s: MachineState) -> MachineState {
         let (_, g) = try await Phone.networker(networked(stage, 1, endless) { $0.skills = masters("labs"); $0.networks!.tasks.auto = false }, endless)
         let plan = try #require(g.screen.panel.plan), projects = g.screen.panel.projects
         #expect(projects.map(\.feature) == open && !plan.several && !plan.locked && plan.order.isEmpty)
-        var draft = PlanDraft(plan, projects, ceiling: "9000000000")
+        var draft = PlanDraft(plan, projects)
         #expect(draft.order == ["parallelism"], "the cheapest one")
         if open.count > 1 {
             // This is what the editor proposed before.
-            #expect(await g.tap(.plan(order: open, ceiling: draft.ceiling)) == .refused("This is not unlocked yet."))
+            #expect(await g.tap(.plan(order: open)) == .refused("This is not unlocked yet."))
             draft.choose(open[1])
         }
         #expect(await g.tap(draft.tap) == .saved && g.screen.state.plan?.order == [open.last!])
-        #expect(try PlanDraft(#require(g.screen.panel.plan), projects, ceiling: "1") == draft, "it opens again as it was saved")
+        #expect(try PlanDraft(#require(g.screen.panel.plan), projects) == draft, "it opens again as it was saved")
     }
     // @spec CLI-UI-023
     @Test func fromComputerOnItProposesEverythingOpen() async throws {
-        let (_, g) = try await Phone.networker(networked("computer", 1, endless) { $0.skills = masters("labs") }, endless), draft = PlanDraft(g.screen.panel.plan, g.screen.panel.projects, ceiling: "9000000000")
+        let (_, g) = try await Phone.networker(networked("computer", 1, endless) { $0.skills = masters("labs") }, endless), draft = PlanDraft(g.screen.panel.plan, g.screen.panel.projects)
         #expect(draft.order == ["parallelism", "lithography", "lowPower"]); #expect(await g.tap(draft.tap) == .saved)
+    }
+}
+
+// Pins: under infinite.2 only the skill opens research plans, and they can hold every project (economy, Research plans from the first stage).
+@MainActor @Suite(.timeLimit(.minutes(1))) struct PlansFromTheFirstStage {
+    // @spec CLI-UI-023, CLI-LAB-014, ECO-VER-053
+    @Test(arguments: [("register", ["parallelism"]), ("processor", ["parallelism", "lithography"])]) func whoeverHasTheSkillPlansEverythingThatIsOpen(stage: String, open: [String]) async throws {
+        let (_, g) = try await Phone.networker(networked(stage, 1, planning) { $0.skills = masters("labs"); $0.networks!.tasks.auto = false }, planning)
+        let plan = try #require(g.screen.panel.plan), draft = PlanDraft(plan, g.screen.panel.projects)
+        #expect(plan.several && !plan.locked && draft.order == open)
+        #expect(await g.tap(draft.tap) == .saved && g.screen.state.plan == .init(order: open, ceiling: Move.unlimited(9)))
+    }
+    // @spec CLI-UI-119, ECO-PLAN-015
+    @Test func withoutTheSkillThePlanStaysClosed() async throws {
+        let (_, g) = try await Phone.networker(networked("processor", 1, planning), planning)
+        #expect(g.screen.panel.plan?.locked == true && g.screen.panel.plan?.needs?.name == "Faster labs")
+        #expect(await g.tap(.plan(order: ["parallelism", "lithography"])) == .refused("This is not unlocked yet."))
+    }
+    // @spec CLI-LAB-016, CLI-UI-028
+    @Test func noStageSaysThatItOpensSuchPlans() {
+        let told = { (c: NetworksCatalog) in c.stages.filter { Rulebook.networks(c).opens($0.feature).contains("Research plans with several projects") }.map(\.feature) }
+        #expect(told(endless) == ["computer"] && told(planning) == [])
+    }
+    // @spec CAT-MIG-043
+    @Test(arguments: [("processor", true, true), ("processor", false, false), ("computer", true, false)]) func theNoticeSaysWhatAPlanCanHoldNow(_ stage: String, _ learned: Bool, _ says: Bool) {
+        let s = networked(stage, 1, endless) { if learned { $0.skills = masters("labs") } }, lines = Words.changes(from: .networks(endless), s, to: .networks(planning), s, factor: nil)
+        #expect(lines == (says ? ["A research plan can hold several projects now."] : []) + ["Nothing was taken away."])
     }
 }

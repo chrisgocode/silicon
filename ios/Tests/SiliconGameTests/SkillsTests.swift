@@ -621,7 +621,7 @@ private func justBefore(_ stage: String, _ step: Int = 1) -> String { Digits.sub
         let p: Phone, g: Game
         if alone { let q = Phone(); q.offerSkills(); let first = try await q.launchSynced(); _ = await first.tap(.overclock); await q.sync(first); await first.enterBackground(); await first.idle(); q.cloud.hold("GET /v1/sync"); p = q; g = try await q.launch() }
         else { let (q, first) = try await Phone.learner(workshop()); q.cloud.playElsewhere(q.save.id, [event(5)]); await q.connect(first); await first.enterBackground(); q.connection = .none; p = q; g = try await q.launch() }
-        #expect(await g.tap(.plan(order: ["parallelism"], ceiling: "1")) != .notSaved && g.screen.held == nil)
+        #expect(await g.tap(.plan(order: ["parallelism"])) != .notSaved && g.screen.held == nil)
         if !alone { #expect(await g.tap(.learn(Item("dense"), quoted: 2)) == .saved && g.screen.state.skills == knows("dense")) }
         p.cloud.release("GET /v1/sync")
     }

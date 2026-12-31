@@ -67,7 +67,23 @@ import XCTest
         XCTAssertEqual(rows.allElementsBoundByIndex.map(\.identifier), ids.filter { $0 != "plan.row.lowPower" })
     }
 
-    // Processor opens a second project, and only Computer opens plans with several.
+    // Processor opens a second project, and Faster labs plans both. There is no price limit to choose.
+    // @spec CLI-UI-023, CLI-LAB-010, CLI-LAB-011, CLI-LAB-014
+    func testWithFasterLabsEveryOpenProjectIsPlannedAtOnce() {
+        let app = scenario("hub.plan")
+        app.go("tab.lab", "plan.edit")
+        app.show("plan.row.parallelism", "plan.row.lithography")
+        XCTAssertFalse(app.staticTexts["Price limit"].exists)
+        app.go("plan.earlier.lithography", "plan.save")
+        app.show("plan.edit")
+        app.absent("plan.error")
+        app.says("plan.summary", "Lithography")
+        app.go("plan.edit", "plan.off")
+        app.show("plan.edit")
+        app.says("plan.summary", "off")
+    }
+
+    // Under older rules Processor opens a second project, and only Computer opens plans with several.
     // @spec CLI-UI-044, CLI-LAB-010, CLI-LAB-013
     func testBeforeComputerOneProjectIsChosenAndSaved() {
         let app = scenario("planForOneProject")

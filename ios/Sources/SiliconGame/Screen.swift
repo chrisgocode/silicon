@@ -12,9 +12,9 @@ public struct Item: RawRepresentable, Hashable, Codable, Sendable, CustomStringC
 }
 /// What the player taps, with the price shown on the button at that moment.
 public enum Tap: Sendable, Equatable {
-    case buy(Item, levels: Int = 1, quoted: String), overclock, research(_ project: String = "parallelism", quoted: String), repeatOn(ceiling: String), repeatOff
+    case buy(Item, levels: Int = 1, quoted: String), overclock, research(_ project: String = "parallelism", quoted: String), repeatOn, repeatOff
     /// Automatic research from rule 2 on.
-    case plan(order: [String], ceiling: String), stopPlan
+    case plan(order: [String]), stopPlan
     /// From rule 4 on. The cost is in Insights.
     case learn(Item, quoted: Int)
     /// Every skill to have after exchanging one of a choice, and what they cost together.
@@ -129,7 +129,7 @@ public struct Research: Sendable, Equatable { public var name: String, level: In
 }
 /// Automatic research under rule 2. `several` says whether the plan can hold more than one project.
 public struct PlanPanel: Sendable, Equatable {
-    public var order: [String], ceiling: Amount?, several: Bool
+    public var order: [String], several: Bool
     /// What starts next, or why nothing will.
     public var text: String
     public var next: String?
@@ -143,8 +143,8 @@ public struct PlanPanel: Sendable, Equatable {
 }
 /// A plan while the player edits it. Nothing is saved until the tap it makes is sent.
 public struct PlanDraft: Sendable, Equatable {
-    public var order: [String], ceiling: String
-    public init(order: [String], ceiling: String) { self.order = order; self.ceiling = ceiling }
+    public var order: [String]
+    public init(order: [String]) { self.order = order }
 }
 /// Stages that were reached, or a move to new rules. It stays beside the controls until the player closes it.
 public struct Card: Sendable, Equatable {

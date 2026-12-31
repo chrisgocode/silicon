@@ -248,9 +248,9 @@ import Observation
         case .take(let item, let count, let quoted): Move(kind: "buy", item: item.rawValue, quotedCost: quoted, levels: version > 1 ? .init(count, text: version > 4) : nil) // @spec CLI-UI-126
         case .overclock: Move(kind: "overclock")
         case .research(let project, let quoted): Move(kind: "startResearch", item: project, quotedCost: quoted)
-        case .repeatOn(let ceiling): Move(kind: "repeatOn", ceiling: ceiling)
+        case .repeatOn: Move(kind: "repeatOn", ceiling: Move.unlimited(version))
         case .repeatOff: Move(kind: "repeatOff")
-        case .plan(let order, let ceiling): Move(kind: "planOn", ceiling: ceiling, order: order)
+        case .plan(let order): Move(kind: "planOn", ceiling: Move.unlimited(version), order: order)
         case .stopPlan: Move(kind: "planOff")
         case .learn(let skill, let quoted): Move(kind: "learn", item: skill.rawValue, quotedInsights: quoted) // @spec CLI-UI-091
         case .swap(let skills, let quoted): Move(kind: "rebuild", quotedInsights: quoted, skills: skills.map(\.rawValue)) // @spec CLI-UI-122

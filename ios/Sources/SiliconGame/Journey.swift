@@ -189,7 +189,7 @@ extension Game {
     /// `hub.universes` can start its first universe, `hub.worlds` has six complete lines and two universes under way, `hub.star` has to choose a law for its first full star, and `hub.ending` reaches the last step at once. From Galactic Intelligence on `hub.at.<stage>` has two complete lines and one universe under way.
     private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
         guard let book = rules else { return }
-        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity"][name] ?? "edgeNetwork"
+        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.plan": "processor", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity"][name] ?? "edgeNetwork"
         let rungs = g.ladder, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)], late = i > c.stages.firstIndex { $0.feature == "neuralNetwork" }!
         let count = name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
         // About half of what the picture of the stage has places for.
@@ -201,7 +201,7 @@ extension Game {
             s.speed = passed.reduce("1") { Digits.times($0, $1.speed) }; s.priceLevel = passed.reduce("1") { Digits.times($0, $1.prices) }
             s.unlocks = passed.map { .init(feature: $0.feature, source: $0.feature, catalogId: c.catalogId, tick: 0) }
             s.rebuild = true; s.goal = .init(feature: next.feature, operations: next.operations); s.cycles = String(repeating: "9", count: s.has("galacticIntelligence") ? 300 : s.has("orbitalComputer") ? 119 : late ? 110 : 60)
-            var n = s.networks ?? .init(); n.cores = parts; n.memory = parts; n.supplies = parts; n.links = parts; n.tasks.auto = true
+            var n = s.networks ?? .init(); n.cores = parts; n.memory = parts; n.supplies = parts; n.links = s.has("dataCenter") ? parts : "0"; n.tasks.auto = true
             if name == "hub.choice" { n.challengesDone = [c.challenges[0].item] }
             else if let one = c.challenges.first(where: { s.has($0.from) }) {
                 if late { n.challengesDone = [one.item]; n.breakthroughs = c.breakthroughs.prefix(1).map { .init(item: $0.item, bonuses: $0.effects.map(\.bonus)) } } else { n.challenge = .init(item: one.item, goal: one.operations + "000", done: "0") }
@@ -224,7 +224,7 @@ extension Game {
             if c.universes != nil { try! Self.seedUniverses(&s, c, name, book) }
             if name == "hub.ending" { s.operations = Digits.subtract(rungs.last!.operations, "1") }
             if name == "hub.stage" { s.operations = Digits.subtract(next.operations, "1") }
-            let learned = name == "hub.jobs" || late ? ["lanes", "secondJob"] : []
+            let learned = name == "hub.plan" ? ["labs"] : name == "hub.jobs" || late ? ["lanes", "secondJob"] : []
             s.skills = g.skills.filter { learned.contains($0.item) }.map { .init(item: $0.item, cost: $0.cost, bonuses: $0.effects.map(\.bonus)) }
             r.state = s; r.pictured = stage; r.since = .init(tick: 0, operations: s.operations)
         }

@@ -542,7 +542,7 @@ private func near(_ a: Box, _ b: Box, _ e: Double = 0.5) -> Bool { abs(a.x - b.x
     // @spec CLI-PIC-015
     @Test func researchThatStartsByItselfDoesNotArrive() async throws {
         let (p, g) = try await Phone.learner(Self.full())
-        #expect(await g.tap(.plan(order: ["lithography"], ceiling: rich)) == .saved)
+        #expect(await g.tap(.plan(order: ["lithography"])) == .saved)
         await p.play(g, 5); #expect(try g.picture().labs.first == true && g.arrived == nil)
     }
     // @spec CLI-PIC-015, CLI-PIC-017, CLI-PIC-019

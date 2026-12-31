@@ -112,14 +112,9 @@ struct Laboratory: View {
             .accessibilityElement(children: .contain).accessibilityIdentifier("research." + id).accessibilityAddTraits(selected == id ? .isSelected : [])
     }
 }
-/// The one project of the first rules, with a price limit for repeating it.
+/// The one project of the first rules, which can repeat.
 struct ResearchRow: View {
     let research: Research, tap: (Tap) -> Void
-    @State private var choosing = false
-    private func limits(_ price: Amount) -> [Answer] {
-        guard let p = Int(price.exact) else { return [] }
-        return [1, 2, 5, 10].map { times in Answer("\(Amount(String(p * times)).short) Cycles", "repeat.\(times)") { tap(.repeatOn(ceiling: String(p * times))) } }
-    }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) { Sprite(Art.symbol(research.feature), 21); Text(research.name); Spacer(minLength: 0); Text("Lv \(research.level)").foregroundStyle(Color.sky) }
@@ -128,12 +123,11 @@ struct ResearchRow: View {
                 HStack(spacing: 4) { if let p = research.price { Sprite("coin", 16); Text(p.short) } else { Text("Max") } }
             }.buttonStyle(ArcadeKey(wide: true)).disabled(!research.available)
                 .accessibilityLabel("Research \(research.name), level \(research.level)").accessibilityValue(research.price.map { $0.spoken + " Cycles" } ?? "Highest level").accessibilityIdentifier("research")
-            if let price = research.price {
-                Button { choosing = true } label: {
-                    HStack(spacing: 8) { Sprite("loop", 21); Text(research.repeating.map { "Repeats up to \(Amount($0).short)" } ?? "Repeat") }
+            if research.price != nil {
+                Button { tap(research.repeating == nil ? .repeatOn : .repeatOff) } label: {
+                    HStack(spacing: 8) { Sprite("loop", 21); Text(research.repeating == nil ? "Repeat" : "Stop repeating") }
                 }
                 .buttonStyle(ArcadeKey(color: .ink, filled: false, wide: true)).accessibilityIdentifier("repeat")
-                .ask("Price limit", $choosing, limits(price) + (research.repeating == nil ? [] : [Answer("Stop repeating", "repeat.off", .danger) { tap(.repeatOff) }]) + [Answer("Cancel", "cancel", .other)])
             }
         }.card()
     }

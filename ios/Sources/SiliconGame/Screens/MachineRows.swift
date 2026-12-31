@@ -93,8 +93,8 @@ struct StageCard: View {
         HStack(spacing: 8) { Sprite(icon, 21); Text(text) }.accessibilityElement(children: .ignore).accessibilityLabel(spoken).accessibilityAddTraits(.isStaticText)
     }
 }
-/// Automatic research with one project or, from Computer on, with several. Nothing changes until it is saved.
-// @spec CLI-UI-023, CLI-UI-024, CLI-UI-025, CLI-UI-044, CLI-LAB-013
+/// Automatic research. Under older rules the plan holds one project until Computer. Nothing changes until it is saved.
+// @spec CLI-UI-023, CLI-UI-024, CLI-UI-025, CLI-UI-044, CLI-LAB-013, CLI-LAB-014
 struct PlanSheet: View {
     let projects: [Research], tap: (Tap, MachineState.Plan?) async -> TapOutcome
     let committed: MachineState.Plan?
@@ -107,7 +107,7 @@ struct PlanSheet: View {
     private let current: PlanDraft
     private var invalid: [String] { draft.order.filter { id in !projects.contains { $0.feature == id && $0.price != nil } } }
     @State private var draft: PlanDraft
-    private let choices: [String], running: Bool, several: Bool
+    private let running: Bool, several: Bool
     /// The skill without which a plan that is turned off stays off.
     private let needs: String?
     private let dismiss: () -> Void
@@ -116,16 +116,9 @@ struct PlanSheet: View {
         self.committed = committed; dismiss = close
         _baseline = State(initialValue:committed)
         self.projects = projects; self.tap = tap; running = plan?.order.isEmpty == false; several = plan?.several != false; needs = plan?.needs?.name
-        let open = projects.filter { $0.price != nil }, dearest = open.compactMap(\.price?.exact).max { !Digits.atLeast($0, $1) } ?? "1"
-        choices = Self.steps(dearest, plan?.ceiling?.exact)
-        current = PlanDraft(plan, projects, ceiling: choices[1])
+        current = PlanDraft(plan, projects)
         _draft = State(initialValue: current)
         _initial = State(initialValue: current)
-    }
-    /// Highest prices to choose from: some multiples of the next price, and the present choice.
-    static func steps(_ price: String, _ present: String?) -> [String] {
-        let all = [1, 2, 5, 10, 100].map { Digits.times(price, $0) }
-        return (all + (present.map { all.contains($0) ? [] : [$0] } ?? [])).sorted { !Digits.atLeast($0, $1) }
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -148,13 +141,6 @@ struct PlanSheet: View {
                             let on = draft.order == [p.feature]
                             Button { draft.choose(p.feature) } label: { HStack(spacing: 4) { Sprite(Art.symbol(p.feature), 21); Text(p.name) } }
                                 .buttonStyle(Chip(on: on, color: .sea)).accessibilityLabel(p.name).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("plan.only.\(p.feature)")
-                        }
-                    }
-                    title("Price limit")
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 6), count: 3), spacing: 6) {
-                        ForEach(choices, id: \.self) { c in
-                            Button(Amount(c).short) { draft.ceiling = c }.buttonStyle(Chip(on: c == draft.ceiling, color: .sea))
-                                .accessibilityLabel("\(Words.grouped(c)) Cycles").accessibilityAddTraits(c == draft.ceiling ? .isSelected : [])
                         }
                     }
                     if running { Button("Turn off") { submit(.stopPlan) }.buttonStyle(ArcadeKey(color: .danger, filled: false, wide: true)).accessibilityLabel("Turn automatic research off").padding(.top, 8).accessibilityIdentifier("plan.off") }
@@ -199,7 +185,7 @@ struct PlanSheet: View {
     private func description(_ value:PlanDraft) -> String {
         if value.order.isEmpty { return "Off" }
         let names = value.order.map { id in projects.first { $0.feature == id }?.name ?? Words.name(id) }
-        return names.joined(separator:", then ") + " · up to " + Amount(value.ceiling).short
+        return names.joined(separator:", then ")
     }
     private func submit(_ decision: Tap) {
         guard !saving else { return }

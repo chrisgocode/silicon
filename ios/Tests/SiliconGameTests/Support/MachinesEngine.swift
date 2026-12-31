@@ -110,7 +110,7 @@ enum MachinesEngine {
             let prices = Decimal(stage.prices)
             s.speed = text(number(s.speed) * Decimal(stage.speed)); s.priceLevel = text(number(s.priceLevel) * prices)
             (s.cycles, s.cyclesRemainder) = split((number(s.cycles) * 1000 + Decimal(s.cyclesRemainder)) * prices)
-            if let p = s.plan { s.plan!.ceiling = text(number(p.ceiling) * prices) }
+            if let p = s.plan { s.plan!.ceiling = Digits.times(p.ceiling, Int(text(prices))!) }
             guard c.parts.first(where: { $0.item == "supply" })!.from == stage.feature else { return }
             if s.cores > s.supplies { s.supplies = s.cores; emit(stage.feature, "grant", "supply", level: s.supplies) }
         }
@@ -139,7 +139,7 @@ enum MachinesEngine {
             if let j = s.job, j.dueTick <= s.tick { learn(&s, c, j.feature!, j.level, j.bonusBps); emit(j.startId, "jobFinished", j.feature!, level: j.level); s.job = nil }
             reach()
             guard let plan = s.plan, s.job == nil else { return }
-            let next = plan.order.map { project(s, c, $0) }.first { has(s, $0.p.from) && $0.level <= $0.p.limit && $0.cost <= number(plan.ceiling) }
+            let next = plan.order.map { project(s, c, $0) }.first { has(s, $0.p.from) && $0.level <= $0.p.limit && Digits.atLeast(plan.ceiling, text($0.cost)) }
             if let next, next.cost <= number(s.cycles) { begin(next.p.feature, "repeat.\(next.p.feature).\(next.level)") }
         }
         if s.stateVersion == 1 {

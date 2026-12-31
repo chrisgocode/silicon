@@ -102,7 +102,7 @@ extension Panel {
         ])
         spoken["limiting"] = limitingText
     }
-    /// The first rules: two parts, one project and a price limit for repeating it.
+    /// The first rules: two parts, and one project that can repeat.
     private init(_ s: MachineState, _ c: Catalog, _ rules: Rules, _ status: SaveStatus) throws {
         let now = try rules.rate(s), parts: [(Item, Rules.Quote)] = try [Item.core, .memory].map { ($0, try rules.offer(s, Move(kind: "buy", item: $0.rawValue))) }
         // The part that raises production when it grows is the one holding it back. If neither does, both are.

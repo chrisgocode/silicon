@@ -9,11 +9,13 @@ private let rich = String(repeating: "9", count: 60)
     // Pins: every catalog with fixed prices in the app is the published one (content, distribution).
     // @spec CAT-DIST-007
     @Test func theAppShipsTheRulesWithFixedPricesAsPublished() throws {
-        for (id, shipped) in zip(["networks.2", "awakening.1", "expansion.1", "infinite.1"], try Catalog.bundled().suffix(4)) {
+        for (id, shipped) in zip(["networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2"], try Catalog.bundled().suffix(5)) {
             let published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/\(id).json"))
             #expect(try digest(shipped) == digest(published), "\(id)")
             #expect(try digest(canonical(JSONDecoder().decode(NetworksCatalog.self, from: published))) == digest(published), "reading and writing \(id) changes nothing")
         }
+        var newest = try JSONDecoder().decode(NetworksCatalog.self, from: #require(try Catalog.bundled().last)); newest.minimumBuild = planning.minimumBuild
+        #expect(newest == planning)
     }
     // Pins: a first Core costs 40 and a player starts with 100 Cycles (economy, Fixed prices).
     // @spec CLI-UI-137, CLI-UI-136

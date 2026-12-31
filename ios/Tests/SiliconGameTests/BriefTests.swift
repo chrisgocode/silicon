@@ -42,9 +42,9 @@ import Testing
     // @spec CLI-UI-026
     @Test func thePlanSaysWhatStartsNext() {
         let r = Research(name: "Pipelining", level: 3, price: Amount("10"), running: nil, bonus: "", available: true, repeating: nil, feature: "pipelining")
-        #expect(Brief.plan(PlanPanel(order: [], ceiling: nil, several: true, text: "", next: nil, missing: []), [r]) == "Auto research · Off")
-        #expect(Brief.plan(PlanPanel(order: ["pipelining"], ceiling: nil, several: true, text: "", next: "pipelining", missing: []), [r]) == "Next · Pipelining 4")
-        #expect(Brief.plan(PlanPanel(order: ["pipelining"], ceiling: nil, several: true, text: "", next: nil, missing: []), [r]).contains("price limit"))
+        #expect(Brief.plan(PlanPanel(order: [], several: true, text: "", next: nil, missing: []), [r]) == "Auto research · Off")
+        #expect(Brief.plan(PlanPanel(order: ["pipelining"], several: true, text: "", next: "pipelining", missing: []), [r]) == "Next · Pipelining 4")
+        #expect(Brief.plan(PlanPanel(order: ["pipelining"], several: true, text: "", next: nil, missing: []), [r]) == "Auto research · Save the plan again")
     }
     // @spec CLI-UI-088, CLI-UI-091, CLI-UI-093, CLI-UI-096
     @Test func aSkillSaysWhatItLocks() {

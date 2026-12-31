@@ -91,12 +91,12 @@ enum Brief {
     static func leave(unsent n: Int) -> String? { n == 0 ? nil : "\(Words.unsent(n)) \(n == 1 ? "stays" : "stay") on this device." }
 
     /// What automatic research does next.
-    // @spec CLI-UI-026
+    // @spec CLI-UI-026, CLI-LAB-015
     static func plan(_ p: PlanPanel, _ projects: [Research]) -> String {
         if p.locked { return "Auto research" }
         if p.order.isEmpty { return "Auto research · Off" }
         if let next = projects.first(where: { $0.feature == p.next }) { return "Next · \(next.name) \(next.nextLevel)" }
-        return projects.contains { p.order.contains($0.feature) && $0.price != nil } ? "Auto research · Over price limit" : "Auto research · Nothing left"
+        return projects.contains { p.order.contains($0.feature) && $0.price != nil } ? "Auto research · Save the plan again" : "Auto research · Nothing left"
     }
     /// What keeps a skill from being learned, where the button does not say it. `names` turns an item into its name.
     // @spec CLI-UI-088, CLI-UI-091, CLI-UI-093, CLI-UI-096

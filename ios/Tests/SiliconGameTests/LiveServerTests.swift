@@ -335,7 +335,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         await p.play(60)
         let row = try p.game.row(.memory); #expect(row.levels > 1)
         #expect(await p.game.tap(.buy(.memory, levels: row.levels, quoted: row.price!.exact)) == .saved)
-        #expect(await p.game.tap(.plan(order: ["parallelism"], ceiling: "99999999")) == .saved)
+        #expect(await p.game.tap(.plan(order: ["parallelism"])) == .saved)
         try await p.settle()
         #expect(p.game.screen.status == .synced)
         #expect(p.line.wrong == [])
@@ -357,7 +357,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 6:
                 let project = panel.research ?? (panel.projects.isEmpty ? nil : dice.pick(panel.projects))
                 if let project, let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) }
-            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"], ceiling: "999999999999") : .stopPlan) }
+            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"]) : .stopPlan) }
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
             case 10: if step > 6 { x.update() }; try await x.open() // The app was killed, perhaps by its update.
@@ -433,7 +433,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 6:
                 let project = panel.research ?? (panel.projects.isEmpty ? nil : dice.pick(panel.projects))
                 if let project, let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) }
-            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"], ceiling: "999999999999") : .stopPlan) }
+            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"]) : .stopPlan) }
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
             case 10: if step > 6 { x.update("designs") }; try await x.open() // The app was killed, perhaps by its update.
@@ -539,7 +539,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
             case 6:
                 let project = panel.research ?? (panel.projects.isEmpty ? nil : dice.pick(panel.projects))
                 if let project, let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) }
-            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"], ceiling: "999999999999") : .stopPlan) }
+            case 7: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: plan.several ? panel.projects.map(\.feature) : ["parallelism"]) : .stopPlan) }
             case 8: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 9: x.line.connected.toggle()
             case 10: if step > 6 { x.update(step > 24 ? "gentle" : "skills") }; try await x.open() // The app was killed, perhaps by its update.
@@ -658,7 +658,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
                 }
             case 7: _ = await x.game.tap(.overclock)
             case 8: if !panel.projects.isEmpty { let project = dice.pick(panel.projects); if let price = project.price { _ = await x.game.tap(.research(project.feature, quoted: price.exact)) } }
-            case 9: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: panel.projects.map(\.feature), ceiling: String(repeating: "9", count: 90)) : .stopPlan) }
+            case 9: if let plan = panel.plan { _ = await x.game.tap(plan.order.isEmpty ? .plan(order: panel.projects.map(\.feature)) : .stopPlan) }
             case 10: await x.game.enterBackground(); x.clock.advance(Double(dice.pick([5, 300, 9000]))); await x.game.enterForeground()
             case 11: x.line.connected.toggle()
             case 12: try await x.open() // The app was killed.

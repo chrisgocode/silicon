@@ -258,6 +258,9 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-LAB-011**: When editing a multi-project plan, the app shall offer keys to move a project earlier, move it later or remove it.
 - [x] **CLI-LAB-012**: When a new eligible project opens, the app shall leave the saved plan unchanged until explicitly edited.
 - [x] **CLI-LAB-013**: While a plan can hold only one project, the plan editor shall start with the cheapest open project unless a plan is set, show every open project as a choice of one, and put the touched project in place of the chosen one.
+- [x] **CLI-LAB-014**: When the player saves a research plan or lets a project repeat, the app shall set a highest price above every price of that machine's rules and shall offer no price limit.
+- [x] **CLI-LAB-015**: While a plan starts nothing only because of a highest price that was set before, the app shall say that an old price limit stops it and that saving the plan again helps.
+- [x] **CLI-LAB-016**: When the first stage opens plans with several projects, the card of CLI-UI-028 (stages reached) shall not name them.
 
 ## Skill selection and availability
 
@@ -468,7 +471,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-020**: When the app is launched, the app shall choose one level for each tap.
 - [x] **CLI-UI-021**: While a machine has reached the stage that opens power, the picture shall show power as a third line beside core and memory.
 - [x] **CLI-UI-022**: When Lab lists an unlocked project with a further level, the app shall show its current level with the price, duration and effect of the next one on a card regardless of available funds or slots.
-- [x] **CLI-UI-023**: When the player of a rule 2 machine that has reached the stage for plans with several projects opens the research plan, the app shall let them add, remove and reorder projects and set the highest price for one level.
+- [x] **CLI-UI-023**: When the player of a rule 2 machine that has reached the stage for plans with several projects opens the research plan, the app shall let them add, remove and reorder projects.
 - [x] **CLI-UI-024**: The app shall offer a way to reorder the research plan without dragging.
 - [x] **CLI-UI-025**: When the player saves a research plan, the app shall record it as one decision.
 - [x] **CLI-UI-026**: While research is open, the app shall say which project automatic research starts next or why it starts none.
@@ -489,7 +492,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-UI-041**: When showing capacitors, the app shall show the exact price of the levels a tap would buy, the seconds they add to Overclock and the total that would result.
 - [x] **CLI-UI-042**: When a part, cooler or upgrade is at its last level, the app shall say so and show no price.
 - [x] **CLI-UI-043**: While Overclock runs on a rule 2 machine after its cooldown has passed, the app shall show the time left and offer to start it again.
-- [x] **CLI-UI-044**: While a rule 2 machine has opened research but has not reached the stage for plans with several projects, the app shall offer automatic research for one project with a highest price for one level.
+- [x] **CLI-UI-044**: While a rule 2 machine has opened research but has not reached the stage for plans with several projects, the app shall offer automatic research for one project.
 - [x] **CLI-UI-045**: When a machine reaches a further stage while a card of CLI-UI-028 (stages reached) is open, the app shall add that stage to the open card.
 - [x] **CLI-UI-046**: When the app adopts a save whose stages were reached on another device under the same rule version, the app shall show no card for those stages.
 - [x] **CLI-UI-047**: While Machine has no stage or step left, the app shall replace the progress bar with confirmation that every stage is reached.
