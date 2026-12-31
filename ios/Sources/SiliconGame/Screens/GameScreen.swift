@@ -74,6 +74,8 @@ private struct Console: View {
     /// The page of a system inside the Hub. Nil is the page of tiles.
     @State var system: HubSystem?
     @State var seen = 1.0
+    /// The ending plays now, for the first time or again.
+    @State var ends = false
     /// Lights up Ops/s for a moment after a purchase.
     @State var gained = false
     var s: Screen { game.screen }
@@ -89,8 +91,11 @@ private struct Console: View {
         guard sheet == nil, lastAbsence != summaryClosed else { return nil }
         return lastAbsence
     }
-    var covered: Bool { sheet != nil || welcome != nil }
-    var visible: Bool { phase == .active && sheet == nil && welcome == nil }
+    var covered: Bool { sheet != nil || welcome != nil || ends }
+    var visible: Bool { phase == .active && !covered }
+    /// Whether the machine is in sight at rest, so that the ending can begin with it.
+    // @spec CLI-UNI-027
+    var rests: Bool { visible && tab == .machine && seen > 0.6 && live.show?.phase == .resting }
     /// Pages close in place, and VoiceOver returns to what opened them.
     // @spec CLI-NAV-011, CLI-LAY-013
     func close() {
@@ -139,11 +144,12 @@ private struct Console: View {
                     .onAppear { AccessibilityNotification.ScreenChanged().post() }
             } else if let summary = welcome {
                 ReturnDialog(summary: summary, dismiss: { summaryClosed = summary }) { returnLinks(summary) }
-            }
+            } else if ends { Ending(page: s.hub.universes, calm: !motion.moves) { ends = false; if s.ending { game.ended() } } }
         }
         .background(Color.wafer.ignoresSafeArea()).foregroundStyle(Color.ink)
         .tint(Color.sea).buttonStyle(Quiet()).environment(\.calm, !motion.moves)
         .onChange(of: s.card?.stages.count ?? 0) { old, new in if new > old { Knock.reward() } }
+        .onChange(of: s.ending && rests, initial: true) { _, now in if now { ends = true } }
         .onChange(of: s.summary) { _, summary in
             missing = []
             if summary == nil { summaryClosed = nil }
@@ -347,7 +353,7 @@ private struct Console: View {
             MachineStack(viewport: height) {
                 stageBar
                 scene.overlay(alignment: .top) { card }.overlay(alignment: .bottomTrailing) { clock }.layoutValue(key: MachineStack.Room.self, value: true)
-                let message = s.notices.last.map { $0.headline } ?? Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state))
+                let message = s.notices.last.map { $0.headline } ?? (s.ended ? s.hub.universes.nearest?.words : nil) ?? Message.shown(s.messages,with: live.show?.stage ?? MachineStage(of: s.state)) // @spec CLI-UNI-030
                 Button { sheet = .messages } label: {
                     HStack { Text(">").foregroundStyle(Color.sea); Text(message).multilineTextAlignment(.leading).lineLimit(textSize.isAccessibilitySize ? 9 : textScale > 1 ? 2 : 1, reservesSpace: textScale > 1 && !textSize.isAccessibilitySize); Spacer(minLength: 0); Sprite("book",21) }
                         .font(.pixel(21)).frame(minHeight: 44).padding(.horizontal,12).background(Color.deck)
@@ -387,16 +393,19 @@ private struct Console: View {
             }.frame(minHeight: 44).contentShape(Rectangle())
         }.padding(.horizontal,12).accessibilityIdentifier("stage").accessibilityFocused($caller, equals: .stage)
         VStack(alignment: .leading,spacing: 4) {
-            Meter(share: p.progress?.share ?? 1)
+            Meter(share: p.progress?.share ?? star?.share ?? 1)
             goalLine(p.progress).font(.pixel(19)).foregroundStyle(Color.faint)
         }.padding(.horizontal,12).padding(.bottom,8).accessibilityElement(children:.ignore).accessibilityAddTraits(.isStaticText)
-            .accessibilityLabel(p.progress?.text ?? "Final stage").accessibilityIdentifier("progress")
+            .accessibilityLabel(p.progress?.text ?? star?.spoken ?? "Final stage").accessibilityIdentifier("progress")
     }
+    /// After the last stage the star goes on.
+    // @spec CLI-UI-139
+    private var star: HubGoal? { p.progress == nil ? s.hub.goal.flatMap { $0.brings.isEmpty ? nil : $0 } : nil }
     /// The next goal with what it pays.
     // @spec CLI-UI-013, CLI-UI-077
     func goalLine(_ goal: Progress?) -> some View {
         HStack(spacing: 5) {
-            Text(goal.map(Brief.goal) ?? "Final stage").lineLimit(1).minimumScaleFactor(0.5)
+            Text(goal.map(Brief.goal) ?? star.map { "\($0.name) · \($0.brings)" } ?? "Final stage").lineLimit(1).minimumScaleFactor(0.5)
             if let pays = goal?.insights { Text("· +\(pays)").lineLimit(1).minimumScaleFactor(0.5); Sprite("gem", 16) }
         }
     }
@@ -413,7 +422,7 @@ private struct Console: View {
             let w = g.size.width, h = g.size.height
             ZStack {
                 let fit = max(w / 192,h / 154), unit = tab == .machine ? fit : max(fit, roomUnit)
-                SceneView(live: live, present: Surroundings(of: s.state), picture: p.picture, guests: s.hub.companions.guests, posts: s.hub.outposts.places, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
+                SceneView(live: live, present: s.scene, picture: p.picture, guests: s.hub.companions.guests, posts: s.hub.outposts.places, world: s.hub.universes.nearest, overclock: p.overclock.active, unit: unit, drawn: visible && seen > 0, playing: visible && seen > 0 && motion.brightens, motion: motion)
             }.frame(width:w,height:h,alignment:.top).clipped().allowsHitTesting(false)
                 .onChange(of: g.size, initial: true) { if tab == .machine { roomUnit = max(w / 192, h / 154) } }.accessibilityHidden(true)
                 .onGeometryChange(for: Double.self) { proxy in
@@ -429,7 +438,7 @@ private struct Console: View {
                 // Only for the test that nothing covers the machine.
                 if ProcessInfo.processInfo.arguments.contains("-uiTest") {
                     GeometryReader { g in
-                        let fit = max(g.size.width / 192, g.size.height / 154), unit = tab == .machine ? fit : max(fit, roomUnit), box = Surroundings(of: s.state).screen
+                        let fit = max(g.size.width / 192, g.size.height / 154), unit = tab == .machine ? fit : max(fit, roomUnit), box = s.scene.screen
                         Color.clear.frame(width: box.width * unit, height: box.height * unit).accessibilityElement().accessibilityLabel("Screen").accessibilityIdentifier("picture.screen")
                             .offset(x: g.size.width / 2 + (box.x - 96) * unit, y: box.y * unit)
                     }.allowsHitTesting(false)
@@ -494,9 +503,9 @@ private struct Console: View {
                 ScrollView {
                     Group {
                         switch page {
-                        case .messages: MessageList(messages:s.messages, notices:s.notices)
+                        case .messages: MessageList(messages:s.messages, notices:s.notices, again: s.ended ? { close(); ends = true } : nil)
                         case .card: if let card = s.card { StageCard(card:card, open: { game.closeCard(); close(); open($0) }, tree: { game.closeCard(); close(); go(.skills) }) { game.closeCard(); close() } }
-                        default: StageLadder(panel:p, state:s.state, stages:game.rules?.catalog.stages ?? [])
+                        default: StageLadder(panel:p, state:s.state, stages:game.rules?.catalog.stages ?? [], star: star)
                         }
                     }.page()
                 }.scrollBounceBehavior(.basedOnSize)
@@ -522,6 +531,8 @@ private struct Console: View {
         // @spec CLI-POST-015
         if let posts = a.outposts { returnKey("orbit", posts, .coral, "return.outposts") { open(.outposts); summaryClosed = a } }
         if let done = a.complete { returnKey("check", done, .coral, "return.complete") { open(.outposts); summaryClosed = a } }
+        // @spec CLI-UNI-023
+        if let worlds = a.universes { returnKey("universe", worlds, .lime, "return.universes") { open(.universes); summaryClosed = a } }
         if let jobs = a.jobs { returnKey("stack", jobs, .sea, "return.jobs") { open(.jobs); summaryClosed = a } }
         if let challenge = a.challenge { returnKey("star", challenge, .gold, "return.challenge") { open(.breakthroughs); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }
@@ -578,7 +589,7 @@ extension Notice {
         case .rulesChanged: "Rules updated · See log"
         case .connectToRestoreAwayTime: "Connect to restore time away"
         case .cannotSync: "This save can’t sync"
-        case .stepReached(let text), .jobsFinished(let text), .challengeFinished(let text): text
+        case .stepReached(let text), .jobsFinished(let text), .challengeFinished(let text), .universesFinished(let text): text
         case .updateRequired: "Update to sync"
         }
     }
@@ -593,7 +604,7 @@ struct NoticeRow: View {
             case .rulesChanged(let what): text("Rules updated", what.joined(separator: "\n"))
             case .connectToRestoreAwayTime: text("Time away is missing", "The clock moved back. Connect once to get it.")
             case .cannotSync: text("This save can’t sync", "You can keep playing it here.")
-            case .stepReached(let what), .jobsFinished(let what), .challengeFinished(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
+            case .stepReached(let what), .jobsFinished(let what), .challengeFinished(let what), .universesFinished(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
             case .updateRequired: text("Update to sync", "You can keep playing until then.")
             }
         }

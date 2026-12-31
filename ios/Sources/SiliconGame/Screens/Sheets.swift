@@ -76,8 +76,12 @@ struct AppleRow: View {
 struct MessageList: View {
     let messages: [Message]
     var notices: [Notice] = []
+    /// Plays the ending again, on every device once the machine has reached it.
+    // @spec CLI-UNI-028
+    var again: (() -> Void)? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let again { Button(action: again) { HStack(spacing: 8) { Sprite("universe", 21, tint: .lime); Text("Play the ending"); Spacer(minLength: 0); Sprite("arrow", 16) } }.buttonStyle(ArcadeKey(color: .ink, filled: false, wide: true)).accessibilityIdentifier("ending.again") }
             ForEach(Array(notices.reversed().enumerated()), id: \.offset) { _, notice in NoticeRow(notice: notice).card(.gold) }
             ForEach(Array(messages.reversed().enumerated()), id: \.offset) { i, m in
                 VStack(alignment: .leading, spacing: 0) {

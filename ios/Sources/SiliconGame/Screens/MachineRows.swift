@@ -5,6 +5,8 @@ import SwiftUI
 // @spec CLI-NAV-026, CLI-UI-003, CLI-UI-007, CLI-UI-065, CLI-UI-078
 struct StageLadder: View {
     let panel: Panel, state: MachineState, stages: [MachinesCatalog.Stage]
+    /// What goes on after the last stage.
+    var star: HubGoal? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Ends { HStack { Sprite("wave", 21); Text("Operations") } } end: { Figure(amount: panel.operations).foregroundStyle(Color.sky) }.card()
@@ -24,6 +26,9 @@ struct StageLadder: View {
                     }
                     Meter(share: p.share)
                 }.card(.gold).accessibilityElement(children: .ignore).accessibilityLabel(p.text).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("goal")
+            } else if let star, !star.brings.isEmpty {
+                VStack(alignment: .leading, spacing: 6) { Text("\(star.name) · \(star.brings)").lineLimit(1).minimumScaleFactor(0.5); Meter(share: star.share) }.card(.gold)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(star.spoken).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("goal")
             } else { Text("Every stage reached").card(.gold).accessibilityIdentifier("goal") }
             VStack(alignment: .leading, spacing: 8) {
                 // A further step of this stage comes before the next one.
@@ -65,6 +70,8 @@ struct StageCard: View {
             if card.kind == .stages, let company = card.company { line("mates", company, company) }
             // @spec CLI-POST-016
             if card.kind == .stages, let place = card.place { line("orbit", place, place) }
+            // @spec CLI-UNI-025
+            if card.kind == .stages { ForEach(card.universes, id: \.self) { line("universe", $0, $0) } }
             // @spec CLI-UI-131, CLI-UI-132
             if card.kind == .stages, let away = card.away { line("moon", "Works for up to \(away) while away", "The machine now works for up to \(away) while you are away") }
             ForEach(card.links, id: \.self) { system in

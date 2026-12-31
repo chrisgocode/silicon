@@ -323,7 +323,7 @@ struct Lamps: View {
 /// The place around the machine with the machine's picture on its screen. While a zoom leads to another place, blocks close over the scene and open on the next one.
 // @spec CLI-PIC-065, CLI-PIC-066, CLI-PIC-067, CLI-PIC-068, CLI-PIC-071
 struct SceneView: View {
-    let live: LiveMachine, present: Surroundings, picture: Picture?, guests: [Item], posts: [OutpostPlace], overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
+    let live: LiveMachine, present: Surroundings, picture: Picture?, guests: [Item], posts: [OutpostPlace], world: UniverseRow?, overclock: Bool, unit: Double, drawn: Bool, playing: Bool, motion: PictureMotion
     /// With less motion the machine changes at once and its place fades.
     @State private var fade: (change: SceneChange, began: Double)?
     private var change: SceneChange? {
@@ -331,7 +331,9 @@ struct SceneView: View {
         let change = SceneChange(from: Surroundings(from), to: Surroundings(to))
         return change.from == change.to ? nil : change
     }
-    private var shown: Surroundings { live.show.map { Surroundings($0.stage) } ?? present }
+    /// After the last step the machine stands in its first room again.
+    // @spec CLI-UNI-030
+    private var shown: Surroundings { present == .home ? .home : live.show.map { Surroundings($0.stage) } ?? present }
     var body: some View {
         ZStack {
             if let change, let show = live.show {
@@ -369,6 +371,7 @@ struct SceneView: View {
                 if s.outposts { ForEach(OutpostSpot.all.filter { spot in posts.contains { $0.item == spot.item } }, id: \.item) { spot in
                     if let post = posts.first(where: { $0.item == spot.item })?.post { SmallScreen(spot: spot, post: post, unit: unit) }
                 } }
+                if s.worlds, let world { SmallWorld(row: world, unit: unit, playing: playing && motion.moves).offset(x: OutpostSpot.world.x * unit, y: OutpostSpot.world.y * unit) }
                 if let picture {
                     MachineView(live: live, picture: picture, width: box.width * unit, drawn: drawn, motion: motion)
                         .background(Color.shade)
@@ -398,6 +401,22 @@ private struct SmallScreen: View {
                 guard lit else { return }
                 try? await Task.sleep(for: .seconds(StageLight.seconds)); if !Task.isCancelled { lit = false }
             }
+    }
+}
+/// The world of the universe that reaches its next age first. Its frame is the way through the present age, clockwise from the top.
+// @spec CLI-UNI-026
+private struct SmallWorld: View {
+    let row: UniverseRow, unit: Double, playing: Bool
+    var body: some View {
+        let w = Int(OutpostSpot.world.width), h = Int(OutpostSpot.world.height)
+        let ring = (0..<w).map { ($0, 0) } + (1..<h).map { (w - 1, $0) } + (1..<w).map { (w - 1 - $0, h - 1) } + (1..<h - 1).map { (0, h - 1 - $0) }
+        ZStack {
+            Color(hex: 0x0b0918)
+            WorldPicture(globe: row.globe, cell: unit, turns: playing, small: true)
+            Canvas { c, _ in
+                for (i, at) in ring.enumerated() { c.fill(Path(CGRect(x: Double(at.0) * unit, y: Double(at.1) * unit, width: unit, height: unit)), with: .color(Double(i) < row.share * Double(ring.count) ? .lime : .edge)) }
+            }
+        }.frame(width: Double(w) * unit, height: Double(h) * unit).accessibilityHidden(true)
     }
 }
 /// Small companions on the upper edge of the screen. One after the other nods by a pixel with the loop.

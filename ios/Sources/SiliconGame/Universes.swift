@@ -46,6 +46,8 @@ public struct UniversesPage: Sendable, Equatable {
     /// Whether one ever began, how many are complete, and the stage that opens one more place.
     public var begun = false, done = 0, more: String? = nil
     public var full: FullStar? = nil
+    /// The complete lines by their places in `lines`, in the order in which they were lit.
+    public var late: [Int] = []
     /// The law that was chosen last. It gives the star its colors.
     public var land: Item? = nil
 }
@@ -103,6 +105,8 @@ extension Desk {
             page.lines.append(StarLine(from: a, to: b, look: complete(pair) ? .complete : run != nil && !waits ? .runs(Digits.share(run!.done, of: run!.size)) : .open))
         } }
         page.lit = page.lines.filter { $0.look == .complete }.count
+        let all = page.lines, place = { (pair: [String]) in all.firstIndex { [rules.laws[$0.from].item, rules.laws[$0.to].item] == pair } }
+        page.late = waits ? Array(all.indices) : (shown?.lit ?? []).compactMap(place)
         for (i, run) in page.lines.enumerated() { if case .runs = run.look, let row = runs.first(where: { $0.laws.map(\.item.rawValue) == [rules.laws[run.from].item, rules.laws[run.to].item] }) { page.lines[i].look = .runs((Double(row.age.rawValue) + row.share) / Double(Age.allCases.count)) } }
         page.points = rules.laws.enumerated().map { i, law in
             let done = page.lines.filter { ($0.from == i || $0.to == i) && $0.look == .complete }.count, given = mine.laws.first { $0.item == law.item }?.hearts ?? 0

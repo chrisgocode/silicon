@@ -307,7 +307,7 @@ extension HubGoal {
         } else if let next = c.next(s) { name = Words.name(next.feature); operations = next.operations; brings = c.brings(next.feature) }
         // After the last stage the star goes on.
         if operations == nil, c.networks?.universes != nil {
-            let row = page.nearest, now = page.full != nil ? "Star \(page.star) is full" : row?.text ?? "Start a universe"
+            let row = page.nearest, now = page.full != nil ? "Choose one" : row?.text ?? "Start a universe"
             self.init(name: "Star \(page.star)", threshold: nil, share: page.full != nil ? 1 : row?.share ?? 0, brings: now, marks: (0..<NetworksCatalog.Universes.lines).map { $0 < page.lit }, spoken: "Star \(page.star). \(page.lit) of \(NetworksCatalog.Universes.lines) done. \(now).")
             return
         }

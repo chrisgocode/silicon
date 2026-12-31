@@ -6,7 +6,7 @@ extension Color {
     static let gold = Color(hex: 0xffd267), sea = Color(hex: 0x60f1c0), violet = Color(hex: 0xc097ff), ember = Color(hex: 0xff9d7a)
     /// Something that is not open yet: its line, its symbol and its ground.
     static let dim = Color(hex: 0x3a3357), dull = Color(hex: 0x6b628c), closed = Color(hex: 0x1b182e)
-    static let coral = Color(hex: 0xff9d7a), pink = Color(hex: 0xff9bd2)
+    static let coral = Color(hex: 0xff9d7a), pink = Color(hex: 0xff9bd2), lime = Color(hex: 0xb8f06a)
     static let sky = Color(hex: 0x6fdcff), deck = Color(hex: 0x211d36), edge = Color(hex: 0x554c73), shade = Color(hex: 0x090818)
 }
 extension Font {

@@ -2,7 +2,7 @@
 import SwiftUI
 
 extension HubSystem {
-    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember; case .outposts: .pink } }
+    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember; case .outposts: .pink; case .universes: .lime } }
 }
 /// The page of tiles, or the page of one system.
 // @spec CLI-HUB-001, CLI-HUB-010, CLI-HUB-012
@@ -24,9 +24,13 @@ struct HubRoom: View {
                             .accessibilityLabel(asking == nil ? "Back to the Hub" : "Back to the map").accessibilityIdentifier("hub.back")
                         Text(system.name).font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
+                        // @spec CLI-UNI-022
+                        if system == .universes, hub.universes.closed == nil { Text(hub.universes.title).font(.pixel(21)).foregroundStyle(Color.faint).lineLimit(1).padding(.trailing, 8).accessibilityIdentifier("universes.title") }
                     }.padding(.horizontal, 4)
                     if system == .outposts {
                         OutpostsView(page: hub.outposts, shown: game.screen.posted, saw: game.posted, asking: $asking) { await tap($0) }
+                    } else if system == .universes {
+                        UniversesView(page: hub.universes, lighted: game.screen.lighted, saw: game.lighted) { await tap($0) }
                     } else { GeometryReader { area in ScrollView { page(system, low: area.size.height < 560).page() }.scrollBounceBehavior(.basedOnSize) } }
                 }
                 .id(system).accessibilityElement(children: .contain).accessibilityIdentifier("hub.page." + system.rawValue)
@@ -43,7 +47,7 @@ struct HubRoom: View {
         case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
         case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
         case .companions: CompanionsView(page: hub.companions, low: low, last: game.lastCompanion, met: game.met) { await tap($0) }
-        case .outposts: EmptyView()
+        case .outposts, .universes: EmptyView()
         }
     }
     private var rows: [BreakthroughRow] { hub.breakthroughs.open + hub.breakthroughs.chosen + hub.breakthroughs.others }
@@ -68,9 +72,11 @@ struct HubRoom: View {
                 VStack(spacing: 8) {
                     if let goal = hub.goal { card(goal) }
                     if size.isAccessibilitySize { ForEach(hub.tiles, id: \.system) { tile($0) } } else {
-                        ForEach(Array(stride(from: 0, to: hub.tiles.count, by: 2)), id: \.self) { i in
-                            HStack(spacing: 8) { ForEach(hub.tiles[i..<min(i + 2, hub.tiles.count)], id: \.system) { tile($0, low: area.size.height < 620) } }
+                        let six = hub.tiles.filter { $0.system != .universes }, short = area.size.height < 700 && six.count < hub.tiles.count || area.size.height < 620
+                        ForEach(Array(stride(from: 0, to: six.count, by: 2)), id: \.self) { i in
+                            HStack(spacing: 8) { ForEach(six[i..<min(i + 2, six.count)], id: \.system) { tile($0, low: short) } }
                         }
+                        if let last = hub.tiles.first(where: { $0.system == .universes }) { wide(last) }
                     }
                 }.padding(8).frame(maxWidth: 580).frame(maxWidth: .infinity, minHeight: area.size.height)
             }.scrollBounceBehavior(.basedOnSize)
@@ -81,18 +87,36 @@ struct HubRoom: View {
         Button(action: stages) {
             VStack(alignment: .leading, spacing: 6) {
                 Ends {
-                    Text(goal.threshold == nil ? "" : "Next at " + goal.name).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
+                    Text(goal.threshold != nil ? "Next at " + goal.name : goal.brings.isEmpty ? "" : goal.name).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
                 } end: {
                     HStack(spacing: 4) { Text("Stages"); Sprite("arrow", 16) }.font(.pixel(19)).foregroundStyle(Color.faint)
                 }
                 // After the last stage the one sentence takes the large line.
-                if let text = goal.threshold == nil ? goal.name : goal.brings.isEmpty ? nil : goal.brings { Text(text).font(.pixel(27)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6) }
+                if let text = !goal.brings.isEmpty ? goal.brings : goal.threshold == nil ? goal.name : nil { Text(text).font(.pixel(27)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6) }
                 HStack(spacing: 3) {
                     let next = goal.marks.firstIndex(of: false)
                     ForEach(goal.marks.indices, id: \.self) { i in Rectangle().fill(goal.marks[i] ? Color.sky : i == next ? .gold : Color.dim).frame(height: 8) }
                 }
             }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.deck).border(Color.sky, width: 2).contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(goal.spoken).accessibilityHint("Shows every stage").accessibilityIdentifier("hub.goal")
+    }
+    /// The seventh tile takes the whole width below the others, in one line of its symbol and two texts.
+    // @spec CLI-HUB-002, CLI-HUB-008
+    private func wide(_ t: HubTile) -> some View {
+        let hue = t.system.color
+        return Button { system = t.system } label: {
+            HStack(spacing: 10) {
+                Sprite(Art.system(t.system), 32, tint: t.closed ? Color.dull : hue)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(t.name).font(.pixel(24)).foregroundStyle(t.closed ? Color.faint : .ink)
+                    HStack(spacing: 4) { if t.closed { Sprite("lock", 16, tint: .faint) }; Text(t.line).font(.pixel(19)).foregroundStyle(Color.faint) }
+                }.lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+                if t.ready { Text("READY").tag() }
+            }.padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 64)
+                .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
+                .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }.contentShape(Rectangle())
+        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(t.spoken).accessibilityIdentifier("hub.tile." + t.system.rawValue)
     }
     // @spec CLI-HUB-003, CLI-HUB-005, CLI-HUB-006, CLI-HUB-008, CLI-HUB-009
     /// Where the height is short, the symbol stands beside the name.
@@ -127,7 +151,7 @@ struct HubRoom: View {
                     Text(t.line).font(.pixel(19)).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5).foregroundStyle(Color.faint)
                 }
                 // Its place stays, so a tile looks the same with a job and without.
-                if t.system != .companions, t.places.isEmpty { Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1) }
+                if t.system != .companions, t.system != .universes, t.places.isEmpty { Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1) }
             }.padding(low ? 8 : 10).frame(maxWidth: .infinity, minHeight: low ? 92 : 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
                 .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
