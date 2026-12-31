@@ -358,4 +358,9 @@ private func fifth(_ s: MachineState) -> MachineState {
         let s = networked(stage, 1, endless) { if learned { $0.skills = masters("labs") } }, lines = Words.changes(from: .networks(endless), s, to: .networks(planning), s, factor: nil)
         #expect(lines == (says ? ["A research plan can hold several projects now."] : []) + ["Nothing was taken away."])
     }
+    // @spec CAT-MIG-044
+    @Test(arguments: [("processor", 1, "Server and Supercomputer need fewer Operations now."), ("server", 5, "Supercomputer needs fewer Operations now."), ("supercomputer", 5, nil)] as [(String, Int, String?)]) func theNoticeNamesStagesThatCameCloser(_ stage: String, _ step: Int, _ says: String?) {
+        let s = networked(stage, step, planning), lines = Words.changes(from: .networks(planning), s, to: .networks(closer), s, factor: nil)
+        #expect(lines == (says.map { [$0] } ?? []) + ["Nothing was taken away."])
+    }
 }

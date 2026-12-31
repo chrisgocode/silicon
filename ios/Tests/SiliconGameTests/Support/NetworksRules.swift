@@ -54,6 +54,15 @@ let wide: NetworksCatalog = { var c = rules(wideCorpus); c.minimumBuild = rising
 let endless: NetworksCatalog = { var c = rules(endlessCorpus); c.minimumBuild = rising.minimumBuild; return c }()
 /// infinite.2, which differs from it in one value.
 let planning: NetworksCatalog = { var c = endless; c.catalogId = "infinite.2"; c.planFrom = c.stages[0].feature; return c }()
+/// infinite.3, with lower goals for Server and Supercomputer.
+let closer: NetworksCatalog = {
+    var c = planning; c.catalogId = "infinite.3"
+    for (stage, goals) in [("server", [("25", 29), ("6", 35), ("1", 39), ("3", 41), ("8", 42)]), ("supercomputer", [("2", 44), ("1", 48), ("12", 50), ("15", 52), ("8", 54)])] {
+        let i = c.stages.firstIndex { $0.feature == stage }!, all = goals.map { $0.0 + String(repeating: "0", count: $0.1) }
+        c.stages[i].operations = all[0]; for k in 1..<5 { c.stages[i].steps[k - 1].operations = all[k] }
+    }
+    return c
+}()
 /// The rules that the tests of the Hub, jobs and four sections play by. `scripts/test-app.sh` runs them a second time with fixed prices.
 let playsFixed = ProcessInfo.processInfo.environment["SILICON_RULES"] == "networks.2"
 let networks = playsFixed ? steady : rising
