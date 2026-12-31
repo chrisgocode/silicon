@@ -95,7 +95,8 @@ private struct Plan {
     private static let all: [MachineStage: Plan] = [.transistor: transistor, .logicGate: logicGate, .register: register, .adder: adder, .processor: processor, .computer: computer, .workstation: workstation, .server: server, .supercomputer: supercomputer,
         .dataCenter: dataCenter, .edgeNetwork: edgeNetwork, .computeGrid: computeGrid, .quantumComputer: quantumComputer, .neuralNetwork: neuralNetwork,
         .artificialIntelligence: artificialIntelligence, .generalIntelligence: generalIntelligence, .superintelligence: superintelligence, .autonomousFactory: autonomousFactory, .planetaryNetwork: planetaryNetwork, .planetaryComputer: planetaryComputer,
-        .orbitalComputer: orbitalComputer, .lunarGrid: lunarGrid, .dysonSwarm: dysonSwarm, .matrioshkaBrain: matrioshkaBrain, .interstellarNetwork: interstellarNetwork]
+        .orbitalComputer: orbitalComputer, .lunarGrid: lunarGrid, .dysonSwarm: dysonSwarm, .matrioshkaBrain: matrioshkaBrain, .interstellarNetwork: interstellarNetwork,
+        .galacticIntelligence: galacticIntelligence, .blackHoleComputer: blackHoleComputer, .realitySimulator: realitySimulator, .universeEngine: universeEngine, .digitalSingularity: digitalSingularity]
 
     private static func path(_ numbers: Double...) -> [Point] { stride(from: 0, to: numbers.count, by: 2).map { Point(x: numbers[$0], y: numbers[$0 + 1]) } }
     private static func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> Box { Box(x: x, y: y, width: w, height: h) }
@@ -343,6 +344,65 @@ private struct Plan {
         return Plan(wires: wires,
             core: path(0, 170, 153, 170), memory: path(27, 290, 27, 50, 363, 50, 363, 290), supply: path(195, 340, 195, 207), link: path(155, 58, 235, 58, 367, 92, 367, 248, 235, 282, 155, 282, 23, 248, 23, 92, 155, 58), output: path(237, 170, 390, 170), channels: [ring(60, 48)],
             compute: [machine(153, 133.4, 84)] + stars(c, 22, .metal), cells: stars(m, 14, .diffusion), power: stars(p, 12, .contact, solid: true), links: stars(l, 13, .link, solid: true), labs: corners)
+    }()
+    /// `n` places on a circle around `middle`, turned by `shift` places.
+    private static func circle(_ n: Int, _ r: Double, _ shift: Double, _ size: Double, _ layer: Ink.Layer, solid: Bool = false, middle: Point = Point(x: 195, y: 170), by: Int) -> [Spot] {
+        apart(row(n) { let a: Double = ($0 + shift) / Double(n) * 2 * .pi, x: Double = middle.x + r * cos(a), y: Double = middle.y + r * sin(a); return part(x - size / 2, y - size / 2, size, size, layer, solid: solid) }, by: by)
+    }
+    /// A galaxy from the side, a long flat lens. The old machine is its bright middle.
+    private static let galacticIntelligence: Plan = {
+        let tilt = -12 * Double.pi / 180
+        func lens(_ a: Double, _ b: Double, _ turn: Double) -> Point { let x: Double = a * cos(turn), y: Double = b * sin(turn); return Point(x: 195 + x * cos(tilt) - y * sin(tilt), y: 170 + x * sin(tilt) + y * cos(tilt)) }
+        func way(_ a: Double, _ b: Double) -> [Point] { row(73) { lens(a, b, $0 / 36 * .pi) } }
+        func ride(_ n: Int, _ a: Double, _ b: Double, _ shift: Double, _ size: Double, _ layer: Ink.Layer, solid: Bool = false, by: Int) -> [Spot] {
+            apart(row(n) { let p = lens(a, b, ($0 + shift) / Double(n) * 2 * .pi); return part(p.x - size / 2, p.y - size / 2, size, size, layer, solid: solid) }, by: by)
+        }
+        let arms = [0, Double.pi].map { from in Wire(layer: .metal, width: 2, points: row(40) { let t: Double = $0 / 39; return lens(62 + t * 112, 32 + t * 56, from + t * 2.6) }, opacity: 0.45) }
+        return Plan(wires: arms, core: way(114, 58), memory: way(178, 92), supply: way(72, 40), link: way(146, 75), output: path(226, 170, 390, 170), channels: [way(92, 48)],
+            compute: [machine(164, 143, 62)] + ride(14, 114, 58, 0.5, 19, .metal, by: 5), cells: ride(20, 178, 92, 0.5, 14, .diffusion, by: 7), power: ride(12, 72, 40, 0, 11, .contact, solid: true, by: 5), links: ride(16, 146, 75, 0, 13, .link, solid: true, by: 5), labs: corners)
+    }()
+    /// A black middle with the old machine, and a disc that bends over and under it.
+    private static let blackHoleComputer: Plan = {
+        let wing: [(Double, Double)] = [(126.0, 0.0), (146, -14), (146, 14), (166, -9), (166, 9), (184, 0)]
+        let bows = [-1.0, 1].map { side in Wire(layer: .diffusion, width: 3, points: row(25) { let a: Double = $0 / 24 * .pi, y: Double = 20 + 34 * sin(a); return Point(x: 195 - 186 * cos(a), y: 170 + side * y) }, opacity: 0.4) }
+        return Plan(wires: bows, core: ring(104), memory: path(3, 170, 69, 152, 69, 188, 3, 170, 3, 170, 69, 188, 195, 236, 321, 188, 387, 170, 321, 152, 321, 188), supply: ring(58), link: ring(80), output: path(226, 170, 390, 170), channels: [ring(92), ring(69)],
+            compute: [machine(164, 143, 62)] + circle(16, 104, 0.5, 20, .metal, by: 5), cells: apart([-1.0, 1].flatMap { side in wing.map { (side * $0.0, $0.1) } }, by: 5).map { spot($0.0, $0.1, 13, 14, .diffusion) },
+            power: circle(12, 58, 0.5, 11, .contact, solid: true, by: 5), links: circle(16, 80, 0, 13, .link, solid: true, by: 5), labs: corners)
+    }()
+    /// The old machine throws a cone of light, and in it floats a small world.
+    private static let realitySimulator: Plan = {
+        let world = Point(x: 195, y: 102)
+        func round(_ x: Double, _ y: Double) -> [Point] { row(49) { Point(x: world.x + x * cos($0 / 24 * .pi), y: world.y + y * sin($0 / 24 * .pi)) } }
+        let across = [-26.0, 0, 26].map { y in let x: Double = (1600 - y * y).squareRoot(); return Wire(layer: .metal, width: 2, points: path(195 - x, 102 + y, 195 + x, 102 + y), opacity: 0.4) }
+        let beams = [path(170, 246, 116, 150), path(220, 246, 274, 150)].map { Wire(layer: .contact, width: 3, points: $0, opacity: 0.5) }
+        let rays: [(Double, Double)] = [-1.0, 1].flatMap { side in (0..<7).map { (side * Double(66 + $0 * 19), Double(82 - $0 * 13)) } }
+        return Plan(wires: beams + across + [16.0, 40].map { Wire(layer: .metal, width: 2, points: round($0, 40), opacity: 0.4) },
+            core: round(62, 62), memory: path(18, 166, 146, 254, 146, 264, 244, 264, 244, 254, 372, 166), supply: path(18, 329, 372, 329), link: round(88, 88), output: path(237, 284, 390, 284), channels: [round(75, 75)],
+            compute: [machine(153, 246, 84)] + circle(14, 62, 0.5, 20, .metal, middle: world, by: 5), cells: apart(rays, by: 5).map { spot($0.0, $0.1, 14, 16, .diffusion) },
+            power: apart(row(12) { part(23 + $0 * 30, 322.5, 14, 13, .contact, solid: true) }, by: 5), links: circle(16, 88, 0, 13, .link, solid: true, middle: world, by: 5), labs: corners)
+    }()
+    /// Six branches fork twice, and every end carries a bubble.
+    private static let universeEngine: Plan = {
+        func limb(_ k: Int, _ out: Double, _ aside: Double) -> (Double, Double) { let a: Double = (Double(k) + 0.5) * .pi / 3; return (1.14 * (out * cos(a) - aside * sin(a)), out * sin(a) + aside * cos(a)) }
+        func at(_ k: Int, _ out: Double, _ aside: Double) -> Point { let p = limb(k, out, aside); return Point(x: 195 + p.0, y: 170 + p.1) }
+        func all(_ spots: [(Double, Double)], _ size: Double, _ high: Double, _ layer: Ink.Layer, solid: Bool = false) -> [Spot] { spots.flatMap { one in [0, 3, 1, 4, 2, 5].map { let p = limb($0, one.0, one.1); return spot(p.0, p.1, size, high, layer, solid: solid) } } }
+        var wires: [Wire] = [], core: [Point] = []
+        for k in 0..<6 {
+            wires.append(Wire(layer: .metal, width: 3, points: [at(k, 44, 0), at(k, 104, 0)], opacity: 0.45))
+            for side in [-1.0, 1] { for end in [13.0, 40] { wires.append(Wire(layer: .metal, width: 2, points: [at(k, 122, side * 25), at(k, 148, side * end)], opacity: 0.45)) } }
+            core += [at(k, 104, 0), at(k, 122, -25), at(k, 104, 0), at(k, 122, 25), at(k, 104, 0), at(k, 46, 0)]
+        }
+        return Plan(wires: wires, core: core, memory: ring(171, 150), supply: ring(105, 92), link: ring(74, 63), output: path(231, 170, 390, 170), channels: [ring(127, 111)],
+            compute: [machine(159, 138.6, 72)] + all([(122, -25), (122, 25)], 22, 22, .metal), cells: all([(150, 0), (148, -40), (148, 40)], 14, 15, .diffusion),
+            power: all([(88, -27), (88, 27)], 11, 11, .contact, solid: true), links: all([(63, 0), (96, 0)], 13, 13, .link, solid: true), labs: corners)
+    }()
+    /// The outline of the first transistor. The old machine stands where the gate crosses, and each arm is one section.
+    private static let digitalSingularity: Plan = {
+        func grid(_ x: Double, _ y: Double, _ down: Double, _ size: Double, _ layer: Ink.Layer, solid: Bool = false) -> [Spot] { apart((0..<12).map { spot(x + Double($0 % 4) * 28, y + Double($0 / 4) * down, size, size, layer, solid: solid) }, by: 5) }
+        return Plan(ground: [shape(133, 14, 124, 312, .diffusion, .dashed(closed: 0), 0.45), shape(16, 124, 358, 92, .gate, .dashed(closed: 0), 0.45)],
+            core: path(133, 124, 133, 14, 257, 14, 257, 124), memory: path(133, 216, 133, 326, 257, 326, 257, 216), supply: path(133, 124, 16, 124, 16, 216, 133, 216), link: path(257, 124, 374, 124, 374, 216, 257, 216), output: path(257, 304, 390, 304),
+            channels: [path(148, 128, 242, 128), path(148, 212, 242, 212)],
+            compute: [machine(153, 133.4, 84)] + grid(-42, -133, 28, 20, .metal), cells: grid(-42, 77, 28, 15, .diffusion), power: grid(-161, -26, 26, 13, .contact, solid: true), links: grid(77, -26, 26, 14, .link, solid: true), labs: corners)
     }()
     private static func diamond(_ r: Double) -> [Point] { path(252, 170 - r, 252 + r, 170, 252, 170 + r, 252 - r, 170, 252, 170 - r) }
     /// `turn` goes from 0 on the right to 1, clockwise. `flat` is there for an ellipse.
