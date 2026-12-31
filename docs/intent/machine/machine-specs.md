@@ -110,9 +110,9 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-034**: When comparing two histories, the player object shall not count as a difference when an outpost climbs, how many climbs it has made or which outpost a job pushed, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-035**: If a place is already open in the combined history, or its leader leads another one there, then the player object shall leave out the later opening, without its Insights, and combine the branches if every other decision stays lawful.
 - [x] **MCH-MERGE-036**: If a change of a leader finds no free change, no such outpost or this leader already there in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-037**: When comparing two histories, the player object shall not count as a difference which universes began or ended, when they did, which lines they lit or which stars became full, as long as every other decision of the player stays lawful.
-- [ ] **MCH-MERGE-038**: When both branches chose the pair for the next universe, the player object shall let the later choice count, and if a choice names a universe that has begun in the combined history, a line that is taken or a law that is closed there, then the player object shall leave it out and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-039**: If a choice of a heart finds no full star without a heart in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-037**: When comparing two histories, the player object shall not count as a difference which universes began or ended, when they did, which lines they lit or which stars became full, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-038**: When both branches chose the pair for the next universe, the player object shall let the later choice count, and if a choice names a universe that has begun in the combined history, a line that is taken or a law that is closed there, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-039**: If a choice of a heart finds no full star without a heart in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 
 ## Choosing a version
 

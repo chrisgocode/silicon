@@ -47,13 +47,13 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Dyson Swarm | 5.7 × 10^200 | × 10 | The Sun. Overclock speeds up outposts |
 | | Matrioshka Brain | 9.9 × 10^214 | × 10 | Jupiter, second layers, and the third Grand Challenge |
 | | Interstellar Network | 6.4 × 10^233 | × 10 | Proxima, and the Breakthrough of that Challenge |
-| **Infinite**, in design | Galactic Intelligence | open | × 10 | **Universes**: small worlds with a people and two laws |
-| | Black Hole Computer | open | × 10 | The fourth law |
-| | Reality Simulator | open | × 10 | The fifth law |
-| | Universe Engine | open | × 10 | The sixth law, two universes at once, and the fourth Grand Challenge |
-| | Digital Singularity | open | × 10 | Its Breakthrough, and the ending |
+| **Infinite** | Galactic Intelligence | 1.9 × 10^256 | × 10 | **Universes**: small worlds with a people and two laws |
+| | Black Hole Computer | 9.5 × 10^275 | × 10 | The fourth law |
+| | Reality Simulator | 4.1 × 10^291 | × 10 | The fifth law |
+| | Universe Engine | 5.9 × 10^305 | × 10 | The sixth law, two universes at once, and the fourth Grand Challenge |
+| | Digital Singularity | 8.6 × 10^328 | × 10 | Its Breakthrough, and the ending |
 
-The first five eras are built, and their goals were measured with a scripted player. One more follows with its own update: [Infinite](#the-infinite-era) with simulated universes is in design. The [full game proposal](full-game-proposal.md) lists their stages and the order.
+All six eras are built, and their goals were measured with a scripted player. The [full game proposal](full-game-proposal.md) has the first plan.
 
 **Every stage from Adder on is divided into steps.** A stage that takes less than a day has three, for example Computer I, II and III. Server, Supercomputer and every later stage take days and have five. A step is reached at a published total of Operations. It pays Insights, and some steps open a branch or bring a companion. Adder itself pays none. Reaching a stage also pays for every earlier step.
 
@@ -250,7 +250,7 @@ A regular player has lit about twelve lines at the ending. The first star is ful
 
 Each full star also allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
 
-**The amounts are set in advance.** Every universe has its number, and its amount depends on that number alone, never on how strong the machine is. So getting stronger always helps. In the first star a universe takes a regular player between four and 28 hours. The stars after it take four to seven days each. The step at its end makes the next one start fast again. **While the player is away universes go on** for the time that a machine runs alone. They count normal production and Overclock, as jobs do, but not what the machine makes more of while the player is away. Otherwise they would hardly move while somebody plays.
+**The amounts are set in advance.** Every universe has its number, and its amount depends on that number alone, never on how strong the machine is. So getting stronger always helps. In the first star a universe takes a regular player between four and 28 hours. The stars after it take five to eight days each. The step at its end makes the next one start fast again. **While the player is away universes go on** for the time that a machine runs alone. They count normal production and Overclock, as jobs do, but not what the machine makes more of while the player is away. Otherwise they would hardly move while somebody plays.
 
 **The ladder of amounts has to fit the machine exactly.** If every amount were the same factor above the last, small gains would add up: in a model with matched gifts the first star took a week, the second fifteen hours, and the tenth less than three. If the ladder is measured against the growth of the real machine, every star takes about as long as the one before. In the simulator thirty stars take a regular player 161 days. The outposts are what holds it: they grow by hours, so nobody can hurry all of the growth. An error of one percent shows within months. So the ladder is measured with the real engine for years ahead, and a later rule version can correct it for universes that have not begun.
 

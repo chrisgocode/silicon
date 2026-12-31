@@ -57,7 +57,18 @@ Everything stays as it is, prices too. What you have already earned counts at on
 
 ## What was checked
 
-RESULTS
+| Check | Result |
+|---|---|
+| Rules | 1,515 tests. The engine and a separate calculator give the same result in random games |
+| Pace | PACE |
+| Server | WORKER |
+| The app's logic | 602 tests, 63 of them the same again with older rules |
+| The screens | All 97 screen tests in Xcode Cloud, build 30000035. The universe tests also on a small iPhone |
+| The app with the real server code | Two phones, a bad connection and three random games of 166 to 208 universes, past the ending. Both phones and the server agree |
+| Staging | STAGING |
+| Backup | BACKUP |
+| Requirements | 1,749 active, none without a test or other evidence |
+| Pictures | All new pages, five stages and the ending looked at, also with the largest text and on a small iPhone |
 
 ## Not shown yet
 
