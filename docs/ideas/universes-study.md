@@ -76,6 +76,26 @@ A trial with the real engine: five invented stages, 26 purchases, no universes, 
 | “Choose two” above the star, and signs in six colors | Unclear what runs and what comes next | Rows on the card. Only green for running and gold for next |
 | At the ending the player's star is one point of a stranger's star, and later one point of the player's own larger star | One picture with two meanings | The player's whole screen is the world in the middle of a stranger's star. A full star stays small beside the title |
 
+## What the audit of the pages changed
+
+Five agents looked at the pages after the approval: first glance, layout, feel, the endless part, and words. They judged from drawings and code.
+
+| What they found | Now |
+|---|---|
+| Nothing says which law a touch replaces | The last two points touched are the next pair |
+| No law shows what it gives | The gift stands below the name in one or two words |
+| The bar stands still for hours and then leaps, because the machine grows meanwhile | It fills once for each of six ages |
+| “21 hr” would really start at 29 to 35 | The time to the next age |
+| Play could stop at a full star until somebody chooses | The next star begins at once, and the heart can wait |
+| Small stars beside the title fit only six times | A full star moves to the point of its law and has a number |
+| The heart is an empty choice after the sixth | Hearts of one law multiply, and the heart decides the next landscape |
+| “Make it the heart” hides what it does, with a law already chosen | Nothing is chosen in advance. “Choose Rich ground”, with the gift before and after |
+| Green and gold look alike to color-blind players | A running line is solid and fills, the next one is dashed |
+| The card changes its shape | Three rows of 44 points and one line of text, always |
+| The star is too tall for the small iPhone | Smaller cells there, nothing scrolls |
+| A finished law looked weakest | A filled disc |
+| Universes happen in the Hub, but buying happens in Build | The running world stands in the picture of the machine too |
+
 ## Limits that phase 2 has to settle
 
 | Limit | Today | In this era |

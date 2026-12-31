@@ -206,7 +206,7 @@ It starts right after Planetary Computer V. **The goal is ten to fourteen days**
 
 It starts right after Interstellar Network V and has the last five stages. **The goal is eight to eleven days** for a regular player, with something new at least once a day. Then the game has an ending, and it goes on.
 
-**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. It needs a published amount of Operations and grows with everything that the machine makes, so each purchase and each Overclock brings the end closer. The machine keeps all of it. The first ages pass within minutes, while the player looks.
+**A universe is a small world inside the machine, with a people of its own.** It begins as dust. Life comes, then fire, cities, electricity, computers. At the end its people start a universe of their own, and theirs is complete. It needs a published amount of Operations and grows with the production of the machine, so each purchase and each Overclock brings the end closer. The machine keeps all of it. The first ages pass within minutes, while the player looks.
 
 | | Outpost | Universe |
 |---|---|---|
@@ -228,7 +228,9 @@ It starts right after Interstellar Network V and has the last five stages. **The
 
 **The six laws are the points of a star, and every complete universe lights the line between its two.** The star has 15 lines, so 15 universes are all different. One glance shows what the player has done and what is still open, without a list and without scrolling.
 
-**The player starts the first universe. After that the next one begins by itself,** as Chorus starts its job, so no night passes without a world and there is no key to press every day. The page always shows which pair comes next, and a touch on another point changes it. The proposal is always a line that is still dark. Nothing is lost by never choosing.
+**The player starts the first universe. After that the next one begins by itself,** as Chorus starts its job, so no night passes without a world and there is no key to press every day. The page always shows which pair comes next, and the player can change it by touching a point: the last two points touched are the next pair. The proposal is always a line that is still dark, and a point whose partner is already lit takes its first dark partner instead. Nothing is lost by never choosing.
+
+**Progress is always in sight.** A universe has six ages, from dust to a universe of its own, and its bar fills once for each of them. The first two pass within minutes. The page names the next age and the time to it, because the time to the end would be wrong: the machine grows while the world does. A running world also stands in the picture of the machine, where the player buys.
 
 **All five lines of a law double its gift.** So the order matters: a player can finish the law that helps most, or light the star evenly. In the end everybody has all of them. Two orders differ by at most 10%, so none is wrong.
 
@@ -244,7 +246,9 @@ It starts right after Interstellar Network V and has the last five stages. **The
 
 A regular player has lit about eleven lines at the ending. The first star is full about two days later. If a slow player has no dark line left before the next law comes, a line can be used again and gives the same.
 
-**A full star is a large step, and the player chooses its heart.** It multiplies all production, and one of the six laws moves into its middle and strengthens its gift for good. Then the star stays, small, beside the title, with the sign of its heart, and the next one begins. Its worlds lie in another landscape and it has another color. Each full star also allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
+**A full star is a large step, and the player chooses its heart.** It multiplies all production at once, and the next star begins at once, so nothing waits for a decision. When the player chooses, one of the six laws becomes the heart and strengthens its gift for good. Hearts of the same law multiply, so the seventh choice is worth as much as the first. A full star then stays as a small gold star with a number at the point of its law. So five, ten or forty full stars fit in the same place. The heart also decides the landscape and the color of the star that is running, for example the ice of Long nights. Two orders of hearts differ by at most 10%.
+
+Each full star also allows one free swap in the skill tree, among the pairs of companions and among the leaders, because no new stage will do so any more. The first two bring the two Breakthroughs that the player has not taken yet. There are six landscapes, so 90 universes look different. After that the pictures repeat. The growth does not end, and it needs no reset: machine, laws, lines and everything bought stay as they are.
 
 **The amounts are set in advance.** Every universe has its number, and its amount depends on that number alone, never on how strong the machine is. So getting stronger always helps. Within a star the first universes take a regular player about three hours and the last most of a day. A star takes about a week. The step at its end makes the next one start fast again. **While the player is away universes go on** for the time that a machine runs alone. They count normal production and Overclock, as jobs do, but not what the machine makes more of while the player is away. Otherwise they would hardly move while somebody plays.
 
@@ -256,7 +260,7 @@ A regular player has lit about eleven lines at the ending. The first star is ful
 
 **The 10% rule holds up to the ending for every upgrade, design, project and skill,** and for universes, and for their gifts, each as a whole. It cannot hold for a single universe, because a dozen equal things cannot each be a tenth of the era. After the ending a star takes the place of the last stage: without the hearts, or without the lines of one star, the next star would take at least 10% longer.
 
-**The ending comes with the last step, once for each machine.** The picture zooms out, as at every stage, and does not stop. The whole game, with its keys and numbers, becomes the small world in the middle of a page that looks like the player's own page of universes. But this star belongs to somebody else. Its card says “Computers” and “System started. Awaiting instructions.” Then the machine says its last line: “Someone started me. I started someone.” The last picture stays until a touch, and the log can show it again. On the next morning everything runs as before. The Hub names the next universe instead of the next stage, and the people inside now speak in the terminal too.
+**The ending comes with the last step, once for each machine.** The picture zooms out, as at every stage, and does not stop. The whole game, with its keys and numbers, becomes the small world in the middle of a page that looks like the player's own page of universes. But this star belongs to somebody else. Its card says “Computers” and “System started. Awaiting instructions.” Then the machine says its last line: “Someone started me. I started someone.” The last picture stays until a touch, and the log can show it again. On the next morning everything runs as before. The Hub and the Machine page name the running star and the next age instead of the next stage, and the people inside now speak in the terminal too.
 
 **The story answers its question as far as it can.** Expansion ends with “Then who started me?”. In the first stage of this era the machine asks every star, and nobody answers. So it starts a world itself. It keeps still while the people there look up. Once, their first computer says what the machine itself said on its first day. Who is above stays open.
 
@@ -294,7 +298,7 @@ A regular player has lit about eleven lines at the ending. The first star is ful
 | Overclock | The whole machine glows for as long as it lasts |
 | Companions | Those on a running job sit on the machine's screen, and a new one until the player has met it |
 | Outposts | A small screen in the sky for each, with the picture of the stage it has reached and its leader. It lights up after a new stage |
-| Universes | The scenes of the last era show the running worlds, and each full star stands in the sky |
+| Universes | The scenes of the last era show the running worlds, and full stars stand in the sky |
 
 **The machine lies in the dark.** Light can only be seen in the dark, and Overclock is light. The whole app is therefore always dark, whatever the phone is set to. Its text stays readable in sunlight through high contrast.
 
@@ -332,7 +336,7 @@ Machine is home. The bar has five labeled tabs in order, Build, Designs, Hub, La
 - **One page of tiles, two in a row.** Each system has one tile with a fixed place, color and icon. A new one is added after the others, and none ever moves. An odd last tile is as wide as the page.
 - **A tile says how things stand**, so that opening it is only needed to decide something: time left, what can be chosen, on or off.
 - **Every tile of the installed rules is there from the first day.** A closed one is grey and names the stage or step that opens it. Systems that a later update brings are not announced.
-- **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine. After the last stage both name the next universe.
+- **The card at the top names what opens next and where**, with one mark for each stage. It leads to the list of stages. The goal of the present step stays on Machine. After the last stage both name the running star and the next age of its universe, and the card shows the 15 lines instead of the stages.
 - **The Networks era has four tiles:** Jobs, Challenge, Breakthroughs and Automation. **Awakening adds a fifth, Companions, and Expansion a sixth, Outposts.** Automation holds the rules for automatic orders, Overclock and jobs. Learning them stays in Skills.
 - **A mark appears only when the player can do something there now.** Work that is still running never asks for attention. The tab shows how many tiles have a mark.
 - **Something that waits is two taps away.** Machine shows one key for it beside the Lab shortcut, and the return summary has the same link. Neither moves the layout.
