@@ -30,7 +30,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Computer | 1.4 quintillion | × 10 | **Research plans with several projects** that start in the player's order once the skill Faster labs is learned, with low-power design. Cache and voltage |
 | | Workstation | 190 sextillion | × 10 | Pipelining and cooling theory. Vector units and standby power |
 | | Server | 2.5 nonillion | × 10 | Load balancing, error correction, hot-swap power and distributed computing |
-| | Supercomputer | 180 quattuordecillion | × 10 | The end of the era |
+| | Supercomputer | 200 tredecillion | × 10 | The end of the era |
 | **Networks** | Data Center | 3.7 × 10^56 | × 10 | **Network**, a fourth section made of links |
 | | Edge Network | 10^65 | × 10 | **Jobs**: choose one of three, and the machine does it beside everything else |
 | | Compute Grid | 8 × 10^70 | × 10 | **Twelve hours alone** instead of eight, free with the stage |

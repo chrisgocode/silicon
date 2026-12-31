@@ -1249,6 +1249,31 @@ From Computer on both lists play the same. What was checked about the pace of in
 
 **No price limit any more.** The rules still know a ceiling for the price of a level. The app offers none, because a forgotten limit stops research without a visible reason, and the order of the plan already says what matters more. Every plan that the app sets has a ceiling above every price: 10^1000 from rule 8 on, 10^200 under rules 2 to 7. The last level of the dearest project of infinite.2 costs less than 10^323. A plan with a lower ceiling is raised to 10^1000 when its save [moves to new rules](../content/content-design.md#migration-and-rollback).
 
+### A shorter Server
+
+Catalog infinite.3 is infinite.2 with other goals for Server and Supercomputer. Nothing else changes, no price, strength or Insight.
+
+Server took a regular player two and a half to three days, and players with fewer or longer visits up to three and a half. No other stage takes that long before Quantum Computer. It lies between the second and the fifth day, when most players decide whether they go on. Its first steps stood far apart and its last ones needed nothing but waiting: between step III and step IV a player with three visits a day saw nothing new for more than a day.
+
+| Step | infinite.2 | infinite.3 |
+|---|---|---|
+| Server I | 2.5 × 10^30 | 2.5 × 10^30 |
+| Server II | 2.5 × 10^38 | 6 × 10^35 |
+| Server III | 4.3 × 10^41 | 10^39 |
+| Server IV | 5 × 10^44 | 3 × 10^41 |
+| Server V | 7 × 10^45 | 8 × 10^42 |
+| Supercomputer I | 1.8 × 10^47 | 2 × 10^44 |
+| Supercomputer II | 7.5 × 10^50 | 10^48 |
+| Supercomputer III | 3.4 × 10^53 | 1.2 × 10^51 |
+| Supercomputer IV | 1.4 × 10^54 | 1.5 × 10^53 |
+| Supercomputer V | 3.5 × 10^55 | 8 × 10^54 |
+
+**Both stages change together.** With lower goals for Server alone its wait moved into Supercomputer, whose second step then took a day. The steps are measured so that one comes about every seven hours. Server now takes about a day and a half and Supercomputer two, and everything after them comes about a day and a half to two days sooner. From Data Center on the goals are the old ones, so each later stage takes as long as before.
+
+**Every purchase before Data Center still matters by a tenth,** measured again under the new goals and up to the last step of Supercomputer.
+
+**A save that waits in one of these stages reaches at once what it has earned.** Lower goals take nothing away, so the machine keeps its Operations and Cycles and receives the steps with their Insights.
+
 ### The ladder
 
 **The amounts are measured, not calculated.** A machine turns ten times the strength into about 40 times the Operations, because Cycles buy parts and parts double. It also grows by itself through its outposts. If the amounts rise by more than both together, universes take longer and longer. If they rise by less, they run away. The balance simulator plays the regular player star by star and sets each amount so that a universe takes the time planned for its place: a few hours for the first of a star and most of a day for the last. The factor after the last measured star follows from the exact growth of the parts.

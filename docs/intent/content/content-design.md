@@ -131,7 +131,7 @@ Serve bootstrap from a fresh D1 primary read and return 503 if freshness cannot 
 
 ## Open Questions & Future Decisions
 
-The values of machines.1 to machines.4, networks.1, networks.2, awakening.1, expansion.1, infinite.1 and infinite.2 come from a model and need play data. Future incompatible migration transforms need their own review. A supported catalog cannot ship without a defined transform.
+The values of machines.1 to machines.4, networks.1, networks.2, awakening.1, expansion.1 and infinite.1 to infinite.3 come from a model and need play data. Future incompatible migration transforms need their own review. A supported catalog cannot ship without a defined transform.
 
 ## Relies on
 
@@ -145,7 +145,7 @@ The values of machines.1 to machines.4, networks.1, networks.2, awakening.1, exp
 - [Economy · Fixed prices](../economy/economy-design.md#fixed-prices) (ECO-VER-025 to ECO-VER-029, ECO-MOVE-037 to ECO-MOVE-042) — Validates and migrates rule 6 catalogs and states. Pinned by `worker/test/fixed.test.ts › a save of networks.1 moves to fixed prices, loses nothing and takes no time`.
 - [Economy · Awakening rules](../economy/economy-design.md#awakening-rules) (ECO-VER-031 to ECO-VER-036, ECO-MOVE-044 to ECO-MOVE-046) — Validates and migrates rule 7 catalogs and states. Pinned by `worker/test/awakening.test.ts › a save of networks.2 moves to awakening.1, loses nothing and takes no time`.
 - [Economy · Expansion rules](../economy/economy-design.md#expansion-rules) (ECO-VER-037 to ECO-VER-043, ECO-MOVE-047 to ECO-MOVE-049) — Validates and migrates rule 8 catalogs and states. Pinned by `worker/test/expansion.test.ts › a save of awakening.1 moves to expansion.1, loses nothing and takes no time`.
-- [Economy · Infinite rules](../economy/economy-design.md#infinite-rules) (ECO-VER-045 to ECO-VER-054, ECO-MOVE-050 to ECO-MOVE-052) — Validates and migrates rule 9 catalogs and states. Pinned by `worker/test/infinite.test.ts › a save of expansion.1 moves to infinite.1, loses nothing and takes no time`.
+- [Economy · Infinite rules](../economy/economy-design.md#infinite-rules) (ECO-VER-045 to ECO-VER-055, ECO-MOVE-050 to ECO-MOVE-052) — Validates and migrates rule 9 catalogs and states. Pinned by `worker/test/infinite.test.ts › a save of expansion.1 moves to infinite.1, loses nothing and takes no time`.
 
 ## References
 
