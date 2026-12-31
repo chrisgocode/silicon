@@ -40,7 +40,7 @@ public struct MachineState: Codable, Sendable, Equatable {
     public var networks: Networks?
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
+    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, universes, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stateVersion = try c.decode(Int.self, forKey: .stateVersion); tick = try c.decode(Int.self, forKey: .tick)
@@ -53,6 +53,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             n.challengesDone = try c.decode([String].self, forKey: .challengesDone); n.breakthroughs = try c.decode([Networks.Given].self, forKey: .breakthroughs)
             if stateVersion > 6 { n.companions = try c.decode([Networks.Companion].self, forKey: .companions); n.pairs = try c.decode([Learned].self, forKey: .pairs); n.exchange = try c.decode(Bool.self, forKey: .exchange) }
             if stateVersion > 7 { n.outposts = try c.decode([Networks.Outpost].self, forKey: .outposts); n.spareSeconds = try c.decode(Int.self, forKey: .spareSeconds); n.leaderChange = try c.decode(Bool.self, forKey: .leaderChange) }
+            if stateVersion > 8 { n.universes = try c.decode(Networks.Universes.self, forKey: .universes) }
             networks = n
         }
         away = try c.decodeIfPresent(Absence.self, forKey: .away); cooldownUntil = try c.decode(Int.self, forKey: .cooldownUntil)
@@ -79,6 +80,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             try c.encode(n.challengesDone, forKey: .challengesDone); try c.encode(n.breakthroughs, forKey: .breakthroughs)
             try c.encodeIfPresent(n.companions, forKey: .companions); try c.encodeIfPresent(n.pairs, forKey: .pairs); try c.encodeIfPresent(n.exchange, forKey: .exchange)
             try c.encodeIfPresent(n.outposts, forKey: .outposts); try c.encodeIfPresent(n.spareSeconds, forKey: .spareSeconds); try c.encodeIfPresent(n.leaderChange, forKey: .leaderChange)
+            try c.encodeIfPresent(n.universes, forKey: .universes)
         } else { try c.encode(cores, forKey: .cores); try c.encode(memory, forKey: .memory) }
         try c.encodeIfPresent(away, forKey: .away); try c.encode(cooldownUntil, forKey: .cooldownUntil); try c.encodeIfPresent(boost, forKey: .boost); try c.encodeIfPresent(job, forKey: .job); try c.encode(unlocks, forKey: .unlocks)
         if stateVersion < 2 {
@@ -101,7 +103,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -183,6 +185,8 @@ enum Rulebook: Decodable, Sendable, Equatable {
     /// Steps and skills, which rules 4 and 5 share.
     var growth: Growth? { switch self { case .foundation, .machines, .designs: nil; case .skills(let c): Growth(c); case .networks(let c): Growth(c) } }
     var networks: NetworksCatalog? { if case .networks(let c) = self { c } else { nil } }
+    /// Whether a machine has reached the last step of rules with universes.
+    func ended(_ s: MachineState) -> Bool { networks?.universes != nil && s.steps >= growth?.ladder.count ?? .max }
     /// The stages of these rules that a machine has reached, in their order.
     func stages(_ s: MachineState) -> [String] { stages.map(\.feature).filter { s.has($0) } }
     /// Rule 1 has goals but no stages.
@@ -245,8 +249,16 @@ struct Goods: Sendable, Equatable {
     init(_ c: DesignsCatalog) { self.init(c.ruleVersion, c.milestones, c.parts, c.upgrades, c.designs, c.research, c.planFrom, c.stages) }
     init(_ c: SkillsCatalog) { self.init(c.ruleVersion, c.milestones, c.parts, c.upgrades, c.designs, c.research, c.planFrom, c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices) }) }
     init(_ c: NetworksCatalog) {
-        self.init(ruleVersion: c.ruleVersion, milestones: c.milestones, parts: c.parts.map { Part(item: $0.item, rate: $0.rate, limit: $0.limit, from: $0.from) }, upgrades: c.upgrades,
+        self.init(ruleVersion: c.ruleVersion, milestones: c.milestones + c.further, parts: c.parts.map { Part(item: $0.item, rate: $0.rate, limit: $0.limit, from: $0.from) }, upgrades: c.upgrades,
             designs: c.designs.map { Design(item: $0.item, name: $0.name, from: $0.from, needs: $0.needs, effects: $0.effects) }, research: c.research, planFrom: c.planFrom, stages: c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices) })
+    }
+}
+extension NetworksCatalog {
+    /// The numbers after the last listed one at which a part doubles again, as far as a part can grow.
+    // @spec CLI-UI-058
+    var further: [String] {
+        guard let every = milestonesEvery, every > 0, let last = milestones.last, let most = parts.map(\.limit.count).max() else { return [] }
+        return stride(from: last.count + every, through: most, by: every).map { "1" + String(repeating: "0", count: $0 - 1) }
     }
 }
 /// Steps, Insights and skills, which rules 4 and 5 list in the same way.
@@ -323,6 +335,9 @@ extension MachineState {
     var companions: [Networks.Companion] { networks?.companions ?? [] }
     /// Those that are open, in the order of the rules.
     var outposts: [Networks.Outpost] { networks?.outposts ?? [] }
+    var universes: Networks.Universes { networks?.universes ?? .init() }
+    /// How many Breakthroughs this machine may have chosen: one for every finished Challenge and every full star.
+    var choices: Int { (networks?.challengesDone.count ?? 0) + universes.full }
     /// Everything bought, without the two parts that every machine starts with.
     var purchases: Int { level(.core) + level(.memory) - 2 + level(.supply) + level(.link) + coolers + upgrades.reduce(0) { $0 + $1.level } + built.count }
     /// Points or seconds that the bought levels of an upgrade add up to.

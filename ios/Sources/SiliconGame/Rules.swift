@@ -30,6 +30,8 @@ struct Move: Codable, Sendable, Equatable {
         func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); if !text, let n = Int(count) { try c.encode(n) } else { try c.encode(count) } }
     }
     var kind: String, item: String? = nil, quotedCost: String? = nil, ceiling: String? = nil, levels: Levels? = nil, order: [String]? = nil, quotedInsights: Int? = nil, skills: [String]? = nil, orders: OrderSettings? = nil, on: Bool? = nil, companion: String? = nil
+    /// The pair for the next universe, and the number of the universe that it is for.
+    var laws: [String]? = nil, number: Int? = nil
     static let wait = Move(kind: "wait")
     var decides: Bool { kind != "wait" }
     /// The same decision in the form of these rules.
@@ -67,6 +69,12 @@ struct Rules: Sendable {
             /// Every open outpost: its factor for production in millionths, the points of its leader, and the longest time until it climbs, unless it has finished for now. Only from rule 8 on.
             struct Outpost: Decodable, Equatable { var item: String, climbed: Int, factor: Int, points: [Int], seconds: Int? }
             var outposts: [Outpost]?
+            /// What every law gives in millionths, the universes that run with the seconds they still need at normal production, and the one that begins next. Only from rule 9 on.
+            struct Gift: Decodable, Equatable { var item: String, factor: String }
+            struct World: Decodable, Equatable { var laws: [String], number: Int, star: Int, size: String, done: String, seconds: Int? }
+            struct Ahead: Decodable, Equatable { var laws: [String], number: Int, star: Int, size: String }
+            struct Universes: Decodable, Equatable { var gifts: [Gift], places: Int, running: [World], next: Ahead? }
+            var universes: Universes?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }
         var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: String? = nil, seconds: Int? = nil, insights: Int? = nil
@@ -91,7 +99,7 @@ struct Rules: Sendable {
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
     /// `levels` counts what an automatic order bought, and `bought` the same from rule 5 on. A finished job names the Cycles or seconds that it paid.
-    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int?, outpost: String?, push: Int? }
+    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int?, outpost: String?, push: Int?, laws: [String]? }
     let engine: any SimulationEngine, catalog: Rulebook, text: String
     var countsInText: Bool { catalog.ruleVersion > 4 }
     func levels(_ count: String) -> Move.Levels { .init(count, text: countsInText) }
@@ -142,9 +150,9 @@ struct Rules: Sendable {
         func offer(_ move: Move) throws -> Quote {
             let field = text.range(of: "\"cycles\":\"\(state.cycles)\"")!
             var answer = Quote()
-            // Every rule version allows a number of digits of its own. The prices of rule 8 stay below its own limit of 1,024.
+            // Every rule version allows a number of digits of its own. The prices of rules 8 and 9 stay below their own limits of 1,024 and 4,096.
             // @spec CLI-UI-139
-            for digits in state.stateVersion < 2 ? [15, 60, 250] : state.stateVersion < 5 ? [60, 250] : state.stateVersion < 8 ? [120, 250] : [120, 250, 1000] {
+            for digits in state.stateVersion < 2 ? [15, 60, 250] : state.stateVersion < 5 ? [60, 250] : state.stateVersion < 8 ? [120, 250] : state.stateVersion < 9 ? [120, 250, 1000] : [120, 250, 1000, 4000] {
                 answer = try ask(move, text.replacingCharacters(in: field, with: "\"cycles\":\"\(String(repeating: "9", count: digits))\""))
                 if answer.reason != "insufficientCycles" { break }
             }

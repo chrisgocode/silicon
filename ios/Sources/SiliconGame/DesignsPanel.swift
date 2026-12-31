@@ -117,8 +117,8 @@ private struct Shop {
     private func doubling(_ item: Item) -> Doubling? {
         let count = s.owned(item)
         guard c.parts.contains(where: { $0.item == item.rawValue }), let at = c.milestones.first(where: { !Digits.atLeast(count, $0) }), Digits.atLeast(c.limit(item), at) else { return nil }
-        let from = c.milestones.last { Digits.atLeast(count, $0) } ?? "0", missing = Digits.subtract(at, count), size = { Double(Digits.subtract($0, from)) ?? 0 }
-        return Doubling(at: Digits.whole(at), missing: Digits.whole(missing), share: size(count) / size(at), text: "Doubles at \(Words.grouped(at)), \(Words.grouped(missing)) to go", goal: Words.count(at), left: Words.count(missing))
+        let from = c.milestones.last { Digits.atLeast(count, $0) } ?? "0", missing = Digits.subtract(at, count), way = Digits.subtract(at, from)
+        return Doubling(at: Digits.whole(at), missing: Digits.whole(missing), share: Digits.share(Digits.subtract(count, from), of: way), text: "Doubles at \(Words.grouped(at)), \(Words.grouped(missing)) to go", goal: Words.count(at), left: Words.count(missing))
     }
     /// What a tap on a part or an upgrade buys, and whether one level of it can be paid now.
     // @spec CLI-UI-059, CLI-UI-060, CLI-UI-061, CLI-UI-074, CLI-UI-075

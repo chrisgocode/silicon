@@ -10,22 +10,26 @@ enum Art {
         "vacuumChips": "bulb", "moonGlass": "crystal", "phasedArrays": "dish", "sunTracking": "target", "starlight": "star", "wasteHeat": "fire", "lightSails": "sail",
         "parallelism": "lanes", "lithography": "mask", "lowPower": "leaf", "pipelining": "pipe", "cooling": "snow", "distributed": "nodes", "networkTheory": "link", "quantumAlgorithms": "crystal",
         "learningTheory": "book", "reasoningTheory": "bulb", "robotics": "bot", "geoengineering": "peak",
-        "orbitalMechanics": "orbit", "solarPhysics": "sun", "starEngineering": "star", "relativity": "clock"
+        "orbitalMechanics": "orbit", "solarPhysics": "sun", "starEngineering": "star", "relativity": "clock",
+        "starLanes": "comet", "frozenTime": "snow", "bentLight": "bend", "worldHeat": "planet", "finerGrain": "grain", "ripples": "ripple", "worldSeeds": "seed", "mirrors": "mirror",
+        "galacticHistory": "spiral", "timeStudies": "hourglass", "worldBuilding": "globe", "firstCauses": "fork"
     ]
     private static let raised = [
         "core": "chip", "memory": "ram", "supply": "plug", "link": "link", "production": "up", "operations": "wave", "cycles": "coin", "away": "moon", "awaySeconds": "moon", "overclock": "bolt", "overclockSeconds": "bolt", "overclockLength": "bolt",
         "partPrices": "hammer", "researchTime": "flask", "levels": "plus"
     ]
     // @spec CLI-LAY-023, CLI-JOB-007, CLI-TREE-022
-    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop", .companions: "mates", .outposts: "orbit"]
+    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop", .companions: "mates", .outposts: "orbit", .universes: "universe"]
     private static let learned = [
         "dense": "chip", "wide": "grid", "planes": "ram", "masks": "up", "twin": "twin", "scaling": "wave", "longBurst": "clock", "hotBurst": "fire", "nightMode": "moon", "recovery": "battery", "deepSleep": "night", "redline": "bolt",
         "labs": "flask", "notes": "book", "refinement": "lab", "secondLab": "tune", "quick": "fast", "thorough": "crystal", "orders": "bot", "autoclock": "loop", "tuning": "link", "rhythm": "gear", "autopilot": "target", "teamwork": "star",
-        "lanes": "lanes", "secondJob": "stack", "reputation": "shield", "autoJobs": "autojob", "bundles": "bundle", "priority": "pulse"
+        "lanes": "lanes", "secondJob": "stack", "reputation": "shield", "autoJobs": "autojob", "bundles": "bundle", "priority": "pulse",
+        "rewriting": "page", "foresight": "dish", "manyEyes": "eye", "longPatience": "hourglass", "oneThought": "bulb", "everyThought": "neuron"
     ]
     private static let work = ["weather": "leaf", "traffic": "lanes", "search": "target", "proteins": "nodes", "crash": "shield", "speech": "wave", "primes": "grid", "galaxies": "star", "medicine": "flask", "photonic": "link", "stacked": "grid", "errorFree": "shield",
         "translation": "talk", "robotWalk": "bot", "climate": "snow", "harmony": "note", "joinedMinds": "mates", "starMap": "chart", "asteroids": "comet", "exoplanets": "planet", "lightBridges": "laser",
-        "hotStart": "fire", "coldRooms": "snow", "goodGuess": "target", "wildIdeas": "bulb", "massProduction": "hammer", "fullSpeed": "fast", "inTime": "clock", "encore": "coin"]
+        "hotStart": "fire", "coldRooms": "snow", "goodGuess": "target", "wildIdeas": "bulb", "massProduction": "hammer", "fullSpeed": "fast", "inTime": "clock", "encore": "coin",
+        "starNames": "spiral", "oldLight": "dish", "smallWorlds": "globe", "perfectCopies": "twin"]
     static func system(_ s: HubSystem) -> String { hub[s]! }
     static func skill(_ id: String) -> String { learned[id] ?? "grid" }
     /// The face of a companion, on the pages and as a small figure in the scene, and the outline of one who is still to come. One that this app does not know has the symbol of all of them.
@@ -37,6 +41,9 @@ enum Art {
     /// A place for an outpost, on the map and small in a row.
     // @spec CLI-POST-001, CLI-JOB-024
     static func place(_ p: Item, small: Bool = false) -> String { OutpostSpot.all.contains { $0.item == p } ? "place" + p.rawValue.prefix(1).uppercased() + p.rawValue.dropFirst() + (small ? "Small" : "") : "orbit" }
+    /// One of the six laws of universes.
+    // @spec CLI-UNI-001
+    static func law(_ l: Item) -> String { Words.worlds[l.rawValue] == nil ? "universe" : l.rawValue }
     /// A job, a Breakthrough or the result of a pair.
     static func work(_ id: String) -> String { work[id] ?? "grid" }
     /// An entry that this app has never heard of shows what it raises.

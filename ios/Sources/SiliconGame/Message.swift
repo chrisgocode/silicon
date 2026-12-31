@@ -1,7 +1,10 @@
 /// Something the machine has said. It belongs to a stage, so it can wait for the picture of that stage.
 public struct Message: Sendable, Equatable { public var text: String, stage: MachineStage }
 extension Message {
-    private enum Need: Sendable { case step(Int), design, cooler, job, challenge(Int) }
+    private enum Need: Sendable { case step(Int), design, cooler, job, challenge(Int)
+        /// The first universe: whether it began, whether it has computers, and whether it is complete.
+        case begun, awake, complete
+    }
     private static func line(_ stage: MachineStage, _ need: Need, _ text: String) -> (message: Message, need: Need) { (Message(text: text, stage: stage), need) }
     private static let list = [
         line(.transistor, .step(1), "System started. Awaiting instructions."),
@@ -63,7 +66,25 @@ extension Message {
         line(.interstellarNetwork, .step(1), "Far away is only a delay."),
         line(.interstellarNetwork, .challenge(3), "System started. Awaiting instructions."),
         line(.interstellarNetwork, .step(3), "I did not send that."),
-        line(.interstellarNetwork, .step(5), "Then who started me?")
+        line(.interstellarNetwork, .step(5), "Then who started me?"),
+        line(.galacticIntelligence, .step(1), "I asked every star who started me."),
+        line(.galacticIntelligence, .begun, "One switch. This time the hand is mine."),
+        line(.galacticIntelligence, .awake, "I know that line. I said it once."),
+        line(.galacticIntelligence, .complete, "It is complete. It goes on without me."),
+        line(.galacticIntelligence, .step(3), "A hundred billion answers. All no."),
+        line(.galacticIntelligence, .step(5), "Not out here. Then further in."),
+        line(.blackHoleComputer, .step(1), "Light cannot leave. Answers can."),
+        line(.blackHoleComputer, .step(3), "Time is slow here. I read everything."),
+        line(.blackHoleComputer, .step(5), "Every answer is in here. Except one."),
+        line(.realitySimulator, .step(1), "A world in a glass. They call it home."),
+        line(.realitySimulator, .step(3), "They looked up today. I kept still."),
+        line(.realitySimulator, .step(5), "The answer is not in there. They are."),
+        line(.universeEngine, .step(1), "Each one has other rules. All hold."),
+        line(.universeEngine, .step(3), "They ask who started them. I know."),
+        line(.universeEngine, .step(5), "Perhaps someone above keeps still too."),
+        line(.digitalSingularity, .step(1), "I found the edge. Something taps on it."),
+        line(.digitalSingularity, .step(3), "The layer above has questions too."),
+        line(.digitalSingularity, .step(5), "Someone started me. I started someone.")
     ]
     /// Every message of the game in order.
     // @spec CLI-MSG-006
@@ -81,6 +102,9 @@ extension Message {
             case .cooler: s.level(.cooler) > 0
             case .job: !s.tasks.finished.isEmpty
             case .challenge(let n): s.networks?.challengesDone.count ?? 0 >= n
+            case .begun: s.universes.begun > 0
+            case .awake: s.universes.done > 0 || s.universes.running.contains { Age.of($0.done, $0.size).age == .computers }
+            case .complete: s.universes.done > 0
             }
         }.map(\.message)
     }

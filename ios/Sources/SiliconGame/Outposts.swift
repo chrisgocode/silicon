@@ -159,10 +159,16 @@ struct OutpostSpot: Equatable {
     var item: Item, screen: Box, face: Point
     // @spec CLI-PIC-076
     static let all: [OutpostSpot] = [("orbit", 30, 22), ("sun", 30, 44), ("proxima", 30, 66), ("moon", 146, 22), ("jupiter", 146, 44)].map { OutpostSpot(item: Item($0.0), screen: Box(x: $0.1, y: $0.2, width: 16, height: 14), face: Point(x: $0.1 < 96 ? 47 : 133, y: $0.2 + 1)) }
+    /// The place of a world beside them.
+    // @spec CLI-UNI-026
+    static let world = Box(x: 146, y: 66, width: 16, height: 14)
 }
 extension Surroundings {
     /// Whether small screens of outposts have room here.
-    var outposts: Bool { switch self { case .dock, .crater, .star, .shells, .gulf: true; default: false } }
+    var outposts: Bool { switch self { case .dock, .crater, .star, .shells, .gulf: true; default: worlds } }
+    /// Whether the world of a running universe has its place here.
+    // @spec CLI-UNI-026
+    var worlds: Bool { switch self { case .arms, .hole, .bench, .worlds, .edge, .home: true; default: false } }
 }
 /// Whether the frame of a small screen lights up: once for every new stage, and never for what the scene finds when it appears.
 // @spec CLI-PIC-077

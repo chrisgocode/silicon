@@ -25,6 +25,8 @@ public enum Tap: Sendable, Equatable {
     case queueJob(Item, pay: String, trains: Item?), join(Item, quoted: Int)
     /// From rule 8 on: a place with its first leader and the price shown, and another leader for an outpost with the one it replaces and the place it comes from.
     case openOutpost(Item, leader: Item, quoted: Int), leadOutpost(Item, leader: Item, instead: Item, from: Item?)
+    /// From rule 9 on: the pair for the universe with this number, and the law that a full star goes to.
+    case universe([Item], number: Int), heart(Item, star: Int)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -37,6 +39,8 @@ public enum Notice: Sendable, Equatable { case otherSaveFurther, timeRemoved(sec
     case stepReached(String)
     /// Jobs with what they paid, and a Challenge.
     case jobsFinished(String), challengeFinished(String)
+    /// Universes that were completed, or a star that is full.
+    case universesFinished(String)
 }
 public struct ReturnSummary: Sendable, Equatable {
     public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
@@ -54,6 +58,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var arrived: String? = nil, levels: String? = nil
     /// From rule 8 on: the new stages of outposts, and which of them finished.
     public var outposts: String? = nil, complete: String? = nil
+    /// From rule 9 on: how many universes were completed, or that a star is full.
+    public var universes: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -153,6 +159,8 @@ public struct Card: Sendable, Equatable {
     public var company: String? = nil
     /// Such as "You can open the Moon".
     public var place: String? = nil
+    /// Such as "2 universes at once" and "New: Rich ground".
+    public var universes: [String] = []
     /// What the stages did to prices.
     public var prices = ""
 }
@@ -205,6 +213,8 @@ public struct Screen: Sendable, Equatable {
     public var zoomFrom: MachineStage? = nil, messages: [Message] = []
     /// How far each outpost had climbed when this device last showed its picture.
     public var posted: [String: Int] = [:]
+    /// The place around the machine, how many completed universes this device has shown, whether the ending waits to be played here, and whether it can be played again.
+    public var scene = Surroundings.room, lighted: Int? = nil, ending = false, ended = false
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.

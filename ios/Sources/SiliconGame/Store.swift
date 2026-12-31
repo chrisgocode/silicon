@@ -48,6 +48,10 @@ struct Record: Codable, Sendable {
     var met: Set<String>? = nil
     /// How far each outpost had climbed when this device last showed its picture.
     var posted: [String: Int]? = nil
+    /// How many completed universes this device has shown.
+    var lighted: Int? = nil
+    /// Whether the ending still waits to be played. Missing where this device never reached the last step itself.
+    var ending: Bool? = nil
     /// Whether another device ever confirmed this save.
     var elsewhere: Bool? = nil
 }
@@ -78,7 +82,7 @@ actor Store {
     /// The step reached last while the app is open, with the Insights of all that were reached with it.
     private var step: String?, stepTick = 0
     /// Finished jobs and a Challenge that no message has told yet, and the message that stands now with the second it appeared.
-    private var paid = Paid(), thought: String?, short: (notice: Notice, tick: Int)?
+    private var paid = Paid(), finished = Finished(), thought: String?, short: (notice: Notice, tick: Int)?
 
     // MARK: Opening
 
@@ -163,7 +167,7 @@ actor Store {
         guard n > 0 else { return }
         var done: [Rules.Effect] = []
         let e = wait(n, away: !active), was = record.state, next = try after(was, [e], rules) { done.append($0) }
-        try commit(settling: n) { r in r.told = told(next); r.state = next; try append(e) }
+        try commit(settling: n) { r in r.told = told(next); r.ending = ending(next); r.state = next; try append(e) }
         if active { announce(from: was, done) }
     }
     /// Starts measuring after the app was opened. In the same boot the continuous clock ran all along.
@@ -183,7 +187,7 @@ actor Store {
     func enterForeground() {
         visible = true
         guard !active else { return }
-        notices.removeAll(); step = nil; paid = Paid(); thought = nil; short = nil
+        notices.removeAll(); step = nil; paid = Paid(); finished = Finished(); thought = nil; short = nil
         do {
             try settle()
             let left = record.left
@@ -199,7 +203,7 @@ actor Store {
             let n = measured, e = wait(n, away: false)
             _ = try? commit(settling: n) { r in
                 let next = try after(r.state, [e], rules)
-                r.told = told(next); r.state = next; try append(e)
+                r.told = told(next); r.ending = ending(next); r.state = next; try append(e)
                 r.left = .init(state: r.state, activeSeconds: r.state.tick - r.since.tick, activeOperations: Digits.subtract(r.state.operations, r.since.operations))
             }
         }
@@ -248,6 +252,7 @@ actor Store {
     enum Preview: Sendable {
         case project(Research), skill(SkillRow), plan(MachineState.Plan?), job(Item, pay: String, queued: Bool = false), breakthrough([Item]), pair(Item, cost: Int)
         case outpost(Item, leader: Item, cost: Int), leader(Item, leader: Item, instead: Item, from: Item?)
+        case universe([Item], number: Int), heart(star: Int)
     }
     // Recheck what the player saw after any pending sync and in the same actor turn as the write.
     // @spec CLI-LAB-007, CLI-TREE-019, CLI-TREE-020
@@ -276,6 +281,11 @@ actor Store {
         case .leader(let place, let leader, let instead, let from):
             let page = try Hub(state, rules, update: false).outposts
             return page.change && page.places.contains { $0.item == place && $0.post?.leader.item == instead } && page.places.first { $0.post?.leader.item == leader }?.item == from
+        // @spec CLI-UNI-016
+        case .universe(let laws, let number):
+            let page = try Hub(state, rules, update: false).universes, at = laws.compactMap { law in page.points.firstIndex { $0.item == law } }
+            return page.next?.number == number && (page.begun ? page.lines.contains { [$0.from, $0.to] == at && $0.look == .open } : at.count == 2)
+        case .heart(let star): return try Hub(state, rules, update: false).universes.full?.number == star
         // @spec CLI-JOB-014
         case .breakthrough(let offered): return try Hub(state, rules, update: false).breakthroughs.open.map(\.item) == offered
         }
@@ -297,7 +307,7 @@ actor Store {
             return .priceChanged(to: try rules.offer(now, asked).price ?? "0")
         case .refused(let reason): return .refused(move.kind == "learn" && reason == "maxLevel" ? "You have already learned this skill." : move.kind == "learn" && reason == "locked" ? "This skill cannot be learned now." : Words.refusal(reason))
         case .complete(let next):
-            do { try commit(settling: n) { r in r.told = told(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { if !editor { unsaved = move }; return .notSaved }
+            do { try commit(settling: n) { r in r.told = told(next); r.ending = ending(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { if !editor { unsaved = move }; return .notSaved }
             announce(from: was, done)
             unsaved = nil
             return .saved
@@ -337,6 +347,7 @@ actor Store {
             if e.kind == "companionLevel" { paid.rise(e, rules) }
             if e.kind == "insights" { paid.insights += e.insights ?? 0 }
             if e.kind == "challengeFinished" { thought = "\(rules.catalog.name(e.targetId)): Breakthrough ready" }
+            if e.kind == "universeFinished" || e.kind == "starFilled", let c = rules.catalog.networks { finished.add(e, c, star: was.universes.full) }
         }
         guard let c = rules.catalog.growth, now.steps > was.steps, now.unlocks.count == was.unlocks.count else { return }
         step = Words.reached(c.ladder[now.steps - 1], c.ladder[was.steps..<now.steps].reduce(0) { $0 + $1.insights }); stepTick = now.tick
@@ -345,17 +356,23 @@ actor Store {
     // @spec CLI-JOB-008, CLI-JOB-016, CLI-JOB-017
     private func tell(_ state: MachineState) {
         if let (_, tick) = short, state.tick >= tick + 30 { short = nil }
-        guard thought != nil || paid.count > 0, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
-        if let thought { short = (.challengeFinished(thought), state.tick); self.thought = nil } else { short = (.jobsFinished(paid.message), state.tick); paid = Paid() }
+        guard thought != nil || paid.count > 0 || finished.message != nil, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
+        if let thought { short = (.challengeFinished(thought), state.tick); self.thought = nil } else if let done = finished.message { short = (.universesFinished(done), state.tick); finished = Finished() } else { short = (.jobsFinished(paid.message), state.tick); paid = Paid() }
     }
     /// The player looked at the open choice, so it no longer comes before other things.
     // @spec CLI-HUB-014
-    func sawChoice() { let n = record.state.networks?.challengesDone.count ?? 0; if n > record.seenChoice ?? 0 { try? commit { r in r.seenChoice = n } } }
+    func sawChoice() { let n = record.state.choices; if n > record.seenChoice ?? 0 { try? commit { r in r.seenChoice = n } } }
     // @spec CLI-MATE-004
     func met(_ companion: String) { if record.met?.contains(companion) != true { try? commit { r in r.met = (r.met ?? []).union([companion]) } } }
     /// This device has shown the picture of an outpost up to this climb. If it cannot be saved, the passage only comes again.
     // @spec CLI-POST-019
     func posted(_ place: String, _ climbed: Int) { if climbed > record.posted?[place] ?? -1 { try? commit { r in r.posted = (r.posted ?? [:]).merging([place: climbed]) { max($0, $1) } } } }
+    /// The last step of rules with universes makes the ending wait, once for each save.
+    // @spec CLI-UNI-027, CLI-UNI-028
+    private func ending(_ next: MachineState) -> Bool? { record.ending ?? (!rules.catalog.ended(record.state) && rules.catalog.ended(next) ? true : nil) }
+    // @spec CLI-UNI-029
+    func lighted(_ done: Int) { if done > record.lighted ?? -1 { try? commit { r in r.lighted = done } } }
+    func ended() { if record.ending == true { try? commit { r in r.ending = false } } }
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
@@ -790,14 +807,17 @@ actor Store {
         if update { shown.append(.updateRequired(build: needed)) }
         let found = record.candidate.map { RecoveredSave(date: instant($0.savedAt) ?? .distantPast, operations: $0.state.operations, cycles: $0.state.cycles, upgrades: $0.state.purchases, warning: "Later progress may be missing. Open the game on another device first, because it may hold a newer save.") }
         let stage = MachineStage(of: state), hub = try Hub(state, rules, update: update, met: record.met ?? [])
-        var panel = try Panel(state, rules, status, batch: batch); panel.waiting = WaitingKey(hub, seen: record.seenChoice ?? 0 >= state.networks?.challengesDone.count ?? 0)
+        var panel = try Panel(state, rules, status, batch: batch); panel.waiting = WaitingKey(hub, seen: record.seenChoice ?? 0 >= state.choices)
         // @spec CLI-PIC-074
         if !hub.companions.guests.isEmpty { let names = hub.companions.guests.map { rules.catalog.name($0.rawValue) }; panel.spoken["picture"]? += " \(Words.list(names)) \(names.count == 1 ? "sits" : "sit") on the screen." }
         // @spec CLI-PIC-076
-        if Surroundings(of: state).outposts { let names = hub.outposts.places.compactMap { p in p.post.map { "\(p.name) at \($0.stageName) with \($0.leader.name)" } }; if !names.isEmpty { panel.spoken["picture"]? += " \(names.count == 1 ? "Outpost" : "Outposts"): \(Words.list(names))." } }
+        let ended = rules.catalog.ended(state), scene = Surroundings(of: state, ended: ended)
+        if scene.outposts { let names = hub.outposts.places.compactMap { p in p.post.map { "\(p.name) at \($0.stageName) with \($0.leader.name)" } }; if !names.isEmpty { panel.spoken["picture"]? += " \(names.count == 1 ? "Outpost" : "Outposts"): \(Words.list(names))." } }
+        // @spec CLI-UNI-026
+        if scene.worlds, let row = hub.universes.nearest { panel.spoken["picture"]? += " A universe with \(row.name.replacing(" +", with: " and"))." }
         let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog, away: panel.longest) }
         return Screen(saveId: record.saveId, state: state, panel: panel, status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch, hub: hub,
-            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:])
+            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:], scene: scene, lighted: record.lighted, ending: record.ending == true && ended, ended: ended)
     }
 }
 
@@ -823,6 +843,8 @@ extension MachineState {
             n.challenge?.done = to.challenge?.done ?? ""
             // Outposts grow by themselves, and prices do not follow them.
             if n.outposts?.map(\.companion) == to.outposts?.map(\.companion) { n.outposts = to.outposts; n.spareSeconds = to.spareSeconds }
+            // So do universes. One that was completed raises production.
+            if n.universes?.done == to.universes?.done, n.universes?.laws == to.universes?.laws { n.universes = to.universes }
             s.networks = n
         }
         return s == later

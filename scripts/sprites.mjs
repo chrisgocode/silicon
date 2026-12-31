@@ -1,4 +1,4 @@
-// Draws the faces of the companions and the symbols of the Awakening and Expansion eras as the PNG sprites that the app ships.
+// Draws the faces of the companions and the symbols of the Awakening, Expansion and Infinite eras as the PNG sprites that the app ships.
 // The faces live in scripts/faces.json, one character for each pixel. Usage: node scripts/sprites.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
@@ -316,6 +316,28 @@ const symbols = {
 .....######.....`
 }
 for (const [name, art] of Object.entries(symbols)) files[name] = art.trim().split('\n').map(r => [...r].map(c => c === '#' ? CREAM : null))
+/** Symbols that a few shapes describe better than rows of characters. Each says which pixels of 16 by 16 are lit, with the middle at 0. */
+const ring = (x, y, r, wide = .55) => Math.abs(Math.hypot(x, y) - r) < wide, dot = (x, y, a, b, r) => Math.hypot(x - a, y - b) <= r
+const sixth = i => [6.4 * Math.sin(i * Math.PI / 3), -6.4 * Math.cos(i * Math.PI / 3)]
+const reach = (x, y, [a, b], [c, d]) => { const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); return Math.hypot(x - a - t * (c - a), y - b - t * (d - b)) }
+const drawings = {
+  universe: (x, y) => [0, 1, 2, 3, 4, 5].some(i => { const [a, b] = sixth(i); return dot(x, y, a, b, 1.3) || reach(x, y, [a, b], sixth(i + 1)) < .5 }) || dot(x, y, 0, 0, 2.7),
+  lowGravity: (x, y) => y > 0 && y < 2 && Math.abs(x) < 7 || y > 2 && y < 3 && Math.abs(x) < 5 || y > 3 && y < 4 && Math.abs(x) < 3 || y > -5 && y < -1 && Math.abs(x) < 1 || y > -7 && y < -4 && Math.abs(x) < y + 7,
+  twoSuns: (x, y) => dot(x, y, -2.5, 2, 4.1) || dot(x, y, 4, -4, 2.6),
+  manyMoons: (x, y) => dot(x, y, -1, 1, 3.7) || dot(x, y, 5, -5, 1.6) || dot(x, y, 6, 4, 1.3) || dot(x, y, -6, -5, 1.3),
+  giantAnimals: (x, y) => (x + 0) ** 2 / 30 + (y - 5) ** 2 / 46 < 1 && y < 5 && x > -5 || x > -8 && x < -4 && y > 1 && y < 4 || x > -8 && x < -6 && y > -1 && y < 2 || y > 4 && y < 6 && (x > -4 && x < -2 || x > 3 && x < 5),
+  longNights: (x, y) => dot(x, y, 0, 0, 6.6) && !dot(x, y, 3.4, -2.4, 5.4) || dot(x, y, 4, -3, 1.1),
+  richGround: (x, y) => Math.abs(x) + Math.abs(y + 1) < 5.6 && y < 0 || y > 0 && Math.abs(x) + y < 5.6 && y < 6 || y > 5 && y < 7 && Math.abs(x) < 7 || (Math.abs(x) > 5 && y > 3 && y < 6),
+  spiral: (x, y) => { const r = Math.hypot(x, y); if (r < 1.8) return true; const a = Math.atan2(y, x) - r * .62; return r < 7.6 && Math.abs(Math.sin(a)) < 1.05 / Math.sqrt(r) * .62 },
+  hourglass: (x, y) => Math.abs(Math.abs(y) - 6.5) < .6 && Math.abs(x) < 6 || Math.abs(y) < 6 && Math.abs(Math.abs(x) - Math.max(.5, Math.abs(y) * .72)) < .75 || y > 2 && y < 6 && Math.abs(x) < (y - 1) * .7 || y > -4 && y < -1 && Math.abs(x) < -y * .7,
+  eye: (x, y) => { const e = 1 - (x / 7.8) ** 2; return Math.abs(Math.abs(y) - e * 4.6) < .75 && Math.abs(x) < 7.6 || dot(x, y, 0, 0, 2.2) },
+  ripple: (x, y) => dot(x, y, 0, 0, 1.2) || ring(x, y, 4) || ring(x, y, 7),
+  seed: (x, y) => dot(x, y, 0, 4, 2.8) || Math.abs(x) < 1 && y > -4 && y < 3 || dot(x, y, -3.4, -4, 2.3) && x < -.5 || dot(x, y, 3.4, -2, 2.3) && x > .5,
+  bend: (x, y) => dot(x, y, 0, 3, 3.3) || Math.abs(y - (-5.5 + x * x * .13)) < .8,
+  mirror: (x, y) => Math.abs(Math.abs(x) - 6) < 1.1 && Math.abs(y) < 7 || reach(x, y, [-4, 4], [4, 1]) < .55 || reach(x, y, [4, 1], [-4, -2]) < .55 || reach(x, y, [-4, -2], [4, -5]) < .55,
+  grain: (x, y) => { const a = x + 8, b = y + 8; return a < 7 && b < 15 && a > 1 && b > 1 ? Math.floor(b) % 7 < 5 && b < 14 && Math.floor(b - 1) % 7 < 5 && a > 1 && a < 6 : a > 8 && a < 15 && b > 1 && b < 14 && Math.floor(a) % 3 < 2 && Math.floor(b) % 3 < 2 }
+}
+for (const [name, lit] of Object.entries(drawings)) files[name] = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => lit(x - 7.5, y - 7.5) ? CREAM : null))
 /** The places for outposts, 24 by 24 for the map and 12 by 12 for a row. */
 const disc = (size, color) => Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => { const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1; return color(u, v, Math.hypot(u, v), x, y) ?? null }))
 const near = (u, v, x, y, r) => Math.hypot(u - x, v - y) < r

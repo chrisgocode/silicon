@@ -285,6 +285,7 @@ extension ReturnSummary {
             levels = all.risen
         }
         if let c = c.networks, let grown = Words.outposts(was, now, c) { outposts = grown.stages; complete = grown.complete }
+        universes = Words.universes(was, now)
         var bought: [String: String] = [:], starts = 0, jobs = Paid(), thought: String?
         guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in

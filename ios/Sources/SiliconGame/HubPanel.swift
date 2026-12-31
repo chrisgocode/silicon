@@ -26,7 +26,7 @@ struct Paid: Sendable, Equatable {
 
 extension NetworksCatalog {
     /// Everything beside goods and skills that has a name.
-    var listed: [(item: String, name: String)] { tasks.kinds.map { ($0.item, $0.name) } + challenges.map { ($0.item, $0.name) } + breakthroughs.map { ($0.item, $0.name) } + (companions.map { m in m.kinds.map { ($0.item, $0.name) } + m.pairs.flatMap(\.results).map { ($0.item, $0.name) } } ?? []) + (outposts?.places ?? []).map { ($0.item, $0.name) } }
+    var listed: [(item: String, name: String)] { tasks.kinds.map { ($0.item, $0.name) } + challenges.map { ($0.item, $0.name) } + breakthroughs.map { ($0.item, $0.name) } + (companions.map { m in m.kinds.map { ($0.item, $0.name) } + m.pairs.flatMap(\.results).map { ($0.item, $0.name) } } ?? []) + (outposts?.places ?? []).map { ($0.item, $0.name) } + (universes?.laws ?? []).map { ($0.item, $0.name) } }
     func companion(_ id: String) -> Companion? { companions?.kinds.first { $0.item == id } }
 }
 
@@ -39,6 +39,8 @@ struct Desk {
     let points: [Rules.Quote.Extra.Grown]
     /// The factor, the leader's points and the time of every open outpost.
     let posts: [Rules.Quote.Extra.Outpost]
+    /// What the laws give, and the universes that run and come next.
+    let sky: Rules.Quote.Extra.Universes?
     /// Companions whose card was open on this device.
     let met: Set<String>
 
@@ -47,7 +49,7 @@ struct Desk {
         var calm = s; calm.boost = nil; calm.cooldownUntil = 0
         let now = try rules.present(calm)
         self.s = s; self.c = c; self.rules = rules; self.n = n; machine = try rules.asking(s)
-        self.met = met; points = now.extra?.companions ?? []
+        self.met = met; points = now.extra?.companions ?? []; sky = now.extra?.universes
         // The times count with the Overclock that runs now.
         posts = s.outposts.isEmpty ? [] : s.boost == nil ? now.extra?.outposts ?? [] : try rules.present(s).extra?.outposts ?? []
         normal = now.output.rates.operationsMilli; tasks = now.extra?.tasks ?? .init(slots: 1, pay: 1_000_000, work: 1_000_000)
@@ -202,15 +204,15 @@ struct Desk {
         let line = page.seconds.map(span) ?? "Running"
         return HubTile(system: .challenge, name: "Challenge", line: line, share: page.share, spoken: "Challenge. \(page.name), \(Int(page.share * 100))% done" + (page.seconds.map { ", \(Words.span($0)) left." } ?? "."))
     }
-    private var offered: [NetworksCatalog.Breakthrough] { n.challengesDone.count > n.breakthroughs.count ? c.breakthroughs.filter { b in n.challengesDone.contains(b.from) && !n.breakthroughs.contains { $0.item == b.item } } : [] }
+    private var offered: [NetworksCatalog.Breakthrough] { s.choices > n.breakthroughs.count ? c.breakthroughs.filter { b in n.challengesDone.contains(b.from) && !n.breakthroughs.contains { $0.item == b.item } } : [] }
     // @spec CLI-JOB-012, CLI-JOB-013, CLI-JOB-015
     func breakthroughs() throws -> BreakthroughsPage {
-        let later = undone.map { "Comes with \($0.name)" } ?? "Comes with a later update"
+        let later = undone.map { "Comes with \($0.name)" } ?? (c.universes == nil ? "Comes with a later update" : "Comes with the next full star")
         func row(_ b: NetworksCatalog.Breakthrough) -> BreakthroughRow { let about = Words.about(b.effects); return BreakthroughRow(item: Item(b.item), name: b.name, about: about, spoken: "\(b.name). \(about).") }
         var page = BreakthroughsPage(); let offered = offered
         page.open = try offered.map { b in
             var r = row(b); r.changes = Change.all(try machine.quote(Move(kind: "chooseBreakthrough", item: b.item))).filter { $0.before != $0.after }
-            r.question = "It stays for good. " + (undone == nil ? "A later update brings the next choice." : "The others come back with the next Challenge.")
+            r.question = "It stays for good. " + (undone == nil ? c.universes == nil ? "A later update brings the next choice." : "The next full star brings another choice." : "The others come back with the next Challenge.")
             r.spoken += r.changes.map { " \($0.text)." }.joined()
             return r
         }
@@ -229,8 +231,8 @@ struct Desk {
         var hub = Hub(); hub.jobs = try jobs(); hub.challenge = challenge(); hub.breakthroughs = try breakthroughs()
         hub.companions = try companions()
         hub.tiles = [tile(hub.jobs), tile(hub.challenge), tile(hub.breakthroughs)]
-        hub.outposts = outposts()
-        return (hub, c.companions == nil ? [] : c.outposts == nil ? [tile(hub.companions)] : [tile(hub.companions), tile(hub.outposts)])
+        hub.outposts = outposts(); hub.universes = try universes()
+        return (hub, c.companions == nil ? [] : [tile(hub.companions)] + (c.outposts == nil ? [] : [tile(hub.outposts)]) + (c.universes == nil ? [] : [tile(hub.universes)]))
     }
 }
 extension CompanionsPage {
@@ -259,9 +261,10 @@ extension Hub {
         tiles.append(HubTile(system: .automation, name: "Automation", line: line, closed: automation.closed != nil, spoken: automation.closed != nil ? "Automation, closed. Opens with Skills." : "Automation, \(line.lowercased())."))
         if last.isEmpty { companions.closed = "Companions live in the machine, always help and learn from jobs. They \(way)." }
         if last.count < 2 { outposts.closed = "Outposts are small copies of your machine that grow by themselves. They \(way)." }
-        tiles += last + [HubSystem.companions, .outposts].dropFirst(last.count).map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
+        if last.count < 3 { universes.closed = "Universes are small worlds that grow with your Operations. They \(way)." }
+        tiles += last + [HubSystem.companions, .outposts, .universes].dropFirst(last.count).map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
         if let c = rules.catalog.networks { meet = companions.new.first.map { "Meet " + (c.companion($0.rawValue)?.name ?? "") }; join = companions.pair(c) }
-        goal = HubGoal(s, rules.catalog)
+        goal = HubGoal(s, rules.catalog, universes)
     }
 }
 extension AutomationPage {
@@ -290,7 +293,7 @@ extension AutomationPage {
 }
 extension HubGoal {
     // @spec CLI-HUB-011
-    init?(_ s: MachineState, _ c: Rulebook) {
+    init?(_ s: MachineState, _ c: Rulebook, _ page: UniversesPage = .init()) {
         guard !c.stages.isEmpty else { return nil }
         // Every machine starts as a transistor, which is no stage of the rules.
         let marks = ([true] + c.stages.map { s.has($0.feature) }).sorted { $0 && !$1 }, reached = "\(marks.filter { $0 }.count) of \(marks.count) stages reached."
@@ -302,6 +305,12 @@ extension HubGoal {
                 brings = r.number > 1 ? "Opens \(doors.first { $0.1 == r.name }!.0)" : c.brings(r.stage)
             }
         } else if let next = c.next(s) { name = Words.name(next.feature); operations = next.operations; brings = c.brings(next.feature) }
+        // After the last stage the star goes on.
+        if operations == nil, c.networks?.universes != nil {
+            let row = page.nearest, now = page.full != nil ? "Star \(page.star) is full" : row?.text ?? "Start a universe"
+            self.init(name: "Star \(page.star)", threshold: nil, share: page.full != nil ? 1 : row?.share ?? 0, brings: now, marks: (0..<NetworksCatalog.Universes.lines).map { $0 < page.lit }, spoken: "Star \(page.star). \(page.lit) of \(NetworksCatalog.Universes.lines) done. \(now).")
+            return
+        }
         guard let operations else { self.init(name: "Every stage is reached", threshold: nil, share: 1, brings: "", marks: marks, spoken: "Every stage is reached."); return }
         let p = Progress(.init(feature: name, operations: operations), s.operations)
         self.init(name: name, threshold: p.threshold, share: p.share, brings: brings, marks: marks, spoken: "Next: \(Words.aloud(name)) at \(Words.goal(operations)) Operations. \(brings). \(reached)")
@@ -314,6 +323,7 @@ extension Rulebook {
         if let n = networks {
             if n.tasks.from == stage { return "Opens Jobs" }
             if n.challenges.contains(where: { $0.from == stage }) { return "Opens a Challenge" }
+            if let first = n.universes?.places.first, first == stage + ".1" { return "Opens Universes" }
             if let all = n.outposts?.places, let i = all.firstIndex(where: { $0.stage == stage }) { return i == 0 ? "Opens Outposts" : "Opens \(Words.called(all[i].name))" }
         }
         if let part = goods?.parts.first(where: { $0.from == stage }) { return part.item == Item.link.rawValue ? "Opens links" : "Opens \(Words.part(Item(part.item)))" }
@@ -331,6 +341,8 @@ extension WaitingKey {
         let choice = !hub.breakthroughs.open.isEmpty, free = hub.jobs.slots.contains { $0.item == nil }, first = hub.jobs.slots.filter { $0.item != nil && !$0.own }.min { $0.seconds ?? 0 < $1.seconds ?? 0 }
         if let meet = hub.meet, !(choice && !seen) { self.init(system: .companions, text: meet, seconds: nil, spoken: "Hub. \(meet).") }
         else if let place = hub.outposts.ready, !(choice && !seen) { self.init(system: .outposts, text: "Open \(place.called)", seconds: nil, spoken: "Hub. Open \(place.called).") }
+        // @spec CLI-HUB-014
+        else if !hub.universes.begun, hub.universes.ready, !(choice && !seen) { self.init(system: .universes, text: "Start a universe", seconds: nil, spoken: "Hub. Start a universe.") }
         else if choice && !seen || choice && !free { self.init(system: .breakthroughs, text: "Breakthrough", seconds: nil, spoken: "Hub. A Breakthrough can be chosen.") }
         else if free { self.init(system: .jobs, text: "Choose a job", seconds: nil, spoken: "Hub. Choose a job.") }
         else if let join = hub.join { self.init(system: .companions, text: join, seconds: nil, spoken: "Hub. \(join.replacing("+", with: "and")) can do something together.") }

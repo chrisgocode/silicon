@@ -114,19 +114,19 @@ extension Card {
             self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
         }
         if kind == .stages { prices = c.risingPrices ? "Prices and your Cycles grew together." : "Prices stay the same." }
-        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place }
+        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place; universes = new.universes }
     }
 }
 /// What stages of rule 5 open besides parts and projects, with the page each of them leads to.
 // @spec CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-031
 private struct News {
-    var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, place: String?, lines: [String] = []
+    var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, place: String?, universes: [String] = [], lines: [String] = []
     private let next: String?, fixed: Bool, more: Bool
     init(_ told: Record.Told, _ c: NetworksCatalog, _ limit: Int?) {
         let new = { told.stages.contains($0) }
         fixed = c.ruleVersion > 5; more = fixed && told.from ?? 0 < 6
-        let from = told.from ?? 0, first = from < 5 ? "dataCenter" : from < 7 ? "artificialIntelligence" : "orbitalComputer", at = c.stages.firstIndex { $0.feature == first }
-        next = at.flatMap { $0 > 0 && (from < 5 || c.companions != nil && from < 7 || c.outposts != nil) ? "\(Words.name(first)) comes next, after \(Words.name(c.stages[$0 - 1].feature))." : nil }
+        let from = told.from ?? 0, first = from < 5 ? "dataCenter" : from < 7 ? "artificialIntelligence" : from < 8 ? "orbitalComputer" : "galacticIntelligence", at = c.stages.firstIndex { $0.feature == first }
+        next = at.flatMap { $0 > 0 && (from < 5 || c.companions != nil && from < 7 || c.outposts != nil && from < 8 || c.universes != nil) ? "\(Words.name(first)) comes next, after \(Words.name(c.stages[$0 - 1].feature))." : nil }
         if c.parts.contains(where: { $0.item == "link" && $0.from.map(new) == true }) { lines.append("Links are a new part. They raise production too.") }
         if new(c.tasks.from) { links.append(.jobs); lines.append("Jobs are open in the Hub.") }
         for one in c.challenges where new(one.from) { links.append(.challenge); lines.append("The Challenge \(one.name) has started.") }
@@ -138,6 +138,9 @@ private struct News {
         // @spec CLI-POST-016
         let places = (c.outposts?.places ?? []).filter { new($0.stage) }.map { Words.called($0.name) }
         if !places.isEmpty { links.append(.outposts); place = "You can open \(Words.list(places))"; lines.append("\(place!) for an outpost. It grows by itself.") }
+        // @spec CLI-UNI-025
+        universes = c.stages.filter { new($0.feature) }.flatMap { Words.universes(from: $0.feature, c) }
+        if !universes.isEmpty { links.append(.universes); lines += universes.map { $0 + "." } }
         if let limit, c.stages.contains(where: { $0.awaySeconds != nil && new($0.feature) }) {
             away = Words.span(limit); lines.append("Time away is now paid for up to \(away!).")
         }

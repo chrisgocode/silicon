@@ -4,7 +4,7 @@ import Foundation
 
 /// The stages that have a picture, in order.
 public enum MachineStage: String, Sendable, CaseIterable, Comparable {
-    case transistor, logicGate, register, adder, processor, computer, workstation, server, supercomputer, dataCenter, edgeNetwork, computeGrid, quantumComputer, neuralNetwork, artificialIntelligence, generalIntelligence, superintelligence, autonomousFactory, planetaryNetwork, planetaryComputer, orbitalComputer, lunarGrid, dysonSwarm, matrioshkaBrain, interstellarNetwork
+    case transistor, logicGate, register, adder, processor, computer, workstation, server, supercomputer, dataCenter, edgeNetwork, computeGrid, quantumComputer, neuralNetwork, artificialIntelligence, generalIntelligence, superintelligence, autonomousFactory, planetaryNetwork, planetaryComputer, orbitalComputer, lunarGrid, dysonSwarm, matrioshkaBrain, interstellarNetwork, galacticIntelligence, blackHoleComputer, realitySimulator, universeEngine, digitalSingularity
     public static func < (a: Self, b: Self) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
     /// The last stage of a machine that this app has a picture for.
     // @spec CLI-PIC-001, CLI-PIC-014
@@ -19,9 +19,9 @@ extension Filled {
     // @spec CLI-PIC-003, CLI-PIC-004, CLI-PIC-005
     init?(_ stage: MachineStage, _ group: PartGroup, owned: String) {
         guard let (places, first, full) = Self.table[stage]?[group] else { return nil }
-        guard let number = Double(owned), number > 0 else { self.init(count: 0, of: places, next: 0); return }
+        guard owned.contains(where: { $0 != "0" }) else { self.init(count: 0, of: places, next: 0); return }
         // The tiny addition keeps a number that lies exactly on an edge from being rounded below it.
-        let way = Double(places - 1) * log(number / first) / log(full / first) + 1e-9, count = min(places, max(1, 1 + Int(way.rounded(.down))))
+        let way = Double(places - 1) * (Digits.log(owned) - log(first)) / log(full / first) + 1e-9, count = min(places, max(1, 1 + Int(way.rounded(.down))))
         self.init(count: count, of: places, next: count == places ? 0 : max(0, way - Double(count - 1)))
     }
     /// The places of each part, and the numbers owned with which the first and the last one fill. They come from simulated players and are only for drawing.
@@ -52,7 +52,12 @@ extension Filled {
         .lunarGrid: [.compute: (11, 3e60, 2e65), .memory: (18, 3.4e60, 3.5e65), .power: (12, 5.2e60, 2.2e65), .network: (12, 3.4e60, 2.3e65)],
         .dysonSwarm: [.compute: (15, 2e65, 5.1e69), .memory: (14, 3.5e65, 5.6e69), .power: (14, 2.2e65, 6.4e69), .network: (14, 2.3e65, 5.6e69)],
         .matrioshkaBrain: [.compute: (17, 5.1e69, 3.2e75), .memory: (20, 5.6e69, 3.5e75), .power: (12, 6.4e69, 3.5e75), .network: (16, 5.6e69, 5.3e75)],
-        .interstellarNetwork: [.compute: (17, 3.2e75, 3.3e82), .memory: (12, 3.5e75, 3.6e82), .power: (12, 3.5e75, 3.6e82), .network: (12, 5.3e75, 6e82)]
+        .interstellarNetwork: [.compute: (17, 3.2e75, 3.3e82), .memory: (12, 3.5e75, 3.6e82), .power: (12, 3.5e75, 3.6e82), .network: (12, 5.3e75, 6e82)],
+        .galacticIntelligence: [.compute: (15, 6.4e82, 1.3e90), .memory: (20, 7e82, 1.4e90), .power: (12, 7e82, 1.5e90), .network: (16, 1e83, 1.4e90)],
+        .blackHoleComputer: [.compute: (17, 1.3e90, 3.4e95), .memory: (12, 1.4e90, 3.8e95), .power: (12, 1.5e90, 3.7e95), .network: (16, 1.4e90, 3.7e95)],
+        .realitySimulator: [.compute: (15, 3.4e95, 6.3e99), .memory: (14, 3.8e95, 1.4e100), .power: (12, 3.7e95, 7e99), .network: (16, 3.7e95, 7e99)],
+        .universeEngine: [.compute: (13, 6.3e99, 2.2e108), .memory: (18, 1.4e100, 4.5e108), .power: (12, 7e99, 2.5e108), .network: (12, 7e99, 2.5e108)],
+        .digitalSingularity: [.compute: (13, 2.2e108, 1.1e115), .memory: (12, 4.5e108, 1.2e115), .power: (12, 2.5e108, 1.2e115), .network: (12, 2.5e108, 1.2e115)]
     ]
 }
 /// A main line in points of the picture. `used` is narrower than `width` only under rule 1.
@@ -91,7 +96,7 @@ public struct Picture: Sendable, Equatable {
         return p
     }
     private static func filled(_ stage: MachineStage, _ owned: [PartGroup: String]) -> [PartGroup: Filled] {
-        PartGroup.allCases.reduce(into: [:]) { all, group in all[group] = Filled(stage, group, owned: owned[group] ?? "1" + String(repeating: "0", count: 90)) }
+        PartGroup.allCases.reduce(into: [:]) { all, group in all[group] = Filled(stage, group, owned: owned[group] ?? "1" + String(repeating: "0", count: 130)) }
     }
     /// What glows during Overclock.
     // @spec CLI-PIC-012

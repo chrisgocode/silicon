@@ -209,7 +209,7 @@ import Observation
         let step = next.notices.lazy.compactMap { if case .stepReached(let what) = $0 { what } else { nil } }.first
         if step != spokenStep { spokenStep = step; if let step { environment.announce(Words.aloud(step)) } } // @spec CLI-UI-100
         // @spec CLI-JOB-008, CLI-JOB-016
-        let short = next.notices.lazy.compactMap { switch $0 { case .jobsFinished(let what), .challengeFinished(let what): what; default: nil } }.first
+        let short = next.notices.lazy.compactMap { switch $0 { case .jobsFinished(let what), .challengeFinished(let what), .universesFinished(let what): what; default: nil } }.first
         if short != spokenShort { spokenShort = short; if let short { environment.announce(short) } }
         if account != accountOffers { accountOffers = account }
     }
@@ -259,6 +259,8 @@ import Observation
         case .join(let result, let quoted): Move(kind: "choosePair", item: result.rawValue, quotedInsights: quoted) // @spec CLI-MATE-007, CLI-MATE-009
         case .openOutpost(let place, let leader, let quoted): Move(kind: "openOutpost", item: place.rawValue, quotedInsights: quoted, companion: leader.rawValue) // @spec CLI-POST-011
         case .leadOutpost(let place, let leader, _, _): Move(kind: "leadOutpost", item: place.rawValue, companion: leader.rawValue) // @spec CLI-POST-012
+        case .universe(let laws, let number): Move(kind: "chooseUniverse", laws: laws.map(\.rawValue), number: number) // @spec CLI-UNI-008, CLI-UNI-010
+        case .heart(let law, _): Move(kind: "chooseHeart", item: law.rawValue) // @spec CLI-UNI-015
         case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
         case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
         case .orders: Move(kind: "setOrders")
@@ -269,6 +271,8 @@ import Observation
         if case .join(let result, let quoted) = tap { preview = .pair(result, cost: quoted) }
         if case .openOutpost(let place, let leader, let quoted) = tap { preview = .outpost(place, leader: leader, cost: quoted) }
         if case .leadOutpost(let place, let leader, let instead, let from) = tap { preview = .leader(place, leader: leader, instead: instead, from: from) }
+        if case .universe(let laws, let number) = tap { preview = .universe(laws, number: number) }
+        if case .heart(_, let star) = tap { preview = .heart(star: star) }
         if case .breakthrough(_, let offered) = tap { preview = .breakthrough(offered) }
         if newer != nil { screen.held = tap; await letAnswer(); screen.held = nil }
         guard origin === store else { return .refused("Machine changed.") }
@@ -300,7 +304,7 @@ import Observation
     /// What a saved decision changed in the picture. Overclock glows instead.
     private func target(_ m: Move, _ s: MachineState) -> Target? {
         switch m.kind {
-        case "learn", "rebuild", "chooseBreakthrough", "choosePair", "openOutpost", "leadOutpost": return .machine
+        case "learn", "rebuild", "chooseBreakthrough", "choosePair", "openOutpost", "leadOutpost", "chooseHeart": return .machine
         case "startResearch": return .lab(max(0, s.running.count - 1))
         case "buy":
             guard let item = m.item.map({ Item($0) }), let book = rules?.catalog else { return nil }
@@ -353,6 +357,10 @@ import Observation
     /// The picture of an outpost was shown up to this climb.
     // @spec CLI-POST-019
     public func posted(_ place: Item, _ climbed: Int) { Task { [store] in await store.posted(place.rawValue, climbed); await show() } }
+    /// The star was shown with so many completed universes, and the ending has played to its end.
+    // @spec CLI-UNI-017, CLI-UNI-027, CLI-UNI-029
+    public func lighted(_ done: Int) { Task { [store] in await store.lighted(done); await show() } }
+    public func ended() { screen.ending = false; Task { [store] in await store.ended(); await show() } }
     // @spec CLI-UI-029
     public func closeCard() {
         guard let card = screen.card else { return }

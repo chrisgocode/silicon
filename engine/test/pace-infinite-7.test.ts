@@ -23,9 +23,10 @@ test('whoever waited longer after Interstellar Network enters at the same step o
   }
 })
 // @spec ECO-PACE-065
-test.each(Object.entries(kinds))('%s reaches every step of the earlier eras on the same tick as before', (_, who) => {
+test.each(Object.entries(kinds))('%s reaches every step before Interstellar Network on the same tick as before, and its steps no later', (_, who) => {
   const old = play({ until: EVE, ...who }, 'expansion.1').steps
   expect(Object.keys(old).length).toBeGreaterThan(95)
-  // A short visit can end with the first step of the new era already reached.
-  expect(play({ until: EVE, ...who }).steps).toMatchObject(old)
+  // Parts double once more there than under expansion.1, where the list of milestones ends.
+  const now = play({ until: EVE, ...who }).steps
+  expect(now).toMatchObject(Object.fromEntries(Object.entries(old).filter(([step]) => !step.startsWith('interstellarNetwork')))); expect(behind(old, now)).toEqual([])
 })

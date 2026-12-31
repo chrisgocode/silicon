@@ -64,6 +64,19 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
     public var companions: Companions?
     /// From rule 8 on.
     public var outposts: Outposts?
+    /// From rule 9 on. After the last milestone a part doubles again at every further so many zeros.
+    public var universes: Universes?, milestonesEvery: Int?
+    /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
+    public struct Law: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, bonus: Int, heart: Int, from: String? }
+    /// The factors for production of a universe in the first star, of one in a later star and of a full star.
+    public struct Gains: Codable, Sendable, Equatable { public var first: Int, later: Int, full: Int }
+    /// Small worlds that grow with Operations. An amount is a number and its zeros, and `places` names the steps that let one more run.
+    public struct Universes: Codable, Sendable, Equatable { public var laws: [Law], places: [String], gains: Gains, first: [[Int]], shares: [Int], stars: [[Int]], after: [Int]
+        /// How many lines a star has, and how many of them belong to one law.
+        static let lines = 15, own = 5
+        /// The stage that opens a law.
+        func stage(_ law: Law) -> String { String((law.from ?? places[0]).split(separator: ".")[0]) }
+    }
 }
 extension MachineState {
     /// What a state of version 5 holds besides one of version 4. Parts and links are whole numbers in text here, and the fields for them are not used.
@@ -92,6 +105,17 @@ extension MachineState {
         }
         /// From version 8 on: the outposts, growth that none of them could use, and whether one leader can be changed.
         public var outposts: [Outpost]?, spareSeconds: Int?, leaderChange: Bool?
+        /// A universe that runs. Amount and progress are in thousandths of an Operation.
+        public struct World: Codable, Sendable, Equatable { public var laws: [String], number: Int, star: Int, size: String, done: String
+            public init(laws: [String], number: Int, star: Int, size: String, done: String) { self.laws = laws; self.number = number; self.star = star; self.size = size; self.done = done }
+        }
+        /// A star that is not full, with its lit lines in the order in which they were lit.
+        public struct Star: Codable, Sendable, Equatable { public var star: Int, begun: Int, lit: [[String]]; public init(star: Int, begun: Int, lit: [[String]]) { self.star = star; self.begun = begun; self.lit = lit } }
+        public struct OwnLaw: Codable, Sendable, Equatable { public var item: String, marks: Int, hearts: Int; public init(item: String, marks: Int, hearts: Int) { self.item = item; self.marks = marks; self.hearts = hearts } }
+        /// All universes of a machine. `heart` is the law that was chosen last for a full star, and `next` the pair chosen for the next universe.
+        public struct Universes: Codable, Sendable, Equatable { public var begun = 0, done = 0, full = 0, heart: String?, laws: [OwnLaw] = [], next: [String]?, running: [World] = [], stars: [Star] = []; public init() {} }
+        /// From version 9 on.
+        public var universes: Universes?
         public init() {}
     }
 }
