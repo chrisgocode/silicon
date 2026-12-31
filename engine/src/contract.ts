@@ -239,6 +239,10 @@ export type NetworkRaises = SkillRaises | 'link' | 'taskSlots' | 'taskPay' | 'ta
 export type CompanionRaises = 'overclockLabs' | 'ownTask' | 'refunds' | 'companions'
   /** Only for Breakthroughs of rule 8: the share that a stage of an outpost adds. */
   | 'outposts'
+/** What the laws of rule 9 raise. */
+export type LawRaises = 'production' | 'operations' | 'cycles' | 'away' | 'boosted' | 'partPrices'
+/** A whole number and its zeros. */
+export type Zeros = [number, number]
 export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills' | 'coolers' | 'running' | 'newDesigns' | 'newSteps'; every: number; most?: number } }
 export interface NetworkSkill extends Omit<Skill, 'effects'> { effects: NetworkEffect[] }
 export interface NetworkBranch {
@@ -286,7 +290,35 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
     /** `from` names the step that opens a place. `bonus` is what each stage adds to production. */
     places: { item: string; name: string; from: string; cost: number; bonus: number }[]
   }
+  /** The zeros between two further numbers that double a part, after the last one in `milestones`. From rule 9 on. */
+  milestonesEvery?: number
+  /** From rule 9 on. */
+  universes?: {
+    /** Exactly six. `from` names the step that opens a law. `bonus` is what a mark adds to its gift, `heart` the factor of a heart in basis points. */
+    laws: { item: string; name: string; raises: LawRaises; bonus: number; heart: number; from?: string }[]
+    /** The steps that open the places in which universes run. */
+    places: string[]
+    /** The factors for speed of a universe in the first star, of one in a later star, and of a full star. */
+    gains: { first: number; later: number; full: number }
+    /** The amounts of the first star in the order in which universes begin, longer than 15 because lines can repeat there. */
+    first: Zeros[]
+    /** The first amount of every later star, the factor from star to star after the last one, and the 15 shares of the first amount in basis points. */
+    stars: Zeros[]; after: Zeros; shares: number[]
+  }
 }
+/** From state 9 on. Amounts and progress are in thousandths, and two laws are always in the order of the catalog. */
+export interface Universes {
+  begun: number; done: number; full: number
+  /** The law chosen last as a heart. */
+  heart?: string
+  laws: { item: string; marks: number; hearts: number }[]
+  /** The pair that the player chose for the next universe. */
+  next?: [string, string]
+  running: UniverseAhead[]
+  /** Every star that is not full, with its lit lines and how many universes began in it. */
+  stars: { star: number; begun: number; lit: [string, string][] }[]
+}
+export interface UniverseAhead { number: number; star: number; laws: [string, string]; size: Amount; done: Amount }
 export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 'supplies' | 'designs'> {
   cores: Amount; memory: Amount; supplies: Amount; links: Amount
   designs: { item: string; bonuses: number[] }[]
@@ -310,6 +342,7 @@ export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 's
   /** These three are there from state 8 on and never before. An outpost has made `climbed` climbs and has grown for `worked` seconds since the last one. */
   outposts?: { item: string; companion: string; climbed: number; worked: number; cost: number; bonus: number }[]
   spareSeconds?: number; leaderChange?: boolean
+  universes?: Universes
 }
 export type NetworksAction =
   | Exclude<SkillsAction, { kind: 'buy' }>
@@ -323,6 +356,9 @@ export type NetworksAction =
   /** From rule 8 on. */
   | { kind: 'openOutpost'; item: string; companion: string; quotedInsights: number }
   | { kind: 'leadOutpost'; item: string; companion: string }
+  /** From rule 9 on. `number` is that of the universe which the pair is for. */
+  | { kind: 'chooseUniverse'; laws: [string, string]; number: number }
+  | { kind: 'chooseHeart'; item: string }
 export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
 export type NetworksProposal =
   | Exclude<SkillsProposal, { kind: 'buy' }>
@@ -332,8 +368,11 @@ export type NetworksProposal =
   | { kind: 'nextTask'; item: string; companion?: string }
   | { kind: 'choosePair'; item: string }
   | { kind: 'openOutpost' | 'leadOutpost'; item: string; companion: string }
+  | { kind: 'chooseUniverse'; laws: [string, string]; number: number }
+  | { kind: 'chooseHeart'; item: string }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
   kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged' | 'outpostOpened' | 'outpostStage' | 'leaderChanged'
+    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */
@@ -342,6 +381,8 @@ export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
   companion?: string; lessons?: number; cyclesBack?: Amount
   /** Which outpost a job pushed ahead, and by how many seconds. */
   outpost?: string; push?: number
+  /** The two laws of a universe. */
+  laws?: [string, string]
 }
 export type NetworksResult =
   | { result: 'complete'; state: NetworksState; effects: NetworksEffect[]; incomeIntervals: number }
@@ -358,6 +399,8 @@ export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'>
   companions?: { item: string; bonuses: number[] }[]
   /** Every open outpost: its factor for production in millionths, the points of its leader, and the longest time until it climbs. From rule 8 on. */
   outposts?: { item: string; climbed: number; factor: number; points: number[]; seconds?: number }[]
+  /** From rule 9 on: the gift of every law in millionths, the places, every running universe with the seconds that it still takes without Overclock, and the next one. */
+  universes?: { gifts: { item: string; factor: Amount }[]; places: number; running: (UniverseAhead & { seconds?: number })[]; next?: Omit<UniverseAhead, 'done'> }
 }
 /** Size and pay are in thousandths, the pay with every bonus in force. */
 export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number; companion?: string; lessons?: number; outpost?: string }

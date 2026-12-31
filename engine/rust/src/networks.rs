@@ -1212,7 +1212,8 @@ impl<'a> Networks<'a> {
             let rules = self.rules;
             let Some(u) = &mut self.s.universes else { return Err(Fault::InvalidState) };
             u.begun = tick(&[u.begun, 1])?;
-            u.next.take_if(|n| rules.line(n) == Some(line));
+            // A choice is for one universe only.
+            u.next = None;
             match u.stars.iter_mut().find(|s| s.star == star) {
                 Some(s) => s.begun = tick(&[s.begun, 1])?,
                 None => u.stars.push(OpenStar { begun: 1, lit: vec![], star }),
@@ -1275,7 +1276,7 @@ impl<'a> Networks<'a> {
             gifts: rule.laws.iter().map(|l| Gift { factor: self.gives(l).times(&Ratio::whole(MILLION)).floor().to_string(), item: l.item.clone() }).collect(),
             next: self.coming().map(|c| UniverseAhead { laws: self.rules.named(c.line), number: self.universes().map_or(0, |u| u.begun) + 1, size: c.size.to_string(), star: c.star }),
             places: self.places() as u64,
-            running: self.worlds.iter().map(|w| UniverseNow { done: w.done.to_string(), laws: self.rules.named(w.line), number: w.number, seconds: until(&w.size, &w.done, &work), size: w.size.to_string(), star: w.star }).collect(),
+            running: self.worlds.iter().map(|w| UniverseNow { done: w.done.to_string(), laws: self.rules.named(w.line), number: w.number, seconds: until(&w.size, &w.done, &work).filter(|&n| n <= MAX_INTEGER), size: w.size.to_string(), star: w.star }).collect(),
         }
     }
 
@@ -2580,7 +2581,7 @@ fn older(c: &NetworksCatalog) -> SkillsCatalog {
         away_seconds: c.away_seconds, boost: c.boost.clone(), catalog_id: c.catalog_id.clone(), designs: c.designs.iter().filter_map(design).collect(), earlier_goals: c.earlier_goals.clone(),
         milestones: c.milestones.iter().filter_map(|m| whole(m)).collect(), minimum_build: c.minimum_build,
         parts: c.parts.iter().filter_map(|p| Some(PartRule { base_cost: p.base_cost.clone(), from: p.from.clone(), item: part(p.item)?, limit: whole(&p.limit).unwrap_or(MAX_INTEGER), rate: p.rate })).collect(),
-        plan_from: c.plan_from.clone(), plan_skill: None, research: c.research.clone(), rule_version: 4,
+        plan_from: c.plan_from.clone(), plan_skill: None, research: c.research.iter().filter(|p| known(&p.from)).cloned().collect(), rule_version: 4,
         stages: c.stages.iter().map(|s| SteppedStage { feature: s.feature.clone(), insights: s.insights, operations: s.operations.clone(), prices: s.prices, speed: s.speed, steps: s.steps.clone() }).collect(),
         start_cycles: c.start_cycles.clone(), state_version: 4, tree: vec![], upgrades: c.upgrades.iter().filter_map(upgrade).collect(),
     }
