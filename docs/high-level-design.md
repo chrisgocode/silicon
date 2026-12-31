@@ -221,7 +221,7 @@ It starts right after Interstellar Network V and has the last five stages. **The
 |---|---|---|
 | Low gravity | Islands float | Parts cost less |
 | Two suns | A second sun | Overclock is stronger |
-| Many moons | Three moons | Outposts give more |
+| Many moons | Three moons | Outposts make more Operations |
 | Giant animals | A back rises out of the sea | Companions are stronger |
 | Long nights | More than half of the world is dark, full of lights | More production while away |
 | Rich ground | Gold in the land | More Cycles |
@@ -268,7 +268,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **Nobody may reach the end of the numbers.** After the ending the amounts grow by about 450 digits a year and would fill the 1,024 digits of an amount in less than two years. This rule version therefore makes room for about nine years, and the number of a part gets more room as well. A machine that would still get there stops growing instead of refusing to count. That is only a safety net, because then a purchase would give nothing. Names for numbers end at 10^303, and powers of ten follow, as planned.
 
-**Two phones that were offline never disagree about a universe.** Each has a number. If both chose different laws for the same number, the first decision counts, and a pair that is already lit makes way for the next dark one.
+**Two phones that were offline never disagree about a universe.** Each has a number. If both chose different laws for the same number, the later choice counts as long as that universe has not begun, and a pair that is already lit makes way for the next dark one.
 
 **The work stays small.** A running universe is its number, two laws and the amount already done. A complete one is a line that is lit and a number that is one higher. A full star is its heart. A save with a thousand universes is hardly larger than one with ten.
 

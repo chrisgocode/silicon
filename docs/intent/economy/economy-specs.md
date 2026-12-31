@@ -39,12 +39,13 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 - [x] **ECO-NUM-001**: The engine shall encode state, catalogs, events and results as RFC 8785 canonical JSON.
 - [x] **ECO-NUM-002**: If input contains a duplicate key, fraction, exponent or non-canonical amount, then the engine shall return a malformed fault.
-- [x] **ECO-NUM-003**: The engine shall represent each amount as a canonical unsigned decimal string of at most 256 digits, and of at most 1,024 under rule 8.
-- [x] **ECO-NUM-004**: If a result would exceed the amount limit in ECO-NUM-003, then the engine shall return a numericLimit fault and leave the supplied state unchanged.
+- [ ] **ECO-NUM-003**: The engine shall represent each amount as a canonical unsigned decimal string of at most 256 digits, of at most 1,024 under rule 8 and of at most 4,096 under rule 9.
+- [x] **ECO-NUM-004**: If a result under rule 1 to 8 would exceed the amount limit in ECO-NUM-003, then the engine shall return a numericLimit fault and leave the supplied state unchanged.
 - [x] **ECO-NUM-005**: When settling a constant-rate interval, the engine shall multiply the rate in milli-units by the credited seconds, add the prior remainder, credit whole units and keep the new remainder from 0 through 999.
 - [x] **ECO-NUM-006**: The engine shall charge every price in whole Cycles.
 - [x] **ECO-NUM-007**: When calculating a production rate under rule 1 or 2, the engine shall add bonuses within each category, multiply across categories and round down once to a whole milli-unit.
 - [x] **ECO-NUM-008**: When the same history is divided into intervals at any whole-second points, the engine shall produce the same balances and remainders as the undivided history.
+- [ ] **ECO-NUM-009**: If the Cycles, the Operations, the speed or a rate of a rule 9 machine would exceed the amount limit in ECO-NUM-003, then the engine shall keep it at the largest amount and shall go on evaluating.
 
 ## Time and ordering
 
@@ -648,6 +649,47 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-MOVE-048**: When a state of version 1 to 6 is evaluated with a rule 8 catalog, the engine shall meet ECO-MOVE-044 and ECO-MOVE-045 (moving to rule 7) with the stages of that catalog and then ECO-MOVE-047, in the same evaluation.
 - [x] **ECO-MOVE-049**: When a decision was made under rule 7 and is evaluated after the move to expansion.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
 
+## Universes
+
+- [ ] **ECO-UNI-001**: While a place for universes is open and no universe has begun, the engine shall begin none until the player has chosen a pair.
+- [ ] **ECO-UNI-002**: When a player chooses a pair whose laws are open, whose line is free in the star in which the next universe would begin, with the number of the universes that have begun plus one, the engine shall keep it as the next pair in place of an earlier choice.
+- [ ] **ECO-UNI-003**: If no place for universes is open, a law of the pair is not open, or the number is not that of the next universe, then the engine shall reject the choice of a pair with locked, and if the line is taken, with maxLevel.
+- [ ] **ECO-UNI-004**: At the end of each credited second in solo mode with paid time left, while a place is free and the player has chosen a pair or a universe has begun before, the engine shall begin one universe in each free place and emit an effect of kind universeStarted that names its laws and its number.
+- [ ] **ECO-UNI-005**: When a universe begins and the chosen pair is still free in the star in which it begins, the engine shall take that pair and forget the choice, and otherwise shall take the proposal.
+- [ ] **ECO-UNI-006**: The engine shall propose the law with the most taken lines in that star among the open laws that have a free line there, from the second star on the heart chosen last before all others if it has one, and the first in catalog order on equal numbers, together with the first other open law in catalog order whose line with it is free.
+- [ ] **ECO-UNI-007**: The engine shall let the next universe begin in the first star that has a free line, and while every free line of a star belongs to a law that is not open, in no later star.
+- [ ] **ECO-UNI-008**: While a star has no free line among the open laws and is not full, the engine shall repeat its lit lines one after the other, and shall give for a repeated line the factor of the universe and neither a line nor a mark.
+- [ ] **ECO-UNI-009**: When a universe begins in the first star, the engine shall take as its amount the entry of the list of that star at the number of universes that have begun there before, and shall begin none while the list has no such entry.
+- [ ] **ECO-UNI-010**: When a universe begins in a later star, the engine shall take as its amount the first amount of that star × the share of its place in the order ÷ 10,000, rounded up, where the first amount of a star beyond the list is the last listed one multiplied by the published factor once for each star after it.
+- [ ] **ECO-UNI-011**: When a second is credited in solo mode, the engine shall add to every running universe the normal Operations of ECO-CHAL-002 (work of a Challenge), with the same count for Overclock.
+- [ ] **ECO-UNI-012**: When the progress of a universe reaches its amount, the engine shall end it on that second, multiply the speed of the machine by the factor for its star and emit an effect of kind universeFinished that names its laws and the number of lit lines of its star.
+- [ ] **ECO-UNI-013**: When a universe ends whose line was dark, the engine shall light the line and add one mark to each of its laws.
+- [ ] **ECO-UNI-014**: When the fifth line of a law in one star is lit, the engine shall add five marks to that law and emit an effect of kind lawFilled.
+- [ ] **ECO-UNI-015**: When the fifteenth line of a star is lit, the engine shall count the star as full, multiply speed by the factor of a full star, make one rebuild, one exchange among pairs and one change of leader free, and emit an effect of kind starFilled with the number of the star.
+- [ ] **ECO-UNI-016**: While a machine has more full stars than hearts, the engine shall allow choosing any law as a heart, any number of times, add the heart, remember the law as the last one chosen and emit an effect of kind heartChosen, and otherwise shall reject the choice with locked.
+- [ ] **ECO-UNI-017**: The engine shall take as the gift of a law (10,000 + points of a line × marks) ÷ 10,000 × the factor of a heart to the power of its hearts, without rounding.
+- [ ] **ECO-UNI-018**: The engine shall multiply by the gift of a law what the law raises: all production, Operations, Cycles, both while away or both while Overclock runs, and shall divide the prices of parts by it.
+- [ ] **ECO-UNI-019**: While a law raises what the machine makes during Overclock, the engine shall count its gift in the pay of jobs for the time in which Overclock runs by itself, and shall leave the strength of Overclock unchanged.
+- [ ] **ECO-UNI-020**: While a machine has full stars, the engine shall allow as many Breakthroughs as the finished Challenges and the full stars together, each from those of ECO-BREAK-001 (offered by a finished Challenge).
+- [ ] **ECO-UNI-021**: When jobs, climbs, universes and a stage fall on one tick, the engine shall meet ECO-POST-019 (order on one tick) and end the universes after the climbs and before the stage, in the order in which they began, and shall begin new ones after everything else that starts by itself.
+- [ ] **ECO-UNI-022**: When an absence or a visit is evaluated in any number of pieces, the engine shall reach the same universes on the same ticks as in one piece.
+- [ ] **ECO-UNI-023**: When a host calls quote under rule 9, the engine shall also return, before and after an allowed action, every running universe with its laws, star, amount, progress and the seconds until it ends without Overclock at the present production, the number, laws, star and amount of the next one if one can begin, the number of places and the gift of every law in millionths, rounded down, as text.
+- [ ] **ECO-UNI-024**: When a catalog changes amounts, factors, points or hearts, the engine shall leave the amount of a running universe and the speed already gained unchanged and shall apply the points and hearts of the catalog in force to all marks and hearts, and the release service shall reject a catalog that lowers either.
+
+## Moving a save to rule 9
+
+- [ ] **ECO-VER-045**: The engine shall evaluate a rule 9 catalog with a version 9 state, and one of version 1 to 8 that it moves first, by the rules of Expansion and those of this version.
+- [ ] **ECO-VER-046**: If a rule 9 catalog has no universes, does not have exactly six laws or exactly 15 shares, or an earlier catalog has universes or a later doubling of parts, or a version 9 state names a law that the catalog does not have or a line twice, then the engine shall return a malformed fault for the catalog and an invalidState fault for the state.
+- [ ] **ECO-VER-047**: The infinite.1 catalog shall contain the laws, amounts, factors, goals, prices, needs and strengths given in the economy design under Infinite rules and, for everything else, the values of expansion.1.
+- [ ] **ECO-VER-048**: When given any published case of a catalog of rule 1 to 8, an engine that supports rule 9 shall return the same bytes as the engine that supported only rules 1 to 8.
+- [ ] **ECO-VER-049**: If a version 9 state is evaluated with a catalog of rule 1 to 8, or a host calls quote for a state of version 1 to 8 with a rule 9 catalog, then the engine shall return a versionMismatch fault.
+- [ ] **ECO-VER-050**: When creating a machine from infinite.1, the engine shall start it as ECO-VER-042 (start of expansion.1) states, without a universe, a full star, a mark or a heart.
+- [ ] **ECO-VER-051**: The engine shall meet for rule 9 every requirement that names rule 8, except where one that names rule 9 says otherwise.
+- [ ] **ECO-VER-052**: While a rule 9 machine owns more of a part than the last listed milestone, the engine shall count one more doubling for every further number of zeros that the catalog states.
+- [ ] **ECO-MOVE-050**: When a version 8 state is evaluated with a rule 9 catalog, the engine shall keep every field, begin no universe, and then reach the stages and steps that its Operations meet, with their factors and Insights.
+- [ ] **ECO-MOVE-051**: When a state of version 1 to 7 is evaluated with a rule 9 catalog, the engine shall meet ECO-MOVE-048 (moving to rule 8) with the stages of that catalog and then ECO-MOVE-050 (moving to rule 9), in the same evaluation.
+- [ ] **ECO-MOVE-052**: When a decision was made under rule 8 and is evaluated after the move to infinite.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
+
 ## Moving a save to rule 7
 
 - [x] **ECO-MOVE-044**: When a version 6 state is evaluated with a rule 7 catalog, the engine shall keep every field, add no companion that its steps have not brought, and then reach the stages and steps that its Operations meet, with their factors, Insights and companions.
@@ -712,6 +754,18 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-053**: When the balance simulator moves a machine that has waited after the last step of Planetary Computer to expansion.1, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and shall still have at least three days of the Expansion era before it.
 - [x] **ECO-PACE-054**: When the balance simulator plays expansion.1 up to the last step of Planetary Computer, every player of ECO-PACE-028 (no step later than before) shall reach every step on the same tick as with awakening.1.
 
+- [ ] **ECO-PACE-055**: When the balance simulator plays a rule 9 catalog that is ready for publication, the regular player shall need between eight and eleven days from the last step of Interstellar Network to that of Digital Singularity.
+- [ ] **ECO-PACE-056**: When the balance simulator plays a rule 9 catalog that is ready for publication, the regular player shall buy at least ten different parts, upgrades and designs on every day of the Infinite era, and shall never wait longer than 24 hours for something never had before, nor longer than 13 for a stage, a step, the end of a universe or something never had before.
+- [ ] **ECO-PACE-057**: When the balance simulator plays a rule 9 catalog that is ready for publication and leaves out any one upgrade, design or project of the Infinite era, all universes, or the gifts of all laws, the regular player shall need at least 10% longer for that era.
+- [ ] **ECO-PACE-058**: When the balance simulator plays a rule 9 catalog that is ready for publication, a player who chooses no Breakthrough at the fourth Challenge shall need at least 10% longer for the Infinite era, and players who choose different ones shall need times that differ by at most 10%.
+- [ ] **ECO-PACE-059**: When the balance simulator plays a rule 9 catalog that is ready for publication, a universe that the regular player begins during a visit shall pass a millionth of its amount within three minutes, no universe of the first star shall take longer than 30 hours, and the first star shall have at least nine lines at the last step of Digital Singularity and be full at most four days later.
+- [ ] **ECO-PACE-060**: When the balance simulator plays infinite.1 for the regular, the light and the keen player from the last step of Digital Singularity through 30 stars, every star shall take each of them between four and eleven days, and no star shall take less than three quarters or more than four thirds of the time of the star before it.
+- [ ] **ECO-PACE-061**: When the balance simulator plays infinite.1 after the last step of Digital Singularity, a regular player whose third star gives neither its factor nor a heart shall need at least 10% longer for the next star, and so shall one for whom the universes of that star give nothing.
+- [ ] **ECO-PACE-062**: When the balance simulator plays infinite.1 after the last step of Digital Singularity, players who choose the same law as every heart, one player for each law, and one who takes them in turn shall need times for ten stars that differ by at most 10%.
+- [ ] **ECO-PACE-063**: When the balance simulator moves a machine of expansion.1 to infinite.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
+- [ ] **ECO-PACE-064**: When the balance simulator moves a machine that has waited after the last step of Interstellar Network to infinite.1, after 14, 30, 60 and 120 days, that machine shall enter at the same or a later step the longer it has waited, and after 14 days shall still have at least two days of the Infinite era before it.
+- [ ] **ECO-PACE-065**: When the balance simulator plays infinite.1 up to the last step of Interstellar Network, every player of ECO-PACE-028 (no step later than before) shall reach every step on the same tick as with expansion.1.
+
 ## Engine selection
 
 - [ ] **ECO-PERF-001**: When 1,000 warmed single purchases and quotes run on the oldest supported iPhone, the candidate engine shall finish each native call within 8 milliseconds at the 95th percentile.
@@ -728,6 +782,4 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 ## Later rules
 
-- [D] **ECO-EXT-001**: Where a rule version supports nested worlds, the engine shall allocate no more than 10,000 basis points of the parent's capacity across all children.
-- [D] **ECO-EXT-002**: Where a rule version supports nested worlds, the engine shall apply each child's return on the next boundary from its state in the prior interval.
 - [D] **ECO-EXT-003**: Where a rule version supports random rewards, the engine shall derive every draw from a declared, versioned sequence and draw order.

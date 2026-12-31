@@ -1178,6 +1178,80 @@ The Long Call starts with Matrioshka Brain, needs 8.7 × 10^237 Operations, and 
 Jobs get one more kind of each length: Star map (short) with Orbital Computer, Asteroids (medium) with Lunar Grid and Exoplanets (long) with Dyson Swarm. All pay Cycles, and 1 Insight the first time. Parts double four more times, at 10^61, 10^66, 10^71 and 10^76. The limit of a part is 10^120.
 <!-- /expansion-tables -->
 
+## Infinite rules
+
+Catalog infinite.1 uses rule 9 and state 9. It keeps everything in the Expansion rules that this section does not change. No price, goal, strength or limit of expansion.1 changes, except that a part can be bought further.
+
+### Amounts of 4,096 digits
+
+Under rule 9 an amount can have 4,096 digits. Under every earlier rule its limit stays. **At the limit a machine stops growing instead of refusing to count:** Cycles, Operations, speed and every rate stay at the largest amount. That is a safety net. The ladder below fills the room in about nine years, and a later rule can widen it.
+
+**Parts double without an end.** After the last number that the catalog lists, a part doubles again at every further so many zeros, as the catalog says, up to its limit.
+
+### Universes
+
+A catalog of rule 9 lists the six laws in their order, the steps that open the places in which universes run, the amounts, and three factors: that of a universe in the first star, of one in a later star and of a full star.
+
+**A pair of laws is a line, and 15 lines are a star.** Stars are numbered from 1. A line of a star is taken while its universe runs and once it is lit. A law without a step of its own opens with the first place. Lines of laws that are not open yet cannot be taken.
+
+**The star in which the next universe begins** is the first one that has a free line. A star whose free lines all belong to laws that are not open yet lets no later star begin. Until the law opens, universes repeat a line that is lit: one by one, in the order in which the lines were lit. A repeated line gives its factor and nothing else.
+
+**The decision chooseUniverse names a pair and the number of the universe,** one more than have begun. The pair is kept as the next one. It is refused if that universe has begun already, if a law is not open or if the line is taken. So of two choices for the same number the later one counts until the universe begins.
+
+**A universe begins at the end of a credited second** in which a place is free, if the player has chosen a pair or any universe has begun before. Without a choice, or if its line has been taken meanwhile, it takes the proposal. The proposal finishes a law: of the laws that still have a free line it takes the one with the most taken ones, the heart that was chosen last before all others from the second star on, and the first in the catalog on equal numbers. The partner is the first in the catalog whose line is free.
+
+**The amount of a universe** depends on its star and on how many have begun in that star before it, and on nothing else. The first star has a list of its own that is longer than 15, because lines can repeat there. If that list ends, no universe begins until a law opens. For every later star the catalog names the amount of the first universe and 15 shares of it, one for each place in the order. After the last star that it names, the first amount grows by one published factor from star to star. A universe that runs keeps its amount when a catalog changes.
+
+Amounts are published as a whole number and its zeros, so a list for years stays short.
+
+**What counts.** A credited second adds normal production, and twice of it while Overclock runs, as for a Challenge. What the machine makes more of while the player is away does not count, and neither does what the laws add to Overclock. A season has no universes.
+
+**When a universe is done** its factor multiplies the speed of the machine, as a stage does. If its line was dark, it is lit, and each of its two laws gets a mark. The fifth line of a law in one star brings five more marks, which doubles what the star gave this law. The fifteenth line makes the star full: its factor multiplies speed, and one rebuild of the skills, one exchange among pairs and one change of leader are free. Each full star also allows one more Breakthrough from those that a finished Challenge offers.
+
+**Each full star allows one heart.** The decision chooseHeart names a law. Any law can be chosen any number of times. The choice can wait, also through several stars, and nothing else waits for it.
+
+**The gift of a law** is one factor: 1 + points of a line × marks ÷ 10,000, times the factor of a heart for each heart. It is never rounded. It multiplies what the law raises.
+
+| Raises | What it multiplies |
+|---|---|
+| production | All production |
+| operations | Operations |
+| cycles | Cycles |
+| away | Both while the player is away |
+| boosted | Both while Overclock runs. The strength of Overclock itself stays, so it never outgrows a whole number. The pay of a job counts it as it counts Overclock |
+| partPrices | It divides the prices of parts |
+
+Marks alone would fade: the tenth star adds a tenth to them. Hearts do not, because each multiplies.
+
+### The order on one tick
+
+As under rule 8, with one addition: after the outposts have climbed, universes that are done end in the order in which they began. Then come stages and steps, and at the end of the tick, after the jobs that start by themselves, universes begin in free places.
+
+The new effects are universeStarted, universeFinished and lawFilled, which name the laws, starFilled with the number of the star, and heartChosen with the law. universeFinished also has the number of lines that the star then has.
+
+### What a quote says
+
+Beside everything under rule 8 it gives for every running universe its laws, star, amount, what is done and the seconds until it ends without Overclock at the present production, for the next one its number, laws, star and amount, how many places there are, and for every law its gift in millionths, as text, because no whole number would hold it for long.
+
+### What state 9 keeps
+
+State 9 holds the fields of state 8 and one more, the universes: how many have begun and ended, the number of full stars, every star that is not full with its lit lines and how many began in it, the running ones with their laws, star, amount and progress, the next pair if the player chose one, the marks and hearts of every law, and the law that was chosen last. Its size does not grow with the number of universes.
+
+### Entering rule 9
+
+A state of version 8 enters at zero elapsed time with nothing changed and without a universe. It then reaches the stages and steps it has earned. Parts that are past a new doubling have it at once. A state of version 1 to 7 first takes the steps of [rule 8](#entering-rule-8) with the stages of infinite.1, in the same evaluation. No state returns to an earlier rule version.
+
+### The ladder
+
+**The amounts are measured, not calculated.** A machine turns ten times the strength into about 40 times the Operations, because Cycles buy parts and parts double. It also grows by itself through its outposts. If the amounts rise by more than both together, universes take longer and longer. If they rise by less, they run away. The balance simulator plays the regular player star by star and sets each amount so that a universe takes the time planned for its place: a few hours for the first of a star and most of a day for the last. The factor after the last measured star follows from the exact growth of the parts.
+
+**Outposts keep the ladder stable.** They grow by hours, so a machine that is ahead has less from them at the same star and falls back to the pace. A machine ten times as strong is about a sixth faster and stays so.
+
+### Stages, upgrades, designs and projects of the last era
+
+<!-- infinite-tables -->
+<!-- /infinite-tables -->
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
@@ -1186,7 +1260,7 @@ A balance simulator plays the published catalog through the engine with a script
 
 ## Extension boundaries
 
-Recursive simulations and stochastic drops require a new rule version and catalog validation. Outposts are not nested worlds: they take no share of the machine and hold no worlds of their own. For nested worlds, reserve integral shares up to 10,000 basis points of parent capacity, evaluate child summaries from prior-interval state and apply returns on the next boundary. Bound depth, fan-out and event count before activating a catalog. No recursively allocated full player machines. A stochastic rule must declare a portable versioned sequence and draw order before it can enter replay. The seed for a ranked run is server-owned. The foundation has no random rewards.
+Stochastic drops require a new rule version and catalog validation. Outposts and universes are summaries: they take no share of the machine and hold no worlds of their own. No rule may allocate full player machines inside another one. A stochastic rule must declare a portable versioned sequence and draw order before it can enter replay. The seed for a ranked run is server-owned. The foundation has no random rewards.
 
 [Engine selection and feasibility protocol](decisions/portable-engine.md) owns the candidate comparison, ABI and adoption gate.
 
@@ -1241,6 +1315,13 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 | Results of a pair | One of two, with a free exchange at each stage | One result, so that a pair is only a payment | The four pairs are the decisions that give a machine its character. |
 | Lab time of Pulse | At the start of Overclock | While Overclock runs | A rate for projects would need a stop on every second of an absence. |
 | Growth of an outpost | Hours in which the machine runs | Operations | A machine that is far ahead would finish every outpost at once. |
+| Growth of a universe | A published amount of Operations | Hours, or an amount that follows the present production | With hours nothing that the player buys brings a universe closer. An amount that follows production would rise with every purchase. |
+| Amounts of universes | Measured star by star, then one factor | One factor from the start | One factor ignores what outposts add by themselves. In a model universes then took minutes after a few weeks. |
+| Factor of a universe | Multiplies the speed of the machine | A bonus that is counted from the number of universes | A bonus that is worked out from thousands of universes would make every evaluation slower, and a later catalog could take it back. |
+| Gift of a law | Marks that add up, hearts that multiply | Everything multiplies, or everything adds up | If all marks multiplied, the laws would outgrow the factors of the universes. If hearts only added up, the tenth would hardly be felt. |
+| More strength from Two suns | A factor of its own while Overclock runs | A stronger Overclock | The strength of Overclock is a whole number in points and would be too large after about half a year. |
+| No dark line before a law opens | A lit line repeats | Begin the next star, or wait | Two unfinished stars would confuse, and a wait gives nothing. |
+| At the largest amount | The machine stops growing | The engine refuses to count | A refused save can never be played again. |
 | Production of an outpost | A share of a share for 20 stages, then equal shares | Always one or the other | Equal shares alone would make the last stages of the first layer hardly noticeable. Shares of shares without an end would run away within months. |
 | Strength of a leader | An equal share for each stage, apart from its own effect | A factor on the effect, or more levels | A factor on the effect of Void is worth twice as much as one on the effect of Dynamo, and one on Chorus next to nothing. |
 | Push of a job | The longest time it could take when it starts | Its full length, or a part of it | See [Pushes](#pushes). |
@@ -1249,7 +1330,7 @@ Recursive simulations and stochastic drops require a new rule version and catalo
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Eras after Awakening require new data and approval before their mechanics become active.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Infinite is the last era that is planned. A later one requires new data and approval.
 
 ## Relies on
 
