@@ -64,7 +64,7 @@ Everything stays as it is, prices too. What you have already earned counts at on
 | Pace | 446 tests with scripted players, all on the final list or on parts of it that did not change afterwards |
 | Server | 1,512 tests |
 | The app's logic | 606 tests, 65 of them the same again with older rules |
-| The screens | All 97 screen tests in Xcode Cloud, build 30000035. The universe tests also on a small iPhone |
+| The screens | All 97 screen tests in Xcode Cloud, build 30000035. After the fix for automatic research all 98 again on the Mac. The universe tests also on a small iPhone |
 | The app with the real server code | Two phones, a bad connection and three random games of 166 to 208 universes, past the ending. Both phones and the server agree |
 | Staging | The new rules are active. A trial save on `machines.4` moved to them and was deleted afterwards. Older apps ask for the update and can go on playing |
 | Backup | Taken twice. Nothing was played between the second one and the switch |
