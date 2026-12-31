@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Device, START, active, api, away, bindings, clock, eventually, got, repairScan, secret, uid } from './support/world'
 import { shipped } from '../../engine/test/fixed-support'
-import { FIRST, SECOND, page, scoreOf, stageOf } from '../src/ranking'
+import { FIRST, SECOND, entry, page, scoreOf, stageOf } from '../src/ranking'
 
 const look = async (d: Device) => got(await d.call('GET', '/v1/ranking'), 200)
 const top = async (d: Device) => got(await d.call('GET', '/v1/ranking/top'), 200).entries as any[]
@@ -135,6 +135,15 @@ describe('the order', () => {
     await played(20); await repairScan(); const first = await at()
     clock.advance(240); await repairScan(); expect(await at()).toBe(first)
     clock.advance(60); await repairScan(); expect(await at()).toBe(first + 300_000)
+  })
+  // Cloudflare bills every written row, and each index counts as another one.
+  // @spec RANK-ENTRY-001
+  test('writes two rows for each confirmed position', async () => {
+    const d = await played(20), confirmed = { checkpoint: '', operations: '987654321', stage: 'server', step: 1, began: START, from: undefined }
+    const { checkpoint } = (await bindings.DB.prepare('select checkpoint from player where id = ?').bind(d.profileId).first<{ checkpoint: string }>())!
+    const done = await bindings.DB.batch(entry(bindings as any, d.profileId, { ...confirmed, checkpoint }))
+    expect(await bindings.DB.prepare('select score from standing where player = ?').bind(d.profileId).first('score')).toBe(scoreOf('987654321'))
+    expect(done.reduce((n, r) => n + r.meta.rows_written, 0)).toBeLessThanOrEqual(2)
   })
   // @spec RANK-PLACE-004
   test('costs few rows in a list of 100,000', async () => {
