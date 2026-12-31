@@ -6,7 +6,7 @@
 
 **In development · All six eras are built.** Four-tab navigation: [Phase 1 is approved](docs/navigation-phase-1-review.md). [Phase 2 is approved](docs/navigation-phase-2-review.md). [Phase 3 is approved](docs/navigation-phase-3-review.md). [Phase 4 is approved](docs/navigation-phase-4-review.md). [Phase 5 is approved](docs/navigation-phase-5-review.md). [Phase 6 is approved](docs/navigation-phase-6-review.md) with 61 simulator tests passing. [Try the 8-bit game study](docs/ideas/pixel-navigation.html) with Machine, Build, Lab and Skills. Designs lives in Build. Tap the portrait for Profile and Settings. [Read the screen review](docs/navigation-screen-review.md).
 
-**Infinite, the last era, is built** with universes that grow with your Operations, an ending and no last star: see the [review](docs/infinite-review.md).
+**Infinite, the last era, is live on staging** with universes that grow with your Operations, an ending and no last star: see the [review](docs/infinite-review.md).
 
 **Expansion, the fifth era, is live on staging** with outposts that grow by themselves: see the [review](docs/expansion-review.md).
 

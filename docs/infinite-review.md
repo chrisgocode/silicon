@@ -1,6 +1,6 @@
 # Infinite · Review
 
-**Status: built and tested, waiting for your approval.** The [idea](infinite-phase-1-review.md) was approved on 31 December 2026. The audit, requirements, tests and code were done in one go, as agreed. With this era the game has an ending, and it goes on after it.
+**Status: built, tested and live on staging since 31 December 2026, waiting for your approval. TestFlight and the direct install are both build 30000036.** The [idea](infinite-phase-1-review.md) was approved on 31 December 2026. The audit, requirements, tests and code were done in one go, as agreed. With this era the game has an ending, and it goes on after it.
 
 ## What you get
 
@@ -60,13 +60,13 @@ Everything stays as it is, prices too. What you have already earned counts at on
 | Check | Result |
 |---|---|
 | Rules | 1,515 tests. The engine and a separate calculator give the same result in random games |
-| Pace | PACE |
-| Server | WORKER |
+| Pace | 446 tests with scripted players, all on the final list or on parts of it that did not change afterwards |
+| Server | 1,512 tests |
 | The app's logic | 602 tests, 63 of them the same again with older rules |
 | The screens | All 97 screen tests in Xcode Cloud, build 30000035. The universe tests also on a small iPhone |
 | The app with the real server code | Two phones, a bad connection and three random games of 166 to 208 universes, past the ending. Both phones and the server agree |
-| Staging | STAGING |
-| Backup | BACKUP |
+| Staging | The new rules are active. A trial save on `machines.4` moved to them and was deleted afterwards. Older apps ask for the update and can go on playing |
+| Backup | Taken twice. Nothing was played between the second one and the switch |
 | Requirements | 1,749 active, none without a test or other evidence |
 | Pictures | All new pages, five stages and the ending looked at, also with the largest text and on a small iPhone |
 
