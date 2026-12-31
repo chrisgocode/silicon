@@ -257,7 +257,7 @@ The four kinds of line differ by thickness and pattern as well as by color. Full
 
 | Row | Text |
 |---|---|
-| A universe that runs | “Two suns + Many moons” and on the right “Cities in 40 min”. The row is its own bar: it fills behind the text for the present age and starts again with the next one. The last age reads “Complete in 3 hr”. An age that is more than a day away stands without a time |
+| A universe that runs | “Two suns + Many moons” and below it “Cities in 40 min”, with its small world at the left. The row is its own bar: it fills behind the text for the present age and starts again with the next one. The last age reads “Complete in 3 hr”. An age that is more than a day away stands without a time |
 | The second place | A lock with “Opens with Universe Engine” until that stage, then the second universe |
 | Up next | The next pair with “Up next”, and below it “Production ×15”. While nothing is left for it, it says when the next star begins |
 

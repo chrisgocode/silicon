@@ -399,7 +399,7 @@ private struct Console: View {
             .accessibilityLabel(p.progress?.text ?? star?.spoken ?? "Final stage").accessibilityIdentifier("progress")
     }
     /// After the last stage the star goes on.
-    // @spec CLI-UI-139
+    // @spec CLI-HUB-011
     private var star: HubGoal? { p.progress == nil ? s.hub.goal.flatMap { $0.brings.isEmpty ? nil : $0 } : nil }
     /// The next goal with what it pays.
     // @spec CLI-UI-013, CLI-UI-077

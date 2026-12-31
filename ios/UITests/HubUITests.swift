@@ -1,12 +1,13 @@
 import XCTest
 
-// The scenarios begin with a machine on the newest rules, expansion.1. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
+// The scenarios begin with a machine on the newest rules, infinite.1. `hub.mates` stands at the second step of General Intelligence with Dynamo and Frost and has Pulse to meet, `hub.at.<stage>` has met everybody. `hub.jobs` has reached Edge Network and has two job slots and no job, `hub.closed` stands one step after
 // Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open with 200 Insights and nothing learned.
 // `hub.outposts` stands in Lunar Grid with an outpost in Orbit and the Moon still to open, `hub.leaders` in Dyson Swarm with two outposts and a free change.
+// `hub.universes` can start its first universe, `hub.worlds` has six complete lines and two universes under way, `hub.star` has to choose a law for its first full star, and `hub.ending` reaches the last step at once.
 // These tests hold on every supported phone. Run them on one with 375 by 667 points as well as on the usual one.
 
 @MainActor private extension XCTestCase {
-    static let systems = ["jobs", "challenge", "breakthroughs", "automation", "companions", "outposts"]
+    static let systems = ["jobs", "challenge", "breakthroughs", "automation", "companions", "outposts", "universes"]
     /// The part of the screen between the counters and the tabs.
     func room(_ app: XCUIApplication) -> CGRect {
         let top = app.element("cycles").frame.maxY, bottom = app.buttons["tab.hub"].frame.minY
@@ -30,6 +31,7 @@ import XCTest
         XCTAssertEqual(f[0].minY, f[1].minY, accuracy: 1); XCTAssertEqual(f[2].minY, f[3].minY, accuracy: 1); XCTAssertLessThan(f[0].maxY, f[2].minY)
         XCTAssertEqual(f[0].minX, f[2].minX, accuracy: 1); XCTAssertLessThan(f[0].maxX, f[1].minX); XCTAssertEqual(f[0].width, f[1].width, accuracy: 1)
         XCTAssertLessThan(f[2].maxY, f[4].minY); XCTAssertEqual(f[4].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[4].minY, f[5].minY, accuracy: 1); XCTAssertEqual(f[5].maxX, f[1].maxX, accuracy: 1)
+        XCTAssertLessThan(f[4].maxY, f[6].minY); XCTAssertEqual(f[6].minX, f[0].minX, accuracy: 1); XCTAssertEqual(f[6].maxX, f[1].maxX, accuracy: 1, "the seventh takes the whole row")
         for s in Self.systems {
             app.go("hub.tile.\(s)"); app.show("hub.page.\(s)"); app.absent("hub.goal")
             app.go("hub.back"); app.show("hub.goal")
@@ -39,7 +41,7 @@ import XCTest
     // @spec CLI-HUB-010, CLI-HUB-003
     func testAClosedSystemSaysOnItsPageWhatOpensIt() {
         let app = scenario("hub.closed"); app.go("tab.hub")
-        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge"), ("companions", "Artificial Intelligence"), ("outposts", "Orbital Computer")] {
+        for (s, opens) in [("jobs", "Edge Network"), ("challenge", "Quantum Computer"), ("breakthroughs", "Challenge"), ("companions", "Artificial Intelligence"), ("outposts", "Orbital Computer"), ("universes", "Galactic Intelligence")] {
             app.says("hub.tile.\(s)", opens); app.go("hub.tile.\(s)"); app.says("hub.closed", opens); app.go("hub.back")
         }
     }
@@ -177,6 +179,51 @@ import XCTest
         let app = scenario("hub.at.interstellarNetwork"); for id in ["stage", "progress", "picture", "message", "overclock", "lab.shortcut", "hub.shortcut"] { assertWhole(id, in: app) }
         app.says("picture", "Orbit at Data Center with Echo", "Proxima"); app.go("tab.hub", "hub.tile.outposts")
         for p in Self.places { assertWhole("outpost.place.\(p)", in: app); app.go("outpost.place.\(p)"); app.show("outpost.now") }
+    }
+}
+
+@MainActor final class UniversesJourneyTests: XCTestCase {
+    private static let laws = ["lowGravity", "twoSuns", "manyMoons", "giantAnimals", "longNights", "richGround"]
+    // @spec CLI-UNI-001, CLI-UNI-010, CLI-UNI-020, CLI-HUB-008, CLI-HUB-014
+    func testTheFirstUniverseStartsWithTwoTouches() {
+        let app = scenario("hub.universes"); app.says("hub.shortcut", "Start a universe"); app.go("hub.shortcut"); app.show("hub.page.universes")
+        for law in Self.laws { assertWhole("universe.point.\(law)", in: app); let f = app.element("universe.point.\(law)").frame; XCTAssertGreaterThanOrEqual(min(f.width, f.height), 44) }
+        assertWhole("universe.start", in: app); let star = Self.laws.map { app.element("universe.point.\($0)").frame }, card = app.element("universe.card").exists
+        XCTAssertFalse(card, "nothing runs yet"); app.go("universe.point.manyMoons"); app.go("universe.start")
+        app.show("universe.card", "universe.row.0"); app.absent("universe.start"); app.says("universe.row.0", "Many moons")
+        XCTAssertEqual(Self.laws.map { app.element("universe.point.\($0)").frame }, star, "the star stays where it is"); assertWhole("universe.card", in: app)
+    }
+    // @spec CLI-UNI-002, CLI-UNI-005, CLI-UNI-008, CLI-UNI-020, CLI-UNI-022
+    func testATouchedPairIsTheNextOne() {
+        let app = scenario("hub.worlds"); app.go("tab.hub"); app.says("hub.tile.universes", "Cities"); app.go("hub.tile.universes")
+        app.says("universes.title", "6 of 15"); for law in Self.laws { assertWhole("universe.point.\(law)", in: app) }
+        assertWhole("universe.card", in: app); app.says("universe.row.0", "Low gravity", "Giant animals", "Cities"); app.says("universe.row.1", "Two suns", "Rich ground")
+        let card = app.element("universe.card").frame; app.go("universe.point.twoSuns", "universe.point.longNights"); app.says("universe.next", "Two suns", "Long nights")
+        app.go("universe.point.richGround"); app.says("universe.next", "Long nights", "Rich ground"); XCTAssertEqual(app.element("universe.card").frame, card, "the card keeps its height")
+    }
+    // @spec CLI-UNI-014, CLI-UNI-015, CLI-UNI-020
+    func testAFullStarIsGivenToOneLaw() {
+        let app = scenario("hub.star"); app.says("hub.shortcut", "Choose"); app.go("hub.shortcut"); app.show("universe.gift", "universe.choose"); app.disabled("universe.choose")
+        for id in Self.laws.map({ "universe.point." + $0 }) + ["universe.gift", "universe.choose"] { assertWhole(id, in: app) }
+        app.go("universe.point.richGround"); app.says("universe.gift", "Rich ground"); app.says("universe.choose", "Rich ground"); app.go("universe.choose", "universe.cancel"); app.show("universe.choose")
+        app.go("universe.choose", "universe.confirm"); app.show("universe.card"); app.absent("universe.gift", "universe.choose"); app.says("universes.title", "Star 2")
+    }
+    // @spec CLI-UNI-027, CLI-UNI-029
+    func testTheEndingIsShownOnce() {
+        let app = scenario("hub.ending"); XCTAssertTrue(app.element("ending").waitForExistence(timeout: 15)); app.element("ending").tap(); app.element("ending").tap(); app.absent("ending")
+        assertWhole("picture", in: app); app.go("tab.hub", "tab.lab"); app.go("machine"); XCTAssertFalse(app.element("ending").waitForExistence(timeout: 3), "only once")
+    }
+    // @spec CLI-UNI-020
+    func testLargestTextMakesTheStarAList() {
+        let app = scenario("hub.worlds", largestText); app.go("tab.hub"); bring("hub.tile.universes", in: app).tap(); app.show("hub.page.universes")
+        for law in Self.laws { XCTAssertGreaterThan(bring("universe.point.\(law)", in: app).frame.width, app.frame.width * 0.8) }
+        XCTAssertTrue(bring("universe.row.1", in: app).exists)
+    }
+    // @spec CLI-PIC-070, CLI-PIC-072, CLI-PIC-075, CLI-HUB-014
+    func testTheFiveLastStagesFitTheScreen() {
+        for stage in ["galacticIntelligence", "blackHoleComputer", "realitySimulator", "universeEngine", "digitalSingularity"] {
+            let app = scenario("hub.at." + stage); for id in ["stage", "progress", "picture", "message", "overclock", "lab.shortcut", "hub.shortcut"] { assertWhole(id, in: app) }; app.terminate()
+        }
     }
 }
 
