@@ -99,6 +99,13 @@ describe('infinite.2', () => {
   })
 })
 
+// @spec CAT-PUB-089, CAT-PUB-005
+test('infinite.3 follows infinite.2 and needs no newer app', async () => {
+  const lists = (['infinite.2', 'infinite.3'] as const).map(id => shipped(id)); expect(lists[1]!.minimumBuild).toBe(lists[0]!.minimumBuild)
+  for (const c of lists) await staff.publish({ ...c, minimumBuild: 1 })
+  expect(await live()).toBe('infinite.3'); expect(canonical(got(await api('GET', '/v1/catalogs/infinite.3'), 200))).toBe(canonical({ ...lists[1]!, minimumBuild: 1 }))
+})
+
 describe('moving a save to universes', () => {
   const busy: Step[] = [...ready, [1, know('labs')], [1, camp('orbit', 'dynamo')], [1, train('weather', 'frost')], [5]]
   // Pins: entering rule 9 from rule 8 changes nothing the machine has (economy, Entering rule 9).

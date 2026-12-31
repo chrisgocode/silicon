@@ -33,11 +33,12 @@ const networkers = new Map(choice.map(({ item }) => [item, once(() => times({ fi
 /** The era of a player who learns Networking first and takes one of the two last skills. */
 export const networker = (last = choice[0]!.item) => networkers.get(last)!()
 
-/** The time up to the last step of Supercomputer, and by which share others need longer for it. */
-const early = calendars.map((_, k) => () => eves[k]!().steps[EVE]!), mornings = new Map<string, number[]>()
+/** The time up to the last step of Supercomputer under the newest goals, and by which share others need longer for it. */
+const first = (more: More) => playNetworks({ engine, catalog: published('infinite.3'), reaction: 60, until: EVE, days: 45, ...more }).steps[EVE] ?? Infinity
+const early = calendars.map(shift => once(() => first({ shift }))), mornings = new Map<string, number[]>()
 export function dawn(more: More): number[] {
   const key = JSON.stringify(more)
-  if (!mornings.has(key)) mornings.set(key, calendars.map(shift => play({ shift, until: EVE, ...more }).steps[EVE] ?? Infinity))
+  if (!mornings.has(key)) mornings.set(key, calendars.map(shift => first({ shift, ...more })))
   return mornings.get(key)!
 }
 export const later = (more: More, than = early.map(t => t())) => mean(dawn(more)) / mean(than) - 1

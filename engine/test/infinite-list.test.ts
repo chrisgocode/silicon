@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { URL, fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 import { shipped } from './fixed-support'
+import { after, at } from './infinite-support'
 import { canonical } from './support'
 
 const file = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url)), vast = shipped('infinite.1'), old = shipped('expansion.1'), rules = vast.universes!
@@ -57,4 +58,21 @@ test('infinite.2 is infinite.1 with plans of several projects from the first sta
 test('no project ever costs as much as the ceiling that the app sets', () => {
   const last = shipped('infinite.2').research.map(p => BigInt(p.baseCost) * BigInt(p.limit) ** BigInt(p.costPower)), dearest = last.reduce((a, b) => a > b ? a : b)
   expect(dearest < 10n ** 323n).toBe(true); expect(dearest > 10n ** 300n).toBe(true)
+})
+// @spec ECO-VER-055
+test('infinite.3 is infinite.2 with the goals of a shorter Server', () => {
+  const before = shipped('infinite.2'), next = shipped('infinite.3'), goals = table('Step|infinite.2'), changed = structuredClone(before)
+  expect(readFileSync(file('engine/catalogs/infinite.3.json'), 'utf8')).toBe(canonical(next)); expect(goals).toHaveLength(10)
+  for (const [title, was, now] of goals) {
+    const [stage, n] = step(title!).split('.'), s = changed.stages.find(s => s.feature === stage)!, goal = n === '1' ? s : s.steps[Number(n) - 2]!
+    expect(goal.operations, title).toBe(amount(was!)); goal.operations = amount(now!)
+  }
+  expect(next).toEqual({ ...changed, catalogId: 'infinite.3' })
+  const all = next.stages.flatMap(s => [s, ...s.steps]).map(g => BigInt(g.operations)); expect(all.every((g, i) => !i || g > all[i - 1]!)).toBe(true)
+})
+// @spec ECO-VER-055, ECO-MOVE-050
+test('a machine that waits in Server receives the steps it has earned and keeps everything', () => {
+  const catalog = shipped('infinite.3'), old = at('server.3', { operations: `4${'0'.repeat(44)}`, insights: 50, challengesDone: [], universes: { begun: 0, done: 0, full: 0, laws: [], running: [], stars: [] } }), is = after([], { state: old, catalog })
+  expect(is.steps).toBe(old.steps + 3); expect(is.insights).toBe(old.insights + 15); expect(is.unlocks.at(-1)!.feature).toBe('supercomputer'); expect(BigInt(is.speed)).toBe(BigInt(old.speed) * 10n)
+  for (const key of ['cycles', 'operations', 'cores', 'memory', 'supplies', 'upgrades', 'designs', 'research', 'skills'] as const) expect(is[key], key).toEqual(old[key])
 })

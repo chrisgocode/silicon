@@ -11,7 +11,7 @@ export const calendars = [-0.3, -0.1, 0.1, 0.3].slice(0, Number(process.env.CALE
 type More = Partial<NetworksSetup>
 const mean = (all: number[]) => all.reduce((sum, x) => sum + x, 0) / all.length
 const kept = <T>(work: (key: string) => T) => { const all = new Map<string, T>(); return (key: string) => { if (!all.has(key)) all.set(key, work(key)); return all.get(key)! } }
-export const play = (more: More = {}, id: 'infinite.1' | 'expansion.1' = 'infinite.1'): NetworksJourney => playNetworks({ engine, catalog: published(id), reaction: 60, until: LAST, days: 150, ...more })
+export const play = (more: More = {}, id: 'infinite.1' | 'infinite.3' | 'expansion.1' = 'infinite.1'): NetworksJourney => playNetworks({ engine, catalog: published(id), reaction: 60, until: LAST, days: 150, ...more })
 
 /** The machine at the last step of Interstellar Network, on each calendar. Nobody gets there later with the newer catalog, see ECO-PACE-065. */
 export const eve = kept(k => play({ shift: calendars[+k]!, until: EVE }, 'expansion.1'))
