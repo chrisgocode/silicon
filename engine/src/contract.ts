@@ -239,18 +239,27 @@ export type NetworkRaises = SkillRaises | 'link' | 'taskSlots' | 'taskPay' | 'ta
 export type CompanionRaises = 'overclockLabs' | 'ownTask' | 'refunds' | 'companions'
   /** Only for Breakthroughs of rule 8: the share that a stage of an outpost adds. */
   | 'outposts'
+  /** Only for skills of rule 10. */
+  | 'boosted' | 'freeParts' | 'freeLevels' | 'partyPay' | 'firstHour' | 'burn' | 'overclockWork' | 'projectLevels' | 'orderNow' | 'smartOrders' | 'welcome' | 'stampPay' | 'chosenPay' | 'alsoTrains'
+  | 'ownTasks' | 'lessonStep' | 'lessons' | 'anyFace' | 'bothResults' | 'headStart' | 'climbSpeed' | 'outpostWork' | 'homeLeaders' | 'climbPay' | 'dawn' | 'youngLaws' | 'worldPlaces' | 'weakLaw' | 'laws'
 /** What the laws of rule 9 raise. */
 export type LawRaises = 'production' | 'operations' | 'cycles' | 'away' | 'boosted' | 'partPrices'
 /** A whole number and its zeros. */
 export type Zeros = [number, number]
-export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills' | 'coolers' | 'running' | 'newDesigns' | 'newSteps'; every: number; most?: number } }
-export interface NetworkSkill extends Omit<Skill, 'effects'> { effects: NetworkEffect[] }
+export interface NetworkEffect { raises: NetworkRaises; bonus: number; grows?: { with: NetworkPart | 'research' | 'designs' | 'skills' | 'coolers' | 'running' | 'newDesigns' | 'newSteps' | 'challenges' | 'tasks' | 'mateLevels' | 'posts' | 'layers' | 'universes'; every: number; most?: number } }
+export interface NetworkSkill extends Omit<Skill, 'effects'> {
+  effects: NetworkEffect[]
+  /** Both from rule 10 on: the step that opens the skill, and the basis points of one level's price that the next one costs. Only a skill with `levelBps` has levels. */
+  from?: string; levelBps?: number
+}
 export interface NetworkBranch {
   branch: string; name: string
   /** The step that opens the branch, such as dataCenter.2. */
   from?: string
   /** For each place the number of the place that opens it, counted from 1, and 0 for the first. Left out if each place opens the next. */
   after?: number[]
+  /** From rule 10 on in place of `after`: for each place the numbers of all places that it needs. */
+  needs?: number[][]
   places: NetworkSkill[][]
 }
 export type TaskLength = 'short' | 'medium' | 'long'
@@ -304,7 +313,11 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
     first: Zeros[]
     /** The first amount of every later star, the factor from star to star after the last one, and the 15 shares of the first amount in basis points. */
     stars: Zeros[]; after: Zeros; shares: number[]
+    /** The Insights of a finished universe and what a full star adds. From rule 10 on. */
+    insights?: { each: number; full: number }
   }
+  /** What each step paid under rule 9, in order. From rule 10 on. */
+  earlierInsights?: number[]
 }
 /** From state 9 on. Amounts and progress are in thousandths, and two laws are always in the order of the catalog. */
 export interface Universes {
@@ -319,12 +332,18 @@ export interface Universes {
   stars: { star: number; begun: number; lit: [string, string][] }[]
 }
 export interface UniverseAhead { number: number; star: number; laws: [string, string]; size: Amount; done: Amount }
-export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 'supplies' | 'designs'> {
+export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 'supplies' | 'designs' | 'skills' | 'boost'> {
+  /** From state 10 on a skill with levels holds its level, and its cost is everything paid for it. */
+  skills: (SkillsState['skills'][number] & { level?: number })[]
+  /** `since` is the tick from which it has run without a break, from state 10 on. */
+  boost?: NonNullable<SkillsState['boost']> & { since?: number }
+  /** What steps, and what universes and stars have paid so far. From state 10 on. */
+  paidInsights?: { steps: number; universes: number }
   cores: Amount; memory: Amount; supplies: Amount; links: Amount
   designs: { item: string; bonuses: number[] }[]
   tasks: {
     /** In the order in which they started. Size, work done and pay are in thousandths. */
-    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount; companion?: string; push?: number }[]
+    running: { item: string; startId: string; seconds: number; size: Amount; done: Amount; pay: Amount; companion?: string; push?: number; /** The player started or queued it. From state 10 on. */ chosen?: true }[]
     finished: { item: string; count: number }[]
     labSeconds: number
     auto: boolean
@@ -359,6 +378,8 @@ export type NetworksAction =
   /** From rule 9 on. `number` is that of the universe which the pair is for. */
   | { kind: 'chooseUniverse'; laws: [string, string]; number: number }
   | { kind: 'chooseHeart'; item: string }
+  /** From rule 10 on. */
+  | { kind: 'placeOrder' }
 export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
 export type NetworksProposal =
   | Exclude<SkillsProposal, { kind: 'buy' }>
@@ -370,9 +391,10 @@ export type NetworksProposal =
   | { kind: 'openOutpost' | 'leadOutpost'; item: string; companion: string }
   | { kind: 'chooseUniverse'; laws: [string, string]; number: number }
   | { kind: 'chooseHeart'; item: string }
+  | { kind: 'placeOrder' }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
   kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged' | 'outpostOpened' | 'outpostStage' | 'leaderChanged'
-    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen'
+    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen' | 'gift' | 'lessons'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */
@@ -383,6 +405,8 @@ export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
   outpost?: string; push?: number
   /** The two laws of a universe. */
   laws?: [string, string]
+  /** The parts that came with a purchase without being paid for. */
+  free?: Amount
 }
 export type NetworksResult =
   | { result: 'complete'; state: NetworksState; effects: NetworksEffect[]; incomeIntervals: number }
@@ -401,11 +425,15 @@ export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'>
   outposts?: { item: string; climbed: number; factor: number; points: number[]; seconds?: number }[]
   /** From rule 9 on: the gift of every law in millionths, the places, every running universe with the seconds that it still takes without Overclock, and the next one. */
   universes?: { gifts: { item: string; factor: Amount }[]; places: number; running: (UniverseAhead & { seconds?: number })[]; next?: Omit<UniverseAhead, 'done'> }
+  /** The points by which the running Overclock has grown, with the skill for it. From rule 10 on. */
+  burn?: number
 }
 /** Size and pay are in thousandths, the pay with every bonus in force. */
 export interface TaskOffer { size: Amount; pay: Amount; seconds: number; insights: number; companion?: string; lessons?: number; outpost?: string }
 export type NetworksQuote =
-  | ({ allowed: true; price?: Amount; insights?: number; present: NetworksOutput; most?: Amount; seconds?: number; back?: Amount } & NetworksOutput)
+  | ({ allowed: true; price?: Amount; insights?: number; present: NetworksOutput; most?: Amount; seconds?: number; back?: Amount
+      /** From rule 10 on: the parts that come free, the gifts that a purchase or skill pays, and what an order would do. */
+      free?: Amount; gift?: Amount; buys?: NetworksEffect[] } & NetworksOutput)
   | ({ allowed: true } & TaskOffer)
   | ({ allowed: false; reason: SkillsReason } & Partial<TaskOffer>)
   | { result: 'fault'; cause: Cause }
