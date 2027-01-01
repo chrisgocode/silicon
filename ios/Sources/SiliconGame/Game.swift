@@ -39,6 +39,10 @@ import Observation
     @ObservationIgnored var treeOpen = false
     @ObservationIgnored var view = TreeView()
     @ObservationIgnored var seenInsights = 0
+    /// The skill that was selected last in the tree of this save.
+    @ObservationIgnored public private(set) var lastSkill: Item?
+    // @spec CLI-TREE-048
+    public func keep(skill: Item) { guard skill != lastSkill else { return }; lastSkill = skill; Task { [store] in await store.keep(skill: skill.rawValue) } }
     /// Whose card was open last in this session.
     @ObservationIgnored public internal(set) var lastCompanion: Item?
     /// Opens with the first answer about a newer save, while another device may have played this one.
@@ -155,7 +159,7 @@ import Observation
         courier = Courier(store: store, saveId: id, environment: environment, allowed: { environment.connection() == .wifi || environment.connection() == .mobile && !settings.wifiOnly }, changed: { [weak self] in await self?.show() })
         profile = nil; profileSave = nil; browsingOpen = false; profileIdentity = nil; closedAccount = false
         batch = .one; arrived = nil; restorePreview = nil; dismissed = []; section = nil; closed = nil; looked = []; seenDesigns = await store.record.seen ?? []
-        treeOpen = false; view = TreeView(); ranking = Ranking(); seenInsights = await store.record.seenInsights ?? 0 // @spec CLI-RANK-014
+        treeOpen = false; view = TreeView(); ranking = Ranking(); seenInsights = await store.record.seenInsights ?? 0; lastSkill = await store.record.skill.map { Item($0) } // @spec CLI-RANK-014
         extra = damaged == nil ? [] : [.replaceDamagedSave]
         if try damaged == nil && orphan() != nil { extra.formUnion([.loadCloudSave, .playSeparately]) }
         try await display()

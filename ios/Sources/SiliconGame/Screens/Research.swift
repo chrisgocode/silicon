@@ -156,9 +156,11 @@ struct Board: View {
     @State private var fork: SkillRow?
     @State private var learned: Item?
     @State private var lessons = 0
+    /// Until then the key takes no tap, so a double tap never learns two.
+    @State private var quiet = Date.distantPast
     @State private var problem: String?
     var skills: [SkillRow] { tree.branches.flatMap(\.places).flatMap(\.skills) }
-    let hues: [Color] = [.sky,.gold,.sea,.violet,.coral,.pink]
+    let hues: [Color] = [.sky,.gold,.sea,.violet,.coral,.pink,.lime,Color(hex: 0x8fa8ff)]
     /// The color of the branch that holds a skill.
     private func hue(_ item: Item) -> Color { tree.branches.firstIndex { $0.places.contains { $0.skills.contains { $0.item == item } } }.map { hues[$0 % hues.count] } ?? .violet }
     /// Room for the tallest card, so that the board keeps its size whatever is selected.
@@ -173,6 +175,9 @@ struct Board: View {
     }
     var body: some View {
         VStack(spacing:0) {
+            if !size.isAccessibilitySize, let map = SkillMap(tree) {
+                WholeTree(game: game, tree: tree, map: map, rows: Dictionary(uniqueKeysWithValues: skills.map { ($0.item, $0) }), pop: learned.map { ($0, lessons) }, selected: $selected) { goal } card: { wholeCard($0, map) }
+            } else {
             GeometryReader { area in
                 ScrollView {
                     if let board = board(in: area.size) {
@@ -191,6 +196,7 @@ struct Board: View {
                     }.padding(8)
                     }
                 }.scrollBounceBehavior(.basedOnSize).rememberOffset($offset)
+            }
             }
         }
         .feedback(problem ?? tree.message, id: "offer.changed") { problem = nil }
@@ -298,6 +304,45 @@ struct Board: View {
         }.card(tone)
             // The sentence stands on the card as a whole, and its key keeps its own name.
             .background { Color.clear.accessibilityElement().accessibilityAddTraits(.isStaticText).accessibilitySortPriority(1).accessibilityLabel(([row.spoken, row.note] + [row.ends ? "End of this path." : "Opens " + row.opens.joined(separator: ", ") + "."]).compactMap { $0 }.joined(separator: " ")).accessibilityIdentifier("skill.detail") }
+    }
+    /// The card of the big tree: the name with its key, what the skill does, and one line for its state. It has the same height for every skill.
+    // @spec CLI-TREE-043, CLI-TREE-044, CLI-TREE-046, CLI-TREE-047
+    private func wholeCard(_ row: SkillRow, _ map: SkillMap) -> some View {
+        let tone = hue(row.item)
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(row.name).font(.pixel(25)).foregroundStyle(tone).lineLimit(1).minimumScaleFactor(0.5).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                wholeKey(row, map)
+            }.frame(height: 44)
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array((0...row.changes.count).reversed()), id: \.self) { n in effects(row, n) }
+                effects(row, row.brief.isEmpty ? 1 : 0).minimumScaleFactor(0.5)
+            }.font(.pixel(20)).accessibilityHidden(true)
+            Text(row.line).font(.pixel(18)).foregroundStyle(row.standing == .available || row.standing == .learned ? Color.faint : .gold).lineLimit(1).minimumScaleFactor(0.5).accessibilityHidden(true)
+            Spacer(minLength: 0)
+        }.padding(.horizontal, 10).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(tone, width: 2)
+            .background { Color.clear.accessibilityElement().accessibilityAddTraits(.isStaticText).accessibilitySortPriority(1).accessibilityLabel([row.spoken, row.note, row.line + "."].compactMap { $0 }.joined(separator: " ")).accessibilityIdentifier("skill.detail") }
+    }
+    private func effects(_ row: SkillRow, _ n: Int) -> some View {
+        HStack(spacing: 10) {
+            if !row.brief.isEmpty { Text(row.brief) }
+            ForEach(row.changes.prefix(n), id: \.value) { c in
+                HStack(spacing: 4) { Text(c.name).foregroundStyle(Color.faint); Text(c.was); Sprite("arrow", 16); Text(c.now).foregroundStyle(c.worse ? Color.danger : .sea) }
+            }
+        }.lineLimit(1)
+    }
+    // @spec CLI-TREE-044, CLI-TREE-046
+    @ViewBuilder private func wholeKey(_ row: SkillRow, _ map: SkillMap) -> some View {
+        if row.toward != nil, let first = row.way.first {
+            Button("Show way") { selected = first }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("skill.toward")
+        } else if row.standing == .learned, let next = map.next(from: row.item) {
+            Button("Next") { if Date() > quiet { selected = next } }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("skill.next")
+        } else if [.learned, .notChosen].contains(row.standing) || !row.gated && row.standing != .available && needsProject(row) { key(row) } else {
+            let can = row.standing == .available
+            Button { if Date() > quiet { if row.question != nil { fork = row } else { learn(row) } } } label: { HStack(spacing: 4) { Text((can ? "Learn " : "") + Words.grouped(String(row.cost))); Sprite("gem", 16) } }
+                .buttonStyle(ArcadeKey(color: .violet)).disabled(!can).accessibilityLabel("Learn for " + Words.insights(row.cost)).accessibilityIdentifier("learn." + row.item.rawValue)
+        }
     }
     @ViewBuilder private func key(_ row: SkillRow) -> some View {
         if let toward = row.toward, let first = row.way.first {
@@ -469,7 +514,7 @@ struct Board: View {
         Task {
             switch await game.tap(row.swap.map { .swap($0.skills,quoted:$0.cost) } ?? .learn(row.item,quoted:row.cost),checking:.skill(row)) {
             case .refused(let message): problem = message
-            case .saved: learned = row.item; lessons += 1; Knock.reward()
+            case .saved: learned = row.item; lessons += 1; quiet = Date().addingTimeInterval(0.25); if tree.whole && row.level == nil { Knock.key() } else { Knock.reward() }
             default: break
             }
         }

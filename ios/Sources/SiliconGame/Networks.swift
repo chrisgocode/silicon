@@ -14,6 +14,8 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
         public var from: String?
         /// For each place the number of the place that opens it, counted from 1, and 0 for the first. Left out if each place opens the next.
         public var after: [Int]?
+        /// From rule 10 on in place of `after`: for each place the numbers of all places that it needs.
+        public var needs: [[Int]]?
         public var places: [[SkillsCatalog.Skill]]
     }
     public struct Length: Codable, Sendable, Equatable { public var length: String, seconds: Int, cyclesBps: Int, labBps: Int
@@ -66,12 +68,16 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
     public var outposts: Outposts?
     /// From rule 9 on. After the last milestone a part doubles again at every further so many zeros.
     public var universes: Universes?, milestonesEvery: Int?
+    /// What each step paid under rule 9, in order. From rule 10 on.
+    public var earlierInsights: [Int]?
     /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
     public struct Law: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, bonus: Int, heart: Int, from: String? }
+    /// What a finished universe pays, and what a full star adds, from rule 10 on.
+    public struct Pays: Codable, Sendable, Equatable { public var each: Int, full: Int }
     /// The factors for production of a universe in the first star, of one in a later star and of a full star.
     public struct Gains: Codable, Sendable, Equatable { public var first: Int, later: Int, full: Int }
     /// Small worlds that grow with Operations. An amount is a number and its zeros, and `places` names the steps that let one more run.
-    public struct Universes: Codable, Sendable, Equatable { public var laws: [Law], places: [String], gains: Gains, first: [[Int]], shares: [Int], stars: [[Int]], after: [Int]
+    public struct Universes: Codable, Sendable, Equatable { public var laws: [Law], places: [String], gains: Gains, first: [[Int]], shares: [Int], stars: [[Int]], after: [Int], insights: Pays?
         /// How many lines a star has, and how many of them belong to one law.
         static let lines = 15, own = 5
         /// The stage that opens a law.
@@ -83,7 +89,9 @@ extension MachineState {
     public struct Networks: Sendable, Equatable {
         /// Size, work done and pay are in thousandths.
         public struct Running: Codable, Sendable, Equatable { public var item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String?, push: Int?
-            public init(item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String? = nil, push: Int? = nil) { self.push = push; self.item = item; self.startId = startId; self.seconds = seconds; self.size = size; self.done = done; self.pay = pay; self.companion = companion }
+            /// The player started or queued it, from version 10 on.
+            public var chosen: Bool?
+            public init(item: String, startId: String, seconds: Int, size: String, done: String, pay: String, companion: String? = nil, push: Int? = nil, chosen: Bool? = nil) { self.chosen = chosen; self.push = push; self.item = item; self.startId = startId; self.seconds = seconds; self.size = size; self.done = done; self.pay = pay; self.companion = companion }
         }
         public struct Finished: Codable, Sendable, Equatable { public var item: String, count: Int; public init(item: String, count: Int) { self.item = item; self.count = count } }
         /// The job that starts in the next free slot.
@@ -116,6 +124,9 @@ extension MachineState {
         public struct Universes: Codable, Sendable, Equatable { public var begun = 0, done = 0, full = 0, heart: String?, laws: [OwnLaw] = [], next: [String]?, running: [World] = [], stars: [Star] = []; public init() {} }
         /// From version 9 on.
         public var universes: Universes?
+        /// What steps, and what universes and stars, have paid so far. From version 10 on.
+        public struct PaidInsights: Codable, Sendable, Equatable { public var steps: Int, universes: Int; public init(steps: Int, universes: Int) { self.steps = steps; self.universes = universes } }
+        public var paidInsights: PaidInsights?
         public init() {}
     }
 }

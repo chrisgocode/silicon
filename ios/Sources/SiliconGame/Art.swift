@@ -24,7 +24,13 @@ enum Art {
         "dense": "chip", "wide": "grid", "planes": "ram", "masks": "up", "twin": "twin", "scaling": "wave", "longBurst": "clock", "hotBurst": "fire", "nightMode": "moon", "recovery": "battery", "deepSleep": "night", "redline": "bolt",
         "labs": "flask", "notes": "book", "refinement": "lab", "secondLab": "tune", "quick": "fast", "thorough": "crystal", "orders": "bot", "autoclock": "loop", "tuning": "link", "rhythm": "gear", "autopilot": "target", "teamwork": "star",
         "lanes": "lanes", "secondJob": "stack", "reputation": "shield", "autoJobs": "autojob", "bundles": "bundle", "priority": "pulse",
-        "rewriting": "page", "foresight": "dish", "manyEyes": "eye", "longPatience": "hourglass", "oneThought": "bulb", "everyThought": "neuron"
+        "rewriting": "page", "foresight": "dish", "manyEyes": "eye", "longPatience": "hourglass", "oneThought": "bulb", "everyThought": "neuron",
+        "fullCrates": "skillCrates", "headStart": "plus", "tallStacks": "layers", "openingParty": "skillPopper", "roundNumbers": "skillTwice", "perfectChip": "skillWafer", "slowBurn": "skillCandle", "brightSparks": "skillEmbers", "tripleTime": "skillFlames",
+        "firstHour": "skillHour", "coldAir": "fan", "freeEnergy": "plug", "greatAnswers": "skillPeak", "newPhysics": "bend", "twoSteps": "skillStairs", "busyMinds": "nodes", "thirdLab": "skillFlasks", "deepThought": "spiral",
+        "warmWelcome": "skillDoor", "smartSpending": "skillCoin", "perpetualMotion": "skillEight", "shoppingList": "check", "quickErrands": "fetch", "selfMade": "arm", "stampCard": "skillStamps", "thirdJob": "skillCases", "handPicked": "skillHand",
+        "regulars": "chart", "expressJobs": "pilot", "everywhere": "globe", "earlyDawn": "skillSunrise", "youngWorlds": "seed", "threeWorlds": "skillWorlds", "fullSky": "skillJar", "thirdLaw": "skillPoints", "allWorlds": "universe",
+        "goodCompany": "mates", "sharedLunch": "skillSandwich", "duet": "note", "bothWays": "fork", "quickLearners": "skillCap", "family": "skillHomeheart", "yourPick": "talk", "oldFriends": "skillPhoto", "bestFriends": "skillHeart",
+        "betterRockets": "skillRocket", "tailwind": "sail", "sunnySide": "sun", "carePackages": "skillParcel", "homeTeam": "skillTent", "growthRings": "ripple", "starCharts": "skillTelescope", "freeTrade": "scale", "newHome": "planet"
     ]
     private static let work = ["weather": "leaf", "traffic": "lanes", "search": "target", "proteins": "nodes", "crash": "shield", "speech": "wave", "primes": "grid", "galaxies": "star", "medicine": "flask", "photonic": "link", "stacked": "grid", "errorFree": "shield",
         "translation": "talk", "robotWalk": "bot", "climate": "snow", "harmony": "note", "joinedMinds": "mates", "starMap": "chart", "asteroids": "comet", "exoplanets": "planet", "lightBridges": "laser",

@@ -78,6 +78,8 @@ struct Rules: Sendable {
             struct Ahead: Decodable, Equatable { var laws: [String], number: Int, star: Int, size: String }
             struct Universes: Decodable, Equatable { var gifts: [Gift], places: Int, running: [World], next: Ahead? }
             var universes: Universes?
+            /// The points by which the running Overclock has grown, with the skill for it. From rule 10 on.
+            var burn: Int?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }
         var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: String? = nil, seconds: Int? = nil, insights: Int? = nil
@@ -87,9 +89,11 @@ struct Rules: Sendable {
         var companion: String? = nil, lessons: Int? = nil
         /// The outpost that a job would push ahead, from rule 8 on.
         var outpost: String? = nil
+        /// From rule 10 on: the parts that come free, the Cycles of one gift, in thousandths, and what an order would buy.
+        var free: String? = nil, gift: String? = nil, buys: [Effect]? = nil
         /// Only from rule 3 on: the same values before and after the action.
         var before: Extra? = nil, after: Extra? = nil
-        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay, companion, lessons, outpost }
+        private enum Key: String, CodingKey { case reason, price, rates, limiting, present, most, seconds, insights, growing, pay, companion, lessons, outpost, free, gift, buys }
         init() {}
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
@@ -97,12 +101,16 @@ struct Rules: Sendable {
             limiting = try c.decodeIfPresent([Item].self, forKey: .limiting); present = try c.decodeIfPresent(Output.self, forKey: .present)
             most = try (try? c.decodeIfPresent(Int.self, forKey: .most)).map { $0.map(String.init) } ?? c.decode(String.self, forKey: .most); pay = try c.decodeIfPresent(String.self, forKey: .pay); seconds = try c.decodeIfPresent(Int.self, forKey: .seconds); insights = try c.decodeIfPresent(Int.self, forKey: .insights)
             companion = try c.decodeIfPresent(String.self, forKey: .companion); lessons = try c.decodeIfPresent(Int.self, forKey: .lessons); outpost = try c.decodeIfPresent(String.self, forKey: .outpost)
+            free = try c.decodeIfPresent(String.self, forKey: .free); gift = try c.decodeIfPresent(String.self, forKey: .gift); buys = try c.decodeIfPresent([Effect].self, forKey: .buys)
             if c.contains(.growing) { after = try Extra(from: decoder); before = try c.decode(Extra.self, forKey: .present) }
         }
     }
     private struct Answer: Decodable { var result: String, state: MachineState?, reason: String?, cause: String?, effects: [Effect]? }
     /// `levels` counts what an automatic order bought, and `bought` the same from rule 5 on. A finished job names the Cycles or seconds that it paid.
-    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int?, outpost: String?, push: Int?, laws: [String]? }
+    struct Effect: Decodable { var kind: String, sourceId: String, targetId: String, level: Int?, cyclesDelta: String?, levels: Int?, bought: String?, cyclesMilli: String?, labSeconds: Int?, insights: Int?, companion: String?, lessons: Int?, outpost: String?, push: Int?, laws: [String]?
+        /// The parts that came with a purchase without being paid for, from rule 10 on.
+        var free: String?
+    }
     let engine: any SimulationEngine, catalog: Rulebook, text: String
     var countsInText: Bool { catalog.ruleVersion > 4 }
     func levels(_ count: String) -> Move.Levels { .init(count, text: countsInText) }

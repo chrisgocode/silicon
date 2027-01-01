@@ -1,5 +1,5 @@
 // Draws the faces of the companions and the symbols of the Awakening, Expansion and Infinite eras as the PNG sprites that the app ships.
-// The faces live in scripts/faces.json, one character for each pixel. Usage: node scripts/sprites.mjs [--check]
+// The faces live in scripts/faces.json and the newest skills in scripts/skills.json, one character for each pixel. Usage: node scripts/sprites.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
@@ -355,6 +355,11 @@ const drawings = {
   grain: (x, y) => { const a = x + 8, b = y + 8; return a < 7 && b < 15 && a > 1 && b > 1 ? Math.floor(b) % 7 < 5 && b < 14 && Math.floor(b - 1) % 7 < 5 && a > 1 && a < 6 : a > 8 && a < 15 && b > 1 && b < 14 && Math.floor(a) % 3 < 2 && Math.floor(b) % 3 < 2 }
 }
 for (const [name, lit] of Object.entries(drawings)) files[name] = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => lit(x - 7.5, y - 7.5) ? CREAM : null))
+// The skills of the big tree live in scripts/skills.json, one character for each pixel, and stand in the middle of their square.
+for (const [name, rows] of Object.entries(JSON.parse(readFileSync(new URL('skills.json', import.meta.url))))) {
+  const above = 8 - Math.round(rows.length / 2)
+  files[name] = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => rows[y - above]?.[x] === '#' ? CREAM : null))
+}
 /** The places for outposts, 24 by 24 for the map and 12 by 12 for a row. */
 const disc = (size, color) => Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => { const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1; return color(u, v, Math.hypot(u, v), x, y) ?? null }))
 const near = (u, v, x, y, r) => Math.hypot(u - x, v - y) < r

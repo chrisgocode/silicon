@@ -11,8 +11,10 @@ public struct MachineState: Codable, Sendable, Equatable {
         public var startId: String, endTick: Int
         /// Whole factors up to version 2, and basis points from version 3 on.
         public var cyclesFactor: Int?, opsFactor: Int?, cyclesBps: Int?, opsBps: Int?
+        /// The tick from which it has run without a break, from version 10 on.
+        public var since: Int?
         public init(startId: String, endTick: Int, cyclesFactor: Int, opsFactor: Int) { self.startId = startId; self.endTick = endTick; self.cyclesFactor = cyclesFactor; self.opsFactor = opsFactor }
-        public init(startId: String, endTick: Int, cyclesBps: Int, opsBps: Int) { self.startId = startId; self.endTick = endTick; self.cyclesBps = cyclesBps; self.opsBps = opsBps }
+        public init(startId: String, endTick: Int, cyclesBps: Int, opsBps: Int, since: Int? = nil) { self.startId = startId; self.endTick = endTick; self.cyclesBps = cyclesBps; self.opsBps = opsBps; self.since = since }
     }
     public struct Job: Codable, Sendable, Equatable {
         public var startId: String, feature: String?, level: Int, dueTick: Int, paid: String, bonusBps: Int
@@ -22,8 +24,8 @@ public struct MachineState: Codable, Sendable, Equatable {
     public struct Built: Codable, Sendable, Equatable { public var item: String, bonus: Int; public init(item: String, bonus: Int) { self.item = item; self.bonus = bonus } }
     public struct Studied: Codable, Sendable, Equatable { public var feature: String, level: Int, bonusBps: Int; public init(feature: String, level: Int, bonusBps: Int) { self.feature = feature; self.level = level; self.bonusBps = bonusBps } }
     public struct Plan: Codable, Sendable, Equatable { public var order: [String], ceiling: String; public init(order: [String], ceiling: String) { self.order = order; self.ceiling = ceiling } }
-    /// A learned skill with what it cost and what it gives.
-    public struct Learned: Codable, Sendable, Equatable { public var item: String, cost: Int, bonuses: [Int]; public init(item: String, cost: Int, bonuses: [Int]) { self.item = item; self.cost = cost; self.bonuses = bonuses } }
+    /// A learned skill with what it cost and what it gives. Only a skill without an end has a `level`, from version 10 on, and its cost is everything that was paid for it.
+    public struct Learned: Codable, Sendable, Equatable { public var item: String, cost: Int, bonuses: [Int], level: Int?; public init(item: String, cost: Int, bonuses: [Int], level: Int? = nil) { self.item = item; self.cost = cost; self.bonuses = bonuses; self.level = level } }
     /// The stage a machine is heading for, or the last one once every stage is reached.
     public struct Goal: Codable, Sendable, Equatable { public var feature: String, operations: String; public init(feature: String, operations: String) { self.feature = feature; self.operations = operations } }
     public var stateVersion = 1, tick = 0, cycles = "100", operations = "0", cyclesRemainder = 0, opsRemainder = 0
@@ -40,7 +42,7 @@ public struct MachineState: Codable, Sendable, Equatable {
     public var networks: Networks?
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, universes, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
+    private enum CodingKeys: String, CodingKey { case paidInsights, stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, universes, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stateVersion = try c.decode(Int.self, forKey: .stateVersion); tick = try c.decode(Int.self, forKey: .tick)
@@ -54,6 +56,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             if stateVersion > 6 { n.companions = try c.decode([Networks.Companion].self, forKey: .companions); n.pairs = try c.decode([Learned].self, forKey: .pairs); n.exchange = try c.decode(Bool.self, forKey: .exchange) }
             if stateVersion > 7 { n.outposts = try c.decode([Networks.Outpost].self, forKey: .outposts); n.spareSeconds = try c.decode(Int.self, forKey: .spareSeconds); n.leaderChange = try c.decode(Bool.self, forKey: .leaderChange) }
             if stateVersion > 8 { n.universes = try c.decode(Networks.Universes.self, forKey: .universes) }
+            if stateVersion > 9 { n.paidInsights = try c.decode(Networks.PaidInsights.self, forKey: .paidInsights) }
             networks = n
         }
         away = try c.decodeIfPresent(Absence.self, forKey: .away); cooldownUntil = try c.decode(Int.self, forKey: .cooldownUntil)
@@ -80,7 +83,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             try c.encode(n.challengesDone, forKey: .challengesDone); try c.encode(n.breakthroughs, forKey: .breakthroughs)
             try c.encodeIfPresent(n.companions, forKey: .companions); try c.encodeIfPresent(n.pairs, forKey: .pairs); try c.encodeIfPresent(n.exchange, forKey: .exchange)
             try c.encodeIfPresent(n.outposts, forKey: .outposts); try c.encodeIfPresent(n.spareSeconds, forKey: .spareSeconds); try c.encodeIfPresent(n.leaderChange, forKey: .leaderChange)
-            try c.encodeIfPresent(n.universes, forKey: .universes)
+            try c.encodeIfPresent(n.universes, forKey: .universes); try c.encodeIfPresent(n.paidInsights, forKey: .paidInsights)
         } else { try c.encode(cores, forKey: .cores); try c.encode(memory, forKey: .memory) }
         try c.encodeIfPresent(away, forKey: .away); try c.encode(cooldownUntil, forKey: .cooldownUntil); try c.encodeIfPresent(boost, forKey: .boost); try c.encodeIfPresent(job, forKey: .job); try c.encode(unlocks, forKey: .unlocks)
         if stateVersion < 2 {
@@ -103,7 +106,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -142,14 +145,29 @@ public struct SkillsCatalog: Codable, Sendable, Equatable {
     public struct Step: Codable, Sendable, Equatable { public var operations: String, insights: Int }
     public struct Stage: Codable, Sendable, Equatable { public var feature: String, operations: String, speed: Int, prices: Int, insights: Int, steps: [Step] }
     public struct Effect: Codable, Sendable, Equatable { public var raises: String, bonus: Int, grows: DesignsCatalog.Growth? }
-    public struct Skill: Codable, Sendable, Equatable { public var item: String, name: String, cost: Int, effects: [Effect] }
+    public struct Skill: Codable, Sendable, Equatable { public var item: String, name: String, cost: Int, effects: [Effect]
+            /// Both only from rule 10 on: the step that opens the skill, and what each level costs more than the one before, in basis points of it. A skill with them has levels without an end.
+            public var from: String?, levelBps: Int?
+            /// What the next level costs after so many, rounded down to tens, as the engine reckons it.
+            // @spec CLI-TREE-047
+            func price(after levels: Int) -> Int {
+                guard let levelBps, levels > 0 else { return cost }
+                let all = (0..<levels).reduce(String(cost)) { n, _ in Digits.times(n, levelBps) }
+                return (Int(all.dropLast(4 * levels + 1)) ?? 0) * 10
+            }
+        }
     public struct Branch: Codable, Sendable, Equatable { public var branch: String, name: String, places: [[Skill]]
         /// Only from rule 5 on: the step that opens the branch, and for each place the number of the place that opens it, counted from 1, and 0 for the first.
         public var from: String? = nil, after: [Int]? = nil
+        /// From rule 10 on in place of `after`: for each place the numbers of all places that it needs.
+        public var needs: [[Int]]? = nil
+        /// The places that this one needs, one up to rule 9.
+        // @spec CLI-TREE-045
+        func openers(of place: Int) -> [Int] { needs.map { $0[place].map { $0 - 1 } } ?? after.map { $0[place] == 0 ? [] : [$0[place] - 1] } ?? (place == 0 ? [] : [place - 1]) }
         /// The place that opens this one. Nil for the first.
-        func opener(of place: Int) -> Int? { after.map { $0[place] == 0 ? nil : $0[place] - 1 } ?? (place == 0 ? nil : place - 1) }
+        func opener(of place: Int) -> Int? { openers(of: place).first }
         /// The places that lead to this one, from the first one down to its own.
-        func way(to place: Int) -> [Int] { (opener(of: place).map { way(to: $0) } ?? []) + [place] }
+        func way(to place: Int) -> [Int] { needs == nil ? (opener(of: place).map { way(to: $0) } ?? []) + [place] : Set(openers(of: place).flatMap { way(to: $0) }).sorted() + [place] }
         /// Whether two places grow out of the same one.
         var splits: Bool { let openers = places.indices.compactMap(opener); return Set(openers).count < openers.count }
     }
@@ -278,18 +296,18 @@ struct Growth: Sendable, Equatable {
     init(_ c: SkillsCatalog) { catalogId = c.catalogId; goods = Goods(c); stages = c.stages; planSkill = c.planSkill; tree = c.tree }
     init(_ c: NetworksCatalog) {
         catalogId = c.catalogId; goods = Goods(c); stages = c.stages.map { .init(feature: $0.feature, operations: $0.operations, speed: $0.speed, prices: $0.prices, insights: $0.insights, steps: $0.steps) }; planSkill = c.planSkill; networks = c
-        tree = c.tree.map { .init(branch: $0.branch, name: $0.name, places: $0.places, from: $0.from, after: $0.after) }
+        tree = c.tree.map { .init(branch: $0.branch, name: $0.name, places: $0.places, from: $0.from, after: $0.after, needs: $0.needs) }
     }
     var skills: [SkillsCatalog.Skill] { tree.flatMap { $0.places.joined() } }
     /// The skill that opens research plans, if they need one.
     var plans: SkillsCatalog.Skill? { planSkill.flatMap { id in skills.first { $0.item == id } } }
     var ladder: [SkillsCatalog.Rung] { SkillsCatalog.ladder(stages) }
     /// How the step that opens a branch is called, such as dataCenter.2, and whether the machine has not reached it.
-    func gate(_ b: SkillsCatalog.Branch, _ s: MachineState) -> (name: String, closed: Bool)? {
-        guard let from = b.from else { return nil }
+    func gate(_ b: SkillsCatalog.Branch, _ s: MachineState) -> (name: String, closed: Bool)? { b.from.flatMap { gate($0, s) } }
+    func gate(_ from: String, _ s: MachineState) -> (name: String, closed: Bool)? {
         let part = from.split(separator: "."), number = part.count > 1 ? Int(part[1]) ?? 1 : 1, all = ladder
         guard let i = all.firstIndex(where: { $0.stage == part[0] && $0.number == number }) else { return nil }
-        return (all[i].number > 1 ? all[i].name : Words.name(all[i].stage), s.steps <= i)
+        return (all[i].number > 1 || networks?.ruleVersion ?? 0 > 9 ? all[i].name : Words.name(all[i].stage), s.steps <= i)
     }
 }
 extension Goods {

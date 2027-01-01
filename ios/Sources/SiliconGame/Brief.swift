@@ -21,7 +21,7 @@ enum Brief {
 
     /// Effects that no value before and after shows.
     // @spec CLI-UI-130
-    static let wordsOnly: Set = ["labs", "taskSlots", "taskPay", "taskWork", "autoTasks", "orders", "autoOverclock"]
+    static let wordsOnly: Set<String> = Words.events.union(["labs", "taskSlots", "taskPay", "taskWork", "autoTasks", "orders", "autoOverclock"])
     /// What an entry does, from what it raises.
     // @spec CLI-UI-063, CLI-UI-066
     static func about(_ raises: String, _ bonus: Int, _ grows: DesignsCatalog.Growth? = nil) -> String {
@@ -45,6 +45,7 @@ enum Brief {
         case "orders": return "Buys every \(span(bonus)) while away"
         case "autoOverclock": return "Overclocks every \(span(bonus)) while away"
         default:
+            if let own = Words.skill(raises, bonus) { return own.brief }
             guard let name = what[raises] else { return "Improves the machine" }
             if grows == nil, bonus >= 10_000 { return "\(name.prefix(1).uppercased() + name.dropFirst()) ×\(Words.factor(bonus + 10_000))" }
             return "+\(Words.percent(bonus)) \(name)\(growth)"

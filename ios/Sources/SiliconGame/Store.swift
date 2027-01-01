@@ -42,6 +42,8 @@ struct Record: Codable, Sendable {
     var seen: Set<String>? = nil
     /// Insights earned when the player last opened the skill tree on this device.
     var seenInsights: Int? = nil
+    /// The skill that was selected last in the tree.
+    var skill: String? = nil
     /// Challenges that were done when the player last looked at the Breakthroughs on this device.
     var seenChoice: Int? = nil
     /// Companions whose card was shown on this device.
@@ -375,6 +377,8 @@ actor Store {
     func ended() { if record.ending != false { try? commit { r in r.ending = false } } }
     /// The player opened the skill tree, so its Insights are no longer news.
     // @spec CLI-UI-084
+    // @spec CLI-TREE-048
+    func keep(skill: String) { if skill != record.skill { try? commit { r in r.skill = skill } } }
     func saw(insights: Int) { step = nil; if insights > record.seenInsights ?? 0 { try? commit { r in r.seenInsights = insights } } }
     /// The stage from which the next zoom starts, once another save has been taken in. What this device reached itself still zooms. What another device reached does not.
     // @spec CLI-PIC-025

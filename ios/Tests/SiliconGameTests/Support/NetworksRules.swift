@@ -107,6 +107,7 @@ func networked(_ stage: String, _ step: Int = 1, _ c: NetworksCatalog = networks
             s.networks!.challenge = s.has(c.challenges[3].from) ? .init(item: c.challenges[3].item, goal: c.challenges[3].operations + "000", done: "0") : nil
         }
     }
+    if c.ruleVersion > 9 { s.networks!.paidInsights = .init(steps: s.insights, universes: 0) }
     change(&s)
     return s
 }

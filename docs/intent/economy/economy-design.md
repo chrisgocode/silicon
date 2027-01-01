@@ -1417,51 +1417,51 @@ The third place is the end of the plain path. In Efficiency and Automation that 
 | Branch | Place | Skill | Raises | Insights | Opens with |
 |---|---|---|---|---:|---|
 | Architecture | a1 | Full crates | freeParts 10,000 | 50 | Neural Network I |
-|  | a2 | Head start | freeLevels 1 | 150 | Orbital Computer I |
-|  | a3 | Tall stacks | production 7,500 | 400 | Orbital Computer I |
+|  | a2 | Head start | freeLevels 1 | 300 | Orbital Computer I |
+|  | a3 | Tall stacks | production 7,500 | 800 | Orbital Computer I |
 |  | b1 | Opening party | partyPay 7,200 | 40 | Neural Network I |
-|  | b2 | Round numbers | doublings 200 | 150 | Orbital Computer I |
+|  | b2 | Round numbers | doublings 200 | 300 | Orbital Computer I |
 | Efficiency | a1 | Slow burn | burn 1,000 | 50 | Neural Network I |
-|  | a2 | Bright sparks | overclock 20 for each of research, at most 10,000 | 120 | Orbital Computer I |
-|  | a3 | Triple time | overclockWork 1 | 400 | Orbital Computer I |
+|  | a2 | Bright sparks | overclock 20 for each of research, at most 10,000 | 240 | Orbital Computer I |
+|  | a3 | Triple time | overclockWork 1 | 800 | Orbital Computer I |
 |  | b1 | First hour | firstHour 5,000 | 30 | Neural Network I |
-|  | b2 | Cold air | away 200 for each of coolers | 150 | Orbital Computer I |
+|  | b2 | Cold air | away 200 for each of coolers | 300 | Orbital Computer I |
 | Intelligence | a1 | Great answers | operations 1,000 for each of challenges | 40 | Neural Network I |
-|  | a2 | New physics | operations 10,000 | 300 | Orbital Computer I |
-|  | a3 | Two steps further | projectLevels 2 | 450 | Orbital Computer I |
+|  | a2 | New physics | operations 10,000 | 600 | Orbital Computer I |
+|  | a3 | Two steps further | projectLevels 2 | 900 | Orbital Computer I |
 |  | b1 | Busy minds | operations 500 for each of running | 30 | Neural Network I |
-|  | b2 | Third lab | labs 1, researchTime 2,500 | 200 | Orbital Computer I |
+|  | b2 | Third lab | labs 1, researchTime 2,500 | 400 | Orbital Computer I |
 | Automation | a1 | Warm welcome | welcome 1, overclock 1,500 | 40 | Neural Network I |
-|  | a2 | Smart spending | smartOrders 5,000 | 150 | Orbital Computer I |
-|  | a3 | Perpetual motion | cycles 7,500 | 400 | Orbital Computer I |
+|  | a2 | Smart spending | smartOrders 5,000 | 300 | Orbital Computer I |
+|  | a3 | Perpetual motion | cycles 7,500 | 800 | Orbital Computer I |
 |  | b1 | Shopping list | orderNow 1, cycles 1,000 | 30 | Neural Network I |
-|  | b2 | Quick errands | orders 1,800, away 1,500 | 120 | Orbital Computer I |
+|  | b2 | Quick errands | orders 1,800, away 1,500 | 240 | Orbital Computer I |
 | Networking | a1 | Stamp card | stampPay 5 | 30 | Neural Network I |
-|  | a2 | Third job | taskSlots 1 | 200 | Orbital Computer I |
-|  | a3 | Hand-picked | chosenPay 10,000 | 120 | Orbital Computer I |
+|  | a2 | Third job | taskSlots 1 | 400 | Orbital Computer I |
+|  | a3 | Hand-picked | chosenPay 10,000 | 240 | Orbital Computer I |
 |  | b1 | Regulars | production 100 for every 50 of tasks | 40 | Neural Network I |
-|  | b2 | Express jobs | taskWork 5,000 | 400 | Orbital Computer I |
+|  | b2 | Express jobs | taskWork 5,000 | 800 | Orbital Computer I |
 | Companions | 1 | Good company | companions 1,500 | 30 | Artificial Intelligence I |
 |  | 2 | Shared lunch | alsoTrains 1 | 50 | Artificial Intelligence III |
 |  | 3 | Duet | ownTasks 1 | 80 | Superintelligence I |
 |  | 4 | Both ways | bothResults 5,000 | 60 | General Intelligence I |
 |  | a1 | Quick learners | lessonStep 5 | 100 | Autonomous Factory III |
-|  | a2 | Family | companions 2,500 | 300 | Planetary Computer I |
+|  | a2 | Family | companions 2,500 | 600 | Planetary Computer I |
 |  | b1 | Your pick | anyFace 1, lessons 5,000 | 70 | Superintelligence III |
-|  | b2 | Old friends | production 100 for every 4 of mateLevels | 120 | Planetary Network I |
+|  | b2 | Old friends | production 100 for every 4 of mateLevels | 240 | Planetary Network I |
 | Outposts | 1 | Better rockets | headStart 1 | 90 | Lunar Grid I |
-|  | 2 | Tailwind | climbSpeed 2,500 | 120 | Lunar Grid III |
-|  | 3 | Sunny side | outpostWork 1 | 180 | Dyson Swarm I |
-|  | 4 | Care packages | climbPay 7,200 | 120 | Lunar Grid II |
-|  | a1 | Home team | homeLeaders 2,000 | 260 | Interstellar Network I |
-|  | a2 | Growth rings | production 500 for each of layers | 500 | Galactic Intelligence I |
-|  | b1 | Star charts | operations 1,000 for each of posts | 180 | Matrioshka Brain I |
-|  | b2 | Free trade | cycles 4,500, taskPay 4,500 | 450 | Interstellar Network III |
-| Singularity | a1 | Early dawn | dawn 2,000 | 200 | Galactic Intelligence II |
-|  | a2 | Young worlds | youngLaws 1 | 300 | Black Hole Computer I |
-|  | a3 | Three worlds | worldPlaces 1 | 900 | Universe Engine III |
-|  | b1 | Full sky | production 500 for each of universes | 200 | Galactic Intelligence II |
-|  | b2 | Third law | weakLaw 1 | 450 | Reality Simulator I |
+|  | 2 | Tailwind | climbSpeed 2,500 | 240 | Lunar Grid III |
+|  | 3 | Sunny side | outpostWork 1 | 360 | Dyson Swarm I |
+|  | 4 | Care packages | climbPay 7,200 | 240 | Lunar Grid II |
+|  | a1 | Home team | homeLeaders 2,000 | 520 | Interstellar Network I |
+|  | a2 | Growth rings | production 500 for each of layers | 1,000 | Galactic Intelligence I |
+|  | b1 | Star charts | operations 1,000 for each of posts | 360 | Matrioshka Brain I |
+|  | b2 | Free trade | cycles 4,500, taskPay 4,500 | 900 | Interstellar Network III |
+| Singularity | a1 | Early dawn | dawn 2,000 | 400 | Galactic Intelligence II |
+|  | a2 | Young worlds | youngLaws 1 | 600 | Black Hole Computer I |
+|  | a3 | Three worlds | worldPlaces 1 | 1,200 | Universe Engine III |
+|  | b1 | Full sky | production 500 for each of universes | 400 | Galactic Intelligence II |
+|  | b2 | Third law | weakLaw 1 | 900 | Reality Simulator I |
 <!-- /tree-tables -->
 
 **Working together stops at 31 skills.** It adds 5% for each learned skill, and with 84 of them it would be worth more than a crown. Today a player can own 30 skills, which is 150%. So nobody loses anything by the cap.
@@ -1576,7 +1576,9 @@ Six things are new to grow with. Like the older ones they count one more than th
 | Each finished universe | 40 |
 | Each full star | 600 more |
 
-Steps before Neural Network pay what they paid. The steps after it pay 5,625 together, so the 46 new skills, 8,850 together, ask for choices until the second or third star.
+Steps before Neural Network pay what they paid. The steps after it pay 5,625 together, so the 46 new skills, 16,240 together, ask for choices for a long time. Buying nothing, a regular player has 37 of them at the ending.
+
+**The far skills cost twice as much as first planned.** That holds for every one that was planned at 120 or more, and Three worlds costs 1,200. At the first prices the trial learned all of them before the ending and reached it on day 24, so nothing was left to save for. Now it ends on day 26.
 
 **Whoever has passed a step already gets the difference.** State 10 keeps how many Insights steps and universes have paid in all. When a catalog pays more for something that is reached, the machine receives what is missing, once. For a save that comes from rule 9 tree.1 lists what each step paid there. A catalog can never pay less for a step that it already had.
 
