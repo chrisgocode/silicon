@@ -330,6 +330,8 @@ import XCTest
         app.go("hub.back", "hub.tile.outposts"); assertWhole("outposts.home", in: app); assertWhole("outpost.card", in: app); picture("far outposts")
         app.go("hub.back", "hub.tile.companions"); picture("far companions")
         app.go("hub.back", "hub.tile.universes"); assertWhole("universe.card", in: app); picture("far universes")
+        let points = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'universe.point.'")).allElementsBoundByIndex.map(\.frame); XCTAssertEqual(points.count, 6)
+        for (i, a) in points.enumerated() { for b in points[(i + 1)...] { XCTAssertFalse(a.insetBy(dx: 1, dy: 1).intersects(b.insetBy(dx: 1, dy: 1)), "\(a) \(b)") } }
     }
     // @spec CLI-TREE-050
     func testLargeTextBringsTheList() {

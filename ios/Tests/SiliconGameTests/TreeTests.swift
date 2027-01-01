@@ -152,7 +152,7 @@ private func cross(_ a: SkillMap.Line, _ b: SkillMap.Line) -> Bool {
             #expect(try engineRules.quote(m, Move(kind: "learn", item: "deepThought")).insights == crown.price(after: n), "level \(n)") }
         let poor = try row(tree(machine("digitalSingularity", 5, 10, allPlain)), "deepThought")
         #expect(poor.level == 0 && poor.standing == .missing(insights: 990) && poor.line == "990 Insights to go")
-        #expect(Words.power(20_000, 3) == "27" && Words.power(7_500, 3) == "5.4")
+        #expect(Words.power(20_000, 3) == "27" && Words.power(7_500, 3) == "5.36" && Words.power(7_500, 1) == "1.75")
     }
     // @spec CLI-TREE-051
     @Test func theHeaderCountsLearnedSkills() throws { #expect(try tree(machine("neuralNetwork", 1, 0, Array(allPlain.prefix(3)))).learned == 3) }

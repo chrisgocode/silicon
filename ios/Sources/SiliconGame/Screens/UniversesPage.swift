@@ -70,7 +70,7 @@ struct UniversesView: View {
 
     private func star(_ height: CGFloat) -> some View {
         GeometryReader { g in
-            let label = 35 * scale, plan = StarPlan(width: g.size.width, height: g.size.height, label: label), cell = plan.cell
+            let low = g.size.height < 250, label = (low ? 20 : 35) * scale, plan = StarPlan(width: g.size.width, height: g.size.height, label: label), cell = plan.cell
             ZStack {
                 TimelineView(.animation(minimumInterval: 0.1, paused: lighting == nil)) { t in
                     StarLines(page: page, plan: plan, pair: page.next?.star == false && page.full == nil ? pair : [], heart: heart, dark: Set(page.late.suffix(lighting?.dark(at: t.date.timeIntervalSinceReferenceDate) ?? 0)))
@@ -78,7 +78,13 @@ struct UniversesView: View {
                 middle(cell).position(x: Double(plan.columns / 2) * cell, y: Double(plan.rows / 2) * cell).allowsHitTesting(false)
                 ForEach(page.points.indices, id: \.self) { i in
                     let at = plan.at(i), above = i == 0 || i == 1 || i == 5
-                    point(page.points[i], cell, label, above: above).position(x: (Double(at.x) + 0.5) * cell, y: (Double(at.y) + 0.5) * cell + (above ? -label : label) / 2)
+                    if low, i % 3 != 0 {
+                        // With little height the four points at the sides have their words beside them.
+                        let room = g.size.width / 2 - abs((Double(at.x) + 0.5) * cell - g.size.width / 2) - Double(StarPlan.point) * cell - 8, right = i < 3
+                        point(page.points[i], cell, 35 * scale, beside: right ? .trailing : .leading, room: room).position(x: (Double(at.x) + 0.5) * cell + (right ? 1 : -1) * (room + 4) / 2, y: (Double(at.y) + 0.5) * cell)
+                    } else {
+                        point(page.points[i], cell, label, above: above, line: low).position(x: (Double(at.x) + 0.5) * cell, y: (Double(at.y) + 0.5) * cell + (above ? -label : label) / 2)
+                    }
                 }
             }
         }.frame(height: height).clipped().border(Color.edge, width: 2).contentShape(Rectangle()).simultaneousGesture(TapGesture().onEnded { finish() })
@@ -91,21 +97,21 @@ struct UniversesView: View {
         }
     }
     /// The point itself is drawn with the lines. Here are its symbol and its words, and they are one key.
-    private func point(_ p: LawPoint, _ cell: Double, _ label: CGFloat, above: Bool) -> some View {
+    private func point(_ p: LawPoint, _ cell: Double, _ label: CGFloat, above: Bool = false, line: Bool = false, beside: HorizontalAlignment? = nil, room: Double = 116) -> some View {
         let side = Double(StarPlan.point * 2) * cell, dim = p.opens != nil && page.full == nil, on = p.full && page.full == nil
-        let words = VStack(spacing: 0) {
+        let words = (line ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: beside == .trailing ? .leading : beside == .leading ? .trailing : .center, spacing: 0))) {
             Text(p.name).font(.pixel(19)).foregroundStyle(dim ? Color.dull : .ink)
             Text(p.opens.map { page.full == nil ? $0 : p.gift } ?? p.gift).font(.pixel(16)).foregroundStyle(dim ? Color.dull : .faint)
-        }.lineLimit(1).minimumScaleFactor(0.6).frame(width: max(side, 116), height: label)
+        }.lineLimit(1).minimumScaleFactor(0.6).frame(width: beside != nil ? max(44, room) : line ? 190 : max(side, 116), height: label, alignment: beside == .trailing ? .leading : beside == .leading ? .trailing : .center)
         return Button { touch(p) } label: {
-            VStack(spacing: 0) {
-                if above { words }
+            (beside == nil ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))) {
+                if above || beside == .leading { words }
                 Sprite(dim ? "lock" : Art.law(p.item), 11 * cell, tint: dim ? Color.dull : on ? .shade : mark(p) ?? .ink)
                     .frame(width: side, height: side)
                     .overlay(alignment: .bottomTrailing) { if on { Text("×2").tag() } }
                     .overlay(alignment: .topTrailing) { if p.hearts > 0 { HStack(spacing: 1) { Sprite("star", 16); Text("\(p.hearts)").font(.pixel(16)).foregroundStyle(Color.gold) }.offset(x: 10, y: -2) } }
-                if !above { words }
-            }.contentShape(Rectangle())
+                if !above, beside != .leading { words }
+            }.frame(width: line ? side : nil).contentShape(Rectangle())
         }.buttonStyle(Quiet()).accessibilityElement(children: .ignore).accessibilityAddTraits(selected(p) ? [.isButton, .isSelected] : .isButton).accessibilityLabel(p.spoken)
             .accessibilitySortPriority(Double(page.points.count - (page.points.firstIndex(of: p) ?? 0))).accessibilityIdentifier("universe.point." + p.item.rawValue)
     }

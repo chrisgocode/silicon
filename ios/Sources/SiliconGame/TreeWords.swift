@@ -48,6 +48,6 @@ extension Words {
     }
     static func power(_ bonus: Int, _ levels: Int) -> String {
         let n = min(pow(1 + Double(bonus) / 10_000, Double(levels)), .greatestFiniteMagnitude)
-        return n < 1000 ? factor(Int((n * 10).rounded()) * 1000) : Amount(String(format: "%.0f", n)).short
+        return n < 10 ? factor(Int((n * 100).rounded()) * 100) : n < 1000 ? factor(Int((n * 10).rounded()) * 1000) : Amount(String(format: "%.0f", n)).short
     }
 }
