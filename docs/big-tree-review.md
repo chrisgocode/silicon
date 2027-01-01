@@ -41,7 +41,8 @@ Everything stays as it is. For steps, universes and stars that you have already 
 
 ## Mistakes found on the way
 
-- **The first tap after a pinch did nothing,** and on a slow phone a quick one could still get lost after the first fix. Xcode Cloud showed it. Fixed both times.
+- **The first tap after a pinch did nothing.** Fixed.
+- **A double tap did nothing on iOS 27.** Xcode Cloud found it, because my Mac simulator still has iOS 26. The board now leaves counting taps to the system, and both versions pass.
 - **The key Settings was missing** on the card of skills that have settings. Fixed.
 - **VoiceOver read arrows without a name** on that card. It reads one sentence now.
 
@@ -54,7 +55,7 @@ Everything stays as it is. For steps, universes and stars that you have already 
 | Older rules | OLDER |
 | Server | 1,568 tests |
 | The app's logic | 655 tests, 70 of them the same again with older rules |
-| The screens | CLOUD. The tree, the Hub and the universes also on a small iPhone, 375 by 667 points |
+| The screens | 107 of 108 screen tests in Xcode Cloud on iOS 27.3, build 30000048. The last one found the double tap and passes there since the fix, build 30000050. All 108 pass on iOS 26. The tree, the Hub and the universes also on a small iPhone, 375 by 667 points |
 | The app with the real server code | Two phones on a bad connection learned 64 to 72 skills, got gifts, ordered by hand and played up to 591 universes. Both phones and the server agree |
 | Requirements | 1,930 active, none without a test or other evidence |
 

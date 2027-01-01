@@ -16,7 +16,6 @@ struct WholeTree<Card: View, Goal: View>: View {
     @State private var pinched: MapView?
     @State private var start: CGPoint?
     @State private var moved = false
-    @State private var lastTap: (at: Date, place: CGPoint)?
     @GestureState private var touching = false
     @State private var swell = 0.0
 
@@ -61,7 +60,7 @@ struct WholeTree<Card: View, Goal: View>: View {
         let way = Set(row.map { $0.way.count > 1 ? $0.way : [] } ?? [])
         return MapCanvas(map: map, view: view, selected: selected, way: way, pop: pop.map { ($0.item, swell) })
             .frame(width: size.width, height: size.height).background(Color.closed).clipped().contentShape(Rectangle())
-            .gesture(finger.simultaneously(with: fingers))
+            .gesture(finger.simultaneously(with: fingers).simultaneously(with: twice))
             .onChange(of: touching) { _, _ in if !touching { held = nil; pinched = nil; moved = false } } // A touch that the system ends reports nothing else.
             .focusable().focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
@@ -86,7 +85,8 @@ struct WholeTree<Card: View, Goal: View>: View {
             .onEnded { g in
                 defer { held = nil; pinched = nil; moved = false }
                 guard !moved, pinched == nil else { return }
-                tap(g.location, at: g.time)
+                let p = view.tree(Point(x: g.location.x, y: g.location.y))
+                if let item = map.nearest(to: p, within: 24 / view.zoom), item != selected { tapped = true; selected = item }
             }
     }
     // @spec CLI-TREE-038
@@ -96,13 +96,10 @@ struct WholeTree<Card: View, Goal: View>: View {
             if let pinched { view = pinched.zoomed(to: pinched.zoom * g.magnification, around: Point(x: g.startLocation.x, y: g.startLocation.y)) }
         }
     }
-    private func tap(_ place: CGPoint, at time: Date) {
-        let p = view.tree(Point(x: place.x, y: place.y))
-        if let last = lastTap, time.timeIntervalSince(last.at) < 0.35, hypot(last.place.x - place.x, last.place.y - place.y) < 24 {
-            lastTap = nil; go(view.isWhole ? view.near(p) : view.all); return
-        }
-        lastTap = (time, place)
-        if let item = map.nearest(to: p, within: 24 / view.zoom), item != selected { tapped = true; selected = item }
+    /// The system counts the taps. Since iOS 27 a drag that follows another one at once is not reported, so the board cannot count them itself.
+    // @spec CLI-TREE-040
+    private var twice: some Gesture {
+        SpatialTapGesture(count: 2).onEnded { g in go(view.isWhole ? view.near(view.tree(Point(x: g.location.x, y: g.location.y))) : view.all) }
     }
     /// What VoiceOver and the tests find: every skill at its place, branch by branch in the order in which they open.
     // @spec CLI-TREE-050
