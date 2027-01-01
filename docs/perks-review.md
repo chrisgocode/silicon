@@ -1,6 +1,6 @@
 # Perks · Review
 
-**Status: finished, waits for your approval.** It is live on staging, and TestFlight build 30000053 has it. The [idea](perks-phase-1-review.md) was approved on 1 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
+**Status: approved on 1 January 2027, merged and live on staging.** TestFlight build 30000053 has it. The [idea](perks-phase-1-review.md) was approved on 1 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
 
 ![From left: the key Perks above the tree, the page when it opens, after two purchases, and late in the game](images/perks.png)
 
@@ -38,7 +38,7 @@
 - **86 small purchases more** up to the ending. The longest wait for something to buy with Insights falls from 26 to 14 hours.
 - **Each of the ten helps on its own,** and buying perks before every skill is no trap: the ending comes on day 19.9.
 - **More bought Insights never end later than fewer.**
-- **A star still takes about 6 days,** 5.4 to 6.7 for the first 32. The thirtieth is full on day 192, before it was day 203.
+- **A star still takes about 6 days,** 5.3 to 6.7 for stars 2 to 45. The thirtieth is full on day 192, before it was day 203.
 
 ## What differs from the approved idea
 
@@ -75,3 +75,7 @@ After Apple's check only the amounts of the stars from the 33rd on were set agai
 ## Not checked yet
 
 - **How it feels on a real iPhone.** That is your part.
+
+## Known gap
+
+- **Stars from the 46th on take 7 to 10.5 days,** measured up to the 52nd. Nobody gets there before about day 280. Their amounts can be lowered in a later list without touching a save.
