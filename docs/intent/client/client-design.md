@@ -663,19 +663,19 @@ The header reads “34 skills”, without a total. Six skills are closed by choi
 
 | Skill | Where | What the player sees |
 |---|---|---|
-| Full crates | Build | The button says what the purchase brings, such as “+20”, at the price of 10. Next counts the free ones |
+| Full crates | Build | The button says beside the price what the purchase brings in all, such as “×20” at the price of 10. Next counts the free ones |
 | Head start | Build | Beside the level of an upgrade stands “+1” |
 | Opening party, Care packages | Message line | “Cores doubled · 4.1 Qid Cycles”. Several at once join in one line. The return summary has one line for all gifts |
 | Slow burn | Overclock key | Three small flames that light up at 10, 20 and 30 minutes |
-| Shopping list | Build | A key **Buy for me** on the picture, opposite Overclock. Afterwards one message says what it bought. Its reserve and switches are those on the page Automation |
-| Third lab, Third job | Lab, Jobs | A third slot of the same kind. On a low phone the slots get lower and the offers stay |
+| Shopping list | Build | A key **Buy for me** on the picture, opposite Overclock and beside the machine's screen. Afterwards one message says what it bought. Its reserve and switches are those on the page Automation |
+| Third lab, Third job | Lab, Jobs | A third slot of the same kind. On a low phone the slots get lower and the offers stay. The jobs of a companion's own move to a lower row below |
 | Stamp card | Jobs | Five dots beside the title. The fifth reads “Next job pays double” |
 | Hand-picked | Jobs | Nothing new: the pay on an offer is already the doubled one |
-| Your pick | Jobs | The face of an offer is a key. It opens the same choice of faces as for the leader of an outpost |
+| Your pick | Jobs | The face of an offer is a key. It opens a window with every companion, and one touch chooses |
 | Shared lunch | Jobs | “Trains Atlas and Void” |
-| Duet | Jobs | Chorus's tile shows two jobs |
+| Duet | Jobs | The row of companions' own jobs shows two for Chorus |
 | Both ways | Companions | The result that was not chosen says “Half” beside its value |
-| Home team | Outposts | Below the map one line: “At home: Echo, Void and 2 more, a fifth each” |
+| Home team | Outposts | Below the map one line: “At home”, the faces, and “20% each” |
 | Third law, Young worlds | Universes | The gift of a point rises. No line lights up for it |
 | Three worlds | Universes | The card gets a fourth row of 44 points, once and for good, and the star above it gives that height |
 

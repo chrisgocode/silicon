@@ -78,6 +78,7 @@ struct StageCard: View {
                 key(Art.system(system), system.color, "Open " + system.name, "card.link." + system.rawValue) { open(system) }
             }
             ForEach(card.branches, id: \.self) { name in key("tree", nil, "\(name.capitalized) skills", "card.branch") { tree() } }
+            if card.spend { key("gem", nil, "Open Skills", "card.skills") { tree() } } // @spec CAT-MIG-047
             if card.kind == .newRules { Text(card.text).font(.pixel(21)) }
             else {
                 if let paid = card.insights { line("gem", "+" + Words.insights(paid), "You received " + Words.insights(paid)) }

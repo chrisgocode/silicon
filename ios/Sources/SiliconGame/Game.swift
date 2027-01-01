@@ -215,7 +215,7 @@ import Observation
         let step = next.notices.lazy.compactMap { if case .stepReached(let what) = $0 { what } else { nil } }.first
         if step != spokenStep { spokenStep = step; if let step { environment.announce(Words.aloud(step)) } } // @spec CLI-UI-100
         // @spec CLI-JOB-008, CLI-JOB-016
-        let short = next.notices.lazy.compactMap { switch $0 { case .jobsFinished(let what), .challengeFinished(let what), .universesFinished(let what): what; default: nil } }.first
+        let short = next.notices.lazy.compactMap { switch $0 { case .jobsFinished(let what), .challengeFinished(let what), .universesFinished(let what), .extras(let what): what; default: nil } }.first
         if short != spokenShort { spokenShort = short; if let short { environment.announce(short) } }
         if account != accountOffers { accountOffers = account }
     }
@@ -267,6 +267,7 @@ import Observation
         case .leadOutpost(let place, let leader, _, _): Move(kind: "leadOutpost", item: place.rawValue, companion: leader.rawValue) // @spec CLI-POST-012
         case .universe(let laws, let number): Move(kind: "chooseUniverse", laws: laws.map(\.rawValue), number: number) // @spec CLI-UNI-008, CLI-UNI-010
         case .heart(let law, _): Move(kind: "chooseHeart", item: law.rawValue) // @spec CLI-UNI-015
+        case .order: Move(kind: "placeOrder") // @spec CLI-NEW-005
         case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
         case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
         case .orders: Move(kind: "setOrders")
@@ -288,7 +289,7 @@ import Observation
             // @spec CLI-BUY-018
             switch tap {
             case .buy(let item, let levels, _): environment.announce("Bought \(levels) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
-            case .take(let item, let count, _): environment.announce("Bought \(Words.grouped(count)) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
+            case .take(let item, let count, _): environment.announce("Bought \(Words.grouped(screen.panel.brings(item, for: count) ?? count)) \(rules?.catalog.name(item.rawValue) ?? item.rawValue)")
             default: break
             }
             await courier.sync(everything: false)

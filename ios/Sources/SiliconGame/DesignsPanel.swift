@@ -6,7 +6,11 @@ extension Panel {
     init(_ s: MachineState, _ c: Goods, _ rules: Rules, _ status: SaveStatus, _ batch: Batch) throws {
         let shop = try Shop(s, c, rules, batch), now = shop.output, extra = shop.extra, boost = extra.overclock, power = s.has(c.opening(.supply))
         self.init(s, rules, status, rate: now.rates.operationsMilli, limits: nil, circuit: now.shares.map { CircuitLine(item: $0.item, width: Double($0.bps) / 10_000) },
-            overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), boost.seconds), finished: "Every stage is reached")
+            overclock: Overclock(s, operations: Words.factor(boost.opsBps), cycles: Words.factor(boost.cyclesBps), brief: Words.factor(Words.tidy(boost.opsBps - 10_000) + 10_000), boost.seconds), finished: "Every stage is reached")
+        if let g = rules.catalog.growth { // @spec CLI-NEW-004, CLI-NEW-005
+            if g.points("burn", s) != nil { overclock.flames = overclock.active ? [600, 1200, 1800].filter { s.tick - (s.boost?.since ?? s.tick) >= $0 }.count : 0 }
+            order = try OrderKey(s, rules)
+        }
         batches = power || !rules.catalog.risingPrices ? Batch.allCases : []
         // Overclock lasts seconds. With it, every waiting time would jump twice.
         income = overclock.active ? Digits.up(Digits.times(now.rates.cyclesMilli, 10_000), boost.cyclesBps) : now.rates.cyclesMilli
@@ -90,11 +94,13 @@ extension Goods {
 private struct Shop {
     let s: MachineState, c: Goods, machine: Rules.Asked, batch: Batch, output: Rules.Quote.Output, extra: Rules.Quote.Extra
     var now: Rules.Quote.Rates { output.rates }
+    /// The share of free parts and the free levels of every upgrade.
+    let free: Int, more: Int
 
     init(_ s: MachineState, _ c: Goods, _ rules: Rules, _ batch: Batch) throws {
         let present = try rules.present(s)
         guard let extra = present.extra else { throw EngineFailure(cause: "no present effects") }
-        self.s = s; self.c = c; self.batch = s.has(c.opening(.supply)) || !rules.catalog.risingPrices ? batch : .one; self.extra = extra; output = present.output; machine = try rules.asking(s)
+        self.s = s; self.c = c; self.batch = s.has(c.opening(.supply)) || !rules.catalog.risingPrices ? batch : .one; self.extra = extra; free = rules.catalog.growth?.points("freeParts", s) ?? 0; more = rules.catalog.growth?.points("freeLevels", s) ?? 0; output = present.output; machine = try rules.asking(s)
     }
     /// One thing alone, as its row shows it. Nil if it is not for sale.
     func offer(_ item: Item) throws -> Upgrade? {
@@ -128,15 +134,17 @@ private struct Shop {
         let one = try offer(item, "1"), affordable = canPay(one.price)
         let most = { affordable ? try machine.quote(Move(kind: "buy", item: item.rawValue, levels: machine.rules.levels(1))).most.flatMap { $0 == "0" ? nil : $0 } ?? "1" : "1" }
         let next = { c.milestones.first { !Digits.atLeast(s.owned(item), $0) }.map { Digits.subtract($0, s.owned(item)) } }
-        let levels = switch batch { case .one: "1"; case .ten: Digits.least("10", left); case .hundred: Digits.least("100", left); case .next: try isPart ? doubles == nil ? most() : next()! : "1"; case .max: try most() }
+        let levels = switch batch { case .one: "1"; case .ten: Digits.least("10", left); case .hundred: Digits.least("100", left); case .next: try isPart ? doubles == nil ? most() : Digits.paid(for: next()!, free: free) : "1"; case .max: try most() }
         return (row(item, levels == "1" ? one : try offer(item, levels), levels, doubles), affordable)
     }
     private func row(_ item: Item, _ q: Rules.Quote, _ count: String, _ doubles: Doubling?) -> Upgrade {
         let levels = Digits.whole(count), upgrade = c.upgrades.first { $0.item == item.rawValue }, name = upgrade?.name ?? Words.name(item.rawValue), level = s.level(item)
         let gives = upgrade.map { $0.compounds == true ? Words.tidy($0.points(levels)) : $0.points(levels) } ?? 0
-        let has = upgrade.flatMap(worth), start = ["\(name), level \(Words.grouped(s.owned(item)))."] + [has, doubles?.text].compactMap { $0.map { $0 + "." } }
+        // @spec CLI-NEW-001, CLI-NEW-002
+        let more = upgrade == nil ? 0 : more, brings = q.free.flatMap { $0 == "0" ? nil : Digits.plus(count, $0) }
+        let has = upgrade.flatMap(worth), start = ["\(name), level \(Words.grouped(s.owned(item)))\(more > 0 ? " and \(more) free" : "")."] + [has, doubles?.text].compactMap { $0.map { $0 + "." } }
         let whole = machine.rules.countsInText
-        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", gives), raises: upgrade?.raises ?? item.rawValue, owned: whole ? Amount(s.owned(item)) : nil, count: whole ? count : nil), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
+        return finish(Upgrade(item: item, level: level, levels: levels, now: has, price: nil, rateAfter: Amount(milli: now.operationsMilli), change: Amount("0"), available: false, spoken: "", name: name, doubles: doubles, brief: Brief.about(upgrade?.raises ?? "", gives), raises: upgrade?.raises ?? item.rawValue, owned: whole ? Amount(s.owned(item)) : nil, count: whole ? count : nil, brings: brings, more: more), q, raises: upgrade?.raises ?? item.rawValue, start: start) {
             Words.about(upgrade?.raises ?? "", gives)
         }
     }
@@ -144,6 +152,7 @@ private struct Shop {
     /// What the bought levels of an upgrade add by now, with everything that strengthens upgrades. Seconds stand beside their total instead.
     private func worth(_ u: DesignsCatalog.Upgrade) -> String? {
         var points = s.bonus(Item(u.item))
+        if more > 0 { let extra = u.points(more); points = u.compounds == true ? (10_000 + points) * (10_000 + extra) / 10_000 - 10_000 : points + extra }
         guard points > 0, !["awaySeconds", "overclockSeconds"].contains(u.raises) else { return nil }
         if ["partPrices", "researchTime"].contains(u.raises) { return "\(Words.percent(points)) less now" }
         if u.raises != "levels" {

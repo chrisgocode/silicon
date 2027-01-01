@@ -325,17 +325,19 @@ extension ReturnSummary {
         }
         if let c = c.networks, let grown = Words.outposts(was, now, c) { outposts = grown.stages; complete = grown.complete }
         universes = Words.universes(was, now)
-        var bought: [String: String] = [:], starts = 0, jobs = Paid(), thought: String?
+        var bought: [String: String] = [:], starts = 0, jobs = Paid(), gifts = Gifts(), thought: String?
         guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in
             if e.sourceId.hasPrefix("auto.orders."), e.kind == "purchase" { bought[e.targetId] = Digits.plus(bought[e.targetId] ?? "0", e.bought ?? String(e.levels ?? 1)) }
             if e.sourceId.hasPrefix("auto.overclock."), e.kind == "boostStarted" { starts += 1 }
             if e.kind == "taskFinished" { jobs.add(e, rules) }
+            if e.kind == "gift" { gifts.add(e, among: [], rules) }
             if e.kind == "challengeFinished" { thought = e.targetId }
         }
         guard case .complete(let end) = run, end == now else { return } // Another device played on, so this is not what happened.
         // @spec CLI-TIME-024, CLI-TIME-025
         self.jobs = jobs.count == 0 ? nil : jobs.text
+        self.gifts = gifts.count == 0 ? nil : gifts.text // @spec CLI-NEW-003
         challenge = thought.map { "\(rules.catalog.name($0)) is done. You can choose a Breakthrough." }
         self.designs = c.goods.designs.filter { bought[$0.item] != nil }.map(\.item)
         let designs = c.goods.designs.filter { bought[$0.item] != nil }.map(\.name), more = designs.count - 3, upgrades = c.goods.upgrades.reduce(0) { $0 + Digits.whole(bought[$1.item] ?? "0") }

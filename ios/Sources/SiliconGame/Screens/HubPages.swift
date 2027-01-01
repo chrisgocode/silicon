@@ -27,6 +27,7 @@ struct HubRoom: View {
                         Text(system.name).font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
                         // @spec CLI-UNI-022
+                        if system == .jobs, let stamps = hub.jobs.stamps { StampCard(stamps: stamps).padding(.trailing, 8) }
                         if system == .universes, hub.universes.closed == nil { Text(hub.universes.title).font(.pixel(21)).foregroundStyle(Color.faint).lineLimit(1).padding(.trailing, 8).accessibilityIdentifier("universes.title") }
                     }.padding(.horizontal, 4)
                     if system == .outposts {
@@ -45,7 +46,7 @@ struct HubRoom: View {
     }
     @ViewBuilder private func page(_ system: HubSystem, low: Bool) -> some View {
         switch system {
-        case .jobs: JobsView(page: hub.jobs) { await tap($0) }
+        case .jobs: JobsView(page: hub.jobs, low: low) { await tap($0) }
         case .challenge: ChallengeView(page: hub.challenge, name: { item in rows.first { $0.item == item }?.name ?? Words.name(item.rawValue) }) { self.system = .breakthroughs }
         case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
         case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
@@ -207,42 +208,84 @@ private struct Line<End: View>: View {
 
 // @spec CLI-JOB-001, CLI-JOB-002, CLI-JOB-003, CLI-JOB-004, CLI-JOB-007, CLI-JOB-009, CLI-JOB-018
 private struct JobsView: View {
-    let page: JobsPage, tap: (Tap) async -> Bool
+    let page: JobsPage, low: Bool, tap: (Tap) async -> Bool
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     @State private var fresh = FreshKeys(since: -.infinity)
     @State private var touched: (at: Double, offer: JobOffer)?
     @State private var starting = false
     @State private var started = 0
+    /// Whose face of an offer was touched, and whom the player chose for it instead.
+    @State private var asking: JobOffer?
+    @State private var picked: [Item: Item] = [:]
+    /// The jobs of companions get a lower row of their own once the slots fill the first one.
+    private var main: [JobSlot] { apart ? page.slots.filter { !$0.own } : page.slots }
+    private var apart: Bool { page.slots.count > 3 && !size.isAccessibilitySize }
     private static var now: Double { ProcessInfo.processInfo.systemUptime }
     var body: some View {
         if let closed = page.closed { Closed(text: closed) } else {
             VStack(spacing: 8) {
                 (size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
-                    ForEach(page.slots.indices, id: \.self) { slot(page.slots[$0], $0) }
+                    ForEach(main.indices, id: \.self) { slot(main[$0], $0) }
                 }.burst(started, .sea)
-                ForEach(page.offers.indices, id: \.self) { offer(page.offers[$0]) }
+                if apart { HStack(spacing: 8) { ForEach(page.slots.filter(\.own), id: \.item) { own($0) } } }
+                ForEach(page.offers.indices, id: \.self) { offer(page.offers[$0].with(picked[page.offers[$0].item])) }
                 kinds
             }.onChange(of: page.offers.map(\.item)) { fresh.since = Self.now }
+                .window(Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) { if let o = asking { choice(o) } }
         }
     }
+    /// Every companion that could take the job.
+    // @spec CLI-NEW-008
+    private func choice(_ o: JobOffer) -> some View {
+        Framed(escape: { asking = nil }) {
+            VStack(spacing: 10) {
+                Text("Who takes \(o.name)?").font(.pixel(26)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8), count: size.isAccessibilitySize ? 1 : 3), spacing: 8) {
+                    ForEach(o.others, id: \.training.face.item) { one in
+                        let mine = one.training.face.item == (picked[o.item] ?? o.training?.face.item)
+                        Button { picked[o.item] = one.training.face.item; asking = nil } label: {
+                            VStack(spacing: 3) {
+                                Sprite(Art.face(one.training.face.item), 40)
+                                Text(one.training.face.name).font(.pixel(20))
+                                Text(one.training.level.map { "to level \($0)" } ?? " ").font(.pixel(17)).foregroundStyle(Color.sea)
+                            }.lineLimit(1).minimumScaleFactor(0.6).padding(6).frame(maxWidth: .infinity).background(mine ? Color.raised : .deck).border(mine ? Color.ink : .edge, width: 2).contentShape(Rectangle())
+                        }.buttonStyle(Quiet()).accessibilityElement(children: .ignore).accessibilityAddTraits(mine ? [.isButton, .isSelected] : .isButton).accessibilityLabel(one.training.text).accessibilityIdentifier("job.face." + one.training.face.item.rawValue)
+                    }
+                }
+            }
+        } keys: { Button("Close") { asking = nil }.buttonStyle(ArcadeKey(color: .sky, wide: true)).accessibilityIdentifier("back") }
+    }
+    /// The job of a companion beside the slots, in one line.
+    // @spec CLI-NEW-010
+    private func own(_ s: JobSlot) -> some View {
+        HStack(spacing: 6) {
+            if let who = s.trains { Sprite(Art.face(who.item), 24) }
+            VStack(alignment: .leading, spacing: 2) {
+                Ends { Text(s.name ?? "") } end: { Text(span(s.seconds ?? 0)).foregroundStyle(Color.faint) }.font(.pixel(18)).lineLimit(1).minimumScaleFactor(0.6)
+                Meter(share: s.share, color: .sea)
+            }
+        }.padding(.horizontal, 8).padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 40).background(Color.deck).border(Color.edge, width: 2)
+            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(s.spoken).accessibilityIdentifier("job.running." + (s.item?.rawValue ?? ""))
+    }
     @ViewBuilder private func slot(_ s: JobSlot, _ i: Int) -> some View {
+        let height: CGFloat = low && apart ? 84 : 104
         if let item = s.item, let name = s.name {
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) { if let who = s.trains { Sprite(Art.face(who.item), 24) } else { Sprite(Art.work(item.rawValue), 21, tint: .sea) }; Text(name).lineLimit(1).minimumScaleFactor(0.6) }
+                HStack(spacing: 6) { if let who = s.trains { Sprite(Art.face(who.item), 24) } else { Sprite(Art.work(item.rawValue), 21, tint: .sea) }; if let also = s.also { Sprite(Art.face(also.item), 24) }; Text(name).lineLimit(1).minimumScaleFactor(0.6) }
                 Text(fineSpan(s.seconds ?? 0)).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.6)
                 Text("+" + (s.pays ?? "").replacing(" of ", with: " ")).font(.pixel(19)).lineLimit(1).minimumScaleFactor(0.6)
                 Meter(share: s.share, color: .sea)
-            }.padding(8).frame(maxWidth: .infinity, minHeight: 104, alignment: .leading).background(Color.deck).border(Color.sea, width: 2)
+            }.padding(8).frame(maxWidth: .infinity, minHeight: height, alignment: .leading).background(Color.deck).border(Color.sea, width: 2)
                 .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(s.spoken).accessibilityIdentifier("job.running." + item.rawValue)
         } else {
-            Text("Free").foregroundStyle(Color.faint).padding(8).frame(maxWidth: .infinity, minHeight: 104)
+            Text("Free").foregroundStyle(Color.faint).padding(8).frame(maxWidth: .infinity, minHeight: height)
                 .overlay { Rectangle().strokeBorder(Color.edge, style: .init(lineWidth: 2, dash: [6, 4])) }
                 .accessibilityLabel(s.spoken).accessibilityIdentifier("job.slot.\(i + 1)")
         }
     }
     private func offer(_ o: JobOffer) -> some View {
         let cycles = o.pays.hasSuffix(" Cycles")
-        return JobLine(offer: o) {
+        return JobLine(offer: o, face: o.others.count < 2 ? nil : { asking = o }) {
             HStack(spacing: 8) {
                 VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
                     HStack(spacing: 4) {
@@ -256,7 +299,7 @@ private struct JobsView: View {
                     .accessibilityHidden(true)
                 // The word on the key never breaks. What the job pays gives way first.
                 // @spec CLI-JOB-021
-                let next = o.busy && o.training != nil, off = o.next || o.busy && !next
+                let next = o.busy && o.training != nil && !o.next, off = o.next || o.busy && !next
                 Button { start(o) } label: { Text(o.next ? "Up next" : next ? "Do next" : o.busy ? "Busy" : "Start").lineLimit(1).fixedSize() }
                     .buttonStyle(ArcadeKey(color: .sea, filled: !next) { press(o, $0) })
                     .disabled(off).accessibilityLabel((o.next ? "Up next. " : next ? "Do next: " : o.busy ? "Busy. " : "Start ") + o.spoken).accessibilityIdentifier("job.start." + o.item.rawValue)
@@ -293,16 +336,29 @@ private struct JobsView: View {
     }
 }
 
+/// As many marks as jobs belong to one round.
+// @spec CLI-NEW-007
+private struct StampCard: View {
+    let stamps: Stamps
+    var body: some View {
+        HStack(spacing: 5) {
+            if stamps.next { Text("Next job pays double").font(.pixel(19)).foregroundStyle(Color.gold).lineLimit(1).minimumScaleFactor(0.6) }
+            ForEach(0..<stamps.of, id: \.self) { i in Rectangle().fill(i < stamps.filled ? Color.gold : .shade).frame(width: 12, height: 12).border(i == stamps.of - 1 ? Color.gold : .dull, width: 2) }
+        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(stamps.spoken).accessibilityIdentifier("jobs.stamps")
+    }
+}
 /// What an offer is, how long it takes and whom it trains.
 // @spec CLI-JOB-020
 private struct JobLine<End: View>: View {
     let offer: JobOffer
+    /// Lets the player choose another companion.
+    var face: (() -> Void)? = nil
     @ViewBuilder let end: End
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     var body: some View {
         if let t = offer.training {
             (size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))) {
-                Sprite(Art.face(t.face.item), 40).overlay(alignment: .bottom) {
+                portrait(t).overlay(alignment: .bottom) {
                     // Below the face, in the room that the row already has.
                     // @spec CLI-JOB-024
                     if let there = offer.pushes { HStack(spacing: 1) { Sprite("fast", 14, tint: .sea); Sprite(Art.place(there.item, small: true), 14) }.fixedSize().offset(y: 18) }
@@ -310,7 +366,7 @@ private struct JobLine<End: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(offer.name).font(.pixel(24)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.6)
                     Text(span(offer.seconds) + " at most").font(.pixel(18)).foregroundStyle(Color.faint).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
-                    Text(t.text).font(.pixel(18)).foregroundStyle(t.level == nil ? Color.faint : .sea).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
+                    Text(t.text + (offer.also.map { t.level == nil ? " and \($0.name)" : ", also \($0.name)" } ?? "")).font(.pixel(18)).foregroundStyle(t.level == nil ? Color.faint : .sea).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Color.shade; Color.sea.frame(width: g.size.width * t.after); Color.dull.frame(width: g.size.width * t.before)
@@ -320,6 +376,11 @@ private struct JobLine<End: View>: View {
                 end
             }
         } else { Line(art: Art.work(offer.item.rawValue), hue: .sea, name: offer.name, about: span(offer.seconds) + " at most") { end } }
+    }
+    // @spec CLI-NEW-008
+    @ViewBuilder private func portrait(_ t: Training) -> some View {
+        if let face { Button(action: face) { Sprite(Art.face(t.face.item), 36).frame(width: 44, height: 44).background(Color.deck).border(Color.sea, width: 2) }.buttonStyle(Quiet()).accessibilityLabel("\(t.face.name) takes \(offer.name). Choose somebody else").accessibilityIdentifier("job.pick." + offer.item.rawValue) }
+        else { Sprite(Art.face(t.face.item), 40) }
     }
 }
 

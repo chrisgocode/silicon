@@ -42,13 +42,20 @@ struct OutpostsView: View {
         VStack(spacing: 8) {
             if large { ForEach(page.places, id: \.item) { p in row(p) } } else {
                 // Larger where there is room. A row of a small phone still leaves 44 points around every place.
-                let tall = max(196, height - cardHeight - 8), k = min(1.35, max(1, tall / 200))
+                let tall = max(page.home.isEmpty ? 196 : 176, height - cardHeight - 8 - (page.home.isEmpty ? 0 : 28 * max(1, grown / 100))), k = min(1.35, max(1, tall / 200))
                 GeometryReader { g in
                     ZStack {
                         Sky(page: page, k: k).accessibilityHidden(true)
                         ForEach(page.places.indices, id: \.self) { i in spot(page.places[i], k).position(Route.at(i, g.size, k)) }
                     }
                 }.frame(height: tall).background(Color(hex: 0x0b0a1c)).border(Color.edge, width: 2)
+            }
+            // @spec CLI-NEW-012
+            if !page.home.isEmpty {
+                HStack(spacing: 4) {
+                    Text("At home"); ForEach(page.home, id: \.item) { Sprite(Art.face($0.item, small: true), 16) }; Spacer(minLength: 4); Text("\(page.share) each").foregroundStyle(Color.faint)
+                }.font(.pixel(18)).lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 20).padding(.horizontal, 4)
+                    .accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel("At home: \(Words.list(page.home.map(\.name))). Each gives \(page.share) of what a leader gives.").accessibilityIdentifier("outposts.home")
             }
             if let place { detail(place).burst(sent, .gold) }
         }

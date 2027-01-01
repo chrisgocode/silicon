@@ -16,6 +16,8 @@ public struct HubGoal: Sendable, Equatable { public var name: String, threshold:
 public struct JobSlot: Sendable, Equatable { public var spoken: String, item: Item? = nil, name: String? = nil, seconds: Int? = nil, pays: String? = nil, share = 0.0
     /// Whom it trains. `own` is on for the job that a companion does beside the slots.
     public var trains: Face? = nil, own = false
+    /// Who learns along, from rule 10 on.
+    public var also: Face? = nil
 }
 /// A companion by its ID and name.
 public struct Face: Sendable, Equatable { public var item: Item, name: String }
@@ -27,10 +29,17 @@ public struct JobOffer: Sendable, Equatable { public var item: Item, name: Strin
     public var training: Training? = nil, next = false
     /// The place whose outpost it would push ahead, from rule 8 on.
     public var pushes: Face? = nil
+    /// From rule 10 on: who learns along, and with the skill for it every companion that could take the job.
+    public var also: Face? = nil, others: [Taker] = []
 }
+/// One companion that could take a job, with what the offer would show then.
+public struct Taker: Sendable, Equatable { public var training: Training, pushes: Face?, also: Face? }
 public struct JobKind: Sendable, Equatable { public var item: Item, name: String, done: Int, spoken: String }
 /// `closed` says on every page in one sentence what the system does and what opens it, while it is closed.
-public struct JobsPage: Sendable, Equatable { public var closed: String? = nil, slots: [JobSlot] = [], offers: [JobOffer] = [], kinds: [JobKind] = [] }
+public struct JobsPage: Sendable, Equatable { public var closed: String? = nil, slots: [JobSlot] = [], offers: [JobOffer] = [], kinds: [JobKind] = []
+    /// From rule 10 on, with the skill for it.
+    public var stamps: Stamps? = nil
+}
 public struct ChallengePage: Sendable, Equatable { public var closed: String? = nil, name = "", share = 0.0, seconds: Int? = nil, done = false
     /// What speeds it up, and the Breakthroughs it leads to.
     public var faster: [String] = [], leads: [Item] = []
@@ -45,7 +54,10 @@ public struct Seat: Sendable, Equatable { public var face: Face, level: Int? = n
 /// The two of a pair, or one without a partner. `joined` is on once a result is chosen, and `open` while both are here and none is.
 public struct Column: Sendable, Equatable { public var top: Seat, bottom: Seat? = nil, joined = false, open = false }
 /// One result of a pair. `cost` is there while it can be chosen, and 0 for a free exchange.
-public struct PairResult: Sendable, Equatable { public var item: Item, name: String, about: String, cost: Int? = nil, payable = false, chosen = false, changes: [Change] = [], question = "", spoken: String }
+public struct PairResult: Sendable, Equatable { public var item: Item, name: String, about: String, cost: Int? = nil, payable = false, chosen = false, changes: [Change] = [], question = "", spoken: String
+    /// Whether it helps although it was not chosen.
+    public var half = false
+}
 /// The card of one companion that is here.
 public struct CompanionCard: Sendable, Equatable { public var face: Face, level: Int, share: Double, about: String, value: String, line: String, partner: Face? = nil, results: [PairResult] = [], spoken: String }
 public struct CompanionsPage: Sendable, Equatable { public var closed: String? = nil, columns: [Column] = [], cards: [CompanionCard] = []

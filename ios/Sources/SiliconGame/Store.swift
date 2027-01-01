@@ -84,7 +84,7 @@ actor Store {
     /// The step reached last while the app is open, with the Insights of all that were reached with it.
     private var step: String?, stepTick = 0
     /// Finished jobs and a Challenge that no message has told yet, and the message that stands now with the second it appeared.
-    private var paid = Paid(), finished = Finished(), thought: String?, short: (notice: Notice, tick: Int)?
+    private var paid = Paid(), finished = Finished(), gifts = Gifts(), thought: String?, short: (notice: Notice, tick: Int)?
 
     // MARK: Opening
 
@@ -311,6 +311,8 @@ actor Store {
         case .complete(let next):
             do { try commit(settling: n) { r in r.told = told(next); r.ending = ending(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { if !editor { unsaved = move }; return .notSaved }
             announce(from: was, done)
+            // @spec CLI-NEW-005
+            if move.kind == "placeOrder", let c = rules.catalog.goods, let text = Words.ordered(done.filter { $0.sourceId == e.eventId }, c) { short = (.extras(text), next.tick) }
             unsaved = nil
             return .saved
         }
@@ -347,7 +349,9 @@ actor Store {
         for e in done {
             if e.kind == "taskFinished" { paid.add(e, rules); if now.tasks.labSeconds > 0, e.labSeconds != nil { paid.kept = true } } // @spec CLI-JOB-019
             if e.kind == "companionLevel" { paid.rise(e, rules) }
-            if e.kind == "insights" { paid.insights += e.insights ?? 0 }
+            // @spec CLI-NEW-015
+            if e.kind == "insights" { if ["universe", "star"].contains(e.targetId) { finished.insights += e.insights ?? 0 } else { paid.insights += e.insights ?? 0 } }
+            if e.kind == "gift" { gifts.add(e, among: done, rules) } // @spec CLI-NEW-003
             if e.kind == "challengeFinished" { thought = "\(rules.catalog.name(e.targetId)): Breakthrough ready" }
             if e.kind == "universeFinished" || e.kind == "starFilled", let c = rules.catalog.networks { finished.add(e, c, star: was.universes.full) }
         }
@@ -358,8 +362,9 @@ actor Store {
     // @spec CLI-JOB-008, CLI-JOB-016, CLI-JOB-017
     private func tell(_ state: MachineState) {
         if let (_, tick) = short, state.tick >= tick + 30 { short = nil }
-        guard thought != nil || paid.count > 0 || finished.message != nil, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
-        if let thought { short = (.challengeFinished(thought), state.tick); self.thought = nil } else if let done = finished.message { short = (.universesFinished(done), state.tick); finished = Finished() } else { short = (.jobsFinished(paid.message), state.tick); paid = Paid() }
+        guard thought != nil || paid.count > 0 || gifts.count > 0 || finished.message != nil, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
+        if let thought { short = (.challengeFinished(thought), state.tick); self.thought = nil } else if let done = finished.message { short = (.universesFinished(done), state.tick); finished = Finished() }
+        else if paid.count > 0 { short = (.jobsFinished(paid.message), state.tick); paid = Paid() } else { short = (.extras(gifts.message), state.tick); gifts = Gifts() }
     }
     /// The player looked at the open choice, so it no longer comes before other things.
     // @spec CLI-HUB-014
@@ -397,7 +402,8 @@ actor Store {
             // A machine that came from rule 3 moved with its goal, so the higher number is not a longer way. Entering fixed prices brings the next step at once.
             let from = self.rules.catalog.ruleVersion, further = from == 3 && rules.catalog.ruleVersion > 3 || !rules.catalog.risingPrices ? nil : rules.catalog.further(next, than: self.rules.catalog)?.feature
             return .init(stages: new, before: try self.rules.rate(old), after: try rules.rate(next), plan: old.repeatCeiling != nil || old.plan != nil, further: further,
-                insights: next.insights > 0 ? next.insights : nil, from: from, factor: try rules.growth(old),
+                insights: rules.catalog.ruleVersion > 9 && from > 3 ? next.insights - old.insights : next.insights > 0 ? next.insights : nil, from: from, // @spec CAT-MIG-047
+                factor: try rules.growth(old),
                 branches: rules.catalog.networks == nil ? nil : opened(from < 5 ? nil : old, next, rules), stronger: self.rules.catalog.growth.flatMap { a in rules.catalog.growth.map { Words.stronger(a, old, $0, next) } },
                 arrived: next.companions.isEmpty ? nil : next.companions.map(\.item))
         }

@@ -107,7 +107,7 @@ struct CompanionsView: View {
             Sprite(Art.face(c.face.item), 24); Sprite(Art.face(partner.item), 24)
             Text(c.results.contains { $0.chosen } ? "With " + partner.name : "With " + partner.name + ", choose one").font(.pixel(20)).foregroundStyle(Color.faint).lineLimit(large ? nil : 1).minimumScaleFactor(0.6)
         }.accessibilityElement(children: .combine)
-        ForEach(c.results.filter { r in r.chosen || r.cost != nil }, id: \.item) { r in
+        ForEach(c.results.filter { r in r.chosen || r.half || r.cost != nil }, id: \.item) { r in
             (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))) {
                 Sprite(Art.work(r.item.rawValue), 24, tint: r.chosen ? .sea : .ink)
                 VStack(alignment: .leading, spacing: 1) {

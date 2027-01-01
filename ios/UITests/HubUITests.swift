@@ -271,15 +271,69 @@ import XCTest
             for other in app.buttons.allElementsBoundByIndex where other.exists && !["picture", "picture.screen"].contains(other.identifier) { XCTAssertFalse(other.frame.insetBy(dx: 1, dy: 1).intersects(screen), "\(tab): \(other.identifier) covers the screen") }
         }
     }
-    // @spec CLI-TREE-032, CLI-TREE-024, CLI-TREE-025
-    func testEveryCardStandsWholeBelowTheBoard() {
-        let app = scenario("hub.skills"); app.go("tab.skills"); assertWhole("tree.board", in: app)
-        let initial = app.element("insights").label, skills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'skill.' AND identifier != 'skill.detail'")).allElementsBoundByIndex.map(\.identifier)
-        XCTAssertEqual(skills.count, 36)
-        for id in skills { app.go(id); assertWhole("skill.detail", in: app); XCTAssertGreaterThanOrEqual(app.element("skill.detail").frame.minY, app.element("tree.board").frame.maxY - 1, id) }
-        app.go("skill.priority"); app.says("skill.detail", "3 skills", "59 Insights"); app.go("skill.toward")
-        XCTAssertTrue(app.element("skill.lanes").isSelected); XCTAssertEqual(app.element("insights").label, initial)
-        app.absent("learned.lanes")
+}
+
+// `hub.skills` stands in Edge Network with 200 Insights and nothing learned, `hub.tree.mid` in Planetary Network with the first new skills, and `hub.tree.late` at the ending with two crowns.
+@MainActor final class TreeJourneyTests: XCTestCase {
+    private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+    private func skills(_ app: XCUIApplication) -> [String] { app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'skill.' AND NOT identifier IN {'skill.detail', 'skill.toward', 'skill.next', 'skill.settings'}")).allElementsBoundByIndex.map(\.identifier) }
+    private func middle(_ id: String, _ app: XCUIApplication) -> CGPoint { let f = app.element(id).frame; return CGPoint(x: f.midX, y: f.midY) }
+    // @spec CLI-TREE-033, CLI-TREE-043, CLI-TREE-051, CLI-TREE-052
+    func testTheWholeTreeStandsAboveOneCard() {
+        let app = scenario("hub.skills"); app.go("tab.skills"); assertWhole("tree.board", in: app); assertWhole("tree.zoom", in: app); app.says("tree.learned", "0 skills"); picture("tree start")
+        let all = skills(app), board = app.element("tree.board").frame, card = app.element("skill.detail").frame, balance = app.element("insights").label
+        XCTAssertEqual(all.count, 90); XCTAssertGreaterThanOrEqual(card.minY, board.maxY - 1)
+        for id in stride(from: 0, to: 90, by: 4).map({ all[$0] }) {
+            XCTAssertTrue(board.insetBy(dx: 8, dy: 8).contains(middle(id, app)), id); app.go(id)
+            XCTAssertTrue(app.element(id).isSelected, id); XCTAssertEqual(app.element("skill.detail").frame, card, id); assertWhole("skill.detail", in: app)
+        }
+        XCTAssertEqual(app.element("insights").label, balance); XCTAssertEqual(app.element("tree.board").frame, board)
+    }
+    // @spec CLI-TREE-044, CLI-TREE-045, CLI-TREE-046
+    func testTheWayToAFarSkillBeginsWithOneThatCanBeLearned() {
+        let app = scenario("hub.skills"); app.go("tab.skills", "skill.priority"); app.says("skill.detail", "3 skills", "59 Insights"); picture("tree way")
+        let balance = app.element("insights").label
+        app.go("skill.toward"); XCTAssertTrue(app.element("skill.lanes").isSelected); XCTAssertEqual(app.element("insights").label, balance); app.absent("skill.next")
+        app.go("learn.lanes"); app.show("skill.next"); app.says("tree.learned", "1 skill"); app.go("skill.next"); XCTAssertFalse(app.element("skill.lanes").isSelected)
+        app.go("tab.lab", "tab.skills"); XCTAssertFalse(app.element("skill.lanes").isSelected, "the selection stays")
+    }
+    // @spec CLI-TREE-038, CLI-TREE-039, CLI-TREE-040, CLI-TREE-041, CLI-TREE-042
+    func testTheBoardGrowsAndStaysInPlace() {
+        let app = scenario("hub.tree.mid"); app.go("tab.skills"); picture("tree mid")
+        func wide() -> CGFloat { let a = middle("skill.dense", app), b = middle("skill.wide", app); return hypot(a.x - b.x, a.y - b.y) }
+        let whole = wide(), board = app.element("tree.board").frame
+        app.go("tree.zoom"); app.says("tree.zoom", "Whole tree"); RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4)); picture("tree large"); XCTAssertEqual(wide() / whole, 2 / min(1, whole / 40), accuracy: 0.15)
+        XCTAssertEqual(app.element("tree.board").frame, board)
+        let chosen = app.element("skill.detail").label, before = middle("skill.dense", app), edge = app.element("tree.board")
+        edge.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: edge.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)))
+        XCTAssertNotEqual(middle("skill.dense", app).x, before.x, accuracy: 5); XCTAssertEqual(app.element("skill.detail").label, chosen, "a finger that drags selects nothing")
+        app.go("tree.zoom"); app.says("tree.zoom", "Zoom in"); RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4)); XCTAssertEqual(wide(), whole, accuracy: 1)
+        edge.pinch(withScale: 1.8, velocity: 2); app.says("tree.zoom", "Whole tree"); XCTAssertGreaterThan(wide(), whole * 1.3)
+        edge.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap(); app.says("tree.zoom", "Zoom in")
+    }
+    // @spec CLI-TREE-047, CLI-TREE-036
+    func testACrownCanBeLearnedAgain() {
+        let app = scenario("hub.tree.late"); app.go("tab.skills", "skill.perfectChip"); app.says("skill.detail", "Level 1", "1,250"); picture("tree late")
+        app.go("learn.perfectChip"); app.says("skill.detail", "Level 2", "1,560"); app.disabled("learn.perfectChip")
+        app.go("skill.deepThought"); app.says("skill.detail", "Level 3", "27"); app.go("skill.scaling"); app.says("skill.detail", "You chose Twin machine"); picture("tree crown")
+    }
+    /// Every page that the far skills change, with all of them learned.
+    // @spec CLI-NEW-001, CLI-NEW-002, CLI-NEW-005, CLI-NEW-006, CLI-NEW-007, CLI-NEW-008, CLI-NEW-010, CLI-NEW-012, CLI-NEW-013
+    func testTheFarSkillsFitTheirPages() {
+        let app = scenario("hub.tree.late"); app.go("tab.build"); app.show("order.now", "free.clock"); for id in ["order.now", "overclock"] { XCTAssertFalse(app.element(id).frame.insetBy(dx: 1, dy: 1).intersects(app.element("picture.screen").frame), id) }; picture("far build")
+        app.go("overclock", "order.now"); picture("far order")
+        app.go("tab.lab"); for i in 1...3 { assertWhole("slot.\(i)", in: app) }; picture("far lab")
+        app.go("tab.hub", "hub.tile.jobs"); app.show("jobs.stamps"); for i in 1...3 { assertWhole("job.slot.\(i)", in: app) }; picture("far jobs")
+        let pick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'job.pick.'")).firstMatch, offer = pick.identifier.replacingOccurrences(of: "job.pick.", with: "")
+        pick.tap(); app.show("job.face.echo"); picture("far faces"); app.go("job.face.echo"); XCTAssertTrue(app.element("job.start." + offer).label.contains("Echo"))
+        app.go("job.start." + offer); app.show("job.running." + offer); picture("far job")
+        app.go("hub.back", "hub.tile.outposts"); assertWhole("outposts.home", in: app); assertWhole("outpost.card", in: app); picture("far outposts")
+        app.go("hub.back", "hub.tile.companions"); picture("far companions")
+        app.go("hub.back", "hub.tile.universes"); assertWhole("universe.card", in: app); picture("far universes")
+    }
+    // @spec CLI-TREE-050
+    func testLargeTextBringsTheList() {
+        let app = scenario("hub.tree.mid", largestText); app.go("tab.skills"); app.absent("tree.board", "tree.zoom"); app.go("branch.outposts"); app.go("branch.companions", "skill.duet"); app.says("skill.detail", "Chorus"); picture("tree list")
     }
 }
 

@@ -50,7 +50,7 @@ struct Laboratory: View {
     /// One tile for each slot, busy or free, so a level that starts or ends moves nothing.
     // @spec CLI-LAB-002, CLI-LAB-009, CLI-LAY-019
     private var slots: some View {
-        LazyVGrid(columns: columns(min(2, max(1, p.labs, p.running.count))), spacing: 8) {
+        LazyVGrid(columns: columns(min(3, max(1, p.labs, p.running.count))), spacing: 8) {
             ForEach(0..<(p.running.count + free), id: \.self) { i in
                 if i < p.running.count {
                     let job = p.running[i]

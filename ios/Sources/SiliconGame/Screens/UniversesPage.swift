@@ -23,7 +23,8 @@ struct UniversesView: View {
     private static var now: Double { Date.now.timeIntervalSinceReferenceDate }
     private var large: Bool { size.isAccessibilitySize }
     private var scale: CGFloat { max(1, grown / 100) }
-    private var cardHeight: CGFloat { 20 + 168 * scale }
+    // @spec CLI-NEW-013
+    private var cardHeight: CGFloat { 20 + (page.places > 2 ? 216 : 168) * scale }
     private var pair: [Item] { picked ?? page.next?.laws ?? [] }
     private var row: UniverseRow? { page.rows.first { $0.number == shown } ?? page.nearest }
     var body: some View {
@@ -34,7 +35,7 @@ struct UniversesView: View {
             GeometryReader { area in
                 ScrollView {
                     VStack(spacing: 8) {
-                        if large { ForEach(page.points, id: \.item) { p in line(p) } } else { star(max(196, area.size.height - 24 - cardHeight)) }
+                        if large { ForEach(page.points, id: \.item) { p in line(p) } } else { star(max(page.places > 2 ? 148 : 196, area.size.height - 24 - cardHeight)) }
                         card.burst(cheers, .gold)
                     }.page()
                 }.scrollBounceBehavior(.basedOnSize)

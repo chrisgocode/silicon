@@ -45,6 +45,8 @@ public struct UniversesPage: Sendable, Equatable {
     public var closed: String? = nil, star = 1, lit = 0, points: [LawPoint] = [], lines: [StarLine] = [], rows: [UniverseRow] = [], next: NextUniverse? = nil
     /// Whether one ever began, how many are complete, and the stage that opens one more place.
     public var begun = false, done = 0, more: String? = nil
+    /// How many can run at once.
+    public var places = 1
     public var full: FullStar? = nil
     /// The complete lines by their places in `lines`, in the order in which they were lit.
     public var late: [Int] = []
@@ -89,6 +91,7 @@ extension Desk {
         // The first one begins with the second after its choice.
         var page = UniversesPage(begun: mine.begun > 0 || mine.next != nil, done: mine.done, land: mine.heart.map { Item($0) })
         guard now.places > 0 else { page.closed = "Universes are small worlds that grow with your Operations. The first one opens with \(Words.name(first))."; return page }
+        page.places = now.places
         let hearts = mine.laws.reduce(0) { $0 + $1.hearts }, waits = mine.full > hearts, shown = waits ? nil : mine.stars.min { $0.star < $1.star }
         page.star = waits ? hearts + 1 : shown?.star ?? mine.full + 1
         let open = rules.laws.map { law in law.from.map { from in ladder.firstIndex { "\($0.stage).\($0.number)" == from }.map { $0 < s.steps } ?? false } ?? true }
@@ -174,13 +177,15 @@ extension Brief {
 }
 /// Universes that were completed while the app is open and that no message has told yet.
 struct Finished: Equatable {
-    var count = 0, name = "", factor = 0, star: Int? = nil, full = 0
+    var count = 0, name = "", factor = 0, star: Int? = nil, full = 0, insights = 0
     mutating func add(_ e: Rules.Effect, _ c: NetworksCatalog, star now: Int) {
         guard let rules = c.universes else { return }
         if e.kind == "starFilled" { star = e.level; full = rules.gains.full } else { count += 1; name = (e.laws ?? []).map { id in rules.laws.first { $0.item == id }?.name ?? Words.name(id) }.joined(separator: " + "); factor = now > 0 ? rules.gains.later : rules.gains.first }
     }
-    // @spec CLI-UNI-024
-    var message: String? { star.map { "Star \($0) is full · Production ×\(full)" } ?? (count == 0 ? nil : count == 1 ? "\(name) complete · Production ×\(factor)" : "\(count) universes complete") }
+    // @spec CLI-UNI-024, CLI-NEW-015
+    var message: String? {
+        (star.map { "Star \($0) is full · Production ×\(full)" } ?? (count == 0 ? nil : count == 1 ? "\(name) complete · Production ×\(factor)" : "\(count) universes complete")).map { $0 + (insights == 0 ? "" : " · " + Words.insights(insights)) }
+    }
 }
 /// Which universe stands in which row while the page is open. One that ends keeps its row for a moment, and the next one follows in the same place.
 // @spec CLI-UNI-018

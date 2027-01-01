@@ -161,7 +161,7 @@ private struct Console: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     stageBar
-                    scene.overlay(alignment: .top) { card }.overlay(alignment: .bottomLeading) { quickBoost }.overlay(alignment: .bottomTrailing) { clock }
+                    scene.overlay(alignment: .top) { card }.overlay(alignment: .bottomLeading) { quickBoost }.overlay(alignment: .bottomTrailing) { HStack(alignment: .bottom, spacing: 0) { orderNow.padding(.vertical, 8).padding(.trailing, lastAbsence == nil ? 8 : 0); clock } }
                 }.frame(height: size.height / 2)
                 task.padding(.top, 8).overlay(alignment: .top) { Color.edge.frame(height: 2) }
             }.frame(maxWidth: 580)
@@ -455,6 +455,7 @@ private struct Console: View {
                 // Drawn dark on gold and light on the flat key.
                 Sprite("bolt").colorMultiply(available ? .shade : .white)
                 Text("OVERCLOCK " + o.brief).font(.pixel(26)); Spacer(minLength: 10)
+                flames(o)
                 Text(o.active ? span(o.seconds) + " left" : o.ready ? span(o.lasts) : "Ready in " + span(o.seconds))
             }.lineLimit(1).minimumScaleFactor(0.5).frame(minHeight: 44)
         }.buttonStyle(ArcadeKey(color: o.active ? .sea : .gold, filled: available, wide: true, lit: o.active))
@@ -486,9 +487,23 @@ private struct Console: View {
             HStack(spacing: 4) {
                 Sprite("bolt", 21).colorMultiply(available ? .shade : .white)
                 Text(available ? o.brief : span(o.seconds))
+                flames(o)
             }.lineLimit(1)
         }.buttonStyle(ArcadeKey(color: o.active ? .sea : .gold, filled: available, lit: o.active)).disabled(!available).padding(8)
             .accessibilityIdentifier("overclock").accessibilityLabel(p.spoken["overclock"] ?? o.text)
+    }
+    /// Three small flames that light up while Overclock burns on.
+    // @spec CLI-NEW-004
+    @ViewBuilder private func flames(_ o: Overclock) -> some View {
+        if o.active, let lit = o.flames { HStack(spacing: 1) { ForEach(0..<3, id: \.self) { Sprite("fire", 14).saturation($0 < lit ? 1 : 0).opacity($0 < lit ? 1 : 0.35) } }.accessibilityHidden(true) }
+    }
+    /// An order at once. It stands on the picture, opposite Overclock.
+    // @spec CLI-NEW-005
+    @ViewBuilder var orderNow: some View {
+        if let order = p.order {
+            Button { tap(.order) } label: { Text("Buy for me").lineLimit(1) }
+                .buttonStyle(ArcadeKey(color: .sea, filled: order.ready)).disabled(!order.ready).accessibilityLabel(order.spoken).accessibilityIdentifier("order.now")
+        }
     }
     @ViewBuilder func destination(_ page: Page) -> some View {
         switch page {
@@ -589,7 +604,7 @@ extension Notice {
         case .rulesChanged: "Rules updated · See log"
         case .connectToRestoreAwayTime: "Connect to restore time away"
         case .cannotSync: "This save can’t sync"
-        case .stepReached(let text), .jobsFinished(let text), .challengeFinished(let text), .universesFinished(let text): text
+        case .stepReached(let text), .jobsFinished(let text), .challengeFinished(let text), .universesFinished(let text), .extras(let text): text
         case .updateRequired: "Update to sync"
         }
     }
@@ -604,7 +619,7 @@ struct NoticeRow: View {
             case .rulesChanged(let what): text("Rules updated", what.joined(separator: "\n"))
             case .connectToRestoreAwayTime: text("Time away is missing", "The clock moved back. Connect once to get it.")
             case .cannotSync: text("This save can’t sync", "You can keep playing it here.")
-            case .stepReached(let what), .jobsFinished(let what), .challengeFinished(let what), .universesFinished(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
+            case .stepReached(let what), .jobsFinished(let what), .challengeFinished(let what), .universesFinished(let what), .extras(let what): Text(what).font(.pixel(24)).accessibilityLabel(Words.aloud(what)) // @spec CLI-UI-100
             case .updateRequired: text("Update to sync", "You can keep playing until then.")
             }
         }

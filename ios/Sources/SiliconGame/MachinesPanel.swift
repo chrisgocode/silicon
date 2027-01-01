@@ -123,7 +123,7 @@ extension Card {
             self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
         }
         if kind == .stages { prices = c.risingPrices ? "Prices and your Cycles grew together." : "Prices stay the same." }
-        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place; universes = new.universes }
+        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place; universes = new.universes; spend = kind == .newRules && new.pays && insights ?? 0 > 0 }
     }
 }
 /// What stages of rule 5 open besides parts and projects, with the page each of them leads to.
@@ -131,9 +131,12 @@ extension Card {
 private struct News {
     var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, place: String?, universes: [String] = [], lines: [String] = []
     private let next: String?, fixed: Bool, more: Bool
+    /// Whether the move itself paid Insights.
+    // @spec CAT-MIG-047
+    let pays: Bool
     init(_ told: Record.Told, _ c: NetworksCatalog, _ limit: Int?) {
         let new = { told.stages.contains($0) }
-        fixed = c.ruleVersion > 5; more = fixed && told.from ?? 0 < 6
+        pays = c.ruleVersion > 9 && told.from ?? 0 > 3; fixed = c.ruleVersion > 5; more = fixed && told.from ?? 0 < 6
         let from = told.from ?? 0, first = from < 5 ? "dataCenter" : from < 7 ? "artificialIntelligence" : from < 8 ? "orbitalComputer" : "galacticIntelligence", at = c.stages.firstIndex { $0.feature == first }
         next = at.flatMap { $0 > 0 && (from < 5 || c.companions != nil && from < 7 || c.outposts != nil && from < 8 || c.universes != nil) ? "\(Words.name(first)) comes next, after \(Words.name(c.stages[$0 - 1].feature))." : nil }
         if c.parts.contains(where: { $0.item == "link" && $0.from.map(new) == true }) { lines.append("Links are a new part. They raise production too.") }
@@ -161,7 +164,7 @@ private struct News {
         if more { all.append("A new stage no longer raises prices, and you received many more parts.") }
         if names.isEmpty { if let next { all.append(next) } }
         else { all += ["You reached \(Words.list(names))." + (fixed ? "" : " " + grew)] + lines }
-        if tree.isEmpty, let paid = told.insights, paid > 0 { all.append("You have \(Words.insights(paid)).") }
+        if tree.isEmpty, let paid = told.insights, paid > 0 { all.append(pays ? "The skill tree is much larger, and what you had already finished paid you \(Words.insights(paid))." : "You have \(Words.insights(paid)).") }
         if let better = told.stronger, !better.isEmpty { all.append("\(Words.list(better)) became stronger.") }
         return all.joined(separator: " ") + " Nothing was taken away." + larger + tree + further
     }

@@ -176,6 +176,8 @@ struct Workbench: View {
             if group != .designs {
                 HStack(spacing: 6) {
                     Text("Lv " + (u.owned?.short ?? String(u.level))).font(.pixel(18)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.sky).accessibilityIdentifier("owned."+id)
+                    // @spec CLI-NEW-002
+                    if u.more > 0 { Text("+\(u.more)").font(.pixel(18)).foregroundStyle(Color.sea).accessibilityHidden(true).accessibilityIdentifier("free."+id) }
                     if let d = u.doubles { Meter(share: d.share, color: .sky); Text("×2").font(.pixel(18)).foregroundStyle(Color.faint).accessibilityHidden(true) }
                 }
             }
@@ -218,12 +220,12 @@ struct Workbench: View {
             }
         } label: {
             Group {
-                if let price = u.price, !installed { PriceTag(price: price, wait: panel.wait(for: price), count: u.count.map { Amount($0).short } ?? String(u.levels)) }
+                if let price = u.price, !installed { PriceTag(price: price, wait: panel.wait(for: price), count: (u.brings ?? u.count).map { Amount($0).short } ?? String(u.levels)) }
                 else { Text(installed ? "Installed" : "Max") }
             }.frame(minHeight: 36)
         }.buttonStyle(ArcadeKey(wide:true,onPress:{ pressed = $0 ? u : nil }))
             .disabled(installed || pending.contains(u.item) || !u.available)
-            .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \(u.count.map(Words.grouped) ?? String(u.levels)) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
+            .accessibilityIdentifier((installed ? "installed." : "buy.")+id).accessibilityLabel(installed ? "Installed" : u.price.map { "Buy \((u.brings ?? u.count).map(Words.grouped) ?? String(u.levels)) × \(u.name.isEmpty ? Words.name(id) : u.name) for \($0.spoken) Cycles" } ?? "Highest level")
             .accessibilityValue(installed || u.available || u.price == nil ? "" : PriceTag.spoken(panel.wait(for: u.price)))
     }
     /// What an entry does, without repeating what its tile says about the price.

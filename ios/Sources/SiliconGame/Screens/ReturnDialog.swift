@@ -39,6 +39,7 @@ struct ReturnDialog<Links: View>: View {
             // Designs follow as keys that lead to them.
             ForEach(summary.orders.filter { !$0.hasPrefix("Built ") }, id: \.self) { order in detail("bot", order, .sea) }
             if let boosts = summary.overclocks { detail("bolt", boosts, .gold) }
+            if let gifts = summary.gifts { detail("coin", gifts, .sea) }
         }.padding(.vertical, 8).accessibilityElement(children: .combine)
             .accessibilityIdentifier("return.summary").accessibilityFocused($focused)
     }

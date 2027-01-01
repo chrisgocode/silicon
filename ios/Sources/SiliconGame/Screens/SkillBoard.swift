@@ -61,7 +61,7 @@ struct WholeTree<Card: View, Goal: View>: View {
         return MapCanvas(map: map, view: view, selected: selected, way: way, pop: pop.map { ($0.item, swell) })
             .frame(width: size.width, height: size.height).background(Color.closed).clipped().contentShape(Rectangle())
             .gesture(finger.simultaneously(with: fingers))
-            .onChange(of: touching) { _, now in if !now { held = nil; pinched = nil; moved = false } }
+            .onChange(of: touching) { _, _ in held = nil; pinched = nil; moved = false } // At the start too, because a pinch may report once more after the last finger has left.
             .focusable().focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
                 let way = switch press.key { case .leftArrow: (-1.0, 0.0); case .rightArrow: (1.0, 0.0); case .upArrow: (0.0, -1.0); default: (0.0, 1.0) }
@@ -84,7 +84,7 @@ struct WholeTree<Card: View, Goal: View>: View {
             .onEnded { g in
                 defer { held = nil; pinched = nil; moved = false }
                 guard !moved, pinched == nil else { return }
-                tap(g.location)
+                tap(g.location, at: g.time)
             }
     }
     // @spec CLI-TREE-038
@@ -94,12 +94,12 @@ struct WholeTree<Card: View, Goal: View>: View {
             if let pinched { view = pinched.zoomed(to: pinched.zoom * g.magnification, around: Point(x: g.startLocation.x, y: g.startLocation.y)) }
         }
     }
-    private func tap(_ place: CGPoint) {
+    private func tap(_ place: CGPoint, at time: Date) {
         let p = view.tree(Point(x: place.x, y: place.y))
-        if let last = lastTap, Date().timeIntervalSince(last.at) < 0.3, hypot(last.place.x - place.x, last.place.y - place.y) < 24 {
+        if let last = lastTap, time.timeIntervalSince(last.at) < 0.35, hypot(last.place.x - place.x, last.place.y - place.y) < 24 {
             lastTap = nil; go(view.isWhole ? view.near(p) : view.all); return
         }
-        lastTap = (Date(), place)
+        lastTap = (time, place)
         if let item = map.nearest(to: p, within: 24 / view.zoom), item != selected { tapped = true; selected = item }
     }
     /// What VoiceOver and the tests find: every skill at its place, branch by branch in the order in which they open.
@@ -204,7 +204,7 @@ private struct MapCanvas: View, Animatable {
             if s.shape == .big {
                 let e = (lit ? 33 : 30) * k * grown
                 p.disc(q, e, lit || up ? tone : low); if !up { p.disc(q, e - 4 * k, lit ? .deck : .closed) }
-            } else if s.look == .later { p.square(q, 22, tone.opacity(0.07)) } else {
+            } else if s.look == .later { p.square(q, 24 * k, .closed); p.square(q, 24 * k, tone.opacity(0.1)) } else { // The line ends at the picture and not behind it.
                 let e = (up ? 24 : 28) * k * grown
                 p.square(q, e, tone); if !up { p.square(q, e - 4 * k, .deck) }
             }

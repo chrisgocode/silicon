@@ -82,7 +82,7 @@ struct Desk {
         guard opened else { return JobsPage(closed: "Jobs pay Cycles, Insights or lab time and open with \(Words.name(c.tasks.from)).") }
         let running = n.tasks.running.map { r in
             let k = kind(r.item), seconds = left(r), pay = pays(k, Digits.over1M(r.pay, tasks.pay)), name = k?.name ?? Words.name(r.item)
-            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay, share: Digits.share(r.done, of: r.size), trains: r.companion.flatMap(face), own: k?.by != nil)
+            return JobSlot(spoken: "\(name). \(Words.span(seconds)) left. Pays \(pay).", item: Item(r.item), name: name, seconds: seconds, pays: pay, share: Digits.share(r.done, of: r.size), trains: r.companion.flatMap(face), own: k?.by != nil, also: r.companion.flatMap { second(after: $0, lessons(of: k)) })
         }
         let free = max(0, tasks.slots - running.filter { !$0.own }.count), helped = !s.companions.isEmpty
         let offers = try onOffer.compactMap { k -> JobOffer? in
@@ -93,14 +93,17 @@ struct Desk {
             let chosen = n.tasks.next?.item == k.item, training = (chosen ? n.tasks.next?.companion ?? q.companion : q.companion).flatMap { training($0, q.lessons ?? 0) }
             // @spec CLI-JOB-024
             let pushes = q.outpost.flatMap { id in c.outposts?.places.first { $0.item == id } }
+            let adds = q.lessons ?? 0, also = training.flatMap { second(after: $0.face.item.rawValue, adds) }
+            // @spec CLI-NEW-008
+            let others = growth.points("anyFace", s) == nil ? [] : s.companions.compactMap { o in self.training(o.item, adds).map { Taker(training: $0, pushes: q.outpost == nil ? nil : pushed(by: o.item), also: second(after: o.item, adds)) } }
             return JobOffer(item: Item(k.item), name: k.name, seconds: seconds, pay: pay, pays: text, insights: insights, busy: free == 0,
-                spoken: "\(k.name). At most \(Words.span(seconds)). Pays \(text)" + (insights.map { " and \(Words.insights($0))" } ?? "") + "." + (training.map { " \($0.text)." } ?? "") + (pushes.map { " It pushes \(Words.called($0.name)) ahead." } ?? "") + (free == 0 ? helped ? chosen ? " It starts next." : " It would start in the next free slot." : " No slot is free." : ""), training: training, next: chosen, pushes: pushes.map { Face(item: Item($0.item), name: $0.name) })
+                spoken: "\(k.name). At most \(Words.span(seconds)). Pays \(text)" + (insights.map { " and \(Words.insights($0))" } ?? "") + "." + (training.map { " \($0.text)." } ?? "") + (also.map { " \($0.name) learns along." } ?? "") + (pushes.map { " It pushes \(Words.called($0.name)) ahead." } ?? "") + (free == 0 ? helped ? chosen ? " It starts next." : " It would start in the next free slot." : " No slot is free." : ""), training: training, next: chosen, pushes: pushes.map { Face(item: Item($0.item), name: $0.name) }, also: also, others: others)
         }
         let kinds = kinds.map { k in
             let done = n.tasks.finished.first { $0.item == k.item }?.count ?? 0
             return JobKind(item: Item(k.item), name: k.name, done: done, spoken: done == 0 ? "\(k.name), not done yet" : "\(k.name), done \(done == 1 ? "once" : "\(done) times")")
         }
-        return JobsPage(slots: running.filter { !$0.own } + (0..<free).map { _ in JobSlot(spoken: "This slot is free.") } + running.filter(\.own), offers: offers, kinds: kinds)
+        return JobsPage(slots: running.filter { !$0.own } + (0..<free).map { _ in JobSlot(spoken: "This slot is free.") } + running.filter(\.own), offers: offers, kinds: kinds, stamps: stamps())
     }
 
     // MARK: Companions
@@ -149,11 +152,14 @@ struct Desk {
                 let mine = held(pair), names = pair.companions.compactMap { face($0)?.name }
                 card.partner = pair.companions.first { $0 != k.item }.flatMap(face)
                 card.results = try pair.results.map { r in
-                    let chosen = mine?.item == r.item, cost = mine == nil ? r.cost : !chosen && n.exchange == true ? 0 : nil, about = Brief.about(r.effects)
+                    let chosen = mine?.item == r.item, cost = mine == nil ? r.cost : !chosen && n.exchange == true ? 0 : nil
+                    // @spec CLI-NEW-011
+                    let share = mine == nil || chosen ? nil : growth.points("bothResults", s), plain = Brief.about(r.effects)
+                    let about = share.map { part in (part == 5000 ? "Half" : Words.percent(part)) + " · " + Brief.about(r.effects.map { e in var e = e; e.bonus = e.bonus * part / 10_000; return e }) } ?? plain
                     let changes = chosen || cost == nil ? [] : Change.all(try machine.quote(Move(kind: "choosePair", item: r.item))).filter { $0.before != $0.after }
                     return PairResult(item: Item(r.item), name: r.name, about: about, cost: cost, payable: cost.map { $0 <= s.spendable } ?? false, chosen: chosen, changes: changes,
                         question: mine == nil ? "Each new stage lets \(Words.list(names)) swap once." : "It replaces \(pair.results.first { $0.item == mine?.item }?.name ?? "the other one"). The next swap comes with a new stage.",
-                        spoken: "\(r.name). \(about)." + (chosen ? " Chosen." : cost.map { $0 == 0 ? " Free swap." : " Costs \(Words.insights($0))." } ?? "") + changes.map { " \($0.text)." }.joined())
+                        spoken: "\(r.name). \(about)." + (chosen ? " Chosen." : cost.map { $0 == 0 ? " Free swap." : " Costs \(Words.insights($0))." } ?? "") + changes.map { " \($0.text)." }.joined(), half: share != nil)
                 }
             }
             card.spoken = "\(card.face.name), level \(level). \(card.about), \(card.value). \(Int(share * 100))% of the way to level \(level + 1)."

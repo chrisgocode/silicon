@@ -129,9 +129,9 @@ extension Progress {
 extension Overclock {
     // @spec CLI-UI-043
     init(_ s: MachineState, _ b: Catalog.Boost, _ duration: Int) { self.init(s, operations: String(b.opsFactor), cycles: String(b.cyclesFactor), duration) }
-    init(_ s: MachineState, operations: String, cycles: String, _ duration: Int) {
+    init(_ s: MachineState, operations: String, cycles: String, brief: String? = nil, _ duration: Int) {
         let active = s.boost.map { s.tick < $0.endTick } ?? false
-        self.init(active: active, ready: s.tick >= s.cooldownUntil, seconds: active ? s.boost!.endTick - s.tick : max(0, s.cooldownUntil - s.tick), brief: "×\(operations)", lasts: duration, text: "\(operations)× Operations and \(cycles)× Cycles for \(duration < 120 ? "\(duration) s" : Words.span(duration))")
+        self.init(active: active, ready: s.tick >= s.cooldownUntil, seconds: active ? s.boost!.endTick - s.tick : max(0, s.cooldownUntil - s.tick), brief: "×" + (brief ?? operations), lasts: duration, text: "\(operations)× Operations and \(cycles)× Cycles for \(duration < 120 ? "\(duration) s" : Words.span(duration))")
     }
 }
 extension Upgrade {

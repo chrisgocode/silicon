@@ -40,6 +40,8 @@ public struct OutpostsPage: Sendable, Equatable {
     public var closed: String? = nil, places: [OutpostPlace] = [], stages = 20
     /// Whether one leader can be changed, and what every companion that is here adds.
     public var change = false, leads: [Lead] = [], insights = 0
+    /// From rule 10 on, with the skill for it: who leads nothing, and the share of a leader that each of them gives.
+    public var home: [Face] = [], share = ""
 }
 extension OutpostsPage {
     /// The first place that can be opened and paid.
@@ -104,10 +106,15 @@ extension Desk {
             let lead = page.leads.first { $0.face == leader }, need = mine.climbed < rules.climbs.count ? rules.climbs[mine.climbed] : layered ? rules.layer[(mine.climbed - rules.climbs.count) % rules.layer.count] : nil
             var post = Outpost(leader: leader, climbed: mine.climbed, layer: layer, stage: reached, stageName: Words.name(reached.rawValue), factor: "×" + Words.factor(Words.tidy((now?.factor ?? 1_000_000) / 100 - 10_000) + 10_000),
                 adds: lead.map { "\($0.about) +\(Words.percent(Words.tidy(now?.points.first ?? $0.each * (mine.climbed + 1))))" } ?? "", line: Words.outpost(mine.companion, reached, climbed: mine.climbed, stages: rules.stages))
-            if let need, let seconds = now?.seconds { post.next = Words.name(all[(at + 1) % rules.stages].rawValue) + (at + 1 == rules.stages ? " · layer \(layer + 1)" : ""); post.seconds = seconds; post.share = min(1, Double(mine.worked) / Double(need)) }
+            let faster = Growth(c).points("climbSpeed", s) ?? 0
+            if let need = need.map({ ($0 * 10_000 + 9_999 + faster) / (10_000 + faster) }), let seconds = now?.seconds { post.next = Words.name(all[(at + 1) % rules.stages].rawValue) + (at + 1 == rules.stages ? " · layer \(layer + 1)" : ""); post.seconds = seconds; post.share = min(1, Double(mine.worked) / Double(need)) }
             place.standing = .grows; place.post = post
             place.spoken = "\(p.name). \(post.stageName), stage \(at + 1) of \(rules.stages)" + (layer > 1 ? " in layer \(layer)" : "") + ". \(leader.name) leads it. " + (post.next.map { "\($0.replacing(" ·", with: ",")) in \(Words.span(post.seconds!)) at most." } ?? "Complete.")
             return place
+        }
+        // @spec CLI-NEW-012
+        if !s.outposts.isEmpty, let share = Growth(c).points("homeLeaders", s) {
+            page.home = page.leads.map(\.face).filter { f in !s.outposts.contains { $0.companion == f.item.rawValue } }; page.share = Words.percent(share)
         }
         if s.outposts.isEmpty, !page.places.contains(where: { $0.standing != .later }) {
             page.closed = "Outposts are small copies of your machine that grow by themselves. The first one opens with \(page.places.first?.opens ?? "")."

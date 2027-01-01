@@ -27,6 +27,8 @@ public enum Tap: Sendable, Equatable {
     case openOutpost(Item, leader: Item, quoted: Int), leadOutpost(Item, leader: Item, instead: Item, from: Item?)
     /// From rule 9 on: the pair for the universe with this number, and the law that a full star goes to.
     case universe([Item], number: Int), heart(Item, star: Int)
+    /// From rule 10 on: an order at once.
+    case order
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -41,6 +43,8 @@ public enum Notice: Sendable, Equatable { case otherSaveFurther, timeRemoved(sec
     case jobsFinished(String), challengeFinished(String)
     /// Universes that were completed, or a star that is full.
     case universesFinished(String)
+    /// From rule 10 on: gifts of skills, and what an order bought.
+    case extras(String)
 }
 public struct ReturnSummary: Sendable, Equatable {
     public var activeSeconds: Int, activeOperations: String, awaySeconds: Int, awayOperations: String, cappedSeconds: Int, completed: [String]
@@ -60,6 +64,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var outposts: String? = nil, complete: String? = nil
     /// From rule 9 on: how many universes were completed, or that a star is full.
     public var universes: String? = nil
+    /// From rule 10 on: the gifts of skills.
+    public var gifts: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -96,6 +102,8 @@ public struct Upgrade: Sendable, Equatable {
     public var brief: String? = nil, raises = ""
     /// From rule 5 on, where a count passes what an Int holds: how many the machine has and how many one tap buys.
     public var owned: Amount? = nil, count: String? = nil
+    /// From rule 10 on: how many parts come in all where some are free, and the free levels beside its own.
+    public var brings: String? = nil, more = 0
 }
 public enum PartGroup: String, Sendable, CaseIterable { case compute, memory, power, network, designs }
 /// One group of rows. `share` is what its parts make of production, in whole percent rounded down.
@@ -120,6 +128,8 @@ public struct Overclock: Sendable, Equatable { public var active: Bool, ready: B
     /// Its strength and length, for the screen.
     public var brief = "", lasts = 0
     public var text: String
+    /// From rule 10 on, with the skill for it: how many of the three steps a running Overclock has reached.
+    public var flames: Int? = nil
 }
 /// `running` is the time left on the current level. `price` is missing at the highest level.
 public struct Research: Sendable, Equatable { public var name: String, level: Int, price: Amount?, running: Int?, bonus: String, available: Bool, repeating: String?
@@ -163,6 +173,8 @@ public struct Card: Sendable, Equatable {
     public var universes: [String] = []
     /// What the stages did to prices.
     public var prices = ""
+    /// Whether a move paid Insights, so that the card leads to Skills.
+    public var spend = false
 }
 public struct UnlockRow: Sendable, Equatable {
     public var feature: String, source: String
@@ -199,6 +211,8 @@ public struct Panel: Sendable, Equatable {
     public var picture: Picture? = nil
     /// Only under rule 5: what waits in the Hub, and lab time that no project has used yet.
     public var waiting: WaitingKey? = nil, labTime: String? = nil
+    /// Only with the skill for it: the key that places an order.
+    public var order: OrderKey? = nil
     /// One spoken description for every control and status on the main screen.
     public var spoken: [String: String]
 }
