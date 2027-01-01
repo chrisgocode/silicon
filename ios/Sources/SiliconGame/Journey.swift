@@ -18,7 +18,7 @@ extension Environment {
             transport = JourneyService(name)
             connection = { .wifi }
         }
-        if name == "hub.ranking" { transport = JourneyRanking() }
+        if name == "hub.ranking" { transport = JourneyRanking(); connection = { .wifi } }
         // The scenarios of the Hub play by the newest rules, and the others by those they were written for.
         if !name.hasPrefix("hub.") { catalogs = { Array(try Catalog.bundled().prefix(5)) } }
         if name.hasPrefix("oldRules.") || name == "incompatibleBuild" {

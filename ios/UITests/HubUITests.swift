@@ -285,13 +285,16 @@ import XCTest
 
 // `hub.ranking` is `hub.jobs` with a server that answers only about the ranking. The player is in place 1,204 of 9,870.
 @MainActor final class RankingJourneyTests: XCTestCase {
+    /// Kept with the results, so the pages can be looked at without a Mac.
+    private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
     // @spec CLI-RANK-001, CLI-RANK-004, CLI-RANK-005, CLI-RANK-009, CLI-RANK-015
     func testTheRankingFitsTheScreen() {
-        let app = scenario("hub.ranking"); app.go("tab.hub"); app.says("hub.ranking", "1,204 of 9,870")
+        let app = scenario("hub.ranking"); app.go("tab.hub"); app.says("hub.ranking", "1,204 of 9,870"); picture("hub")
         app.go("hub.ranking"); app.says("ranking.card", "1,204", "9,870", "87%")
         for id in ["ranking.card", "ranking.row.1", "ranking.row.3", "ranking.row.1203", "ranking.own", "ranking.row.1205", "ranking.top", "ranking.name"] { assertWhole(id, in: app) }
+        picture("ranking")
         XCTAssertGreaterThan(app.element("ranking.row.1202").frame.minY - app.element("ranking.row.3").frame.maxY, app.element("ranking.row.2").frame.minY - app.element("ranking.row.1").frame.maxY + 5, "a gap shows that places are left out")
-        app.go("ranking.top"); app.show("ranking.page.top"); app.show("ranking.row.1")
+        app.go("ranking.top"); app.show("ranking.page.top"); app.show("ranking.row.1"); picture("top")
         app.go("hub.back"); app.show("ranking.card"); app.go("hub.back"); app.show("hub.goal")
         app.go("hub.ranking", "tab.lab", "tab.hub"); app.show("hub.goal"); app.absent("ranking.card")
     }
@@ -300,20 +303,20 @@ import XCTest
         let app = scenario("hub.ranking"); app.go("tab.hub", "hub.ranking", "ranking.name")
         app.says("ranking.yours", "Quiet Relay 41"); for id in ["ranking.another", "ranking.seen", "ranking.shown"] { assertWhole(id, in: app) }
         let before = app.element("ranking.shown").frame
-        app.go("ranking.another"); app.says("ranking.yours", "Patient Circuit 88"); XCTAssertEqual(app.element("ranking.shown").frame, before)
+        app.go("ranking.another"); app.says("ranking.yours", "Patient Circuit 88"); picture("name"); XCTAssertEqual(app.element("ranking.shown").frame, before)
         XCTAssertEqual(app.textFields.count, 0)
-        app.go("ranking.shown", "hub.back"); app.says("ranking.card", "You are hidden"); app.absent("ranking.own")
+        app.go("ranking.shown", "hub.back"); app.says("ranking.card", "You are hidden"); app.absent("ranking.own"); picture("hidden")
         app.go("hub.back"); app.says("hub.ranking", "You are hidden")
         app.go("hub.ranking", "ranking.name", "ranking.shown", "hub.back"); app.says("ranking.own", "Patient Circuit 88")
     }
     // @spec CLI-RANK-007
     func testWithoutAServerThePageSaysSo() {
         let app = scenario("hub.jobs"); app.go("tab.hub"); app.says("hub.ranking", "All players")
-        app.go("hub.ranking"); app.says("ranking.trouble", "reach the server"); app.go("ranking.again"); app.says("ranking.trouble", "reach the server")
+        app.go("hub.ranking"); app.says("ranking.trouble", "reach the server"); app.go("ranking.again"); app.says("ranking.trouble", "reach the server"); picture("offline")
     }
     // @spec CLI-RANK-015
     func testLargestTextCutsNoWord() throws {
         let app = scenario("hub.ranking", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); app.go("tab.hub", "hub.ranking")
-        app.says("ranking.card", "1,204"); _ = bring("ranking.name", in: app); app.go("ranking.name"); app.says("ranking.yours", "Quiet Relay 41")
+        app.says("ranking.card", "1,204"); picture("large"); _ = bring("ranking.name", in: app); app.go("ranking.name"); app.says("ranking.yours", "Quiet Relay 41")
     }
 }
