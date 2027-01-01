@@ -6,6 +6,8 @@
 
 **In development · All six eras are built.** Four-tab navigation: [Phase 1 is approved](docs/navigation-phase-1-review.md). [Phase 2 is approved](docs/navigation-phase-2-review.md). [Phase 3 is approved](docs/navigation-phase-3-review.md). [Phase 4 is approved](docs/navigation-phase-4-review.md). [Phase 5 is approved](docs/navigation-phase-5-review.md). [Phase 6 is approved](docs/navigation-phase-6-review.md) with 61 simulator tests passing. [Try the 8-bit game study](docs/ideas/pixel-navigation.html) with Machine, Build, Lab and Skills. Designs lives in Build. Tap the portrait for Profile and Settings. [Read the screen review](docs/navigation-screen-review.md).
 
+**The big skill tree is built:** 90 skills on one page that can be moved and enlarged, crowns with levels without an end, and Insights that never stop. See the [review](docs/big-tree-review.md).
+
 **Infinite, the last era, is live on staging** with universes that grow with your Operations, an ending and no last star: see the [review](docs/infinite-review.md). The [research plan](docs/research-plan-review.md) then lost its price limit and holds every project from the start.
 
 **Expansion, the fifth era, is live on staging** with outposts that grow by themselves: see the [review](docs/expansion-review.md).

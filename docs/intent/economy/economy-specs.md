@@ -678,88 +678,88 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 ## The big tree
 
-- [ ] **ECO-TREE-001**: If a place of a rule 10 branch needs several others and a skill is missing in any of them, then the engine shall reject learning a skill of that place with locked.
-- [ ] **ECO-TREE-002**: While a place that is needed holds a choice, the engine shall accept either side of it.
-- [ ] **ECO-TREE-003**: While a machine has not reached the step that a skill names, the engine shall reject learning it with locked, and shall let a skill without one open with its branch.
-- [ ] **ECO-TREE-004**: When a player learns a skill with levels, the engine shall add one level to it, hold everything paid for it as its cost, and emit an effect of kind learned with its level.
-- [ ] **ECO-TREE-005**: The engine shall take as the price of level n of a skill with levels its cost × (the factor of the catalog)^(n − 1), rounded down to tens once at the end, and never maxLevel as the reason to reject one.
-- [ ] **ECO-TREE-006**: While a skill with levels is at level n, the engine shall count each of its effects as n factors of their own.
-- [ ] **ECO-TREE-007**: If a rebuild under rule 10 names anything but the learned skills with any number of them exchanged for the other side of their choice, then the engine shall reject it with locked.
-- [ ] **ECO-TREE-008**: When a rebuild under rule 10 keeps a skill with levels, the engine shall keep its level and everything paid for it.
-- [ ] **ECO-TREE-009**: If a skill raises headStart before the first outpost is open, bothResults before any pair has a result, or youngLaws before the first universe has begun, and nothing else that could act, then the engine shall reject learning it with locked.
-- [ ] **ECO-TREE-010**: When a player learns a skill of tree.1 on a machine that has just reached its step and may learn it, the engine shall change a rate, a price, an amount, a number of slots, a time or something that the machine holds within the first absence of a day after it.
+- [x] **ECO-TREE-001**: If a place of a rule 10 branch needs several others and a skill is missing in any of them, then the engine shall reject learning a skill of that place with locked.
+- [x] **ECO-TREE-002**: While a place that is needed holds a choice, the engine shall accept either side of it.
+- [x] **ECO-TREE-003**: While a machine has not reached the step that a skill names, the engine shall reject learning it with locked, and shall let a skill without one open with its branch.
+- [x] **ECO-TREE-004**: When a player learns a skill with levels, the engine shall add one level to it, hold everything paid for it as its cost, and emit an effect of kind learned with its level.
+- [x] **ECO-TREE-005**: The engine shall take as the price of level n of a skill with levels its cost × (the factor of the catalog)^(n − 1), rounded down to tens once at the end, and never maxLevel as the reason to reject one.
+- [x] **ECO-TREE-006**: While a skill with levels is at level n, the engine shall count each of its effects as n factors of their own.
+- [x] **ECO-TREE-007**: If a rebuild under rule 10 names anything but the learned skills with any number of them exchanged for the other side of their choice, then the engine shall reject it with locked.
+- [x] **ECO-TREE-008**: When a rebuild under rule 10 keeps a skill with levels, the engine shall keep its level and everything paid for it.
+- [x] **ECO-TREE-009**: If a skill raises headStart before the first outpost is open, bothResults before any pair has a result, or youngLaws before the first universe has begun, and nothing else that could act, then the engine shall reject learning it with locked.
+- [x] **ECO-TREE-010**: When a player learns a skill of tree.1 on a machine that has just reached its step and may learn it, the engine shall change a rate, a price, an amount, a number of slots, a time or something that the machine holds within the first absence of a day after it.
 
 ### Gifts
 
-- [ ] **ECO-GIFT-001**: The engine shall reckon a gift of so many seconds as what the machine earns alone in that time at the moment of the gift, as ECO-TASK-003 (pay of a job) does, without the share of the length and without anything that raises the pay of jobs.
-- [ ] **ECO-GIFT-002**: When the engine pays a gift, it shall emit an effect of kind gift with the ID of what caused it, the skill, the Cycles paid and the number of gifts that it joins.
-- [ ] **ECO-GIFT-003**: While a machine has a skill that raises partyPay, the engine shall pay one gift of that many seconds for every doubling that a purchase brings a part past, by hand or by order, after the purchase.
-- [ ] **ECO-GIFT-004**: While a machine has a skill that raises climbPay, the engine shall pay one gift of that many seconds for every climb of an outpost.
-- [ ] **ECO-GIFT-005**: When a player learns a skill that raises partyPay or climbPay, the engine shall pay one such gift at once.
+- [x] **ECO-GIFT-001**: The engine shall reckon a gift of so many seconds as what the machine earns alone in that time at the moment of the gift, as ECO-TASK-003 (pay of a job) does, without the share of the length and without anything that raises the pay of jobs.
+- [x] **ECO-GIFT-002**: When the engine pays a gift, it shall emit an effect of kind gift with the ID of what caused it, the skill, the Cycles paid and the number of gifts that it joins.
+- [x] **ECO-GIFT-003**: While a machine has a skill that raises partyPay, the engine shall pay one gift of that many seconds for every doubling that a purchase brings a part past, by hand or by order, after the purchase.
+- [x] **ECO-GIFT-004**: While a machine has a skill that raises climbPay, the engine shall pay one gift of that many seconds for every climb of an outpost.
+- [x] **ECO-GIFT-005**: When a player learns a skill that raises partyPay or climbPay, the engine shall pay one such gift at once.
 
 ### Parts and upgrades
 
-- [ ] **ECO-FREE-001**: While a machine has a skill that raises freeParts, the engine shall add to a purchase of n parts n × the points ÷ 10,000 more, rounded down, without charging for them, and shall leave out those that would pass the limit.
-- [ ] **ECO-FREE-002**: When a purchase brings free parts, the engine shall price it by the number owned before it and the number paid for alone, and shall state the free ones in its effect, and in a quote before the purchase.
-- [ ] **ECO-FREE-003**: While a machine has a skill that raises freeLevels, the engine shall give every upgrade whose stage is reached the points that so many more levels would have, compounding if the upgrade does, and shall leave its level, its price and its last level unchanged.
-- [ ] **ECO-FREE-004**: While a machine has a skill that raises projectLevels, the engine shall allow so many more levels of every project with fewer than 1,000 levels, by hand and by plan, and shall leave every other project unchanged.
+- [x] **ECO-FREE-001**: While a machine has a skill that raises freeParts, the engine shall add to a purchase of n parts n × the points ÷ 10,000 more, rounded down, without charging for them, and shall leave out those that would pass the limit.
+- [x] **ECO-FREE-002**: When a purchase brings free parts, the engine shall price it by the number owned before it and the number paid for alone, and shall state the free ones in its effect, and in a quote before the purchase.
+- [x] **ECO-FREE-003**: While a machine has a skill that raises freeLevels, the engine shall give every upgrade whose stage is reached the points that so many more levels would have, compounding if the upgrade does, and shall leave its level, its price and its last level unchanged.
+- [x] **ECO-FREE-004**: While a machine has a skill that raises projectLevels, the engine shall allow so many more levels of every project with fewer than 1,000 levels, by hand and by plan, and shall leave every other project unchanged.
 
 ### Overclock and time away
 
-- [ ] **ECO-BURN-001**: While Overclock runs, a rule 10 state shall hold the tick from which it has run without a break, and a start while it runs shall not change that tick.
-- [ ] **ECO-BURN-002**: While a machine has a skill that raises burn, the engine shall multiply both factors of a running Overclock by 1 plus the points for each of 600, 1,200 and 1,800 seconds that it has run without a break.
-- [ ] **ECO-BURN-003**: While a machine has a skill that raises overclockWork, the engine shall add its number to the count of ECO-TASK-005 (work of a second during Overclock) for jobs, Challenges and universes.
-- [ ] **ECO-BURN-004**: While a machine has a skill that raises firstHour, the engine shall multiply the Operations and the Cycles of the first 3,600 credited seconds of each absence by 1 plus its points, and shall leave the work of jobs, Challenges and universes unchanged.
-- [ ] **ECO-BURN-005**: When an absence with at least one credited second ends, neither Overclock nor its wait runs and the machine has a skill that raises welcome, the engine shall start Overclock on that tick before anything else with the source auto.return and the tick, and shall start no wait.
+- [x] **ECO-BURN-001**: While Overclock runs, a rule 10 state shall hold the tick from which it has run without a break, and a start while it runs shall not change that tick.
+- [x] **ECO-BURN-002**: While a machine has a skill that raises burn, the engine shall multiply both factors of a running Overclock by 1 plus the points for each of 600, 1,200 and 1,800 seconds that it has run without a break.
+- [x] **ECO-BURN-003**: While a machine has a skill that raises overclockWork, the engine shall add its number to the count of ECO-TASK-005 (work of a second during Overclock) for jobs, Challenges and universes.
+- [x] **ECO-BURN-004**: While a machine has a skill that raises firstHour, the engine shall multiply the Operations and the Cycles of the first 3,600 credited seconds of each absence by 1 plus its points, and shall leave the work of jobs, Challenges and universes unchanged.
+- [x] **ECO-BURN-005**: When an absence with at least one credited second ends, neither Overclock nor its wait runs and the machine has a skill that raises welcome, the engine shall start Overclock on that tick before anything else with the source auto.return and the tick, and shall start no wait.
 
 ### Orders under rule 10
 
-- [ ] **ECO-HAND-001**: When a player with a skill that raises orderNow places an order, the engine shall buy at that tick what an automatic order with the settings of the player would buy, with the ID of the decision as its source.
-- [ ] **ECO-HAND-002**: If the machine has no skill that raises orderNow, then the engine shall reject the order with locked, and if the order would buy nothing, with insufficientCycles.
-- [ ] **ECO-HAND-003**: While a machine has a skill that raises smartOrders, each part that an order buys shall come with the share of ECO-FREE-001 (free parts) raised by the points of that skill, and a part that the player buys shall not.
-- [ ] **ECO-HAND-004**: When a host calls quote for an order that can be placed, the engine shall also return the effects that the order would have.
+- [x] **ECO-HAND-001**: When a player with a skill that raises orderNow places an order, the engine shall buy at that tick what an automatic order with the settings of the player would buy, with the ID of the decision as its source.
+- [x] **ECO-HAND-002**: If the machine has no skill that raises orderNow, then the engine shall reject the order with locked, and if the order would buy nothing, with insufficientCycles.
+- [x] **ECO-HAND-003**: While a machine has a skill that raises smartOrders, each part that an order buys shall come with the share of ECO-FREE-001 (free parts) raised by the points of that skill, and a part that the player buys shall not.
+- [x] **ECO-HAND-004**: When a host calls quote for an order that can be placed, the engine shall also return the effects that the order would have.
 
 ### Jobs under rule 10
 
-- [ ] **ECO-STAMP-001**: While a machine has a skill that raises stampPay, the engine shall pay double for every finished job whose number that one divides, counting the finished jobs of all kinds except those that belong to a companion.
-- [ ] **ECO-STAMP-002**: When the player starts a job or chooses the next one, a rule 10 state shall hold with the running job that the player chose it.
-- [ ] **ECO-STAMP-003**: While a machine has a skill that raises chosenPay, the engine shall multiply the pay of a job that the player chose by 1 plus its points, and shall show the pay so in a quote for a job on offer.
-- [ ] **ECO-STAMP-004**: While a machine has a skill that raises alsoTrains, when a job has given its lessons the engine shall give the same lessons to the companion that then has the fewest, the first in catalog order on equal numbers, and emit an effect of kind lessons with that companion.
-- [ ] **ECO-STAMP-005**: While a machine has a skill that raises ownTasks, the engine shall keep so many more of the jobs running that belong to a companion, in catalog order, and shall otherwise keep one.
-- [ ] **ECO-STAMP-006**: While a machine has a skill that raises lessons, the engine shall multiply the lessons of every job by 1 plus its points, rounded down, and show them so in a quote.
-- [ ] **ECO-STAMP-007**: While a machine has a skill that raises lessonStep, the engine shall take its number off the lessons that ECO-LESSON-002 (levels) asks for each level.
-- [ ] **ECO-STAMP-008**: When a player learns a skill that raises lessonStep, the engine shall give every companion that gains no level by it the lessons that are missing to its next level.
-- [ ] **ECO-STAMP-009**: While a machine has a skill that raises bothResults, the engine shall also count the result that the player did not choose for a pair that has one, with the share of its points that the skill names, rounded down.
+- [x] **ECO-STAMP-001**: While a machine has a skill that raises stampPay, the engine shall pay double for every finished job whose number that one divides, counting the finished jobs of all kinds except those that belong to a companion.
+- [x] **ECO-STAMP-002**: When the player starts a job or chooses the next one, a rule 10 state shall hold with the running job that the player chose it.
+- [x] **ECO-STAMP-003**: While a machine has a skill that raises chosenPay, the engine shall multiply the pay of a job that the player chose by 1 plus its points, and shall show the pay so in a quote for a job on offer.
+- [x] **ECO-STAMP-004**: While a machine has a skill that raises alsoTrains, when a job has given its lessons the engine shall give the same lessons to the companion that then has the fewest, the first in catalog order on equal numbers, and emit an effect of kind lessons with that companion.
+- [x] **ECO-STAMP-005**: While a machine has a skill that raises ownTasks, the engine shall keep so many more of the jobs running that belong to a companion, in catalog order, and shall otherwise keep one.
+- [x] **ECO-STAMP-006**: While a machine has a skill that raises lessons, the engine shall multiply the lessons of every job by 1 plus its points, rounded down, and show them so in a quote.
+- [x] **ECO-STAMP-007**: While a machine has a skill that raises lessonStep, the engine shall take its number off the lessons that ECO-LESSON-002 (levels) asks for each level.
+- [x] **ECO-STAMP-008**: When a player learns a skill that raises lessonStep, the engine shall give every companion that gains no level by it the lessons that are missing to its next level.
+- [x] **ECO-STAMP-009**: While a machine has a skill that raises bothResults, the engine shall also count the result that the player did not choose for a pair that has one, with the share of its points that the skill names, rounded down.
 
 ### Outposts under rule 10
 
-- [ ] **ECO-CLIMB-001**: When a player learns a skill that raises headStart, the engine shall let every open outpost climb so many times at once without losing growth, and shall add the seconds of the next climb to the spare ones for an outpost that has finished.
-- [ ] **ECO-CLIMB-002**: While a machine has a skill that raises headStart, when an outpost opens the engine shall let it climb so many times at once.
-- [ ] **ECO-CLIMB-003**: While a machine has a skill that raises climbSpeed, the engine shall take as the seconds of every climb those of the catalog × 10,000 ÷ (10,000 + its points), rounded up.
-- [ ] **ECO-CLIMB-004**: While a machine has a skill that raises outpostWork, the engine shall add its number to the seconds of growth that a second of Overclock gives to outposts.
-- [ ] **ECO-CLIMB-005**: While a machine has a skill that raises homeLeaders, every companion that leads no outpost shall give what it raises as a leader for the average number of stages of all outposts, rounded down, × the points of the skill, rounded down.
+- [x] **ECO-CLIMB-001**: When a player learns a skill that raises headStart, the engine shall let every open outpost climb so many times at once without losing growth, and shall add the seconds of the next climb to the spare ones for an outpost that has finished.
+- [x] **ECO-CLIMB-002**: While a machine has a skill that raises headStart, when an outpost opens the engine shall let it climb so many times at once.
+- [x] **ECO-CLIMB-003**: While a machine has a skill that raises climbSpeed, the engine shall take as the seconds of every climb those of the catalog × 10,000 ÷ (10,000 + its points), rounded up.
+- [x] **ECO-CLIMB-004**: While a machine has a skill that raises outpostWork, the engine shall add its number to the seconds of growth that a second of Overclock gives to outposts.
+- [x] **ECO-CLIMB-005**: While a machine has a skill that raises homeLeaders, every companion that leads no outpost shall give what it raises as a leader for the average number of stages of all outposts, rounded down, × the points of the skill, rounded down.
 
 ### Universes under rule 10
 
-- [ ] **ECO-DAWN-001**: While a machine has a skill that raises dawn, a universe shall begin with that share of its amount done, rounded down.
-- [ ] **ECO-DAWN-002**: When a player learns a skill that raises dawn, the engine shall add that share of its amount to every running universe, but leave at least a thousandth of an Operation to do.
-- [ ] **ECO-DAWN-003**: While a machine has a skill that raises youngLaws, each of the two laws of every running universe shall count so many more marks.
-- [ ] **ECO-DAWN-004**: While a machine has a skill that raises worldPlaces and a place for universes is open, the engine shall let so many more universes run at once.
-- [ ] **ECO-DAWN-005**: While a machine has a skill that raises weakLaw, when a universe ends and has given its own marks the engine shall add so many marks, one by one, to the open law with the fewest, the first in catalog order on equal numbers.
-- [ ] **ECO-DAWN-006**: When a player learns a skill that raises weakLaw, the engine shall give the marks of ECO-DAWN-005 (weakest law) for every universe that has ended.
-- [ ] **ECO-DAWN-007**: While a machine has a skill that raises laws, the engine shall multiply the gift of every law by 1 plus its points, also that of a law without a mark.
+- [x] **ECO-DAWN-001**: While a machine has a skill that raises dawn, a universe shall begin with that share of its amount done, rounded down.
+- [x] **ECO-DAWN-002**: When a player learns a skill that raises dawn, the engine shall add that share of its amount to every running universe, but leave at least a thousandth of an Operation to do.
+- [x] **ECO-DAWN-003**: While a machine has a skill that raises youngLaws, each of the two laws of every running universe shall count so many more marks.
+- [x] **ECO-DAWN-004**: While a machine has a skill that raises worldPlaces and a place for universes is open, the engine shall let so many more universes run at once.
+- [x] **ECO-DAWN-005**: While a machine has a skill that raises weakLaw, when a universe ends and has given its own marks the engine shall add so many marks, one by one, to the open law with the fewest, the first in catalog order on equal numbers.
+- [x] **ECO-DAWN-006**: When a player learns a skill that raises weakLaw, the engine shall give the marks of ECO-DAWN-005 (weakest law) for every universe that has ended.
+- [x] **ECO-DAWN-007**: While a machine has a skill that raises laws, the engine shall multiply the gift of every law by 1 plus its points, also that of a law without a mark.
 
 ### What skills grow with
 
-- [ ] **ECO-GROW-001**: While a skill of a rule 10 machine grows with challenges, tasks, layers or universes, the engine shall count one step more than the Challenges that are finished, the jobs that are finished, the layers that all outposts have finished together, or the universes that have ended.
-- [ ] **ECO-GROW-002**: While a skill of a rule 10 machine grows with mateLevels or posts, the engine shall count exactly the levels of all companions together or the open outposts.
-- [ ] **ECO-GROW-003**: While a skill of a rule 10 machine raises boosted or companions, the engine shall count it beside the gift of the law or the companions and Breakthroughs that raise the same.
+- [x] **ECO-GROW-001**: While a skill of a rule 10 machine grows with challenges, tasks, layers or universes, the engine shall count one step more than the Challenges that are finished, the jobs that are finished, the layers that all outposts have finished together, or the universes that have ended.
+- [x] **ECO-GROW-002**: While a skill of a rule 10 machine grows with mateLevels or posts, the engine shall count exactly the levels of all companions together or the open outposts.
+- [x] **ECO-GROW-003**: While a skill of a rule 10 machine raises boosted or companions, the engine shall count it beside the gift of the law or the companions and Breakthroughs that raise the same.
 
 ### Insights that never end
 
-- [ ] **ECO-PAY-001**: When a rule 10 machine reaches a step, the engine shall pay its Insights and add them to what steps have paid.
-- [ ] **ECO-PAY-002**: When a universe ends under rule 10, the engine shall pay the Insights that the catalog names for it, and those for a full star if it fills one, and emit an effect of kind insights for each.
-- [ ] **ECO-PAY-003**: When a rule 10 catalog pays more in all for the steps or for the universes and stars of a machine than these have paid, the engine shall pay the difference once and emit an effect of kind insights that names steps or universes.
+- [x] **ECO-PAY-001**: When a rule 10 machine reaches a step, the engine shall pay its Insights and add them to what steps have paid.
+- [x] **ECO-PAY-002**: When a universe ends under rule 10, the engine shall pay the Insights that the catalog names for it, and those for a full star if it fills one, and emit an effect of kind insights for each.
+- [x] **ECO-PAY-003**: When a rule 10 catalog pays more in all for the steps or for the universes and stars of a machine than these have paid, the engine shall pay the difference once and emit an effect of kind insights that names steps or universes.
 
 ## Moving a save to rule 9
 
@@ -780,17 +780,17 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 ## Moving a save to rule 10
 
-- [ ] **ECO-VER-056**: The engine shall evaluate a rule 10 catalog with a version 10 state, and one of version 1 to 9 that it moves first, by the rules of Infinite and those of this version.
-- [ ] **ECO-VER-057**: If a rule 10 catalog has no list of needs for a branch, no Insights for universes or no list of earlier Insights, or a catalog of an earlier rule has any of these, a step or levels of a skill, or a word that only rule 10 knows, then the engine shall return a malformed fault.
-- [ ] **ECO-VER-058**: If a version 10 state holds a level of a skill without levels, none of one that has them, an Overclock that began later than its tick, or more Insights paid than it has received, then the engine shall return an invalidState fault.
-- [ ] **ECO-VER-059**: The tree.1 catalog shall contain the skills, prices, steps, strengths and Insights given in the economy design under Big tree rules and, for everything else, the values of infinite.3.
-- [ ] **ECO-VER-060**: When given any published case of a catalog of rule 1 to 9, an engine that supports rule 10 shall return the same bytes as the engine that supported only rules 1 to 9.
-- [ ] **ECO-VER-061**: If a version 10 state is evaluated with a catalog of rule 1 to 9, or a host calls quote for a state of version 1 to 9 with a rule 10 catalog, then the engine shall return a versionMismatch fault.
-- [ ] **ECO-VER-062**: The engine shall meet for rule 10 every requirement that names rule 9, except where one that names rule 10 says otherwise.
-- [ ] **ECO-MOVE-053**: When a version 9 state is evaluated with a rule 10 catalog, the engine shall keep every field, take the steps of the list of earlier Insights as paid, pay what ECO-PAY-003 (the difference) states, and then reach the stages and steps that its Operations meet.
-- [ ] **ECO-MOVE-054**: When a state of version 1 to 8 is evaluated with a rule 10 catalog, the engine shall meet ECO-MOVE-051 (moving to rule 9) with the stages of that catalog and then ECO-MOVE-053, in the same evaluation.
-- [ ] **ECO-MOVE-055**: When a decision was made under rule 9 and is evaluated after the move to tree.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
-- [ ] **ECO-MOVE-056**: While a skill that grows with the number of skills reaches its highest bonus, a skill learned later shall leave it unchanged.
+- [x] **ECO-VER-056**: The engine shall evaluate a rule 10 catalog with a version 10 state, and one of version 1 to 9 that it moves first, by the rules of Infinite and those of this version.
+- [x] **ECO-VER-057**: If a rule 10 catalog has no list of needs for a branch, no Insights for universes or no list of earlier Insights, or a catalog of an earlier rule has any of these, a step or levels of a skill, or a word that only rule 10 knows, then the engine shall return a malformed fault.
+- [x] **ECO-VER-058**: If a version 10 state holds a level of a skill without levels, none of one that has them, an Overclock that began later than its tick, or more Insights paid than it has received, then the engine shall return an invalidState fault.
+- [x] **ECO-VER-059**: The tree.1 catalog shall contain the skills, prices, steps, strengths and Insights given in the economy design under Big tree rules and, for everything else, the values of infinite.3.
+- [x] **ECO-VER-060**: When given any published case of a catalog of rule 1 to 9, an engine that supports rule 10 shall return the same bytes as the engine that supported only rules 1 to 9.
+- [x] **ECO-VER-061**: If a version 10 state is evaluated with a catalog of rule 1 to 9, or a host calls quote for a state of version 1 to 9 with a rule 10 catalog, then the engine shall return a versionMismatch fault.
+- [x] **ECO-VER-062**: The engine shall meet for rule 10 every requirement that names rule 9, except where one that names rule 10 says otherwise.
+- [x] **ECO-MOVE-053**: When a version 9 state is evaluated with a rule 10 catalog, the engine shall keep every field, take the steps of the list of earlier Insights as paid, pay what ECO-PAY-003 (the difference) states, and then reach the stages and steps that its Operations meet.
+- [x] **ECO-MOVE-054**: When a state of version 1 to 8 is evaluated with a rule 10 catalog, the engine shall meet ECO-MOVE-051 (moving to rule 9) with the stages of that catalog and then ECO-MOVE-053, in the same evaluation.
+- [x] **ECO-MOVE-055**: When a decision was made under rule 9 and is evaluated after the move to tree.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
+- [x] **ECO-MOVE-056**: While a skill that grows with the number of skills reaches its highest bonus, a skill learned later shall leave it unchanged.
 
 ## Moving a save to rule 7
 
@@ -872,15 +872,15 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-068**: When the balance simulator plays infinite.3, the regular, the light and the keen player and one with three visits a day of 30 minutes shall need at most 1.75 days for Server and at most 2.5 for Supercomputer, and none of them shall wait longer than 18 hours between two steps of these stages.
 - [x] **ECO-PACE-069**: When the balance simulator moves a machine of infinite.2 to infinite.3 at each of eight moments between Workstation and Data Center, that machine shall reach every later step up to the first of Data Center no later than without the move.
 
-- [ ] **ECO-PACE-070**: When the balance simulator plays tree.1 and nothing is bought with money, the regular player shall reach the last step of Digital Singularity between day 25 and day 32, and the light and the keen player no later than with infinite.3.
-- [ ] **ECO-PACE-071**: When the balance simulator plays tree.1, from day 10 to the last step of Digital Singularity the regular player shall never wait longer than 48 hours for a skill learned for the first time.
-- [ ] **ECO-PACE-072**: When the balance simulator plays tree.1 without the new skills of any one branch, with their Insights unspent, the regular player shall reach the last step of Digital Singularity at least half a day later, or the tenth full star when the branch is Intelligence or Singularity.
-- [ ] **ECO-PACE-073**: When the balance simulator plays tree.1 with players who learn the new skills of one branch before those of the others, one player for each branch, they shall reach the last step of Digital Singularity at times that differ by at most 10% from that of the regular player.
-- [ ] **ECO-PACE-074**: When the balance simulator plays tree.1 after the last step of Digital Singularity, a player who has one level more of any one crown shall fill the next star in at most ten elevenths of the time.
-- [ ] **ECO-PACE-075**: When the balance simulator plays tree.1 through 30 stars without bought Insights, every star after the first shall take the regular player between four and nine days, and no star less than three quarters or more than four thirds of the time of the star before it.
-- [ ] **ECO-PACE-076**: When the balance simulator adds 1,000 or 10,000 Insights to a machine on day 11, that machine shall reach every later step no later than without them, and with 10,000 no star up to the thirtieth shall take less than a day.
-- [ ] **ECO-PACE-077**: When the balance simulator moves a machine of infinite.3 to tree.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
-- [ ] **ECO-PACE-078**: When the balance simulator plays tree.1 up to the first step of Neural Network, every player of ECO-PACE-028 (no step later than before) shall reach every step on the same tick as with infinite.3.
+- [x] **ECO-PACE-070**: When the balance simulator plays tree.1 and nothing is bought with money, the regular player shall reach the last step of Digital Singularity between day 25 and day 32, and the light and the keen player no later than with infinite.3.
+- [x] **ECO-PACE-071**: When the balance simulator plays tree.1, from day 10 to the last step of Digital Singularity the regular player shall never wait longer than 48 hours for a skill learned for the first time.
+- [x] **ECO-PACE-072**: When the balance simulator plays tree.1 without the new skills of any one branch, with their Insights unspent, the regular player shall reach the last step of Digital Singularity at least half a day later, or the tenth full star when the branch is Intelligence or Singularity.
+- [x] **ECO-PACE-073**: When the balance simulator plays tree.1 with players who learn the new skills of one branch before those of the others, one player for each branch, they shall reach the last step of Digital Singularity at times that differ by at most 10% from that of the regular player.
+- [x] **ECO-PACE-074**: When the balance simulator plays tree.1 after the last step of Digital Singularity, a player who has one level more of any one crown shall fill the next star in at most ten elevenths of the time.
+- [x] **ECO-PACE-075**: When the balance simulator plays tree.1 through 30 stars without bought Insights, every star after the first shall take the regular player between four and nine days, and no star less than three quarters or more than four thirds of the time of the star before it.
+- [x] **ECO-PACE-076**: When the balance simulator adds 1,000 or 10,000 Insights to a machine on day 11, that machine shall reach every later step no later than without them, and with 10,000 no star up to the thirtieth shall take less than a day.
+- [x] **ECO-PACE-077**: When the balance simulator moves a machine of infinite.3 to tree.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
+- [x] **ECO-PACE-078**: When the balance simulator plays tree.1 up to the first step of Neural Network, every player of ECO-PACE-028 (no step later than before) shall reach every step on the same tick as with infinite.3.
 
 ## Engine selection
 
@@ -896,7 +896,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 - [x] **ECO-PERF-010**: When evaluating a full absence of a rule 8 machine of twenty-four hours with five outposts, twenty-four orders of 100 upgrade levels each, automatic starts of Overclock and every job slot filled by the machine itself, the engine shall finish within 200 milliseconds on the project's build computer.
 - [x] **ECO-PERF-011**: When evaluating a full absence of a rule 9 machine of twenty-four hours after 50 full stars, with five outposts, two running universes, twenty-four orders of 100 upgrade levels each, automatic starts of Overclock and every job slot filled by the machine itself, the engine shall finish within 200 milliseconds on the project's build computer.
-- [ ] **ECO-PERF-012**: When evaluating a full absence of a rule 10 machine of twenty-four hours after 50 full stars with every skill learned, five outposts, three running universes, forty-eight orders of 100 upgrade levels each, automatic starts of Overclock and every job slot filled by the machine itself, the engine shall finish within 200 milliseconds on the project's build computer.
+- [x] **ECO-PERF-012**: When evaluating a full absence of a rule 10 machine of twenty-four hours after 50 full stars with every skill learned, five outposts, three running universes, forty-eight orders of 100 upgrade levels each, automatic starts of Overclock and every job slot filled by the machine itself, the engine shall finish within 200 milliseconds on the project's build computer.
 
 ## Later rules
 

@@ -113,9 +113,9 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-037**: When comparing two histories, the player object shall not count as a difference which universes began or ended, when they did, which lines they lit or which stars became full, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-038**: When both branches chose the pair for the next universe, the player object shall let the later choice count, and if a choice names a universe that has begun in the combined history, a line that is taken or a law that is closed there, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 - [x] **MCH-MERGE-039**: If a choice of a heart finds no full star without a heart in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-040**: When comparing two histories, the player object shall not count as a difference a gift, the lessons of a second companion, an Overclock that started on the return of the player, or the Insights that universes and stars paid, as long as every other decision of the player stays lawful.
-- [ ] **MCH-MERGE-041**: When a branch holds an order placed by hand, the player object shall place it again at its tick in the combined history, shall not count as a difference what it buys there, and shall leave it out if it is not lawful there.
-- [ ] **MCH-MERGE-042**: If both branches learned the same skill or a level of the same skill with levels, then the player object shall not combine them automatically, as for any purchase that both made.
+- [x] **MCH-MERGE-040**: When comparing two histories, the player object shall not count as a difference a gift, the lessons of a second companion, an Overclock that started on the return of the player, or the Insights that universes and stars paid, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-041**: When a branch holds an order placed by hand, the player object shall place it again at its tick in the combined history, shall not count as a difference what it buys there, and shall leave it out if it is not lawful there.
+- [x] **MCH-MERGE-042**: If both branches learned the same skill or a level of the same skill with levels, then the player object shall not combine them automatically, as for any purchase that both made.
 
 ## Choosing a version
 
