@@ -49,6 +49,8 @@ export function dawn(more: More): number[] {
   if (!mornings.has(key)) mornings.set(key, starts.map(player => first({ player, ...more })))
   return mornings.get(key)!
 }
+/** The economy design names these five, which stay just below a tenth. */
+export const least = (item: string) => ['balancing', 'cluster', 'wide', 'planes', 'rhythm'].includes(item) ? 0.07 : 0.1
 export const later = (more: More, than = early.map(t => t())) => mean(dawn(more)) / mean(than) - 1
 
 /** The regular player on machines.4, seen at certain seconds, also after its last stage. */

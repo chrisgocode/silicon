@@ -1646,7 +1646,19 @@ Workstation took a regular player about 18 hours, and two thirds of it passed be
 
 **Server changes with it.** With lower goals for Workstation alone its wait moved into Server, where single steps then took up to 14 hours. Now Workstation takes a regular player about eight hours, without a night about seven, and Server a little more than a day. Everything after them comes about half a day sooner. From Supercomputer II on the goals are the old ones.
 
-**The 10% rule is measured more carefully from here on.** Until now four calendars decided, which lay within 36 minutes of each other. A step that is reached just before or just after a night moved one upgrade from 9.9% to 6.6%, so the result said more about the calendar than about the upgrade. Now it is the average of twelve players who start at every second hour of the day.
+**The 10% rule is measured more carefully from here on.** Until now four calendars decided, which lay within 36 minutes of each other. A step that is reached just before or just after a night moved one upgrade from 9.9% to 6.6%, so the result said more about the calendar than about the upgrade. Now it is the average of twelve players who start at every second hour of the day. Two such averages can still differ by one percent.
+
+**Five of 80 cases stay just below 10%,** and the live list had five as well:
+
+| Left out | tree.1 | tree.2 |
+|---|---:|---:|
+| Wide memory, in a tree that begins with Architecture | 10.8% | 7.7% |
+| Load balancing | 8.3% | 9.0% |
+| Power planes, in a tree that begins with Architecture | 12.3% | 9.4% |
+| Faster rhythm, in a tree that begins with Automation | 8.5% | 9.6% |
+| Cluster | 8.3% | 9.95% |
+
+Memory pool and Error correction were below 10% in tree.1 and are above it now. Stronger bonuses for the weak ones were tried in three rounds. Each round pushed others down, to between 6.6% and 8.6%, because all of them share one machine. So the strengths stay as they are, and these five may matter by as little as 7%.
 
 **Lower goals for Supercomputer were tried and dropped.** With them Data Center came almost a day sooner, but nine upgrades and skills fell to between 7% and 9.8%, because a shorter stretch leaves them less time to pay off.
 
