@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import SiliconGame
 
-/// tree.1 as the app ships it.
+/// The newest list with the big tree, tree.2, as the app ships it.
 private let big: NetworksCatalog = { var c = try! JSONDecoder().decode(NetworksCatalog.self, from: Catalog.bundled().last!); c.minimumBuild = rising.minimumBuild; return c }()
 private let engineRules = try! Rules(engine: shippedEngine(), catalog: canonical(big))
 private func tree(_ s: MachineState) throws -> SkillTree { try Skills(s: s, c: #require(engineRules.catalog.growth), rules: engineRules).tree(TreeView()) }

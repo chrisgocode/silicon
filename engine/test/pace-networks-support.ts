@@ -1,9 +1,9 @@
-import { journey, players } from '../balance/simulator'
+import { journey, players, startingAt } from '../balance/simulator'
 import { playNetworks, type NetworksJourney, type NetworksSetup } from '../balance/networks'
 import { createEngine, type NetworksState, type SkillsState } from '../src/index'
-import { fixed as networks } from './fixed-support'
+import { fixed as networks, shipped } from './fixed-support'
 import { published } from './pace-support'
-import { engine } from './support'
+import { canonical, engine } from './support'
 
 export const HOUR = 3600, DAY = 24 * HOUR, LAST = 'neuralNetwork.5', EVE = 'supercomputer.5'
 /** Every question is asked on four calendars, in hours before and after the usual one. */
@@ -33,12 +33,20 @@ const networkers = new Map(choice.map(({ item }) => [item, once(() => times({ fi
 /** The era of a player who learns Networking first and takes one of the two last skills. */
 export const networker = (last = choice[0]!.item) => networkers.get(last)!()
 
+/** The goals of the newest list on the last rules that the player below can do without a skill of. Nothing of the big tree opens before Neural Network. */
+const newest = (() => {
+  const c = shipped('infinite.3'), now = shipped('tree.2')
+  for (const [i, s] of c.stages.entries()) { s.operations = now.stages[i]!.operations; s.steps.forEach((x, k) => { x.operations = now.stages[i]!.steps[k]!.operations }) }
+  return new TextEncoder().encode(canonical(c))
+})()
+/** The regular player who starts at every second hour of the day. One visit more or less at night weighs as much as a whole upgrade, so few starting times measure the calendar instead. */
+const starts = Array.from({ length: Number(process.env.STARTS ?? 12) }, (_, i) => i * 24 / Number(process.env.STARTS ?? 12)).map(hour => startingAt(players.regular, hour))
 /** The time up to the last step of Supercomputer under the newest goals, and by which share others need longer for it. */
-const first = (more: More) => playNetworks({ engine, catalog: published('infinite.3'), reaction: 60, until: EVE, days: 45, ...more }).steps[EVE] ?? Infinity
-const early = calendars.map(shift => once(() => first({ shift }))), mornings = new Map<string, number[]>()
+const first = (more: More) => playNetworks({ engine, catalog: newest, reaction: 60, until: EVE, days: 45, ...more }).steps[EVE] ?? Infinity
+const early = starts.map(player => once(() => first({ player }))), mornings = new Map<string, number[]>()
 export function dawn(more: More): number[] {
   const key = JSON.stringify(more)
-  if (!mornings.has(key)) mornings.set(key, calendars.map(shift => first({ shift, ...more })))
+  if (!mornings.has(key)) mornings.set(key, starts.map(player => first({ player, ...more })))
   return mornings.get(key)!
 }
 export const later = (more: More, than = early.map(t => t())) => mean(dawn(more)) / mean(than) - 1

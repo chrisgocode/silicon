@@ -674,7 +674,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PIC-072**: The picture of every stage of networks.1, awakening.1, expansion.1 and infinite.1 shall give each main line a length of at least 60 of its 390 units.
 - [x] **CLI-PIC-073**: The picture shall draw research in the color of text, which no section and no output uses.
 - [x] **CLI-PIC-074**: While companions are here, the scene shall show up to three of them on the upper edge of the screen, first those not met yet and then those that a running job trains, without covering the machine's picture and without reacting to touch, and VoiceOver shall name them with the picture.
-- [x] **CLI-PIC-075**: When a regular player under infinite.3 reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
+- [x] **CLI-PIC-075**: When a regular player under tree.2 up to Data Center, or infinite.3 from there on, reaches a stage from Computer on, its picture shall have at most a quarter of the places of every part filled, and when that player reaches the next stage at least three quarters.
 - [x] **CLI-PIC-076**: While an outpost exists and the scene of an Expansion or Infinite stage is shown, the scene shall show for each outpost at its fixed place a small screen with the picture of the stage reached and the small face of its leader, without covering the machine's picture or reacting to touch, and VoiceOver shall name the outposts with the picture.
 - [x] **CLI-PIC-077**: When an outpost reaches a stage while its small screen is visible, the frame of that screen shall light up once for at most two seconds.
 

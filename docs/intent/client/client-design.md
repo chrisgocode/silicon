@@ -429,9 +429,9 @@ The small face of the terminal in the lab room comes along to every place. A sce
 | Adder | 27 to 600 | 30 to 250 | 10 to 54 | |
 | Processor | 600 to 110,000 | 250 to 24,000 | 54 to 3,700 | |
 | Computer | 110,000 to 8.3 × 10^7 | 24,000 to 9.1 × 10^7 | 3,700 to 9.1 × 10^7 | |
-| Workstation | 8.3 × 10^7 to 10^10 | 9.1 × 10^7 to 1.1 × 10^10 | 9.1 × 10^7 to 1.1 × 10^10 | |
-| Server | 10^10 to 2.4 × 10^14 | 1.1 × 10^10 to 2.6 × 10^14 | 1.1 × 10^10 to 2.5 × 10^14 | |
-| Supercomputer | 2.4 × 10^14 to 2.6 × 10^18 | 2.6 × 10^14 to 2.6 × 10^18 | 2.5 × 10^14 to 2.4 × 10^18 | |
+| Workstation | 8.3 × 10^7 to 1.7 × 10^9 | 9.1 × 10^7 to 2 × 10^9 | 9.1 × 10^7 to 1.9 × 10^9 | |
+| Server | 1.7 × 10^9 to 9.2 × 10^13 | 2 × 10^9 to 10^14 | 1.9 × 10^9 to 10^14 | |
+| Supercomputer | 9.2 × 10^13 to 2.6 × 10^18 | 10^14 to 2.6 × 10^18 | 10^14 to 2.4 × 10^18 | |
 | Data Center | 2.6 × 10^18 to 1.7 × 10^21 | 2.6 × 10^18 to 1.1 × 10^21 | 2.4 × 10^18 to 1.1 × 10^21 | 2.6 × 10^18 to 1.1 × 10^21 |
 | Edge Network | 1.7 × 10^21 to 1.6 × 10^23 | 1.1 × 10^21 to 3 × 10^23 | 1.1 × 10^21 to 1.4 × 10^23 | 1.1 × 10^21 to 1.4 × 10^23 |
 | Compute Grid | 1.6 × 10^23 to 1.2 × 10^26 | 3 × 10^23 to 1.3 × 10^26 | 1.4 × 10^23 to 1.3 × 10^26 | 1.4 × 10^23 to 1.3 × 10^26 |
@@ -454,7 +454,7 @@ The small face of the terminal in the lab room comes along to every place. A sce
 | Universe Engine | 6.3 × 10^99 to 2.2 × 10^108 | 1.4 × 10^100 to 4.5 × 10^108 | 7 × 10^99 to 2.5 × 10^108 | 7 × 10^99 to 2.5 × 10^108 |
 | Digital Singularity | 2.2 × 10^108 to 1.1 × 10^115 | 4.5 × 10^108 to 1.2 × 10^115 | 2.5 × 10^108 to 1.2 × 10^115 | 2.5 × 10^108 to 1.2 × 10^115 |
 
-The numbers are what a simulated regular player owns on reaching each stage and the next one, under infinite.3. For the last stage the second number belongs to its last step. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
+The numbers are what a simulated regular player owns on reaching each stage and the next one, under tree.2 up to Data Center and infinite.3 from there on. For the last stage the second number belongs to its last step. A place that is still empty has a dashed outline. The outline of the next one closes bit by bit, so growth shows between two places too. It stays open below the first number of the table, which only happens to a save from earlier rules that has not caught up yet. The table is only for drawing: if later rules change the pace, a picture is fuller or emptier, and nothing else changes. Because parts are never lost, a picture only grows within its stage. Choosing another save shows that save as it is.
 
 **What moves:**
 

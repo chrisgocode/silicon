@@ -1627,6 +1627,31 @@ A state of version 9 enters at zero elapsed time. Every learned skill, choice an
 
 **A rebuild can only swap sides.** From rule 10 on it names the learned skills, with any choice turned to its other side, and nothing else. Otherwise somebody could drop a skill that gives something at once, such as Better rockets, and learn it again with every star. The app has never offered more than the swap.
 
+### A shorter Workstation
+
+Catalog tree.2 is tree.1 with other goals from Workstation to the first step of Supercomputer. Nothing else changes, no price, strength or Insight.
+
+Workstation took a regular player about 18 hours, and two thirds of it passed between its last step and Server, where nothing new came. It lies on the first and second day, when most players decide whether they go on.
+
+| Step | tree.1 | tree.2 |
+|---|---|---|
+| Workstation II | 9.1 × 10^26 | 2 × 10^26 |
+| Workstation III | 1.4 × 10^29 | 10^28 |
+| Server I | 2.5 × 10^30 | 10^29 |
+| Server II | 6 × 10^35 | 6 × 10^33 |
+| Server III | 10^39 | 2 × 10^37 |
+| Server IV | 3 × 10^41 | 5 × 10^39 |
+| Server V | 8 × 10^42 | 3 × 10^41 |
+| Supercomputer I | 2 × 10^44 | 10^43 |
+
+**Server changes with it.** With lower goals for Workstation alone its wait moved into Server, where single steps then took up to 14 hours. Now Workstation takes a regular player about eight hours, without a night about seven, and Server a little more than a day. Everything after them comes about half a day sooner. From Supercomputer II on the goals are the old ones.
+
+**The 10% rule is measured more carefully from here on.** Until now four calendars decided, which lay within 36 minutes of each other. A step that is reached just before or just after a night moved one upgrade from 9.9% to 6.6%, so the result said more about the calendar than about the upgrade. Now it is the average of twelve players who start at every second hour of the day.
+
+**Lower goals for Supercomputer were tried and dropped.** With them Data Center came almost a day sooner, but nine upgrades and skills fell to between 7% and 9.8%, because a shorter stretch leaves them less time to pay off.
+
+**A save that waits in one of these stages reaches at once what it has earned,** as with [a shorter Server](#a-shorter-server).
+
 ### How the tree is measured
 
 - **Each of the 46 must change a number or a page at the moment it is learned.** Tests learn it on a machine that has just reached its step and compare.
