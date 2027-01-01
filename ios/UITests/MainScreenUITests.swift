@@ -107,7 +107,7 @@ import XCTest
         tap("plan.skill", in: app)
         XCTAssertTrue(bring("skill.detail", in: app).label.contains("automatic research"))
         tap("learn.labs", in: app)
-        XCTAssertTrue(appears(app.descendants(matching: .any)["learned.labs"], within: 5))
+        app.says("skill.detail", "Learned")
         tap("tab.lab", in: app)
         XCTAssertFalse(app.buttons["plan.skill"].exists)
         tap("plan.edit", in: app)
@@ -168,7 +168,7 @@ import XCTest
         tap("branch.efficiency", in: app)
         XCTAssertTrue(appears(app.descendants(matching: .any)["skill.longBurst"], within: 5))
         let ids = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'skill.'")).allElementsBoundByIndex.map(\.identifier)
-        XCTAssertEqual(ids, ["longBurst", "hotBurst", "nightMode", "recovery", "deepSleep", "redline"].map { "skill.\($0)" })
+        XCTAssertEqual(ids, ["longBurst", "hotBurst", "nightMode", "recovery", "deepSleep", "redline", "slowBurn", "brightSparks", "tripleTime", "firstHour", "coldAir", "freeEnergy"].map { "skill.\($0)" })
     }
 }
 

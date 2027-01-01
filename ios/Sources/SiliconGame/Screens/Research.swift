@@ -166,6 +166,7 @@ struct Board: View {
     /// Room for the tallest card, so that the board keeps its size whatever is selected.
     // @spec CLI-TREE-007, CLI-TREE-032
     @ScaledMetric(relativeTo: .body) private var cardHeight = 146.0
+    @ScaledMetric(relativeTo: .body) private var line = 24.0
     /// The selected skill, or at first one that can be learned.
     private var current: SkillRow? { skills.first { $0.item == selected } ?? skills.first { $0.standing == .available } ?? skills.first }
     // @spec CLI-TREE-030
@@ -315,28 +316,25 @@ struct Board: View {
                 Spacer(minLength: 0)
                 wholeKey(row, map)
             }.frame(height: 44)
-            ViewThatFits(in: .horizontal) {
-                ForEach(Array((0...row.changes.count).reversed()), id: \.self) { n in effects(row, n) }
-                effects(row, row.brief.isEmpty ? 1 : 0).minimumScaleFactor(0.5)
-            }.font(.pixel(20)).accessibilityHidden(true)
-            Text(row.line).font(.pixel(18)).foregroundStyle(row.standing == .available || row.standing == .learned ? Color.faint : .gold).lineLimit(1).minimumScaleFactor(0.5).accessibilityHidden(true)
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 3) {
+                // One line: a change that does not fit is left out, and the sentence of the card says it.
+                Wrapping(spacing: 10, line: 4) {
+                    if !row.brief.isEmpty { Text(row.brief).lineLimit(1).minimumScaleFactor(0.5) }
+                    ForEach(row.changes, id: \.value) { c in
+                        HStack(spacing: 4) { Text(c.name).foregroundStyle(Color.faint); Text(c.was); Sprite("arrow", 16); Text(c.now).foregroundStyle(c.worse ? Color.danger : .sea) }.lineLimit(1).minimumScaleFactor(0.5)
+                    }
+                }.font(.pixel(20)).frame(height: line, alignment: .top).clipped()
+                Text(row.line).font(.pixel(18)).foregroundStyle(row.standing == .available || row.standing == .learned ? Color.faint : .gold).lineLimit(1).minimumScaleFactor(0.5)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityElement(children: .ignore).contentShape(.accessibility, Rectangle()).accessibilityAddTraits(.isStaticText).accessibilitySortPriority(1).accessibilityLabel([row.spoken, row.note, row.line + "."].compactMap { $0 }.joined(separator: " ")).accessibilityIdentifier("skill.detail")
         }.padding(.horizontal, 10).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.deck).border(tone, width: 2)
-            .background { Color.clear.accessibilityElement().accessibilityAddTraits(.isStaticText).accessibilitySortPriority(1).accessibilityLabel([row.spoken, row.note, row.line + "."].compactMap { $0 }.joined(separator: " ")).accessibilityIdentifier("skill.detail") }
-    }
-    private func effects(_ row: SkillRow, _ n: Int) -> some View {
-        HStack(spacing: 10) {
-            if !row.brief.isEmpty { Text(row.brief) }
-            ForEach(row.changes.prefix(n), id: \.value) { c in
-                HStack(spacing: 4) { Text(c.name).foregroundStyle(Color.faint); Text(c.was); Sprite("arrow", 16); Text(c.now).foregroundStyle(c.worse ? Color.danger : .sea) }
-            }
-        }.lineLimit(1)
     }
     // @spec CLI-TREE-044, CLI-TREE-046
     @ViewBuilder private func wholeKey(_ row: SkillRow, _ map: SkillMap) -> some View {
         if row.toward != nil, let first = row.way.first {
             Button("Show way") { selected = first }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("skill.toward")
         } else if row.standing == .learned, let next = map.next(from: row.item) {
+            if let page = row.leads { Button("Settings") { openHub(page) }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("skill.settings") }
             Button("Next") { if Date() > quiet { selected = next } }.buttonStyle(ArcadeKey(color: .sky, filled: false)).accessibilityIdentifier("skill.next")
         } else if [.learned, .notChosen].contains(row.standing) || !row.gated && row.standing != .available && needsProject(row) { key(row) } else {
             let can = row.standing == .available

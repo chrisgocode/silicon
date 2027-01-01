@@ -36,6 +36,8 @@ let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCatego
                 // XCTest names all issues of a screen or none, at random. Every visible text is then measured below.
                 if issue.auditType == .contrast { nameless = true; return true }
                 if texts.inFront, issue.auditType == .elementDetection { return true }
+                // The audit reads letters into the pictures of the big tree. Each of them has a button with its name, which testTheWholeTreeStandsAboveOneCard counts.
+                if issue.auditType == .elementDetection, app.descendants(matching: .any)["tree.board"].exists { return true }
                 print("Audit failure", issue.compactDescription, issue.detailedDescription); return false
             }
             if texts.inFront, !["window", "page"].contains(where: { app.descendants(matching: .any)[$0].firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", e.label)).firstMatch.exists }) { return true }
