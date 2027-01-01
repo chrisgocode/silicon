@@ -251,7 +251,11 @@ export interface NetworkSkill extends Omit<Skill, 'effects'> {
   effects: NetworkEffect[]
   /** Both from rule 10 on: the step that opens the skill, and the basis points of one level's price that the next one costs. Only a skill with `levelBps` has levels. */
   from?: string; levelBps?: number
+  /** The last level. Only a perk can have one. */
+  most?: number
 }
+/** Skills with levels beside the tree. Each stage opens `each` levels more, counted from the one that opens the perk, until the step `free` opens them all. */
+export interface Perks { each: number; free: string; kinds: NetworkSkill[] }
 export interface NetworkBranch {
   branch: string; name: string
   /** The step that opens the branch, such as dataCenter.2. */
@@ -271,6 +275,8 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
   /** `awaySeconds` is added to the time away once the stage is reached. */
   stages: (SkillsCatalog['stages'][number] & { awaySeconds?: number })[]
   tree: NetworkBranch[]
+  /** From rule 10 on, if the list has any. */
+  perks?: Perks
   tasks: {
     from: string; overclock: number
     lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number; lessons?: number }[]

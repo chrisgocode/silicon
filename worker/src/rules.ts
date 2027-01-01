@@ -14,7 +14,7 @@ export const isNetworks = (c: Catalog): c is NetworksCatalog => 'tasks' in c
 type Built = DesignsCatalog | SkillsCatalog | NetworksCatalog
 type Taught = SkillsCatalog | NetworksCatalog
 interface Effect { raises: string; bonus: number; grows?: { with: string; every: number; most?: number } }
-interface Learnable { item: string; name: string; cost: number; effects: Effect[]; from?: string; levelBps?: number }
+interface Learnable { item: string; name: string; cost: number; effects: Effect[]; from?: string; levelBps?: number; most?: number }
 /** A design has one effect under rules 3 and 4, and a list from rule 5 on. */
 const effectsOf = (d: Built['designs'][number]): Effect[] => 'effects' in d ? d.effects : [d]
 
@@ -61,6 +61,10 @@ const TREE_MEANING: Record<string, string> = {
   earlyDawn: 'skill dawn', youngWorlds: 'skill youngLaws', threeWorlds: 'skill worldPlaces', fullSky: 'skill production', thirdLaw: 'skill weakLaw', allWorlds: 'skill laws', goodCompany: 'skill companions', sharedLunch: 'skill alsoTrains', duet: 'skill ownTasks', bothWays: 'skill bothResults', quickLearners: 'skill lessonStep', family: 'skill companions', yourPick: 'skill anyFace lessons', oldFriends: 'skill production', bestFriends: 'skill companions',
   betterRockets: 'skill headStart', tailwind: 'skill climbSpeed', sunnySide: 'skill outpostWork', carePackages: 'skill climbPay', homeTeam: 'skill homeLeaders', growthRings: 'skill production', starCharts: 'skill operations', freeTrade: 'skill cycles taskPay', newHome: 'skill cycles'
 }
+/** The perks beside the tree. */
+const PERK_MEANING: Record<string, string> = {
+  perkOperations: 'perk operations', perkCycles: 'perk cycles', perkParts: 'perk production', perkOverclock: 'perk overclock', perkAway: 'perk away', perkResearch: 'perk projects', perkJobs: 'perk taskPay', perkCompanions: 'perk companions', perkOutposts: 'perk climbSpeed', perkUniverses: 'perk laws'
+}
 /** The same from rule 3 on. The first three do what they always did, in the words of that rule. */
 const DESIGNS_MEANING: Record<string, string> = {
   cooler: 'upgrade awaySeconds', capacitor: 'upgrade overclockSeconds', lowPower: 'project supply',
@@ -86,11 +90,13 @@ const rising = <T extends number | bigint>(list: T[]) => list.every((x, i) => i 
 /** Everything besides parts and stages that has an ID of its own, with what it does. */
 function entries(c: Catalog): { id: string; meaning: string }[] {
   if (!isMachines(c) && !isDesigns(c)) return [{ id: c.research.feature, meaning: 'project production' }]
-  const skills = isSkills(c) ? [...c.tree.map(b => ({ id: b.branch, meaning: 'branch' })), ...placed(c).map(({ skill: s }) => ({ id: s.item, meaning: ['skill', ...s.effects.map(e => e.raises)].join(' ') }))] : []
+  const skills = isSkills(c) ? [...c.tree.map(b => ({ id: b.branch, meaning: 'branch' })), ...placed(c).map(({ skill: s }) => ({ id: s.item, meaning: ['skill', ...s.effects.map(e => e.raises)].join(' ') })), ...perksOf(c).map(s => ({ id: s.item, meaning: ['perk', ...s.effects.map(e => e.raises)].join(' ') }))] : []
   return [...c.upgrades.map(u => ({ id: u.item, meaning: `upgrade ${u.raises}` })), ...(isDesigns(c) ? c.designs.map(d => ({ id: d.item, meaning: ['design', ...effectsOf(d).map(e => e.raises)].join(' ') })) : []), ...c.research.map(p => ({ id: p.feature, meaning: `project ${p.raises}` })), ...skills, ...(isNetworks(c) ? [...c.tasks.kinds.map(k => ({ id: k.item, meaning: ['task', k.length, k.pays, ...(k.by ? [k.by] : [])].join(' ') })), ...c.challenges.map(x => ({ id: x.item, meaning: 'challenge' })), ...c.breakthroughs.map(b => ({ id: b.item, meaning: ['breakthrough', ...b.effects.map(e => e.raises)].join(' ') })), ...mates(c), ...(c.outposts?.places ?? []).map(p => ({ id: p.item, meaning: 'place' })), ...(c.universes?.laws ?? []).map(l => ({ id: l.item, meaning: `law ${l.raises}` }))] : [])]
 }
 /** The companions, their pairs and what comes of those. */
 const mates = (c: NetworksCatalog) => c.companions ? [...c.companions.kinds.map(k => ({ id: k.item, meaning: ['companion', ...k.effects.map(e => e.raises)].join(' ') })), ...c.companions.pairs.flatMap(p => [{ id: p.item, meaning: ['pair', ...p.companions].join(' ') }, ...p.results.map(r => ({ id: r.item, meaning: ['result', ...r.effects.map(e => e.raises)].join(' ') }))])] : []
+/** The skills beside the tree, without a place in it. */
+const perksOf = (c: Taught): Learnable[] => isNetworks(c) ? c.perks?.kinds ?? [] : []
 /** Every skill with its place in the tree. */
 interface Placed { skill: Learnable; branch: string; depth: number; way: number[]; from?: string }
 const placed = (c: Taught): Placed[] => c.tree.flatMap((b: Taught['tree'][number]) => b.places.flatMap((place, depth) => place.map(skill => ({ skill, branch: b.branch, depth, way: way(b as Openers, depth), ...('from' in b && b.from ? { from: b.from } : {}) }))))
@@ -108,14 +114,14 @@ const means = (now: string, before: string, more: boolean) => now === before || 
 export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) {
   if (digest(canonical(catalog)) !== claimed) throw wrong('digestMismatch')
   const stages = isMachines(catalog) || isDesigns(catalog) ? catalog.stages : catalog.milestones, names = stages.map(s => s.feature), others = entries(catalog)
-  const known: Record<string, string> = { ...TREE_MEANING, ...INFINITE_MEANING, ...EXPANSION_MEANING, ...AWAKENING_MEANING, ...NETWORKS_MEANING, ...SKILLS_MEANING, ...(isDesigns(catalog) ? { ...MEANING, ...DESIGNS_MEANING } : { ...DESIGNS_MEANING, ...MEANING }) }
+  const known: Record<string, string> = { ...PERK_MEANING, ...TREE_MEANING, ...INFINITE_MEANING, ...EXPANSION_MEANING, ...AWAKENING_MEANING, ...NETWORKS_MEANING, ...SKILLS_MEANING, ...(isDesigns(catalog) ? { ...MEANING, ...DESIGNS_MEANING } : { ...DESIGNS_MEANING, ...MEANING }) }
   if (others.some(o => STAGES.includes(o.id) || !means(o.meaning, known[o.id] ?? o.meaning, isNetworks(catalog))) || names.some(s => s in known)) throw wrong('reusedId')
   if (repeats([...names, ...others.map(o => o.id), ...(isNetworks(catalog) ? catalog.parts.map(p => p.item) : [])])) throw wrong('repeatedId')
   if (!rising(names.filter(s => STAGES.includes(s)).map(s => STAGES.indexOf(s)))) throw wrong('reusedId')
   if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
   if (isMachines(catalog)) checkMachines(catalog, names)
-  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog) } }
+  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog) } }
   else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await env.DB.prepare('select digest from catalog where id = ?').bind(catalog.catalogId).first<{ digest: string }>()
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
@@ -295,7 +301,7 @@ function checkUniverses(c: NetworksCatalog) {
 }
 /** What only a skill of rule 10 can raise, and what only it can grow with. The last three of the first list stand elsewhere too. */
 const TREE_RAISES = ['freeParts', 'freeLevels', 'partyPay', 'firstHour', 'burn', 'overclockWork', 'projectLevels', 'orderNow', 'smartOrders', 'welcome', 'stampPay', 'chosenPay', 'alsoTrains', 'ownTasks', 'lessonStep', 'lessons', 'anyFace', 'bothResults', 'headStart', 'climbSpeed', 'outpostWork', 'homeLeaders', 'climbPay', 'dawn', 'youngLaws', 'worldPlaces', 'weakLaw', 'laws', 'boosted', 'companions']
-const TREE_GROWS = ['challenges', 'tasks', 'mateLevels', 'posts', 'layers', 'universes'], REPEATED = ['laws', 'boosted', 'companions'], CROWNED = ['production', 'operations', 'cycles', 'away', 'boosted', 'taskPay', 'companions', 'laws']
+const TREE_GROWS = ['challenges', 'tasks', 'mateLevels', 'posts', 'layers', 'universes'], REPEATED = ['laws', 'boosted', 'companions'], CROWNED = ['production', 'operations', 'cycles', 'away', 'boosted', 'taskPay', 'companions', 'laws'], PERKED = ['operations', 'cycles', 'production', 'overclock', 'away', 'projects', 'taskPay', 'companions', 'climbSpeed', 'laws']
 /** The skills that stood in the tree before rule 10. */
 const older = (id: string) => [SKILLS_MEANING, NETWORKS_MEANING, INFINITE_MEANING].some(m => m[id]?.startsWith('skill '))
 const stepsOf = (c: Taught) => c.stages.flatMap(s => [s, ...s.steps].map((x, i) => ({ id: `${s.feature}.${i + 1}`, insights: x.insights })))
@@ -344,6 +350,19 @@ function checkTree(c: NetworksCatalog) {
   const first = steps.findIndex(s => s.insights > 0), era = at('neuralNetwork.1')
   if (steps.some((s, i) => i >= first && s.insights < before[i]! || era >= 0 && i > era && s.insights < steps[i - 1]!.insights)) throw wrong('fewerInsights')
 }
+// @spec CAT-PUB-101, CAT-PUB-102
+function checkPerks(c: NetworksCatalog) {
+  const skills = placed(c).map(s => s.skill), steps = stepsOf(c).map(s => s.id), kinds = perksOf(c)
+  if (skills.some(s => s.most !== undefined)) throw wrong('wrongLevels')
+  if (!c.perks) return
+  if (c.ruleVersion < 10) throw wrong('wrongShape')
+  if (![c.perks.free, ...kinds.map(k => k.from ?? '')].every(id => steps.includes(id))) throw wrong('unknownStep')
+  if (kinds.some(k => /\p{C}/u.test(k.name)) || repeats([...skills, ...kinds].map(k => k.name))) throw wrong('badName')
+  // Each of the first levels costs more than the one before, in whole Insights.
+  const price = (k: Learnable, below: number) => BigInt(k.cost) * BigInt(k.levelBps!) ** BigInt(below) / 10_000n ** BigInt(below)
+  if (kinds.some(k => k.levelBps === undefined || k.levelBps <= 10_000 || !rising(Array.from({ length: 10 }, (_, i) => price(k, i))))) throw wrong('wrongLevels')
+  if (kinds.some(k => k.effects.some(e => e.grows || e.bonus < 1 || !PERKED.includes(e.raises)))) throw wrong('wrongEffect')
+}
 const zeros = ([n, z]: Zeros) => BigInt(n) * 10n ** BigInt(z)
 /** Whether a line, a mark or a heart that a save holds would mean something else or be worth less, or a law, a place or a doubling come later. */
 // @spec CAT-PUB-089
@@ -375,13 +394,23 @@ function prunes(from: Machines, to: NetworksCatalog) {
     || from.tree.some(branch => { const mine = to.tree.find(x => x.branch === branch.branch)!; return at(mine.from) > at(branch.from) || branch.needs!.some((list, i) => mine.needs![i]!.some(n => !list.includes(n))) })
     || placed(from).some(({ skill: s }) => { const n = next.get(s.item)!; return at(n.from) > at(s.from) || s.levelBps !== undefined && (n.levelBps! > s.levelBps || n.cost > s.cost || s.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)) })
 }
+/** Whether perks would end sooner, open later, cost more or give less. `lacks` finds what is gone. */
+// @spec CAT-PUB-103
+function trims(from: Machines, to: NetworksCatalog) {
+  const a = isNetworks(from) ? from.perks : undefined, b = to.perks, steps = stepsOf(to).map(s => s.id), later = (now: string, was: string) => steps.indexOf(now) > steps.indexOf(was)
+  if (!a) return false
+  return !b || b.each < a.each || later(b.free, a.free) || a.kinds.some(k => {
+    const n = b.kinds.find(x => x.item === k.item)!
+    return n.cost > k.cost || n.levelBps! > k.levelBps! || (n.most ?? Infinity) < (k.most ?? Infinity) || later(n.from!, k.from!) || k.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)
+  })
+}
 /** The shortest time away, in seconds, after which a machine acts by itself again. It bounds the work for one absence. */
 const SHORTEST = 1800
 
 type Machines = MachinesCatalog | Built
 /** Whether a save that moves between two catalogs could lose something it owns or become slower. Rule 1 saves have nothing of the kind. */
 export function setsBack(from: Catalog, to: Machines): boolean {
-  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to)))
+  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to)))
   return isMachines(from) && (slower(from, to) || to.cooler.seconds < from.cooler.seconds || missing([...from.upgrades.map(u => u.item), ...from.research.map(p => p.feature), ...from.stages.map(s => s.feature)], to))
 }
 /** Parts, the allowance and Overclock are not banked, so their numbers may not fall. */
