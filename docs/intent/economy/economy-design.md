@@ -1648,7 +1648,7 @@ Workstation took a regular player about 18 hours, and two thirds of it passed be
 
 **The 10% rule is measured more carefully from here on.** Until now four calendars decided, which lay within 36 minutes of each other. A step that is reached just before or just after a night moved one upgrade from 9.9% to 6.6%, so the result said more about the calendar than about the upgrade. Now it is the average of twelve players who start at every second hour of the day. Two such averages can still differ by one percent.
 
-**Five of 80 cases stay just below 10%,** and the live list had five as well:
+**Five of 68 cases stay just below 10%,** and tree.1 had at least five as well:
 
 | Left out | tree.1 | tree.2 |
 |---|---:|---:|
