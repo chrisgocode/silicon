@@ -7,7 +7,7 @@ xcuserdata/
 .env
 *.log
 .silicon-local/
-node_modules/
+node_modules
 .wrangler/
 target/
 ios/.engine-*/
