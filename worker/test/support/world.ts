@@ -176,6 +176,25 @@ export const starry = (original: NetworksCatalog, catalogId = 'infinite.1'): Net
 }
 /** The quick list under rule 9. */
 export const quick9 = starry(quick8)
+/** The published list of rule 10. */
+export const wide = shipped('tree.1')
+/** Any list of rule 9 under rule 10, with the tree of tree.1 as far as this list has its branches. The new skills open soon after Edge Network and cost little, crowns open with Compute Grid. Steps from Edge Network on pay more than before. */
+export const tall = (original: NetworksCatalog, catalogId = 'tree.1'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 10, stateVersion: 10 }, steps = c.stages.flatMap(s => [s, ...s.steps]), from = c.stages.slice(0, c.stages.findIndex(s => s.feature === 'edgeNetwork')).reduce((n, s) => n + 1 + s.steps.length, 0)
+  c.earlierInsights = steps.map(s => s.insights); steps.slice(from).forEach(s => { s.insights += 10 })
+  c.tasks.lengths.forEach((l, i) => { l.seconds = [3600, 5400, 10_800][i]! }); c.universes!.insights = { each: 2, full: 5 }; c.tasks.kinds.push(structuredClone(wide.tasks.kinds.at(-1)!))
+  c.tree = structuredClone(wide.tree).flatMap(b => {
+    const mine = c.tree.find(x => x.branch === b.branch), own = new Map(mine?.places.flat().map(s => [s.item, s]))
+    if (!mine && !['companions', 'outposts'].includes(b.branch)) return []
+    for (const [i, place] of b.places.entries()) b.places[i] = place.map(s => own.get(s.item) ?? { ...s, cost: s.levelBps ? 40 : Math.max(2, ...b.needs![i]!.flatMap(n => b.places[n - 1]!.map(x => x.cost))), from: s.levelBps ? 'computeGrid.1' : b.branch === 'companions' || b.branch === 'outposts' || i > 7 ? 'edgeNetwork.4' : 'edgeNetwork.1' })
+    return [{ ...b, ...(mine?.from ? { from: mine.from } : b.from ? { from: 'edgeNetwork.4' } : {}) }]
+  })
+  const effect = (item: string) => c.tree.flatMap(b => b.places.flat()).find(s => s.item === item)!.effects[0]!
+  effect('oldFriends').grows!.every = 2; effect('teamwork').grows!.most = 15_500
+  return c
+}
+/** The quick list under rule 10. */
+export const quick10 = tall(quick9)
 export const begins = (laws: [string, string], number: number) => ({ kind: 'chooseUniverse' as const, laws, number })
 export const heart = (item: string) => ({ kind: 'chooseHeart' as const, item })
 export const camp = (item: string, companion: string, quotedInsights = 2) => ({ kind: 'openOutpost' as const, item, companion, quotedInsights })

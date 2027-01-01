@@ -2080,7 +2080,7 @@
    "additionalProperties": false,
    "properties": {
     "raises": {
-     "description": "Link and the words with task only from rule 5 on.",
+     "description": "Link and the words with task only from rule 5 on. The words after autoTasks only from rule 10 on.",
      "type": "string",
      "enum": [
       "core",
@@ -2106,11 +2106,41 @@
       "taskSlots",
       "taskPay",
       "taskWork",
-      "autoTasks"
+      "autoTasks",
+      "freeParts",
+      "freeLevels",
+      "partyPay",
+      "firstHour",
+      "burn",
+      "overclockWork",
+      "projectLevels",
+      "orderNow",
+      "smartOrders",
+      "welcome",
+      "stampPay",
+      "chosenPay",
+      "alsoTrains",
+      "ownTasks",
+      "lessonStep",
+      "lessons",
+      "anyFace",
+      "bothResults",
+      "headStart",
+      "climbSpeed",
+      "outpostWork",
+      "homeLeaders",
+      "climbPay",
+      "dawn",
+      "youngLaws",
+      "worldPlaces",
+      "weakLaw",
+      "laws",
+      "boosted",
+      "companions"
      ]
     },
     "bonus": {
-     "description": "Seconds for awaySeconds, overclockSeconds, orders and autoOverclock, a number of slots for labs and taskSlots, 1 for autoTasks and basis points for everything else. The bonus of one step if it grows.",
+     "description": "Seconds for awaySeconds, overclockSeconds, orders and autoOverclock, a number of slots for labs and taskSlots, 1 for autoTasks and basis points for everything else. The units of the words of rule 10 stand in the design of the economy. The bonus of one step if it grows.",
      "type": "integer",
      "minimum": 1,
      "maximum": 9007199254740991
@@ -2558,6 +2588,27 @@
       "full"
      ]
     },
+    "insights": {
+     "description": "The Insights of a finished universe, and what a full star pays beside that of its last universe. Only from rule 10 on, and required there.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "each": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000000
+      },
+      "full": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000000
+      }
+     },
+     "required": [
+      "each",
+      "full"
+     ]
+    },
     "first": {
      "description": "The amounts of the first star in the order in which its universes begin. More than 15, because lines can repeat there.",
      "type": "array",
@@ -2960,6 +3011,7 @@
    "additionalProperties": false,
    "properties": {
     "with": {
+     "description": "The words after skills only from rule 10 on.",
      "type": "string",
      "enum": [
       "core",
@@ -2968,7 +3020,15 @@
       "link",
       "research",
       "designs",
-      "skills"
+      "skills",
+      "coolers",
+      "running",
+      "challenges",
+      "tasks",
+      "mateLevels",
+      "posts",
+      "layers",
+      "universes"
      ]
     },
     "every": {
@@ -3006,6 +3066,16 @@
      "minimum": 1,
      "maximum": 1000000
     },
+    "from": {
+     "description": "The step that opens it, such as orbitalComputer.1. Absent if it opens with its branch. Only from rule 10 on.",
+     "$ref": "#/components/schemas/Id"
+    },
+    "levelBps": {
+     "description": "It has levels without an end, and each costs this many basis points of the one before. The price of a level is the first price times this factor for each level below, rounded down to tens once at the end. Absent if it is learned once. Only from rule 10 on.",
+     "type": "integer",
+     "minimum": 10001,
+     "maximum": 1000000
+    },
     "effects": {
      "type": "array",
      "minItems": 1,
@@ -3039,7 +3109,7 @@
      "$ref": "#/components/schemas/Id"
     },
     "after": {
-     "description": "For each place the number of the place that opens it, counted from 1. The first is 0, and every other number is lower than that of its own place. Absent if each place opens the next one. Only from rule 5 on.",
+     "description": "For each place the number of the place that opens it, counted from 1. The first is 0, and every other number is lower than that of its own place. Absent if each place opens the next one. Only in rules 5 to 9.",
      "type": "array",
      "minItems": 1,
      "maxItems": 16,
@@ -3047,6 +3117,23 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 15
+     }
+    },
+    "needs": {
+     "description": "For each place the numbers of all places that it needs, counted from 1. The first list is empty, and every number is lower than that of its own place. Required from rule 10 on, in place of after.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 15
+      }
      }
     },
     "places": {
@@ -3683,6 +3770,15 @@
      "type": "integer",
      "minimum": 5,
      "maximum": 9007199254740991
+    },
+    "earlierInsights": {
+     "description": "What each step paid under rule 9, in order. A save that enters gets the difference for those it has passed. Only from rule 10 on, and required there.",
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 1024,
+     "items": {
+      "$ref": "#/components/schemas/Count"
+     }
     },
     "stateVersion": {
      "type": "integer",
@@ -4676,6 +4772,10 @@
     "startId": {
      "$ref": "#/components/schemas/Id"
     },
+    "since": {
+     "description": "The tick from which it has run without a break. Only from state 10 on, and required there.",
+     "$ref": "#/components/schemas/Count"
+    },
     "endTick": {
      "$ref": "#/components/schemas/Count"
     },
@@ -4823,6 +4923,12 @@
     },
     "cost": {
      "description": "The Insights it holds, which a rebuild frees.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "level": {
+     "description": "The level of a skill that has levels, and absent for every other one. Only from state 10 on.",
      "type": "integer",
      "minimum": 1,
      "maximum": 1000000
@@ -5086,6 +5192,10 @@
     "companion": {
      "description": "Whom it trains. Only from state 7 on.",
      "$ref": "#/components/schemas/Id"
+    },
+    "chosen": {
+     "description": "Whether the player started or queued it. Only from state 10 on, and absent if not.",
+     "type": "boolean"
     },
     "push": {
      "description": "The seconds by which it pushes an outpost when it ends. Only from state 8 on.",
@@ -5375,6 +5485,23 @@
     "universes": {
      "description": "Only from state 9 on, and required there.",
      "$ref": "#/components/schemas/Universes"
+    },
+    "paidInsights": {
+     "description": "What steps, universes and stars have paid so far. Only from state 10 on, and required there.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "steps": {
+       "$ref": "#/components/schemas/Count"
+      },
+      "universes": {
+       "$ref": "#/components/schemas/Count"
+      }
+     },
+     "required": [
+      "steps",
+      "universes"
+     ]
     },
     "plan": {
      "$ref": "#/components/schemas/Plan"
@@ -5706,7 +5833,7 @@
     "quotedInsights": {
      "type": "integer",
      "minimum": 1,
-     "maximum": 1000000
+     "maximum": 9007199254740991
     }
    },
    "required": [
@@ -5993,6 +6120,22 @@
     "kind"
    ]
   },
+  "PlaceOrder": {
+   "description": "Runs one automatic order now, with the reserve and switches of the player. Only from rule 10 on. What it bought stands in the effects.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "placeOrder"
+     ]
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  },
   "Action": {
    "oneOf": [
     {
@@ -6051,6 +6194,9 @@
     },
     {
      "$ref": "#/components/schemas/ChooseHeart"
+    },
+    {
+     "$ref": "#/components/schemas/PlaceOrder"
     }
    ]
   },

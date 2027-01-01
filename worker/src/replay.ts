@@ -385,7 +385,7 @@ export class Replays {
       if (claimed.refused && lastUpload) return this.refuse(run, lastUpload)
       if (this.stopped(core.row(p.common)!.catalog) && lastUpload) { this.drop('id', run.task.id); return this.hold(lastUpload, 'catalogDisabled') }
       const disputed = this.disputed(run), pass: PassName | undefined = claimed.refused || disputed || p.why ? undefined : p.head === p.common || p.over ? (p.done.bounded ? 'bounded' : 'claimed')
-        : !p.done.union!.refused && keepsAll(run.traces('union'), (p.done.union!.state as { boost?: { startId: string } }).boost?.startId, new Set(run.all('union').filter(i => i.left).map(i => i.id)), run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
+        : !p.done.union!.refused && keepsAll(run.traces('union'), (p.done.union!.state as { boost?: { startId: string } }).boost?.startId, new Set(run.all('union').filter(i => i.left).map(i => i.id)), new Set(run.all('union').filter(i => i.action.kind === 'placeOrder').map(i => i.id)), run.traces('cloud'), run.traces(p.done.bounded ? 'bounded' : 'claimed')) ? 'union' : undefined
       if (p.why === 'migration' && lastUpload && run.all('claimed').every(i => i.action.kind === 'wait')) return this.repeatOnly(run.task)
       if (pass && !this.stopped(core.row(p.common)!.catalog)) return this.commit(run, pass, moved)
       // Nobody has to choose between a decision and time alone, also when automatic orders of both cannot be combined.

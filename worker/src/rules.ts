@@ -14,7 +14,7 @@ export const isNetworks = (c: Catalog): c is NetworksCatalog => 'tasks' in c
 type Built = DesignsCatalog | SkillsCatalog | NetworksCatalog
 type Taught = SkillsCatalog | NetworksCatalog
 interface Effect { raises: string; bonus: number; grows?: { with: string; every: number; most?: number } }
-interface Learnable { item: string; name: string; cost: number; effects: Effect[] }
+interface Learnable { item: string; name: string; cost: number; effects: Effect[]; from?: string; levelBps?: number }
 /** A design has one effect under rules 3 and 4, and a list from rule 5 on. */
 const effectsOf = (d: Built['designs'][number]): Effect[] => 'effects' in d ? d.effects : [d]
 
@@ -53,6 +53,14 @@ const INFINITE_MEANING: Record<string, string> = {
   singularity: 'branch', rewriting: 'skill production', foresight: 'skill cycles', manyEyes: 'skill operations', longPatience: 'skill away', oneThought: 'skill production', everyThought: 'skill cycles',
   starNames: 'task short cycles', oldLight: 'task medium cycles', smallWorlds: 'task long cycles', theEdge: 'challenge', perfectCopies: 'breakthrough levels', lowGravity: 'law partPrices', twoSuns: 'law boosted', manyMoons: 'law operations', giantAnimals: 'law production', longNights: 'law away', richGround: 'law cycles'
 }
+/** From rule 10 on. */
+const TREE_MEANING: Record<string, string> = {
+  companions: 'branch', outposts: 'branch', counterpoint: 'task medium cycles chorus',
+  fullCrates: 'skill freeParts', headStart: 'skill freeLevels', tallStacks: 'skill production', openingParty: 'skill partyPay', roundNumbers: 'skill doublings', perfectChip: 'skill production', slowBurn: 'skill burn', brightSparks: 'skill overclock', tripleTime: 'skill overclockWork', firstHour: 'skill firstHour', coldAir: 'skill away', freeEnergy: 'skill boosted', greatAnswers: 'skill operations', newPhysics: 'skill operations', twoSteps: 'skill projectLevels',
+  busyMinds: 'skill operations', thirdLab: 'skill labs researchTime', deepThought: 'skill operations', warmWelcome: 'skill welcome overclock', smartSpending: 'skill smartOrders', perpetualMotion: 'skill cycles', shoppingList: 'skill orderNow cycles', quickErrands: 'skill orders away', selfMade: 'skill away', stampCard: 'skill stampPay', thirdJob: 'skill taskSlots', handPicked: 'skill chosenPay', regulars: 'skill production', expressJobs: 'skill taskWork', everywhere: 'skill taskPay',
+  earlyDawn: 'skill dawn', youngWorlds: 'skill youngLaws', threeWorlds: 'skill worldPlaces', fullSky: 'skill production', thirdLaw: 'skill weakLaw', allWorlds: 'skill laws', goodCompany: 'skill companions', sharedLunch: 'skill alsoTrains', duet: 'skill ownTasks', bothWays: 'skill bothResults', quickLearners: 'skill lessonStep', family: 'skill companions', yourPick: 'skill anyFace lessons', oldFriends: 'skill production', bestFriends: 'skill companions',
+  betterRockets: 'skill headStart', tailwind: 'skill climbSpeed', sunnySide: 'skill outpostWork', carePackages: 'skill climbPay', homeTeam: 'skill homeLeaders', growthRings: 'skill production', starCharts: 'skill operations', freeTrade: 'skill cycles taskPay', newHome: 'skill cycles'
+}
 /** The same from rule 3 on. The first three do what they always did, in the words of that rule. */
 const DESIGNS_MEANING: Record<string, string> = {
   cooler: 'upgrade awaySeconds', capacitor: 'upgrade overclockSeconds', lowPower: 'project supply',
@@ -85,11 +93,13 @@ function entries(c: Catalog): { id: string; meaning: string }[] {
 const mates = (c: NetworksCatalog) => c.companions ? [...c.companions.kinds.map(k => ({ id: k.item, meaning: ['companion', ...k.effects.map(e => e.raises)].join(' ') })), ...c.companions.pairs.flatMap(p => [{ id: p.item, meaning: ['pair', ...p.companions].join(' ') }, ...p.results.map(r => ({ id: r.item, meaning: ['result', ...r.effects.map(e => e.raises)].join(' ') }))])] : []
 /** Every skill with its place in the tree. */
 interface Placed { skill: Learnable; branch: string; depth: number; way: number[]; from?: string }
-const placed = (c: Taught): Placed[] => c.tree.flatMap((b: Taught['tree'][number]) => b.places.flatMap((place, depth) => place.map(skill => ({ skill, branch: b.branch, depth, way: way(b as { after?: number[] }, depth), ...('from' in b && b.from ? { from: b.from } : {}) }))))
+const placed = (c: Taught): Placed[] => c.tree.flatMap((b: Taught['tree'][number]) => b.places.flatMap((place, depth) => place.map(skill => ({ skill, branch: b.branch, depth, way: way(b as Openers, depth), ...('from' in b && b.from ? { from: b.from } : {}) }))))
 /** The places on the way to one, counted from 0. Without openers each place opens the next. */
-function way(b: { after?: number[] }, depth: number): number[] {
-  const out: number[] = []
-  for (let i = depth; ;) { const up = (b.after ? b.after[i] ?? 0 : i) - 1; if (up < 0 || up >= i) return out; out.push(i = up) }
+interface Openers { after?: number[]; needs?: number[][] }
+function way(b: Openers, depth: number): number[] {
+  const up = (i: number) => (b.needs ? b.needs[i] ?? [] : [b.after ? b.after[i] ?? 0 : i]).map(n => n - 1).filter(n => n >= 0 && n < i), out = new Set<number>(), visit = (i: number) => { for (const n of up(i)) if (!out.has(n)) { out.add(n); visit(n) } }
+  visit(depth)
+  return [...out]
 }
 /** From rule 5 on a design can get further effects after those it had. */
 const means = (now: string, before: string, more: boolean) => now === before || more && before.startsWith('design ') && now.startsWith(`${before} `)
@@ -98,14 +108,14 @@ const means = (now: string, before: string, more: boolean) => now === before || 
 export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) {
   if (digest(canonical(catalog)) !== claimed) throw wrong('digestMismatch')
   const stages = isMachines(catalog) || isDesigns(catalog) ? catalog.stages : catalog.milestones, names = stages.map(s => s.feature), others = entries(catalog)
-  const known: Record<string, string> = { ...INFINITE_MEANING, ...EXPANSION_MEANING, ...AWAKENING_MEANING, ...NETWORKS_MEANING, ...SKILLS_MEANING, ...(isDesigns(catalog) ? { ...MEANING, ...DESIGNS_MEANING } : { ...DESIGNS_MEANING, ...MEANING }) }
+  const known: Record<string, string> = { ...TREE_MEANING, ...INFINITE_MEANING, ...EXPANSION_MEANING, ...AWAKENING_MEANING, ...NETWORKS_MEANING, ...SKILLS_MEANING, ...(isDesigns(catalog) ? { ...MEANING, ...DESIGNS_MEANING } : { ...DESIGNS_MEANING, ...MEANING }) }
   if (others.some(o => STAGES.includes(o.id) || !means(o.meaning, known[o.id] ?? o.meaning, isNetworks(catalog))) || names.some(s => s in known)) throw wrong('reusedId')
   if (repeats([...names, ...others.map(o => o.id), ...(isNetworks(catalog) ? catalog.parts.map(p => p.item) : [])])) throw wrong('repeatedId')
   if (!rising(names.filter(s => STAGES.includes(s)).map(s => STAGES.indexOf(s)))) throw wrong('reusedId')
   if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
   if (isMachines(catalog)) checkMachines(catalog, names)
-  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog) } }
+  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog) } }
   else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await env.DB.prepare('select digest from catalog where id = ?').bind(catalog.catalogId).first<{ digest: string }>()
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
@@ -167,7 +177,9 @@ function checkDesigns(c: Built, stages: string[]) {
     // The smallest number a player can own at that point. The first level of research counts as one before it is finished.
     for (const e of d.effects) if (e.grows && !grown(e, BigInt(d.needs.find(n => n.item === e.grows!.with)?.count ?? (e.grows.with === 'supply' || e.grows.with === 'link' ? 0 : 1)))) throw wrong('emptyPurchase')
   }
-  const discounts = [...levelled.filter(x => lowers(x.raises)).map(x => x.bonus * x.limit), ...designs.flatMap(d => d.effects).filter(e => lowers(e.raises)).map(e => e.grows ? e.grows.most ?? Infinity : e.bonus)]
+  // Skills of rule 10 can add a level to every upgrade and to every project that has an end.
+  const extra = (raises: string) => isNetworks(c) ? placed(c).flatMap(s => s.skill.effects).filter(e => e.raises === raises).reduce((n, e) => n + e.bonus, 0) : 0, free = extra('freeLevels'), further = extra('projectLevels'), last = (x: { limit: number; raises: string }) => x.limit + (c.upgrades.some(u => u === x) ? free : x.limit < 1000 ? further : 0)
+  const discounts = [...[...c.upgrades, ...c.research.map(p => ({ raises: p.raises as string, bonus: p.bonusBps, limit: p.limit }))].filter(x => lowers(x.raises)).map(x => x.bonus * last(x)), ...designs.flatMap(d => d.effects).filter(e => lowers(e.raises)).map(e => e.grows ? e.grows.most ?? Infinity : e.bonus)]
   if (discounts.some(points => points >= 9000)) throw wrong('largeDiscount')
 }
 
@@ -184,14 +196,14 @@ function checkSkills(c: Taught, stages: string[]) {
   if (steps.some(s => s.insights > 0 && stages.indexOf(s.stage) < opened)) throw wrong('earlyInsights')
   for (const { skill, way } of skills) for (const e of skill.effects) {
     // One core and one memory are always there. Research, designs and skills count one ahead, and a deeper skill has others above it.
-    if (gain(c, e) < 1 || (e.grows && !grown(e, e.grows.with === 'skills' ? way.length + 1 : 1))) throw wrong('emptyPurchase')
+    if (gain(c, e) < 1 || (e.grows && !TREE_GROWS.includes(e.grows.with) && !grown(e, e.grows.with === 'skills' ? way.length + 1 : 1))) throw wrong('emptyPurchase')
     if (lowers(e.raises) && (e.grows ? e.grows.most ?? Infinity : e.bonus) >= 9000) throw wrong('largeDiscount')
     if (e.raises === 'orders' && (e.bonus < SHORTEST || e.bonus > c.awaySeconds)) throw wrong('badInterval')
     if (e.raises === 'autoOverclock' && (e.bonus < SHORTEST || e.bonus <= c.boost.cooldown || e.bonus / 2 >= c.awaySeconds)) throw wrong('badInterval')
   }
   const slots = skills.flatMap(s => s.skill.effects).filter(e => e.raises === 'labs').reduce((sum, e) => sum + e.bonus, 0)
   if (c.planSkill !== undefined && !skills.some(s => s.skill.item === c.planSkill)) throw wrong('unknownSkill')
-  if (slots > 1 || (slots && !c.research.some(p => p.limit >= 1000))) throw wrong('idleLab')
+  if (slots > (c.ruleVersion < 10 ? 1 : 2) || (slots && !c.research.some(p => p.limit >= 1000))) throw wrong('idleLab')
 }
 // @spec CAT-PUB-068, CAT-PUB-069, CAT-PUB-051, CAT-PUB-052, CAT-PUB-053, CAT-PUB-054, CAT-PUB-055, CAT-PUB-056, CAT-PUB-057, CAT-PUB-058, CAT-PUB-059, CAT-PUB-060, CAT-PUB-061, CAT-PUB-062, CAT-PUB-050
 function checkNetworks(c: NetworksCatalog, stages: string[]) {
@@ -208,7 +220,7 @@ function checkNetworks(c: NetworksCatalog, stages: string[]) {
   for (const b of c.tree) {
     if (b.from !== undefined && !steps.includes(b.from)) throw wrong('unknownStep')
     const { after } = b, up = after ?? b.places.map((_, i) => i)
-    if (up.length !== b.places.length || up.some((n, i) => i ? n < 1 || n > i || b.places[n - 1]!.length > 1 : n !== 0)) throw wrong('wrongOpener')
+    if (c.ruleVersion < 10 && up.length !== b.places.length || c.ruleVersion < 10 && up.some((n, i) => i ? n < 1 || n > i || b.places[n - 1]!.length > 1 : n !== 0)) throw wrong('wrongOpener')
     // Something to act on is there once its stage is.
     const opens = (raises: string) => raises.startsWith('task') || raises === 'autoTasks' ? stages.indexOf(tasks.from) : raises === 'link' ? stages.indexOf(c.parts.find(p => p.item === 'link')!.from!) : -1
     if (b.places[0]!.some(s => s.effects.every(e => opens(e.raises) > begins(b.from)))) throw wrong('emptyPurchase')
@@ -217,7 +229,7 @@ function checkNetworks(c: NetworksCatalog, stages: string[]) {
   if (tasks.lengths.map(l => l.length).join() !== 'short,medium,long' || !rising(tasks.lengths.map(l => l.seconds))) throw wrong('wrongLengths')
   const taught = skills.flatMap(s => s.skill.effects), slots = 1 + taught.filter(e => e.raises === 'taskSlots').reduce((n, e) => n + e.bonus, 0), all = [...taught, ...c.breakthroughs.flatMap(b => b.effects as Effect[]), ...(c.companions?.pairs ?? []).flatMap(p => p.results.flatMap(r => r.effects as Effect[]))]
   if (tasks.lengths.some(l => tasks.kinds.filter(k => k.length === l.length && !k.by && !k.from).length < slots)) throw wrong('idleSlot')
-  if (tasks.lengths.some(l => BigInt(l.seconds) * tens(all, 'taskWork') < (c.ruleVersion < 7 ? 300n : 200n) * BigInt(tasks.overclock) * factor(all, 'taskWork'))) throw wrong('shortTask')
+  if (tasks.lengths.some(l => BigInt(l.seconds) * tens(all, 'taskWork') < (c.ruleVersion < 7 ? 300n : c.ruleVersion < 10 ? 200n : 100n) * BigInt(tasks.overclock + taught.filter(e => e.raises === 'overclockWork').reduce((n, e) => n + e.bonus, 0)) * factor(all, 'taskWork'))) throw wrong('shortTask')
   const speed = c.stages.slice(0, stages.indexOf(tasks.from) + 1).reduce((n, s) => n * BigInt(s.speed), 1n), rate = c.parts.filter(p => p.item === 'core' || p.item === 'memory').reduce((n, p) => n + BigInt(p.rate), 0n) * speed
   if (tasks.lengths.some(l => BigInt(l.seconds) * BigInt(l.labBps) < 10_000n || BigInt(l.seconds) * BigInt(l.cyclesBps) * rate < 10_000n)) throw wrong('emptyTask')
   if (tasks.kinds.some(k => k.pays === 'labTime') && !c.research.some(p => p.limit >= 1000)) throw wrong('idleLab')
@@ -243,7 +255,9 @@ function checkCompanions(c: NetworksCatalog) {
   if (effects.some(e => e.grows && e.grows.most === undefined && ['core', 'memory', 'supply', 'link'].includes(e.grows.with))) throw wrong('unboundedGrowth')
   if (effects.some(e => lowers(e.raises) && (e.grows ? e.grows.most ?? Infinity : e.bonus) >= 9000)) throw wrong('largeDiscount')
   const own = m.kinds.filter(k => k.effects.some(e => e.raises === 'ownTask')).map(k => k.item)
-  if (canonical(tasks.kinds.flatMap(k => k.by ?? []).sort()) !== canonical([...own].sort())) throw wrong('wrongOwner')
+  // From rule 10 on a companion can have more than one job of its own.
+  const owners = tasks.kinds.flatMap(k => k.by ?? [])
+  if (canonical((c.ruleVersion < 10 ? owners : [...new Set(owners)]).sort()) !== canonical([...own].sort())) throw wrong('wrongOwner')
   const paired = m.pairs.flatMap(p => p.companions)
   if (repeats(paired) || paired.some(id => !m.kinds.some(k => k.item === id))) throw wrong('wrongPair')
   if (m.pairs.reduce((sum, p) => sum + Math.max(...p.results.map(r => r.cost)), 0) > steps.slice(arrive[0]).reduce((sum, s) => sum + s.insights, 0)) throw wrong('unpayablePair')
@@ -279,6 +293,57 @@ function checkUniverses(c: NetworksCatalog) {
   if (![u.first, u.stars].every(l => rising(l.map(zeros))) || !rising(u.shares) || u.shares[0] !== 10_000 || zeros(u.after) < 2n) throw wrong('unorderedAmounts')
   if (Object.values(u.gains).some(g => g < 2) || u.laws.some(l => l.heart <= 10_000)) throw wrong('emptyReward')
 }
+/** What only a skill of rule 10 can raise, and what only it can grow with. The last three of the first list stand elsewhere too. */
+const TREE_RAISES = ['freeParts', 'freeLevels', 'partyPay', 'firstHour', 'burn', 'overclockWork', 'projectLevels', 'orderNow', 'smartOrders', 'welcome', 'stampPay', 'chosenPay', 'alsoTrains', 'ownTasks', 'lessonStep', 'lessons', 'anyFace', 'bothResults', 'headStart', 'climbSpeed', 'outpostWork', 'homeLeaders', 'climbPay', 'dawn', 'youngLaws', 'worldPlaces', 'weakLaw', 'laws', 'boosted', 'companions']
+const TREE_GROWS = ['challenges', 'tasks', 'mateLevels', 'posts', 'layers', 'universes'], REPEATED = ['laws', 'boosted', 'companions'], CROWNED = ['production', 'operations', 'cycles', 'away', 'boosted', 'taskPay', 'companions', 'laws']
+/** The skills that stood in the tree before rule 10. */
+const older = (id: string) => [SKILLS_MEANING, NETWORKS_MEANING, INFINITE_MEANING].some(m => m[id]?.startsWith('skill '))
+const stepsOf = (c: Taught) => c.stages.flatMap(s => [s, ...s.steps].map((x, i) => ({ id: `${s.feature}.${i + 1}`, insights: x.insights })))
+// @spec CAT-PUB-090, CAT-PUB-091, CAT-PUB-092, CAT-PUB-093, CAT-PUB-094, CAT-PUB-095, CAT-PUB-096, CAT-PUB-097, CAT-PUB-098, CAT-PUB-099
+function checkTree(c: NetworksCatalog) {
+  const all = placed(c), skills = all.map(s => s.skill), old = c.ruleVersion < 10, taught = skills.flatMap(s => s.effects), worded = (e: Effect) => TREE_RAISES.includes(e.raises) && !REPEATED.includes(e.raises) || !!e.grows && TREE_GROWS.includes(e.grows.with)
+  const others = [...c.designs, ...c.breakthroughs, ...(c.companions?.kinds ?? []), ...(c.companions?.kinds ?? []).map(k => ({ effects: k.leads ?? [] })), ...(c.companions?.pairs ?? []).flatMap(p => p.results)].flatMap(x => x.effects as Effect[])
+  if (others.some(worded) || [...c.upgrades, ...c.research].some(x => TREE_RAISES.includes(x.raises))) throw wrong('wrongEffect')
+  const fields = [c.tree.some(b => b.needs), skills.some(s => s.from !== undefined || s.levelBps !== undefined), c.universes?.insights, c.earlierInsights]
+  if (old) {
+    if (fields.some(Boolean)) throw wrong('wrongShape')
+    if (taught.some(e => TREE_RAISES.includes(e.raises) || e.grows && [...TREE_GROWS, 'coolers', 'running'].includes(e.grows.with))) throw wrong('wrongEffect')
+    return
+  }
+  const before = c.earlierInsights
+  if (c.tree.some(b => !b.needs || b.after) || !c.universes?.insights || !before) throw wrong('wrongShape')
+  if (skills.length > 90) throw wrong('manySkills')
+  const steps = stepsOf(c), at = (id: string) => steps.findIndex(s => s.id === id)
+  if (before.length !== steps.length) throw wrong('wrongShape')
+  for (const b of c.tree) {
+    const needs = b.needs!, opens = b.places.map(p => p.map(s => s.from === undefined ? b.from === undefined ? 0 : at(b.from) : at(s.from)))
+    if (needs.length !== b.places.length || needs.some((list, i) => i ? !list.length || repeats(list.map(String)) || list.some(n => n < 1 || n > i) : list.length > 0)) throw wrong('wrongOpener')
+    if (opens.flat().includes(-1)) throw wrong('unknownStep')
+    b.places.forEach((place, i) => place.forEach((skill, k) => {
+      const below = needs[i]!.map(n => n - 1), dearest = Math.max(0, ...below.flatMap(n => b.places[n]!.map(s => s.cost)))
+      if (opens[i]![k]! < Math.max(0, ...below.map(n => Math.min(...opens[n]!)))) throw wrong('earlySkill')
+      if (skill.cost < dearest && !older(skill.item)) throw wrong('cheapSkill')
+      const effects: Effect[] = skill.effects, grows = effects.some(e => e.grows)
+      if (skill.levelBps !== undefined && (i !== b.places.length - 1 || place.length > 1 || skill.levelBps <= 10_000 || grows || effects.some(e => !CROWNED.includes(e.raises)))) throw wrong('wrongLevels')
+      if (place.length > 1 && effects.some(e => worded(e) || REPEATED.includes(e.raises))) throw wrong('wrongEffect')
+      // Orders by hand or smarter ones, and a shorter interval, need the skill that brings orders.
+      const orders = new Set(way(b, i).flatMap(n => b.places[n]!.flatMap(s => s.effects.map(e => e.raises as string)))).has('orders')
+      if (!orders && (effects.some(e => e.raises === 'smartOrders' || e.raises === 'orderNow') || effects.some(e => e.raises === 'orders') && skills.find(s => s.effects.some(e => e.raises === 'orders'))!.item !== skill.item)) throw wrong('wrongEffect')
+      // What counts companions or places finds enough of them on the step of the skill.
+      for (const { grows: g } of effects) {
+        const there = g?.with === 'posts' ? c.outposts?.places : g?.with === 'mateLevels' ? c.companions?.kinds : undefined
+        if (there && there.filter(x => at(x.from) <= opens[i]![k]!).length < g!.every) throw wrong('emptyPurchase')
+      }
+    }))
+  }
+  const words = taught.filter(e => TREE_RAISES.includes(e.raises) && !REPEATED.includes(e.raises)).map(e => e.raises), sum = (raises: string) => taught.filter(e => e.raises === raises).reduce((n, e) => n + e.bonus, 0)
+  if (repeats(words)) throw wrong('repeatedEffect')
+  const own = (c.companions?.kinds ?? []).filter(k => k.effects.some(e => e.raises === 'ownTask')).map(k => c.tasks.kinds.filter(t => t.by === k.item).length)
+  if (sum('ownTasks') && (!own.length || own.some(n => n < 1 + sum('ownTasks'))) || sum('lessonStep') >= (c.companions?.every ?? 0) || sum('dawn') >= 10_000 || sum('freeParts') > 10_000 || words.includes('stampPay') && sum('stampPay') < 2) throw wrong('badBonus')
+  if (taught.some(e => e.grows?.with === 'skills' && e.grows.most === undefined)) throw wrong('unboundedGrowth')
+  const first = steps.findIndex(s => s.insights > 0), era = at('neuralNetwork.1')
+  if (steps.some((s, i) => i >= first && s.insights < before[i]! || era >= 0 && i > era && s.insights < steps[i - 1]!.insights)) throw wrong('fewerInsights')
+}
 const zeros = ([n, z]: Zeros) => BigInt(n) * 10n ** BigInt(z)
 /** Whether a line, a mark or a heart that a save holds would mean something else or be worth less, or a law, a place or a doubling come later. */
 // @spec CAT-PUB-089
@@ -296,13 +361,27 @@ function abandons(from: Machines, to: NetworksCatalog) {
   return !b || a.places.some(p => b.places.find(x => x.item === p.item)!.from !== p.from) || longer(a.climbs, b.climbs) || longer(a.layer, b.layer) || b.pushBps < a.pushBps || at(b.layersFrom) > at(a.layersFrom) || at(b.overclockFrom) > at(a.overclockFrom)
     || (from as NetworksCatalog).companions!.kinds.some(k => { const now = to.companions!.kinds.find(x => x.item === k.item)!.leads!; return k.leads!.some((e, i) => now[i]?.raises !== e.raises || now[i]!.bonus < e.bonus) })
 }
+/** Whether the tree would give less than before: fewer Insights for what is reached, a skill later or behind another one, or a crown that is dearer or weaker. */
+// @spec CAT-PUB-100
+function prunes(from: Machines, to: NetworksCatalog) {
+  if (!isNetworks(from)) return false
+  const was = stepsOf(from), now = stepsOf(to), next = new Map(placed(to).map(p => [p.skill.item, p.skill])), at = (id?: string) => id === undefined ? -1 : now.findIndex(s => s.id === id)
+  // A skill that somebody has cannot turn into one with levels.
+  if (placed(from).some(({ skill: s }) => { const n = next.get(s.item)!; return (s.levelBps === undefined) !== (n.levelBps === undefined) })) return true
+  // What a save got for its steps before rule 10 is known from this list alone.
+  if (from.ruleVersion < 10) return to.ruleVersion >= 10 && was.some((s, i) => to.earlierInsights![i] !== s.insights)
+  const a = from.universes!.insights!, b = to.universes!.insights!
+  return canonical(to.earlierInsights!.slice(0, was.length)) !== canonical(from.earlierInsights!) || was.some((s, i) => now[i]!.insights < s.insights) || b.each < a.each || b.full < a.full
+    || from.tree.some(branch => { const mine = to.tree.find(x => x.branch === branch.branch)!; return at(mine.from) > at(branch.from) || branch.needs!.some((list, i) => mine.needs![i]!.some(n => !list.includes(n))) })
+    || placed(from).some(({ skill: s }) => { const n = next.get(s.item)!; return at(n.from) > at(s.from) || s.levelBps !== undefined && (n.levelBps! > s.levelBps || n.cost > s.cost || s.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)) })
+}
 /** The shortest time away, in seconds, after which a machine acts by itself again. It bounds the work for one absence. */
 const SHORTEST = 1800
 
 type Machines = MachinesCatalog | Built
 /** Whether a save that moves between two catalogs could lose something it owns or become slower. Rule 1 saves have nothing of the kind. */
 export function setsBack(from: Catalog, to: Machines): boolean {
-  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to)))
+  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to)))
   return isMachines(from) && (slower(from, to) || to.cooler.seconds < from.cooler.seconds || missing([...from.upgrades.map(u => u.item), ...from.research.map(p => p.feature), ...from.stages.map(s => s.feature)], to))
 }
 /** Parts, the allowance and Overclock are not banked, so their numbers may not fall. */
@@ -347,10 +426,11 @@ function misplaces(from: Machines, to: Taught) {
   // A save holds only how many steps it has reached, so new ones may follow the old list and never come between.
   const ids = (c: Taught) => c.stages.flatMap(s => [s, ...s.steps].map((_, i) => `${s.feature} ${i}`)), later = ids(to)
   if (ids(from).some((id, i) => later[i] !== id)) return true
-  const now = new Map(placed(to).map(p => [p.skill.item, p]))
+  // What grows with skills never counted more than one from each place.
+  const now = new Map(placed(to).map(p => [p.skill.item, p])), places = from.tree.reduce((n, b) => n + b.places.length, 0), reached = (e: Effect): Effect => e.grows?.with === 'skills' && e.grows.most === undefined ? { ...e, grows: { ...e.grows, most: Math.floor(places / e.grows.every) * e.bonus } } : e
   return placed(from).some(({ skill, branch, depth, way }) => {
     const next = now.get(skill.item)!
-    return next.branch !== branch || next.depth !== depth || next.way.some(i => !way.includes(i)) || skill.effects.some((e, i) => growsLess(e, next.skill.effects[i]!))
+    return next.branch !== branch || next.depth !== depth || next.way.some(i => !way.includes(i)) || skill.effects.some((e, i) => growsLess(reached(e), next.skill.effects[i]!))
   })
 }
 /** Whether a stage would give fewer seconds away than before. */

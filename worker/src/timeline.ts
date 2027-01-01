@@ -37,14 +37,17 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 /** `lab` marks an Overclock that paid lab time. */
 export interface Trace { key: string; source: string; kind: string; lab?: true }
 export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string; labSeconds?: number }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind, ...(e.kind === 'boostStarted' && e.labSeconds ? { lab: true as const } : {}) })
-const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel', 'outpostStage', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled'])
+const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel', 'outpostStage', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled', 'gift', 'lessons'])
+/** An Overclock that starts by itself when the player comes back belongs to that return and not to a decision. */
+const freely = (t: Trace) => FREE.has(t.kind) || (t.kind === 'boostStarted' || t.kind === 'boostEnded') && t.source.startsWith('auto.return.')
 /** Without what jobs, Challenges, companions, outposts and universes do by themselves. A job or an Overclock that paid lab time can also move the end of a project. */
-// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031, MCH-MERGE-034, MCH-MERGE-037
-export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished' || t.lab); return all.filter(t => !FREE.has(t.kind) && !(lab && t.kind === 'jobFinished')) }
+// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031, MCH-MERGE-034, MCH-MERGE-037, MCH-MERGE-040
+export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished' || t.lab); return all.filter(t => !freely(t) && !(lab && t.kind === 'jobFinished')) }
 /** Whether a decision may be left out of a combined history for this reason. `pair` names the pair to which a result belongs. */
-// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033, MCH-MERGE-035, MCH-MERGE-036, MCH-MERGE-038, MCH-MERGE-039
+// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033, MCH-MERGE-035, MCH-MERGE-036, MCH-MERGE-038, MCH-MERGE-039, MCH-MERGE-041
 export const spare = (all: Item[], at: number, reason: string, pair: (result: string) => string | undefined = () => undefined): boolean => {
   const { kind, item } = all[at]!.action as { kind: string; item?: string }, before = (same: (id: string) => boolean) => all.slice(0, at).some(i => i.action.kind === kind && same(i.action.item as string))
+  if (kind === 'placeOrder') return true
   if (kind === 'startTask') return reason === 'locked' || reason === 'slotBusy'
   if (kind === 'setOrders' || kind === 'setAutoTasks' || kind === 'nextTask') return reason === 'locked'
   if (kind === 'choosePair') return ['maxLevel', 'priceChanged', 'locked'].includes(reason) && before(id => pair(id) === pair(item!))
@@ -62,10 +65,10 @@ export function firstDifference(a: Trace[], b: Trace[]): string | undefined {
   for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i]?.key !== b[i]?.key) return (a[i] ?? b[i])!.source
   return undefined
 }
-/** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage, a step or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. */
-// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-MERGE-011, MCH-MERGE-013, MCH-MERGE-014, MCH-MERGE-016, MCH-MERGE-017, MCH-MERGE-023, MCH-MERGE-024
-export function keepsAll(combined: Trace[], running: string | undefined, left: Set<string | null>, ...branches: Trace[][]): boolean {
-  combined = combined.filter(t => !FREE.has(t.kind)); branches = branches.map(b => plain(b).filter(t => !left.has(t.source)))
+/** Whether a combined history kept every outcome of both branches and spent nothing new on its own. Reaching a stage, a step or the end of a running timer sooner is not a change. `running` starts the Overclock that has not ended yet. An order placed by hand buys what it finds, so nothing of `ordered` counts. */
+// @spec MCH-MERGE-002, MCH-MERGE-003, MCH-MERGE-009, MCH-MERGE-010, MCH-MERGE-011, MCH-MERGE-013, MCH-MERGE-014, MCH-MERGE-016, MCH-MERGE-017, MCH-MERGE-023, MCH-MERGE-024, MCH-MERGE-041, MCH-MERGE-042
+export function keepsAll(combined: Trace[], running: string | undefined, left: Set<string | null>, ordered: Set<string | null>, ...branches: Trace[][]): boolean {
+  combined = combined.filter(t => !freely(t) && !ordered.has(t.source)); branches = branches.map(b => plain(b).filter(t => !left.has(t.source) && !ordered.has(t.source)))
   const have = new Set(combined.map(t => t.key)), before = new Set(branches.flat().filter(t => t.kind !== 'boostEnded' || t.source !== running).map(t => t.key))
   return !rebuiltApart(branches) && [...before].every(k => have.has(k)) && combined.every(t => before.has(t.key) || ['unlock', 'step', 'grant', 'boostEnded', 'jobFinished'].includes(t.kind))
 }
