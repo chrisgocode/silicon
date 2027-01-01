@@ -9,6 +9,9 @@ export const players = {
   keen: { first: 3600, visits: [8, 9.5, 11, 12.5, 14, 15.5, 17, 18.5, 20, 21.5, 23].map(h => [h, 420]) }
 } satisfies Record<string, Player>
 
+/** The same player, who starts at this hour of the day instead of at midnight. */
+export const startingAt = (p: Player, hour: number): Player => ({ first: p.first, visits: p.visits.map(([h, seconds]): [number, number] => [(h - hour + 24) % 24, seconds]).filter(([h]) => h * 3600 > p.first + 60).sort((a, b) => a[0] - b[0]) })
+
 export interface Setup {
   engine: Engine
   /** The published catalog, byte for byte. */

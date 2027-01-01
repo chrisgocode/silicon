@@ -7,9 +7,10 @@ import five from '../catalogs/infinite.1.json'
 import six from '../catalogs/infinite.2.json'
 import seven from '../catalogs/infinite.3.json'
 import eight from '../catalogs/tree.1.json'
+import nine from '../catalogs/tree.2.json'
 import * as N from './networks-support'
 
-const lists = { 'networks.1': one, 'networks.2': two, 'awakening.1': three, 'expansion.1': four, 'infinite.1': five, 'infinite.2': six, 'infinite.3': seven, 'tree.1': eight }
+const lists = { 'networks.1': one, 'networks.2': two, 'awakening.1': three, 'expansion.1': four, 'infinite.1': five, 'infinite.2': six, 'infinite.3': seven, 'tree.1': eight, 'tree.2': nine }
 export const shipped = (id: keyof typeof lists) => structuredClone(lists[id]) as unknown as NetworksCatalog
 /** The published list with fixed prices. A test compares it with the tables of the design. */
 export const fixed = shipped('networks.2')

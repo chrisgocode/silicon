@@ -18,6 +18,12 @@ describe('checking a list with the big tree', () => {
     for (const c of lists) await staff.publish(c)
     expect(await live()).toBe('tree.1'); expect(canonical(got(await api('GET', '/v1/catalogs/tree.1'), 200))).toBe(canonical(lists[1]))
   })
+  // @spec CAT-PUB-100, CAT-PUB-005
+  test('tree.2 follows tree.1 and needs no newer app', async () => {
+    const lists = (['infinite.3', 'tree.1', 'tree.2'] as const).map(id => shipped(id)); expect(lists[2]!.minimumBuild).toBe(lists[1]!.minimumBuild)
+    for (const c of lists) await staff.publish({ ...c, minimumBuild: 1 })
+    expect(await live()).toBe('tree.2'); expect(canonical(got(await api('GET', '/v1/catalogs/tree.2'), 200))).toBe(canonical({ ...lists[2]!, minimumBuild: 1 }))
+  })
   const refused = async (edit: Edit, reason?: string, allowed: Edit = () => {}) => {
     clock.advance(10_000)
     got(await offer(near(allowed, 'tree.8')), 201)

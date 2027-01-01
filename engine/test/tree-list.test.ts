@@ -72,3 +72,14 @@ test('everything else is infinite.3', () => {
   rest.tree = rest.tree.slice(0, today).map(({ needs: _, ...b }: any) => ({ ...b, places: b.places.filter((p: any) => p.every((s: any) => before.has(s.item))) })); was.tree = was.tree.map(({ after: _, ...b }: any) => b)
   expect(rest).toEqual(was)
 })
+// @spec ECO-VER-063
+test('tree.2 is tree.1 with the goals of a shorter Workstation', () => {
+  const next = shipped('tree.2'), changed = structuredClone(big), told = table('Step|tree.1'), amount = (t: string) => { const [, m, e] = /^(?:([\d.]+) × )?10\^(\d+)$/.exec(t)!; return String(BigInt(Number(m ?? 1) * 10) * 10n ** BigInt(Number(e) - 1)) }
+  expect(file('engine/catalogs/tree.2.json')).toBe(canonical(next)); expect(told).toHaveLength(8)
+  for (const [title, was, now] of told) {
+    const [stage, n] = step(title!).split('.'), s = changed.stages.find(s => s.feature === stage)!, goal = n === '1' ? s : s.steps[Number(n) - 2]!
+    expect(goal.operations, title).toBe(amount(was!)); goal.operations = amount(now!)
+  }
+  expect(next).toEqual({ ...changed, catalogId: 'tree.2' })
+  const all = next.stages.flatMap(s => [s, ...s.steps]).map(g => BigInt(g.operations)); expect(all.every((g, i) => !i || g > all[i - 1]!)).toBe(true)
+})
