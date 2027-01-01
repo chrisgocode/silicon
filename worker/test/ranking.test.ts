@@ -139,7 +139,7 @@ describe('the order', () => {
   // Cloudflare bills every written row, and each index counts as another one.
   // @spec RANK-ENTRY-001
   test('writes two rows for each confirmed position', async () => {
-    const d = await played(20), confirmed = { checkpoint: '', operations: '987654321', stage: 'server', step: 1, began: START, from: undefined }
+    const d = await played(20), confirmed = { checkpoint: '', operations: '987654321', stage: 'server', step: 1, began: Date.parse(START) }
     const { checkpoint } = (await bindings.DB.prepare('select checkpoint from player where id = ?').bind(d.profileId).first<{ checkpoint: string }>())!
     const done = await bindings.DB.batch(entry(bindings as any, d.profileId, { ...confirmed, checkpoint }))
     expect(await bindings.DB.prepare('select score from standing where player = ?').bind(d.profileId).first('score')).toBe(scoreOf('987654321'))
