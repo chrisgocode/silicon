@@ -463,7 +463,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-RANK-012**: When the ranking is opened and the player's entry has another portrait than Profile, the app shall send the number of the present one.
 - [x] **CLI-RANK-013**: The page Your name shall say everything that others see of the player, and shall offer no field for a name.
 - [x] **CLI-RANK-014**: When another save is opened, the app shall drop what it knows of the ranking and ignore answers that arrive for the former one.
-- [ ] **CLI-RANK-015**: While the default text size is used, the ranking shall fit without scrolling on every supported phone, and at accessibility sizes no word shall be cut.
+- [x] **CLI-RANK-015**: While the default text size is used, the ranking shall fit without scrolling on every supported phone, and at accessibility sizes no word shall be cut.
 - [x] **CLI-RANK-016**: While Wi-Fi only is chosen, the app shall not ask for the ranking over mobile data and shall say why when the ranking is opened.
 
 ## Main screen
