@@ -11,9 +11,9 @@ private let table: [(stage: MachineStage, parts: [PartGroup: (places: Int, first
     (.adder, [.compute: (10, 27, 600), .memory: (6, 30, 250), .power: (4, 10, 54)]),
     (.processor, [.compute: (9, 600, 110000), .memory: (8, 250, 24000), .power: (12, 54, 3700)]),
     (.computer, [.compute: (4, 110000, 8.3e7), .memory: (6, 24000, 9.1e7), .power: (5, 3700, 9.1e7)]),
-    (.workstation, [.compute: (6, 8.3e7, 1e10), .memory: (20, 9.1e7, 1.1e10), .power: (8, 9.1e7, 1.1e10)]),
-    (.server, [.compute: (8, 1e10, 2.4e14), .memory: (24, 1.1e10, 2.6e14), .power: (12, 1.1e10, 2.5e14)]),
-    (.supercomputer, [.compute: (12, 2.4e14, 2.6e18), .memory: (24, 2.6e14, 2.6e18), .power: (12, 2.5e14, 2.4e18)])
+    (.workstation, [.compute: (6, 8.3e7, 1.7e9), .memory: (20, 9.1e7, 2e9), .power: (8, 9.1e7, 1.9e9)]),
+    (.server, [.compute: (8, 1.7e9, 9.2e13), .memory: (24, 2e9, 1e14), .power: (12, 1.9e9, 1e14)]),
+    (.supercomputer, [.compute: (12, 9.2e13, 2.6e18), .memory: (24, 1e14, 2.6e18), .power: (12, 1e14, 2.4e18)])
 ]
 /// The nine stages up to Supercomputer. NetworkPictureTests has the later ones.
 private let early = table.map(\.stage)

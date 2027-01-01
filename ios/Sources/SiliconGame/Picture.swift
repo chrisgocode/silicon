@@ -33,9 +33,9 @@ extension Filled {
         // @spec CLI-PIC-075
         .processor: [.compute: (9, 600, 1.1e5), .memory: (8, 250, 2.4e4), .power: (12, 54, 3700)],
         .computer: [.compute: (4, 1.1e5, 8.3e7), .memory: (6, 2.4e4, 9.1e7), .power: (5, 3700, 9.1e7)],
-        .workstation: [.compute: (6, 8.3e7, 1e10), .memory: (20, 9.1e7, 1.1e10), .power: (8, 9.1e7, 1.1e10)],
-        .server: [.compute: (8, 1e10, 2.4e14), .memory: (24, 1.1e10, 2.6e14), .power: (12, 1.1e10, 2.5e14)],
-        .supercomputer: [.compute: (12, 2.4e14, 2.6e18), .memory: (24, 2.6e14, 2.6e18), .power: (12, 2.5e14, 2.4e18)],
+        .workstation: [.compute: (6, 8.3e7, 1.7e9), .memory: (20, 9.1e7, 2e9), .power: (8, 9.1e7, 1.9e9)],
+        .server: [.compute: (8, 1.7e9, 9.2e13), .memory: (24, 2e9, 1e14), .power: (12, 1.9e9, 1e14)],
+        .supercomputer: [.compute: (12, 9.2e13, 2.6e18), .memory: (24, 1e14, 2.6e18), .power: (12, 1e14, 2.4e18)],
         // @spec CLI-PIC-063
         .dataCenter: [.compute: (10, 2.6e18, 1.7e21), .memory: (20, 2.6e18, 1.1e21), .power: (12, 2.4e18, 1.1e21), .network: (8, 2.6e18, 1.1e21)],
         .edgeNetwork: [.compute: (13, 1.7e21, 1.6e23), .memory: (16, 1.1e21, 3e23), .power: (12, 1.1e21, 1.4e23), .network: (12, 1.1e21, 1.4e23)],
