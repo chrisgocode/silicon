@@ -67,7 +67,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
     /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices, the one with companions, the one with outposts, the one with universes or the one with the big tree.
-    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9, "infinite": 10, "infinite.3": 12, "tree": 13][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033, 10: 30_000_035, 12: 30_000_041, 13: 30_000_049][n]! }
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9, "infinite": 10, "infinite.3": 12, "tree": 13][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033, 10: 30_000_035, 12: 30_000_041, 13: 30_000_047][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {

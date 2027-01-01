@@ -675,6 +675,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   }
   if (context.initialTick !== s.tick) fail('invalidState')
   if (s.stateVersion > 5 && s.priceLevel !== '1') fail('invalidState')
+  if (s.paidInsights && s.paidInsights.steps + s.paidInsights.universes > s.insights) fail('invalidState')
   const settles = c.ruleVersion > 5 && s.stateVersion === 5
   if (settles) { settleDown(s, c, fail); emit({ sourceId: s.goal.feature, kind: 'fixedPrices', targetId: s.goal.feature }) }
   if (s.stateVersion < 7 && c.companions) { s.companions = []; s.pairs = []; s.exchange = false }
