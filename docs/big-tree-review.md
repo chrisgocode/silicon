@@ -41,13 +41,22 @@ Everything stays as it is. For steps, universes and stars that you have already 
 
 ## Mistakes found on the way
 
-- **The first tap after a pinch did nothing.** Fixed.
+- **The first tap after a pinch did nothing,** and on a slow phone a quick one could still get lost after the first fix. Xcode Cloud showed it. Fixed both times.
 - **The key Settings was missing** on the card of skills that have settings. Fixed.
 - **VoiceOver read arrows without a name** on that card. It reads one sentence now.
 
 ## What was checked
 
-CHECKS
+| Check | Result |
+|---|---|
+| Rules | 1,637 tests, and random games in which the engine and a separate calculator agree |
+| Pace | 47 tests with scripted players on the final list. Sixty stars in a row take 4.3 to 8.4 days each |
+| Older rules | OLDER |
+| Server | 1,568 tests |
+| The app's logic | 655 tests, 70 of them the same again with older rules |
+| The screens | All 108 screen tests in Xcode Cloud, build 30000048, on a normal iPhone. The tree, the Hub and the universes also on a small iPhone, 375 by 667 points |
+| The app with the real server code | Two phones on a bad connection learned 64 to 72 skills, got gifts, ordered by hand and played up to 591 universes. Both phones and the server agree |
+| Requirements | 1,930 active, none without a test or other evidence |
 
 ## Not checked yet
 
