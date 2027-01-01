@@ -394,7 +394,7 @@ collect('perks-1', put => {
   history('two levels with the first stage', [learn('perkCycles'), learn('perkCycles', price('perkCycles', 2)), learn('perkCycles', price('perkCycles', 3))], large('neuralNetwork.1', 24))
   history('two more with the next one', [learn('perkCycles', price('perkCycles', 3)), learn('perkCompanions'), wait(9)], large('artificialIntelligence.1', 30, { skills: [...skills, owns('perkCycles', 2)] }))
   history('before its step', [learn('perkCycles')], large('quantumComputer.5', 20)); history('the last level', [learn('perkJobs', price('perkJobs', 16))], end({ skills: [...skills, owns('perkJobs', 15)] }))
-  history('an old price', [learn('perkCycles', 5)], end()); history('too few Insights', [learn('perkCycles')], end({ insights: 8, skills: knows('dense', 'longBurst') }))
+  history('an old price', [learn('perkCycles', 5)], end()); history('too few Insights', [learn('perkCycles')], end({ skills: knows('dense').map(k => ({ ...k, cost: 89_997 })) }))
   const all = [...knows('dense', 'longBurst', 'labs', 'twin'), owns('perkAway', 4)], rebuild = (...items: string[]) => act({ kind: 'rebuild', skills: items, quotedInsights: 0 })
   history('a rebuild without its perk', [rebuild('dense', 'longBurst', 'labs')], end({ rebuild: true, skills: all }))
   history('entering from tree.1 with skills', [wait(1), learn('perkOperations'), gone(9000)], { ...T.at('digitalSingularity.5', { cycles: n('5', 300), skills, insights: 9000 }), tick: 50 })
