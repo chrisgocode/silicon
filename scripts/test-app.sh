@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs the app's logic tests on Linux. Arguments go to the test runner, for example: scripts/test-app.sh --filter Syncing
 # It needs Swift 6.4.4 for Debian 13 from swift.org in /opt/swift-6.4.4 (or $SWIFT_HOME) and the files of Debian's libsqlite3-dev.
+# BUILD_JOBS=3 keeps the compiler small while something else needs the memory.
 set -euo pipefail
 cd "$(dirname "$0")/../ios"
 export PATH="${SWIFT_HOME:-/opt/swift-6.4.4}/usr/bin:$PATH"
@@ -22,7 +23,7 @@ find App UITests Sources Tests -name '*.swift' -print0 | xargs -0 swiftc -fronte
 # SwiftPM does not notice a new engine library.
 [ ! .engine-linux/libsilicon_engine.a -nt "$products/SiliconGameTests.so" ] || rm -f "$products/SiliconGameTests.so"
 
-limited "${BUILD_LIMIT:-900}" swift build --build-tests >.build/build.log 2>&1 || { code=$?; grep -A6 'error:' .build/build.log || tail -30 .build/build.log; echo "The build failed ($code). Everything it said: ios/.build/build.log"; exit 1; }
+limited "${BUILD_LIMIT:-900}" swift build --build-tests ${BUILD_JOBS:+-j "$BUILD_JOBS"} >.build/build.log 2>&1 || { code=$?; grep -A6 'error:' .build/build.log || tail -30 .build/build.log; echo "The build failed ($code). Everything it said: ios/.build/build.log"; exit 1; }
 echo "Built after $((SECONDS - started)) s"
 
 run() { timeout -k 5 "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@"; }

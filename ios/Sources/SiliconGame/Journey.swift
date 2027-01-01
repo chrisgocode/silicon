@@ -189,14 +189,15 @@ extension Game {
 
     /// A machine on the rules with jobs. `hub.jobs` has two job slots and no job, `hub.closed` stands one step after Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open and nothing learned.
     /// `hub.tree.mid` stands in Planetary Network with the first new skills, and `hub.tree.late` at the ending with two crowns.
+    /// `hub.perks` has just reached Neural Network, where perks open, and `hub.perks.late` stands at the ending with every perk, two of them at their last level.
     /// `hub.at.<stage>` has just reached the stage and met everybody, `hub.mates` stands in General Intelligence with somebody to meet.
     /// `hub.outposts` stands in Lunar Grid with an outpost in Orbit and the Moon still to open, and `hub.leaders` in Dyson Swarm with two outposts and a free change. `hub.at.<stage>` has an outpost in every place that is open by then.
     /// `hub.universes` can start its first universe, `hub.worlds` has six complete lines and two universes under way, `hub.star` has to choose a law for its first full star, and `hub.ending` reaches the last step at once. From Galactic Intelligence on `hub.at.<stage>` has two complete lines and one universe under way.
     private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
         guard let book = rules else { return }
-        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.plan": "processor", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity", "hub.tree.mid": "planetaryNetwork", "hub.tree.late": "digitalSingularity"][name] ?? "edgeNetwork"
+        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.plan": "processor", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity", "hub.tree.mid": "planetaryNetwork", "hub.tree.late": "digitalSingularity", "hub.perks": "neuralNetwork", "hub.perks.late": "digitalSingularity"][name] ?? "edgeNetwork"
         let rungs = g.ladder, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)], late = i > c.stages.firstIndex { $0.feature == "neuralNetwork" }!
-        let count = name == "hub.tree.late" ? rungs.count : name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
+        let count = name == "hub.tree.late" || name == "hub.perks.late" ? rungs.count : name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
         // About half of what the picture of the stage has places for.
         let zeros = ["processor": 3, "dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53, "orbitalComputer": 57, "lunarGrid": 62, "dysonSwarm": 67, "matrioshkaBrain": 72, "interstellarNetwork": 78, "galacticIntelligence": 84, "blackHoleComputer": 92, "realitySimulator": 97, "universeEngine": 102, "digitalSingularity": 112][stage] ?? 12
         let parts = "3" + String(repeating: "0", count: zeros)
@@ -237,6 +238,12 @@ extension Game {
                 let end = name == "hub.tree.late", some = c.tree.prefix(end ? 8 : 5).flatMap { b in b.places.enumerated().filter { i, p in end ? p[0].levelBps == nil && b.needs?.contains { $0.contains(i + 1) } == true : i < 6 }.map { $1[0].item } } + (end ? ["perfectChip", "deepThought", "threeWorlds"] : ["goodCompany", "sharedLunch"])
                 s.skills = g.skills.filter { some.contains($0.item) }.map { k in .init(item: k.item, cost: k.cost, bonuses: k.effects.map(\.bonus), level: k.levelBps == nil ? nil : k.item == "deepThought" ? 3 : 1) }
                 s.insights = max(s.insights, s.skills.reduce(0) { $0 + $1.cost } + s.outposts.reduce(0) { $0 + $1.cost } + (end ? 1600 : 130))
+            }
+            if name.hasPrefix("hub.perks") { s.research = [.init(feature: "parallelism", level: 9, bonusBps: 4500)] }
+            if name == "hub.perks.late", let perks = c.perks?.kinds {
+                let levels = ["perkOperations": 14, "perkCycles": 13, "perkParts": 10, "perkOverclock": 6, "perkAway": 9, "perkResearch": 7, "perkJobs": 15, "perkCompanions": 5, "perkOutposts": 3]
+                s.skills += perks.compactMap { k in levels[k.item].map { level in .init(item: k.item, cost: (0..<level).reduce(0) { $0 + k.price(after: $1, tens: false) }, bonuses: k.effects.map(\.bonus), level: level) } }
+                s.insights = max(s.insights, s.skills.reduce(0) { $0 + $1.cost } + s.outposts.reduce(0) { $0 + $1.cost } + 90)
             }
             r.state = s; r.pictured = stage; r.since = .init(tick: 0, operations: s.operations)
         }

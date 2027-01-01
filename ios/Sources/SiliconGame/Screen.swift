@@ -171,6 +171,8 @@ public struct Card: Sendable, Equatable {
     public var place: String? = nil
     /// Such as "2 universes at once" and "New: Rich ground".
     public var universes: [String] = []
+    /// Such as "Perks are open" and "New perk · Companions".
+    public var perks: String? = nil
     /// What the stages did to prices.
     public var prices = ""
     /// Whether a move paid Insights, so that the card leads to Skills.

@@ -55,7 +55,7 @@ struct StageLadder: View {
 /// Stages that were reached, or a move to new rules. Opened from the stage notice on Machine.
 // @spec CLI-UI-028, CLI-UI-029, CLI-UI-031, CLI-UI-032, CLI-UI-134
 struct StageCard: View {
-    let card: Card, open: (HubSystem) -> Void, tree: () -> Void, close: () -> Void
+    let card: Card, open: (HubSystem) -> Void, tree: () -> Void, perks: () -> Void, close: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if card.kind == .newRules { Text("New rules").font(.pixel(28)).foregroundStyle(Color.gold).accessibilityAddTraits(.isHeader) }
@@ -78,6 +78,7 @@ struct StageCard: View {
                 key(Art.system(system), system.color, "Open " + system.name, "card.link." + system.rawValue) { open(system) }
             }
             ForEach(card.branches, id: \.self) { name in key("tree", nil, "\(name.capitalized) skills", "card.branch") { tree() } }
+            if let text = card.perks { key("plus", nil, text, "card.perks") { perks() } } // @spec CLI-PERK-013
             if card.spend { key("gem", nil, "Open Skills", "card.skills") { tree() } } // @spec CAT-MIG-047
             if card.kind == .newRules { Text(card.text).font(.pixel(21)) }
             else {

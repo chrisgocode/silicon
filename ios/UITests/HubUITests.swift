@@ -339,6 +339,33 @@ import XCTest
     }
 }
 
+// `hub.perks` has just reached Neural Network and can pay for everything that is open, and `hub.perks.late` stands at the ending with every perk.
+@MainActor final class PerksJourneyTests: XCTestCase {
+    private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+    private func cards(_ app: XCUIApplication) -> [XCUIElement] { app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'perk.'")).allElementsBoundByIndex }
+    // @spec CLI-PERK-001, CLI-PERK-002, CLI-PERK-005, CLI-PERK-010, CLI-PERK-011
+    func testAPerkIsBoughtWithOneTap() {
+        let app = scenario("hub.perks"); app.go("tab.skills"); app.show("tree.board"); app.says("page.perks", "Perks"); let skills = app.element("tree.learned").label; picture("perks key")
+        XCTAssertEqual(app.element("page.perks").value as? String, "7 can be paid"); app.go("page.perks"); app.absent("tree.board")
+        app.says("perk.perkOperations", "Level 0", "Costs 4 Insights"); app.says("perk.perkCompanions", "Opens with Artificial Intelligence"); picture("perks start")
+        let places = cards(app).map(\.frame)
+        app.go("perk.perkOperations"); app.says("perk.perkOperations", "Level 1", "Costs 5 Insights"); app.go("perk.perkOperations"); app.says("perk.perkOperations", "Level 2", "Next level with Artificial Intelligence"); picture("perks bought")
+        XCTAssertEqual(cards(app).map(\.frame), places); XCTAssertEqual(app.element("tree.learned").label, skills)
+        app.go("tab.build", "tab.skills"); app.says("perk.perkOperations", "Level 2"); app.go("page.tree"); app.show("tree.board")
+    }
+    // @spec CLI-PERK-003, CLI-PERK-004, CLI-PERK-006, CLI-PERK-007
+    func testAllPerksStandOnOnePage() {
+        let app = scenario("hub.perks.late"); app.go("tab.skills", "page.perks"); app.says("perk.perkJobs", "Level 15", "Last level"); app.says("perk.perkUniverses", "Level 0"); picture("perks late")
+        let all = cards(app); XCTAssertEqual(all.count, 10); for c in all { assertWhole(c.identifier, in: app) }
+        XCTAssertEqual(Set(all.map { $0.frame.height.rounded() }).count, 1); XCTAssertEqual(Set(all.map { $0.frame.minX.rounded() }).count, 2)
+    }
+    // @spec CLI-PERK-008, CLI-PERK-009
+    func testLargeTextBringsOneColumn() {
+        let app = scenario("hub.perks", largestText); app.go("tab.skills", "page.perks"); app.says("perk.perkOperations", "Operations plus 20%"); picture("perks large")
+        XCTAssertEqual(Set(cards(app).map { $0.frame.minX.rounded() }).count, 1)
+    }
+}
+
 // `hub.ranking` is `hub.jobs` with a server that answers only about the ranking. The player is in place 1,204 of 9,870.
 @MainActor final class RankingJourneyTests: XCTestCase {
     /// Kept with the results, so the pages can be looked at without a Mac.

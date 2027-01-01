@@ -143,7 +143,7 @@ private func cross(_ a: SkillMap.Line, _ b: SkillMap.Line) -> Bool {
     // @spec CLI-TREE-047
     @Test func aCrownShowsItsLevelAndTheNextPrice() throws {
         let crown = try #require(every.map(\.skill).first { $0.item == "deepThought" })
-        #expect((0..<5).map(crown.price) == [1000, 1250, 1560, 1950, 2440])
+        #expect((0..<5).map { crown.price(after: $0) } == [1000, 1250, 1560, 1950, 2440])
         var s = machine("digitalSingularity", 5, 5000, allPlain); s.skills += known(["deepThought"], 3); s.insights += 1000
         let r = try row(tree(s), "deepThought")
         #expect(r.level == 3 && r.cost == 1950 && r.standing == .available && r.line.hasPrefix("Level 3, Operations ×"))

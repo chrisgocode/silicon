@@ -232,6 +232,7 @@ private struct Console: View {
     // @spec CLI-UI-119, CLI-AUTO-005
     func open(_ skill: Item) {
         selectedSkill = skill
+        game.show(perks: false)
         go(.skills)
         game.show(skill: skill)
     }
@@ -519,7 +520,7 @@ private struct Console: View {
                     Group {
                         switch page {
                         case .messages: MessageList(messages:s.messages, notices:s.notices, again: s.ended ? { close(); ends = true } : nil)
-                        case .card: if let card = s.card { StageCard(card:card, open: { game.closeCard(); close(); open($0) }, tree: { game.closeCard(); close(); go(.skills) }) { game.closeCard(); close() } }
+                        case .card: if let card = s.card { StageCard(card:card, open: { game.closeCard(); close(); open($0) }, tree: { game.closeCard(); close(); game.show(perks: false); go(.skills) }, perks: { game.closeCard(); close(); game.show(perks: true); go(.skills) }) { game.closeCard(); close() } }
                         default: StageLadder(panel:p, state:s.state, stages:game.rules?.catalog.stages ?? [], star: star)
                         }
                     }.page()

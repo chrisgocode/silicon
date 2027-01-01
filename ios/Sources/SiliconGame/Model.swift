@@ -106,7 +106,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {
@@ -148,12 +148,14 @@ public struct SkillsCatalog: Codable, Sendable, Equatable {
     public struct Skill: Codable, Sendable, Equatable { public var item: String, name: String, cost: Int, effects: [Effect]
             /// Both only from rule 10 on: the step that opens the skill, and what each level costs more than the one before, in basis points of it. A skill with them has levels without an end.
             public var from: String?, levelBps: Int?
-            /// What the next level costs after so many, rounded down to tens, as the engine reckons it.
-            // @spec CLI-TREE-047
-            func price(after levels: Int) -> Int {
+            /// The last level of a perk, if it has one.
+            public var most: Int?
+            /// What the next level costs after so many, as the engine reckons it: rounded down to tens, or to whole Insights for a perk.
+            // @spec CLI-TREE-047, CLI-PERK-004
+            func price(after levels: Int, tens: Bool = true) -> Int {
                 guard let levelBps, levels > 0 else { return cost }
                 let all = (0..<levels).reduce(String(cost)) { n, _ in Digits.times(n, levelBps) }
-                return (Int(all.dropLast(4 * levels + 1)) ?? 0) * 10
+                return (Int(all.dropLast(4 * levels + (tens ? 1 : 0))) ?? 0) * (tens ? 10 : 1)
             }
         }
     public struct Branch: Codable, Sendable, Equatable { public var branch: String, name: String, places: [[Skill]]
@@ -215,6 +217,7 @@ enum Rulebook: Decodable, Sendable, Equatable {
     func name(_ id: String) -> String {
         guard let c = goods else { return Words.name(id) }
         if let extra = networks?.listed.first(where: { $0.item == id }) { return extra.name }
+        if let perk = networks?.perks?.kinds.first(where: { $0.item == id }) { return "\(perk.name) perk" }
         return c.upgrades.first { $0.item == id }?.name ?? c.designs.first { $0.item == id }?.name ?? c.research.first { $0.feature == id }?.name ?? Words.name(id)
     }
     /// The first goal this machine has not reached.
@@ -299,6 +302,8 @@ struct Growth: Sendable, Equatable {
         tree = c.tree.map { .init(branch: $0.branch, name: $0.name, places: $0.places, from: $0.from, after: $0.after, needs: $0.needs) }
     }
     var skills: [SkillsCatalog.Skill] { tree.flatMap { $0.places.joined() } }
+    /// The skills with levels beside the tree.
+    var perks: [SkillsCatalog.Skill] { networks?.perks?.kinds ?? [] }
     /// The skill that opens research plans, if they need one.
     var plans: SkillsCatalog.Skill? { planSkill.flatMap { id in skills.first { $0.item == id } } }
     var ladder: [SkillsCatalog.Rung] { SkillsCatalog.ladder(stages) }

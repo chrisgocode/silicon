@@ -176,7 +176,9 @@ struct Board: View {
     }
     var body: some View {
         VStack(spacing:0) {
-            if !size.isAccessibilitySize, let map = SkillMap(tree) {
+            if !tree.perks.isEmpty { pages }
+            if game.perksShown, !tree.perks.isEmpty { PerksPage(game: game, tree: tree) { problem = $0 } }
+            else if !size.isAccessibilitySize, let map = SkillMap(tree) {
                 WholeTree(game: game, tree: tree, map: map, rows: Dictionary(uniqueKeysWithValues: skills.map { ($0.item, $0) }), pop: learned.map { ($0, lessons) }, selected: $selected) { goal } card: { wholeCard($0, map) }
             } else {
             GeometryReader { area in
@@ -203,6 +205,16 @@ struct Board: View {
         .feedback(problem ?? tree.message, id: "offer.changed") { problem = nil }
         .ask(fork?.swap.map { "Swap \($0.name) for \(fork!.name)?" } ?? "Learn \(fork?.name ?? "")?", Binding { fork != nil } set: { if !$0 { fork = nil } }, detail: fork.map(terms), detailID: "fork.summary",
              (fork.map { chosen in [Answer(chosen.swap == nil ? "Learn" : "Swap", "fork.confirm") { learn(chosen) }] } ?? []) + [Answer("Cancel", "cancel", .other)])
+    }
+    /// The keys to the tree and to the perks beside it.
+    // @spec CLI-PERK-001, CLI-PERK-002
+    private var pages: some View {
+        HStack(spacing: 2) {
+            Button("Tree") { game.show(perks: false) }.buttonStyle(Chip(on: !game.perksShown, color: .violet)).accessibilityAddTraits(game.perksShown ? [] : .isSelected).accessibilityIdentifier("page.tree")
+            Button { fork = nil; game.show(perks: true) } label: {
+                HStack(spacing: 6) { Text("Perks"); if !game.perksShown, tree.payable > 0 { Text("\(tree.payable)").foregroundStyle(Color.shade).padding(.horizontal, 5).background(Color.sea) } }
+            }.buttonStyle(Chip(on: game.perksShown, color: .violet)).accessibilityLabel("Perks").accessibilityValue(tree.payable == 0 ? "" : "\(tree.payable) can be paid").accessibilityAddTraits(game.perksShown ? .isSelected : []).accessibilityIdentifier("page.perks")
+        }.padding(.horizontal, 8).padding(.top, 4)
     }
     /// The next step that pays.
     // @spec CLI-TREE-011, CLI-UI-085

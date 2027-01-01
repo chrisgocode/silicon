@@ -38,6 +38,10 @@ enum Art {
         "starNames": "spiral", "oldLight": "dish", "smallWorlds": "globe", "perfectCopies": "twin"]
     static func system(_ s: HubSystem) -> String { hub[s]! }
     static func skill(_ id: String) -> String { learned[id] ?? "grid" }
+    private static let perks = ["perkOperations": "wave", "perkCycles": "coin", "perkParts": "layers", "perkOverclock": "bolt", "perkAway": "moon", "perkResearch": "flask", "perkJobs": "stack", "perkCompanions": "mates", "perkOutposts": "orbit", "perkUniverses": "universe"]
+    /// Nil for a perk that this app has never heard of.
+    // @spec CLI-PERK-012
+    static func perk(_ id: String) -> String? { perks[id] }
     /// The face of a companion, on the pages and as a small figure in the scene, and the outline of one who is still to come. One that this app does not know has the symbol of all of them.
     // @spec CLI-MATE-015
     static func face(_ companion: Item, small: Bool = false, line: Bool = false) -> String {

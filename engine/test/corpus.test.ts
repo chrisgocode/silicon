@@ -12,6 +12,7 @@ import * as M from './machines-support'
 import * as K from './skills-support'
 import * as F from './fixed-support'
 import * as N from './networks-support'
+import * as P from './perks-support'
 import * as T from './tree-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 import { referenceEngine } from './reference'
@@ -382,7 +383,28 @@ collect('tree-1', put => {
   quote('a skill that gives once', large('digitalSingularity.5', 125, { skills: knows(...T.below('openingParty').filter(x => x !== 'openingParty')) }), { kind: 'learn', item: 'openingParty' }); expect(skill('openingParty').cost).toBeGreaterThan(0)
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1', 'tree-1'])('pinned corpus %s', name => {
+collect('perks-1', put => {
+  const { act, gone, wait } = N, { at, knows } = T, { edited, learn, owns, perked, perks, price } = P
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = perked) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `e${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), five = [E.post('orbit', 'dynamo', 30, 90), E.post('moon', 'echo', 25, 4)], skills = knows('dense', 'longBurst', 'labs')
+  const large = (step: string, zeros: number, changes: Parameters<typeof at>[1] = {}) => at(step, { cycles: n('5', zeros * 3), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), research: [N.done('parallelism', 9)], insights: 90_000, skills, ...(zeros > 60 ? { outposts: five } : {}), ...changes })
+  const end = (changes: Parameters<typeof at>[1] = {}) => large('digitalSingularity.5', 125, changes)
+  history('new machine', [])
+  for (const k of perks) history(`${k.name}, three levels and what they change`, [1, 2, 3].flatMap(l => [learn(k.item, price(k.item, l)), wait(60), gone(4000)]), end({ universes: I.sky(I.lines.slice(0, 2)) }))
+  history('two levels with the first stage', [learn('perkCycles'), learn('perkCycles', price('perkCycles', 2)), learn('perkCycles', price('perkCycles', 3))], large('neuralNetwork.1', 24))
+  history('two more with the next one', [learn('perkCycles', price('perkCycles', 3)), learn('perkCompanions'), wait(9)], large('artificialIntelligence.1', 30, { skills: [...skills, owns('perkCycles', 2)] }))
+  history('before its step', [learn('perkCycles')], large('quantumComputer.5', 20)); history('the last level', [learn('perkJobs', price('perkJobs', 16))], end({ skills: [...skills, owns('perkJobs', 15)] }))
+  history('an old price', [learn('perkCycles', 5)], end()); history('too few Insights', [learn('perkCycles')], end({ insights: 8, skills: knows('dense', 'longBurst') }))
+  const all = [...knows('dense', 'longBurst', 'labs', 'twin'), owns('perkAway', 4)], rebuild = (...items: string[]) => act({ kind: 'rebuild', skills: items, quotedInsights: 0 })
+  history('a rebuild without its perk', [rebuild('dense', 'longBurst', 'labs')], end({ rebuild: true, skills: all }))
+  history('entering from tree.1 with skills', [wait(1), learn('perkOperations'), gone(9000)], { ...T.at('digitalSingularity.5', { cycles: n('5', 300), skills, insights: 9000 }), tick: 50 })
+  history('a later list opens fewer levels', [wait(1), learn('perkAway', price('perkAway', 5))], large('artificialIntelligence.1', 30, { skills: [...skills, owns('perkAway', 4)] }), edited(c => { c.catalogId = 'perks.2'; c.perks!.each = 1 }))
+  const quote = (name: string, state: ReturnType<typeof at>, item: string) => put(`quote: ${name}`, 'quote', { catalog: perked, state, action: { kind: 'learn', item } })
+  for (const k of perks) quote(`the next level of ${k.name}`, end({ skills: [...skills, owns(k.item, 7)] }), k.item)
+  quote('a perk that is not open', large('neuralNetwork.1', 24), 'perkUniverses')
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1', 'tree-1', 'perks-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

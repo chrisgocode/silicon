@@ -70,6 +70,9 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
     public var universes: Universes?, milestonesEvery: Int?
     /// What each step paid under rule 9, in order. From rule 10 on.
     public var earlierInsights: [Int]?
+    /// Skills with levels beside the tree. Each stage opens `each` levels more, until the step `free` opens them all.
+    public struct Perks: Codable, Sendable, Equatable { public var each: Int, free: String, kinds: [SkillsCatalog.Skill] }
+    public var perks: Perks?
     /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
     public struct Law: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, bonus: Int, heart: Int, from: String? }
     /// What a finished universe pays, and what a full star adds, from rule 10 on.

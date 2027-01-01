@@ -80,7 +80,10 @@ public struct SkillTree: Sendable, Equatable {
     public var splits = false
     /// Whether the rules have places that need more than one other, so that the whole tree stands on one board.
     public var whole = false
-    /// How many skills are learned. A crown counts once.
+    /// The page beside the tree. Empty until the first perk opens.
+    public var perks: [PerkCard] = []
+    /// How many skills are learned. A crown counts once, and a perk not at all.
+    // @spec CLI-PERK-010
     public var learned: Int { branches.reduce(0) { $0 + $1.learned } }
 }
 /// The stage a machine is in, with its step where it has several.
@@ -139,19 +142,20 @@ struct Skills {
     // @spec CLI-UI-092, CLI-UI-093, CLI-UI-096, CLI-UI-122
     private func swap(_ skill: Skill) throws -> (swap: Swap, quote: Rules.Quote?)? {
         guard let rival = way(to: skill.item).last!.first(where: { s.knows($0.item) }) else { return nil }
-        let all = c.skills.filter { $0.item == skill.item || $0.item != rival.item && s.knows($0.item) }, next = c.stages.first { !s.has($0.feature) }.map { Words.name($0.feature) }
+        let all = (c.skills + c.perks).filter { $0.item == skill.item || $0.item != rival.item && s.knows($0.item) }, next = c.stages.first { !s.has($0.feature) }.map { Words.name($0.feature) }
         var swap = Swap(replaces: Item(rival.item), name: rival.name, skills: all.map { Item($0.item) }, cost: all.reduce(0) { $0 + cost($1) }, ready: false, next: next)
         guard s.rebuild else { return next == nil ? nil : (swap, nil) }
         let q = try rules.quote(s, Move(kind: "rebuild", skills: all.map(\.item)))
         guard q.after != nil else { return nil }
         swap.ready = true
+        if let held = q.insights { swap.cost = held } // What was paid for levels is more than their next price says.
         return (swap, q)
     }
     // @spec CLI-UI-081, CLI-UI-082, CLI-UI-083
     func summary() throws -> SkillsRow? {
         guard s.insights > 0 else { return nil }
-        let left = s.spendable, can = try c.tree.contains { try $0.places.contains { try $0.contains { try cost($0) <= left && quote($0)?.after != nil } } }
-        return SkillsRow(insights: left, affordable: can, isNew: false, text: Words.insights(left), spoken: "Skill tree. \(Words.insights(left)) to spend." + (can ? " You can learn a skill." : ""), earned: s.insights)
+        let left = s.spendable, skill = try c.tree.contains { try $0.places.contains { try $0.contains { try cost($0) <= left && quote($0)?.after != nil } } }, perk = try !skill && perks().contains { $0.standing == .open }, can = skill || perk
+        return SkillsRow(insights: left, affordable: can, isNew: false, text: Words.insights(left), spoken: "Skill tree. \(Words.insights(left)) to spend." + (skill ? " You can learn a skill." : perk ? " You can buy a perk." : ""), earned: s.insights)
     }
     // @spec CLI-UI-088, CLI-UI-089, CLI-UI-090, CLI-UI-091, CLI-UI-106, CLI-UI-120
     func row(_ skill: Skill) throws -> SkillRow {
@@ -238,7 +242,7 @@ struct Skills {
         }
         return SkillTree(insights: s.spendable, next: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) at \(Words.goal($0.operations)) Operations pays \(Words.insights($0.insights))" }, branches: branches,
             open: branches.first { $0.id == view.branch }?.id ?? branches.first?.id ?? "", message: view.message,
-            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0, splits: c.tree.contains(where: \.splits), whole: whole)
+            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0, splits: c.tree.contains(where: \.splits), whole: whole, perks: try perks())
     }
     /// The interval in force for orders or for Overclock, which is the shortest of the learned ones.
     func interval(_ raises: String) -> Int? {
@@ -397,7 +401,13 @@ extension Words {
         let closer = near.isEmpty ? [] : ["\(list(near.map(name))) \(near.count == 1 ? "needs" : "need") fewer Operations now."]
         let paid = b.ladder.prefix(was.steps).reduce(0) { $0 + $1.insights } - was.insights
         let arrived = s.companions.filter { one in !was.companions.contains { $0.item == one.item } }.compactMap { b.networks?.companion($0.item)?.name } // @spec CAT-MIG-037
-        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + closer + several + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: perks(a, b, s) + (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + closer + several + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+    }
+    /// Perks that a new list brings, if the machine can buy them.
+    // @spec CLI-PERK-013
+    private static func perks(_ a: Growth, _ b: Growth, _ s: MachineState) -> [String] {
+        let new = b.perks.filter { k in !a.perks.contains { $0.item == k.item } && k.from.flatMap { b.gate($0, s) }?.closed == false }
+        return new.isEmpty ? [] : a.perks.isEmpty ? ["Skills has a second page now, Perks."] : ["New in Perks: \(list(new.map(\.name)))."]
     }
     /// Learned skills and chosen Breakthroughs that give more in a new list.
     // @spec CAT-MIG-029
@@ -442,6 +452,9 @@ extension Game {
     /// Opens the branch of a skill, where the tree shows one at a time.
     // @spec CLI-UI-119
     public func show(skill: Item) { if let branch = screen.tree?.branches.first(where: { $0.places.contains { $0.skills.contains { $0.item == skill } } }) { show(branch: branch.id) } }
+    /// Changes between the tree and the perks beside it.
+    // @spec CLI-PERK-011
+    public func show(perks: Bool) { guard perks != perksShown else { return }; perksShown = perks; drawTree() }
     private func drawTree() {
         let tree = tree(screen.state)
         if tree != screen.tree { screen.tree = tree }

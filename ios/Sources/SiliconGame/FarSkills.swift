@@ -6,9 +6,12 @@ import Foundation
 extension Growth {
     /// What the learned skills give together for one thing, or nil if none of them raises it.
     func points(_ raises: String, _ s: MachineState) -> Int? {
-        let own = skills.filter { k in k.effects.contains { $0.raises == raises } && s.knows(k.item) }
+        let own = (skills + perks).filter { k in k.effects.contains { $0.raises == raises } && s.knows(k.item) }
         guard !own.isEmpty else { return nil }
-        return own.reduce(0) { n, k in zip(k.effects, s.skills.first { $0.item == k.item }?.bonuses ?? []).reduce(n) { $0 + ($1.0.raises == raises ? $1.1 : 0) } }
+        return own.reduce(0) { n, k in
+            let mine = s.skills.first { $0.item == k.item }
+            return zip(k.effects, mine?.bonuses ?? []).reduce(n) { $0 + ($1.0.raises == raises ? $1.1 * (mine?.level ?? 1) : 0) }
+        }
     }
 }
 extension Digits {

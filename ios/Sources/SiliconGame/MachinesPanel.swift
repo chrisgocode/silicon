@@ -123,13 +123,13 @@ extension Card {
             self.init(kind: .stages, stages: stages, before: nil, after: nil, text: text, spoken: (each + [text]).joined(separator: " "), insights: told.insights)
         }
         if kind == .stages { prices = c.risingPrices ? "Prices and your Cycles grew together." : "Prices stay the same." }
-        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place; universes = new.universes; spend = kind == .newRules && new.pays && insights ?? 0 > 0 }
+        if let new { links = new.links; branches = new.branches; away = new.away; company = new.company; place = new.place; perks = new.perks; universes = new.universes; spend = kind == .newRules && new.pays && insights ?? 0 > 0 }
     }
 }
 /// What stages of rule 5 open besides parts and projects, with the page each of them leads to.
 // @spec CLI-UI-125, CLI-UI-131, CLI-UI-132, CAT-MIG-031
 private struct News {
-    var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, place: String?, universes: [String] = [], lines: [String] = []
+    var links: [HubSystem] = [], branches: [String] = [], away: String?, company: String?, place: String?, perks: String?, universes: [String] = [], lines: [String] = []
     private let next: String?, fixed: Bool, more: Bool
     /// Whether the move itself paid Insights.
     // @spec CAT-MIG-047
@@ -150,6 +150,13 @@ private struct News {
         // @spec CLI-POST-016
         let places = (c.outposts?.places ?? []).filter { new($0.stage) }.map { Words.called($0.name) }
         if !places.isEmpty { links.append(.outposts); place = "You can open \(Words.list(places))"; lines.append("\(place!) for an outpost. It grows by itself.") }
+        // @spec CLI-PERK-013
+        if let all = c.perks?.kinds, told.from == nil {
+            let fresh = all.filter { k in k.from.map { $0.hasSuffix(".1") && new(String($0.dropLast(2))) } == true }
+            if fresh.contains(all[0]) { perks = "Perks are open" }
+            else if !fresh.isEmpty { perks = "New \(fresh.count == 1 ? "perk" : "perks") · " + Words.list(fresh.map(\.name)) }
+            if let perks { lines.append(perks.replacing(" ·", with: ",") + ". You find them in Skills.") }
+        }
         // @spec CLI-UNI-025
         universes = c.stages.filter { new($0.feature) }.flatMap { Words.universes(from: $0.feature, c) }
         if !universes.isEmpty { links.append(.universes); lines += universes.map { $0 + "." } }
