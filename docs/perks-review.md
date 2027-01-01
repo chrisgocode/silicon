@@ -38,7 +38,7 @@
 - **86 small purchases more** up to the ending. The longest wait for something to buy with Insights falls from 26 to 14 hours.
 - **Each of the ten helps on its own,** and buying perks before every skill is no trap: the ending comes on day 19.9.
 - **More bought Insights never end later than fewer.**
-- STARS
+- **A star still takes about 6 days,** 5.4 to 6.7 for the first 32. The thirtieth is full on day 192, before it was day 203.
 
 ## What differs from the approved idea
 
@@ -51,4 +51,27 @@
 
 Everything stays as it is, and the save keeps its format. Nothing is paid or taken away at the move.
 
-CHECKS
+## Mistakes found on the way
+
+- **A swap after a crown was refused.** The app showed the wrong price for it once a crown or a perk had levels. Fixed for both.
+- **The page Outposts showed times that were too long** after buying the perk Outposts. Fixed before anybody saw it.
+
+## What was checked
+
+| Check | Result |
+|---|---|
+| Rules | 1,741 tests. In 810 random games the engine and a separate calculator give the same answers |
+| Older rules | The new engine returns the same bytes for every pinned example of all older lists |
+| Pace | 33 tests with scripted players on the perks list |
+| Server | 1,585 tests |
+| The app's logic | 664 tests, 70 of them the same again with older rules |
+| The screens | All tests in Xcode Cloud on iOS 27, build 30000052. The Perks page also on a small iPhone, 375 by 667 points |
+| The app with the real server code | Two phones on a bad connection bought 175 to 186 perks in each of three games. Both phones and the server agree |
+| Requirements | 1,970 active, none without a test or other evidence |
+| Staging | STAGING |
+
+After Apple's check only the amounts of the stars from the 33rd on were set again, and this page was written.
+
+## Not checked yet
+
+- **How it feels on a real iPhone.** That is your part.
