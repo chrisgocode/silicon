@@ -41,15 +41,15 @@ With 100,000 players who look three times a day, this stays within what the Clou
 |---|---|
 | Server | 1,536 tests, 21 of them about the ranking |
 | The app's logic | 627 tests, 11 of them about the ranking and 70 the same again with older rules |
-| The screens | All 103 screen tests in Xcode Cloud, build 30000043, on a normal iPhone. [Pictures of the real pages](images/ranking.png). Afterwards only two sizes changed: portraits are larger and the rows of Top 100 higher |
+| The screens | All 103 screen tests in Xcode Cloud, build 30000044, on a normal iPhone. [Pictures of the real pages](images/ranking.png) |
+| Staging | Live since 1 January 2027 after a backup. All seven players with a confirmed save were listed within a few minutes, none has to wait. A trial guest got the page in 0.4 seconds and the first hundred in 0.1, and was deleted afterwards |
 | Requirements | 1,802 active, none without a test or other evidence |
 
 ## Not checked yet
 
 - **A small iPhone.** The test for it is written, but the Mac was not reachable long enough.
-- **The app with the real server code.** Written as well, and waiting for the Mac. Both sides were checked against the same written contract.
-- **The two sizes that changed last,** on a real screen.
-- **Speed on the real database.** The numbers above come from tests and prices. Staging does not have the ranking yet.
+- **The app with the real server code.** Written as well, and waiting for the Mac. Staging gives the right answers, and the app was checked against the same written contract.
+- **Speed with many players on the real database.** The numbers above come from tests and prices.
 
 ## Before the App Store
 
