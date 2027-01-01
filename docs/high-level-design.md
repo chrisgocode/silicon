@@ -282,7 +282,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 ### The big tree
 
-*Approved on 1 January 2027, see the [review](big-tree-phase-1-review.md). Not built yet. Where this section and an earlier one differ, this one counts for the new rules.*
+*Approved on 1 January 2027, see the [review](big-tree-phase-1-review.md). Built with the rules tree.1. Where this section and an earlier one differ, this one counts for the new rules.*
 
 **The skill tree goes on outward, from 36 to 90 skills, and never beyond 90.** Under infinite.3 a regular player can learn no skill from day 10 to day 35 and none after day 40. Two new directions, **Companions** and **Outposts**, join the six, so that all eight directions around the processor are taken. Each of the older branches receives five skills and a crown, each new branch eight and a crown. Each new skill opens with a stage of its own, from Neural Network on. The further out a skill stands, the stronger and the more expensive it is. No new skill closes another one. Some stand at dead ends and are not needed for the crown.
 
@@ -294,7 +294,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **A stage opens a skill for learning, and nothing else does.** Insights buy skills and never a stage. So a player with any number of Insights still plays through the eras.
 
-**What a skill must achieve.** The 10% rule holds for the tree of today and for each level of a crown, which must bring the next star at least 10% sooner. The 46 skills in between cannot each be a tenth of an era. Each of them must visibly change something when it is learned, and their branches are measured as groups. The whole tree brings the ending of a regular player from day 44 to about day 27.
+**What a skill must achieve.** The 10% rule holds for the tree of today and for each level of a crown, which must bring the next star at least 10% sooner. The 46 skills in between cannot each be a tenth of an era. Each of them must visibly change something when it is learned, and their branches are measured as groups. The whole tree brings the ending of a regular player from day 44 to about day 26.
 
 **The whole tree is on the page when it opens.** At that size every skill has room around it and a picture that no other skill has. The shape tells the kind: a square is ordinary, a circle is big, a frame holds a choice, and a crown ends a direction. Filled, framed, faint and empty tell the state, so that color is never needed to read it. The player can drag and pinch, and one key outside the tree goes closer and back. A tap selects the nearest skill at any size. Symbols are drawn in whole pixels. The list stays for large text and for reading aloud, and no longer takes over because skills stand closer than 44 points.
 

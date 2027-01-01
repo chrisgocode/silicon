@@ -52,10 +52,19 @@ test('steps, universes and stars pay the Insights of the design', () => {
   expect(big.universes!.insights).toEqual({ each: number(rows.find(r => r[0] === 'Each finished universe')![1]!), full: number(rows.find(r => r[0] === 'Each full star')![1]!.replace(' more', '')) })
 })
 // @spec ECO-VER-059
+test('the stars after the first have the amounts of the design', () => {
+  /** An Amount of the catalog, such as [19, 362], from the writing of the design, such as 1.9 × 10^363. */
+  const amount = (text: string): [number, number] => { const [, whole, part = '', zeros] = text.match(/^(?:(\d)(?:\.(\d+))? × )?10\^(\d+)$/)!; return [Number(`${whole ?? 1}${part}`), Number(zeros) - part.length] }
+  const rows = section.slice(section.indexOf('### Stars keep their time')).split('\n').filter(r => /^\| \d+ \|.*10\^/.test(r)).map(r => r.split('|').slice(1, -1).map(x => x.trim()))
+  expect(rows.map(r => Number(r[0]))).toEqual(rows.map((_, i) => 10 * i + 1))
+  expect(big.universes!.stars).toEqual(rows.flatMap(r => r.slice(1).filter(Boolean).map(amount))); expect(big.universes!.stars).toHaveLength(100)
+  expect(big.universes!.after).toEqual(amount(section.match(/each is (.+?) times the one before/)![1]!))
+})
+// @spec ECO-VER-059
 test('everything else is infinite.3', () => {
   const rest = structuredClone(big) as any, was = structuredClone(old) as any
   expect([rest.catalogId, rest.ruleVersion, rest.stateVersion]).toEqual(['tree.1', 10, 10]); expect(rest.minimumBuild).toBeGreaterThan(was.minimumBuild)
-  for (const c of [rest, was]) { for (const key of ['catalogId', 'ruleVersion', 'stateVersion', 'minimumBuild', 'earlierInsights']) delete c[key]; for (const s of c.stages) for (const g of [s, ...s.steps]) delete g.insights; delete c.universes.insights; delete c.universes.stars; delete c.universes.after; delete c.universes.shares }
+  for (const c of [rest, was]) { for (const key of ['catalogId', 'ruleVersion', 'stateVersion', 'minimumBuild', 'earlierInsights']) delete c[key]; for (const s of c.stages) for (const g of [s, ...s.steps]) delete g.insights; delete c.universes.insights; delete c.universes.stars; delete c.universes.after }
   expect(rest.tasks.kinds.filter((k: any) => !was.tasks.kinds.some((o: any) => o.item === k.item))).toEqual([{ item: 'counterpoint', name: 'Counterpoint', length: 'medium', by: 'chorus', pays: 'cycles', insights: 1 }])
   rest.tasks.kinds = rest.tasks.kinds.filter((k: any) => k.item !== 'counterpoint')
   const together = rest.tree.flatMap((b: any) => b.places.flat()).find((s: any) => s.item === 'teamwork').effects[0].grows
