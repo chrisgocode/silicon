@@ -1389,6 +1389,232 @@ The first amounts of the stars after it, up to star 30. From then on each is 1.3
 The 15 universes of such a star need 1, 20, 7,000, 35,000, 285,000, 800,000, 4,600,000, 1.45 × 10^7, 7 × 10^7, 2.3 × 10^8, 1.1 × 10^9, 3.55 × 10^9, 1.9 × 10^10, 6 × 10^10, 6 × 10^11 times its first amount.
 <!-- /infinite-tables -->
 
+## Big tree rules
+
+Catalog tree.1 uses rule 10 and state 10. It keeps everything in the Infinite rules that this section does not change. No price, goal or strength of infinite.3 changes, except the Insights that steps pay, a cap on Working together and the amounts of universes from the second star on. The [drawing](../../ideas/skill-map.html) shows the whole tree, and the [study](../../ideas/skill-map-study.md) holds the measurements.
+
+### A tree with two ways to a crown
+
+**A skill can have a step of its own.** Until that step is reached it cannot be learned. A skill without one opens with its branch, as before. No skill opens before the one that it needs.
+
+**A place can need two others.** Under rules 5 to 9 each place names one opener. From rule 10 on it names a list, and a skill must be learned in every place of it. Only a crown needs two. If a listed place is a choice, either side will do. So nobody has to change an old choice to get on.
+
+| Branch | After the third place | After the choice | Dead ends | Crown needs |
+|---|---|---|---|---|
+| The six branches of today | a1, then a2 | b1, then b2 | a3, after a1 | a2 and b2 |
+
+| Branch | First way | Second way | Dead ends | Crown needs |
+|---|---|---|---|---|
+| Companions and Outposts | 1, 2, 3, a1 | 1, 4, b1 | a2 after 3, b2 after 4 | a1 and b1 |
+
+The third place is the end of the plain path. In Efficiency and Automation that is Energy recovery and Faster rhythm.
+
+**Counted in all, 90 skills.** Six choices close one skill each, so one player can own 84.
+
+### The new skills
+
+<!-- tree-tables -->
+| Branch | Place | Skill | Raises | Insights | Opens with |
+|---|---|---|---|---:|---|
+| Architecture | a1 | Full crates | freeParts 10,000 | 50 | Neural Network I |
+|  | a2 | Head start | freeLevels 1 | 150 | Orbital Computer I |
+|  | a3 | Tall stacks | production 7,500 | 400 | Orbital Computer I |
+|  | b1 | Opening party | partyPay 7,200 | 40 | Neural Network I |
+|  | b2 | Round numbers | doublings 200 | 150 | Orbital Computer I |
+| Efficiency | a1 | Slow burn | burn 1,000 | 50 | Neural Network I |
+|  | a2 | Bright sparks | overclock 20 for each of research, at most 10,000 | 120 | Orbital Computer I |
+|  | a3 | Triple time | overclockWork 1 | 400 | Orbital Computer I |
+|  | b1 | First hour | firstHour 5,000 | 30 | Neural Network I |
+|  | b2 | Cold air | away 200 for each of coolers | 150 | Orbital Computer I |
+| Intelligence | a1 | Great answers | operations 1,000 for each of challenges | 40 | Neural Network I |
+|  | a2 | New physics | operations 10,000 | 300 | Orbital Computer I |
+|  | a3 | Two steps further | projectLevels 2 | 450 | Orbital Computer I |
+|  | b1 | Busy minds | operations 500 for each of running | 30 | Neural Network I |
+|  | b2 | Third lab | labs 1, researchTime 2,500 | 200 | Orbital Computer I |
+| Automation | a1 | Warm welcome | welcome 1, overclock 1,500 | 40 | Neural Network I |
+|  | a2 | Smart spending | smartOrders 1 | 150 | Orbital Computer I |
+|  | a3 | Perpetual motion | cycles 7,500 | 400 | Orbital Computer I |
+|  | b1 | Shopping list | orderNow 1, cycles 1,000 | 30 | Neural Network I |
+|  | b2 | Quick errands | orders 1,800, away 1,500 | 120 | Orbital Computer I |
+| Networking | a1 | Stamp card | stampPay 5 | 30 | Neural Network I |
+|  | a2 | Third job | taskSlots 1 | 200 | Orbital Computer I |
+|  | a3 | Hand-picked | chosenPay 10,000 | 120 | Orbital Computer I |
+|  | b1 | Regulars | production 100 for every 50 of tasks | 40 | Neural Network I |
+|  | b2 | Express jobs | taskWork 5,000 | 400 | Orbital Computer I |
+| Companions | 1 | Good company | companions 1,500 | 30 | Artificial Intelligence I |
+|  | 2 | Shared lunch | alsoTrains 1 | 50 | Artificial Intelligence III |
+|  | 3 | Duet | ownTasks 1 | 80 | Superintelligence I |
+|  | 4 | Both ways | bothResults 5,000 | 60 | General Intelligence I |
+|  | a1 | Quick learners | lessonStep 5 | 100 | Autonomous Factory III |
+|  | a2 | Family | companions 2,500 | 300 | Planetary Computer I |
+|  | b1 | Your pick | anyFace 1, lessons 5,000 | 70 | Superintelligence III |
+|  | b2 | Old friends | production 100 for every 4 of mateLevels | 120 | Planetary Network I |
+| Outposts | 1 | Better rockets | headStart 1 | 90 | Lunar Grid I |
+|  | 2 | Tailwind | climbSpeed 2,500 | 120 | Lunar Grid III |
+|  | 3 | Sunny side | outpostWork 1 | 180 | Dyson Swarm I |
+|  | 4 | Care packages | climbPay 7,200 | 120 | Lunar Grid II |
+|  | a1 | Home team | homeLeaders 2,000 | 260 | Interstellar Network I |
+|  | a2 | Growth rings | production 500 for each of layers | 500 | Galactic Intelligence I |
+|  | b1 | Star charts | operations 1,000 for each of posts | 180 | Matrioshka Brain I |
+|  | b2 | Free trade | cycles 4,500, taskPay 4,500 | 450 | Interstellar Network III |
+| Singularity | a1 | Early dawn | dawn 2,000 | 200 | Galactic Intelligence II |
+|  | a2 | Young worlds | youngLaws 1 | 300 | Black Hole Computer I |
+|  | a3 | Three worlds | worldPlaces 1 | 900 | Universe Engine III |
+|  | b1 | Full sky | production 500 for each of universes | 200 | Galactic Intelligence II |
+|  | b2 | Third law | weakLaw 1 | 450 | Reality Simulator I |
+<!-- /tree-tables -->
+
+**Working together stops at 31 skills.** It adds 5% for each learned skill, and with 84 of them it would be worth more than a crown. Today a player can own 30 skills, which is 150%. So nobody loses anything by the cap.
+
+**What changed against the approved list.** Afterglow is gone. It should have kept half of Overclock's strength while none runs. Late in the trial one Overclock lasted 53 minutes and started every hour, so there was hardly a minute left for it. Bright sparks takes its place at the same price: each research level makes Overclock 0.2% stronger, up to twice as strong. Your pick and Both ways have traded prices, so that no skill costs less than the one before it.
+
+### New words
+
+The catalog combines these words as before, so numbers and even whole skills can change without a new engine. All of them are for skills only.
+
+| Raises | Bonus | Effect |
+|---|---|---|
+| freeParts | points | Each bought part brings this share of another one. 10,000 is one for one |
+| freeLevels | number | Every open upgrade works as if it had so many more levels |
+| partyPay | seconds | Each doubling that a part passes pays this much time in Cycles |
+| firstHour | points | Operations and Cycles during the first hour of an absence |
+| burn | points | Overclock gets this much stronger after 10, 20 and 30 minutes |
+| overclockWork | number | Added to the 2 with which Overclock counts for jobs, Challenges and universes |
+| projectLevels | number | Added to the last level of every project that has an end |
+| orderNow | 1 | Opens the decision placeOrder |
+| smartOrders | 1 | Orders choose the parts that help most |
+| welcome | 1 | Overclock starts when the player returns |
+| stampPay | number | Each job with a number that this divides pays double |
+| chosenPay | points | The pay of jobs that the player chose |
+| alsoTrains | 1 | A job also trains the companion with the fewest lessons |
+| ownTasks | number | More jobs of a companion's own at once |
+| lessonStep | number | Taken off the lessons between two levels |
+| lessons | points | The lessons of every job |
+| anyFace | 1 | The player may send any companion. Only the app reads it |
+| bothResults | points | The result of a pair that was not chosen gives this share of its bonus |
+| headStart | number | Climbs that every outpost gets at once |
+| climbSpeed | points | Divides the seconds of a climb |
+| outpostWork | number | Added to the 2 with which Overclock counts for outposts |
+| homeLeaders | points | The share that a companion without an outpost gives as a leader |
+| climbPay | seconds | Each climb pays this much time in Cycles |
+| dawn | points | The share of its amount with which a universe begins |
+| youngLaws | number | Marks that each law of a running universe counts already |
+| worldPlaces | number | More universes at once |
+| weakLaw | number | Marks for the weakest law with each finished universe |
+| laws | points | The gift of every law |
+
+boosted and companions may now be raised by a skill too. Free energy uses boosted and not overclock, because the strength of Overclock is a whole number that levels without an end would outgrow.
+
+Six things are new to grow with. Like the older ones they count one more than there is, so the skill helps from its first second. Two exceptions are noted.
+
+| Grows with | Counts |
+|---|---|
+| challenges | Finished Challenges, and one more |
+| tasks | All finished jobs, and one step more |
+| mateLevels | The levels of all companions together, exactly |
+| posts | Outposts, exactly |
+| layers | Finished layers of all outposts, and one more |
+| universes | Finished universes, and one more |
+
+### How each one works
+
+**Time in Cycles** is always reckoned like the [pay of a job](#jobs): what the machine earns alone in so many seconds, with the average of automatic Overclock, without anything that raises the pay of jobs. So neither a visit nor a running Overclock changes a gift.
+
+- **Full crates.** A purchase of n parts pays for n and brings n × the share more, rounded down. The price still follows the number owned, so the same money buys about a quarter more parts and not twice as many. A purchase that would pass the limit is cut to what fits, and is refused only when not one part fits. Orders and Next count the free parts. Parts that come with a stage are not bought and bring none.
+- **Head start.** The free level counts for the effect alone. It moves neither the price nor the last level, and it exists only while the upgrade is open. An upgrade that compounds does so once more.
+- **Opening party.** If one purchase passes several doublings, each pays. Learning it pays one party at once. Each number of a part pays once, because parts never become fewer.
+- **First hour.** It counts credited seconds of the absence, which the state holds already. The end of the hour is one more stop on the way. Jobs, Challenges and universes do not see it.
+- **Slow burn.** Overclock remembers the tick at which it began. A start while it runs does not set that back. The steps stand at 600, 1,200 and 1,800 seconds and add up to 30%. They multiply the strength that was banked at the start.
+- **Triple time and Sunny side** change one number each. They act on the next credited second, also within a running Overclock.
+- **Two steps further.** A project without an end, which is one with 1,000 levels or more, is not touched. A plan goes on by itself when new levels appear.
+- **Shopping list.** placeOrder runs the [order](#automation-while-away) of an absence once, at this tick, with the player's reserve and switches. It costs nothing and may be repeated. Designs, upgrades and parts that cannot be paid are left out. An order that would buy nothing is refused as insufficientCycles.
+- **Smart spending.** What is left for parts is divided into ten equal amounts. Each goes to the part that raises Operations most for it at that moment, the first in the catalog on equal gains. Designs and upgrades stay as they are, because the cheapest first is right for them.
+- **Warm welcome.** When an absence ends, Overclock starts as if the player had pressed the key, unless it runs or cools. It has the source `auto.return` with the tick and does not use up the wait. An absence without a credited second starts none, so opening the app again and again gives nothing.
+- **Stamp card.** Count the finished jobs of all kinds except a companion's own. The fifth, tenth and so on pays double, in Cycles or in lab time. Nothing new has to be stored. If several jobs end on one tick, the order in which they started decides, as before.
+- **Hand-picked.** A running job keeps whether the player started or queued it. The promise is made at the start, so a quote for an offer shows the doubled pay.
+- **Shared lunch.** After the job's companion has learned, the one with the fewest lessons learns the same. If that is the same one, it learns twice.
+- **Duet.** A second kind, Counterpoint, belongs to Chorus beside Harmony. Both have the length and pay of a medium job, and both start by themselves. A catalog lists a companion's own jobs in order, and ownTasks opens the next one. Counterpoint pays 1 Insight the first time like every kind.
+- **Quick learners.** A level needs 15 lessons for each level before it and not 20. Learning it lifts every companion by at least one level: whoever gains none gets the lessons that are missing. Those who arrive later start with the average, as before.
+- **Your pick.** The engine has always accepted any companion that is here. The app offers the choice once anyFace is learned.
+- **Both ways** waits until one pair has a result. The other result counts with half of its points, rounded down. Swapping stays free once for each stage, and decides which half is whole.
+- **Better rockets.** Every open outpost climbs once at once and keeps its growth within the stage. An outpost that opens later begins one climb further. One that is finished gets its next climb as spare seconds. It waits for the first outpost.
+- **Tailwind.** The seconds of a climb × 10,000 ÷ (10,000 + points), rounded up. An outpost that has grown enough climbs on the next tick, one climb for each tick as before.
+- **Home team.** Each companion without an outpost gives its leader bonus for the average number of stages of all outposts, rounded down, times the share. Whoever starts to lead gives the whole bonus instead.
+- **Care packages.** Learning it sends one. A climb that Better rockets gives sends one too.
+- **Early dawn.** A universe begins with a fifth of its amount done. Learning it gives every running one a fifth, at most what is missing but one. So a universe still ends at a second that counts.
+- **Young worlds** waits for the first universe. Its marks count only while the universe runs and are replaced by the real ones at the end. A repeated line counts too.
+- **Three worlds.** The third place begins like the second. Choices name the number of the universe, so nothing about them changes.
+- **Third law.** At the end of a universe the open law with the fewest marks gets one, the first in the catalog on equal numbers. Learning it gives the marks of all finished ones at once, one by one in the same way. No line is lit by it. Marks given stay.
+
+### Crowns
+
+**A crown has levels without an end.** Level 1 costs 1,000 Insights. Level n costs 1,000 × 1.25^(n−1), rounded down to tens: 1,000, 1,250, 1,560, 1,950, 2,440 and so on. The decision learn names the crown and the price, as for a skill, and can be repeated. The state keeps its level and everything paid for it.
+
+**Each level multiplies:** n levels of a bonus b give (1 + b)^n. A crown opens with Digital Singularity V, the ending.
+
+| Crown | Raises | In words |
+|---|---|---|
+| Perfect chip, Architecture | production 7,500 | Production +75% for each level |
+| Free energy, Efficiency | boosted 20,000 | Overclock ×3 for each level |
+| Deep thought, Intelligence | operations 20,000 | Operations ×3 for each level |
+| Self-made, Automation | away 20,000 | While away ×3 for each level |
+| Everywhere, Networking | taskPay 20,000 | Jobs pay ×3 for each level |
+| Best friends, Companions | companions 2,500 | Companions +25% for each level |
+| New home, Outposts | cycles 20,000 | Cycles ×3 for each level |
+| All worlds, Singularity | laws 2,500 | All six laws +25% for each level |
+
+**The strengths are starting values.** Each level must bring the next star at least 10% sooner (the 10% rule). In the trial Production ×1.75, Operations ×3, Cycles ×3, While away ×3 and a crown of Overclock reached 7 to 9%, and Job pay ×3 reached 18%. Phase 5 sets them by measurement, and they can only go up from the values here, apart from Everywhere.
+
+### Insights that never end
+
+| Comes from | Insights |
+|---|---|
+| Each step of Neural Network, Artificial Intelligence, General Intelligence, Superintelligence | 20, 24, 28, 32 |
+| Each step of Autonomous Factory, Planetary Network, Planetary Computer | 36, 40, 45 |
+| Each step of Orbital Computer, Lunar Grid, Dyson Swarm, Matrioshka Brain | 60, 70, 80, 90 |
+| Each step from Interstellar Network to Digital Singularity | 100 |
+| Each finished universe | 40 |
+| Each full star | 600 more |
+
+Steps before Neural Network pay what they paid. The steps after it pay 5,625 together, so the 46 new skills, 8,850 together, ask for choices until the second or third star.
+
+**Whoever has passed a step already gets the difference.** State 10 keeps how many Insights steps and universes have paid in all. When a catalog pays more for something that is reached, the machine receives what is missing, once. For a save that comes from rule 9 tree.1 lists what each step paid there. A catalog can never pay less for a step that it already had.
+
+### Stars keep their time
+
+With these skills the trial filled the second and third star in 2.3 and 1.6 days. The promise is 5 to 8. The amounts from the second star on are therefore measured again in phase 5, [star by star as before](#the-ladder), for a player who buys no Insights and raises the crown that helps most. The first star keeps its amounts, because the ending lies in it. A universe that runs at the move keeps its amount too.
+
+Whoever has more crowns fills stars faster, and that is what crowns are for. The ladder must only not run away: with 25% more for each level and a fixed income for each star, levels come ever slower. Phase 5 shows it for 30 stars, with 0, 1,000 and 10,000 Insights added.
+
+### The order on one tick
+
+As under rule 9. A climb pays its package, a job its stamp and a doubling its party at the moment it happens, so a stage of the same tick does not change them. Warm welcome acts on the tick on which the absence ends, before the first decision.
+
+The new effects are gift with its source, which is the skill, and the Cycles paid, and insights with the universe or star that paid them. Learning a crown gives learned with its level. Full crates adds the free parts to what a purchase reports.
+
+### What a quote says
+
+Beside everything under rule 9: for a crown its next level and price, for parts the free ones, for Overclock its strength with every step of Slow burn, and for placeOrder what it would buy, in the form of an order's effects. A quote for a skill compares before and after as always. Skills whose worth is an event, such as Opening party, give the Cycles of one such gift.
+
+### What state 10 keeps
+
+State 10 holds the fields of state 9 and adds the level of every crown, the tick at which the running Overclock began, whether a running or waiting job was chosen by the player, and the Insights paid by steps and by universes. The gifts of Third law are ordinary marks.
+
+### Entering rule 10
+
+A state of version 9 enters at zero elapsed time. Every learned skill, choice and bonus stays. It receives the difference for the steps, universes and stars it has reached. It then reaches whatever it has earned. Working together keeps what it has banked and grows up to its cap. A state of version 1 to 8 first takes the steps of [rule 9](#entering-rule-9) with the stages of tree.1, in the same evaluation. No state returns to an earlier rule version.
+
+**A rebuild can only swap sides.** From rule 10 on it must keep every learned skill that is not part of a choice. Otherwise somebody could drop a skill that gives something at once, such as Better rockets, and learn it again with every star. The app has never offered more than the swap.
+
+### How the tree is measured
+
+- **Each of the 46 must change a number or a page at the moment it is learned.** Tests learn it on a machine that has just reached its step and compare.
+- **The new skills of a branch are measured together.** Leaving them all out must delay the ending by at least half a day. The time of one skill alone says little here, because the others make up for it.
+- **Today's 36 skills keep the 10% rule,** measured within their own era as before.
+- **No order is a trap.** Whichever branch a player fills first, the ending stays within a tenth.
+- **The ending of a regular player who buys nothing comes between day 25 and day 32,** and from day 10 on a new skill is never more than two days away.
+- **The longest answer of the engine stays within its present limits,** because six new counters and the gifts add work to every evaluation.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
@@ -1464,10 +1690,17 @@ Stochastic drops require a new rule version and catalog validation. Outposts and
 | Push of a job | The longest time it could take when it starts | Its full length, or a part of it | See [Pushes](#pushes). |
 | Target of a push | Decided when the job ends | Decided when it starts | Leaders can change in between, and an outpost can be finished. |
 | Cheaper upgrades by Atlas | Cycles back | Lower prices | A purchase carries its exact price. Two devices with different levels would refuse each other's purchases. |
+| Openers of a place from rule 10 on | A list, all of them needed | One opener, or any one of several | A crown stands for a whole branch. With one opener it would ask for half of it. |
+| Strength of a crown level | Multiplies | Adds to the level before | Added levels fade, and a crown has no last one. |
+| Price of a crown level | A quarter more each time | The same price, or double | At one price levels would run away with the stars. Doubled prices end them after a few. |
+| Free parts | Brought by a purchase, at no change to its price | Half the price | Half the price is a number in a row. A second part is seen and moves the next doubling closer. |
+| Gifts such as Opening party | Paid at the moment, reckoned as what the machine earns alone | A share of the present rate | The rate under Overclock is many times higher. Everybody would wait with a purchase until it runs. |
+| Every fifth job | Follows from the finished jobs | Chance | Two devices without a connection agree, and nobody loses a bet. |
+| Higher pay for passed steps | The difference is paid once | Only for steps to come | Who came first would be behind those who start today. |
 
 ## Open Questions & Future Decisions
 
-Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Infinite is the last era that is planned. A later one requires new data and approval.
+Rust is the selected engine. Its use in production still depends on the measurements that need an iPhone and a staging Worker, see [the engine decision](decisions/portable-engine.md). Seasons use neither time away nor automation, so a season under rule 4 or 5 needs a catalog without skills that only help there. Infinite is the last era that is planned. A later one requires new data and approval. Selling Insights needs a decision of its own, because the [store design](../commerce/commerce-design.md) forbids a production bonus.
 
 ## Relies on
 

@@ -1,6 +1,6 @@
 # The big skill tree · Phase 1 review
 
-**Status: waiting for your approval.** This phase changes the [high-level design](high-level-design.md#the-big-tree) only. No requirement, rule, server or app code has changed. The [drawing](ideas/skill-map.html) can be dragged, zoomed and tapped. The [study](ideas/skill-map-study.md) has the measurements, the audits and every new skill.
+**Status: approved on 1 January 2027, with all three recommendations.** [Phase 2](big-tree-phase-2-review.md) has the exact rules and newer numbers. This phase changes the [high-level design](high-level-design.md#the-big-tree) only. No requirement, rule, server or app code has changed. The [drawing](ideas/skill-map.html) can be dragged, zoomed and tapped. The [study](ideas/skill-map-study.md) has the measurements, the audits and every new skill.
 
 **This is the second version.** You found that the first one had too many skills, did not fit, stood too close and looked all the same. Four audits checked it, and this version follows them.
 

@@ -42,21 +42,21 @@ The list of 90 therefore gives most skills a small bonus or a behavior of its ow
 
 | Player | Ending today | Ending with 90 skills |
 |---|---:|---:|
-| Four visits of a minute a day | 47.5 | 30.8 |
-| Seven visits of three minutes | 43.6 | 27.6 |
-| Eleven visits of seven minutes | 41.3 | 25.1 |
+| Four visits of a minute a day | 47.5 | 30.1 |
+| Seven visits of three minutes | 43.6 | 26.9 |
+| Eleven visits of seven minutes | 41.3 | 24.6 |
 
 | The regular player buys, on day 11 | Ending on day |
 |---|---:|
-| Nothing | 27.6 |
-| 1,000 Insights | 24.5 |
-| 4,000 Insights, more than the 46 need before the ending | 23.0 |
+| Nothing | 26.9 |
+| 1,000 Insights | 24.0 |
+| 4,000 Insights, more than the 46 need before the ending | 22.8 |
 
-**These numbers are rough.** 33 of the 46 new skills need rules that the engine does not have yet. The trial used the nearest bonus it knows, and it bought the cheapest skill first without following the lines.
+**These numbers are rough.** 32 of the 46 new skills need rules that the engine does not have yet. The trial used the nearest bonus it knows, and it bought the cheapest skill first without following the lines.
 
 A player who buys nothing learns 39 of the 46 before the ending and never waits longer than 1.7 days for a skill from day 10 on. Today that wait is 25.4 days.
 
-**One skill alone** brings little when many others are there. 26 of the 46 bring the ending less than 3 hours closer. The first proposal asked each skill for 3 hours, and that bar does not hold. The 10% rule cannot hold either: ten such skills would already cut the time by more than half.
+**One skill alone** brings little when many others are there. 26 of the 46 brought the ending less than 3 hours closer. One of them, Afterglow, brought nothing, because Overclock hardly ever ends by then. Bright sparks replaced it and brings 16 hours. The first proposal asked each skill for 3 hours, and that bar does not hold. The 10% rule cannot hold either: ten such skills would already cut the time by more than half.
 
 **After the ending** one more skill of production ×2 brought the first three stars 15% sooner, and ×1.5 brought them 8% sooner. ×1.75 should pass the 10% rule. It was not measured on its own.
 
@@ -85,7 +85,7 @@ The first version was hard to read on a phone. Four audits looked at it, each at
 |---|---|---|
 | Look | Half of the squares had less than 3 points between them, 14 overlapped. 118 skills shared 59 pictures, and in the whole view the pictures vanished | Four shapes for four kinds of skill, 90 different pictures that stay visible, and a state never shown by color alone |
 | Room | Only 344 of 498 points of height were used | A circuit of straight and diagonal lines. Centers stand at least 37 points apart, and no lines cross |
-| Skills | 35 of the 74 new skills only raised Production or Cycles | 46 new ones, 33 of them with a behavior of their own |
+| Skills | 35 of the 74 new skills only raised Production or Cycles | 46 new ones, 32 of them with a behavior of their own |
 | Use | Half of what could be bought was out of view, the keys covered four skills, and after learning the key vanished | The whole tree is there when it opens, no key lies on it, and after learning comes **Next** |
 
 On a phone 360 points wide the tree is shown at nine tenths of its size. On the smallest one, 375 by 667, it is about seven tenths.
@@ -103,7 +103,7 @@ A dot marks a dead end: it is not needed for the crown. The last column tells wh
 | Architecture | Round numbers | Every doubling of a part counts 2% more | 150 | Orbital Computer I |  |
 | Architecture | Perfect chip | Production +75% for each level | 1,000 | the ending | yes |
 | Efficiency | Slow burn | Overclock gets up to 30% stronger | 50 | Neural Network I | yes |
-| Efficiency | Afterglow | When Overclock ends, half of it stays | 120 | Orbital Computer I | yes |
+| Efficiency | Bright sparks | Overclock +0.2% per research level | 120 | Orbital Computer I |  |
 | Efficiency | Triple time · | Overclock ×3 for jobs and universes | 400 | Orbital Computer I | yes |
 | Efficiency | First hour | The first hour away pays half more | 30 | Neural Network I | yes |
 | Efficiency | Cold air | Each cooler adds 2% while away | 150 | Orbital Computer I |  |

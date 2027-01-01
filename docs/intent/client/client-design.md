@@ -602,6 +602,87 @@ There is no way to take back a single skill or the whole tree. A poor order repa
 
 **Reaching a step** shows one line with the other messages, such as "Server III reached, 4 Insights". It opens no card. If a stage was reached at the same time, its card names the Insights. Steps reached while away stand in the return summary.
 
+### The big tree
+
+For rules with the tree of 90 skills this section replaces the board above. Everything about states without Skills, about learning, about a choice and about a swap stays. The [drawing](../../ideas/skill-map.html) can be dragged and tapped. Where it differs from this text, the text counts.
+
+**Places.** The app holds one plan of the board: a point for each place of the eight branches, measured from the middle of the processor. The lines run straight or at 45 degrees, none crosses another, and the middles of two places stand at least 37 points apart. A branch never moves. The names, prices, effects and openers come from the catalog. A catalog with a place that the plan does not know is shown as the list.
+
+| | 377 × 500 points | 359 × 351 points, iPhone of 375 × 667 |
+|---|---|---|
+| Size when it opens | 1 | 0.7 |
+| Ordinary skill | 24 points | 17 points |
+
+**Four shapes for four kinds.** An ordinary skill is a square of 24 points. A big one is a circle of 30. A choice is one plate that holds both sides, with “or” between them until one is chosen. A crown is 36 wide and has three teeth, and only crowns and the processor have a gold frame. **Each of the 90 has a picture that no other has,** and the processor has its own.
+
+| State | Looks |
+|---|---|
+| Learned | Filled with the color of the branch, dark picture, solid line |
+| Can be paid now | Frame in the color of the branch, light picture, a green plus, dashed line |
+| Open but too expensive | The same without the plus |
+| Comes later | Faint picture without a frame |
+| Not open yet | A small empty square. A crown keeps its shape and a choice its plate |
+| Other side chosen | Faint picture in the plate, no line |
+| Selected | A white frame around it |
+
+So the state never depends on color alone. A faint ground in the color of each branch keeps neighbors apart. The colors are those of today, and Companions is lime and Outposts blue.
+
+**Moving.** Skills opens with the whole tree and the skill that was selected last. Without one it selects the nearest that can be paid, or else the cheapest that is open.
+
+- One finger drags once the tree is larger than the page. It stops at the edge of the tree. Two fingers zoom from the whole tree up to 2.2 times.
+- **One key** at the right end of the top row goes to twice the size around the selected skill, and back to the whole tree. It lies outside the board, so nothing is covered.
+- A double tap does the same at the place that was touched.
+- A touch that moves less than 8 points is a tap. It selects the nearest skill within 24 points, at every size. A tap never moves the board.
+- Names stand below the skills from 1.6 times on. Smaller, the eight names of the branches are shown.
+- Symbols are drawn at whole pixels of the screen, in three sizes. Zooming in between moves the places and not the size of the pixels.
+- Moves take a quarter of a second, and none with less motion.
+
+**The card** keeps one height of 108 points, so the board never jumps. It has the name with its key, one line with what it does and one that depends on the state.
+
+| State | Third line | Key |
+|---|---|---|
+| Can be paid | “Leads to Bright sparks and Triple time”, or “Instead of Twin machine” | **Learn 50** |
+| Too expensive | “12 Insights to go” | The price, dim |
+| Skills are missing before it | “3 skills, 240 Insights” | **Show way** |
+| Its step is not reached | “Opens with Orbital Computer I” | **Show way**, or the price, dim |
+| Learned | “Learned” | **Next**, while another one can be paid |
+| Other side chosen | “You chose Link bundles” | **Swap**, as today |
+| Crown with levels | “Level 3, production ×5.4” | **Learn 1,950** |
+
+With numbers from the engine, the second line shows what changes for this machine, before and after, as today. **Show way** selects the first missing skill, and the way is drawn in white. **After Learn the key becomes Next** and selects the nearest skill that can be paid. It takes no tap for a quarter of a second, so a double tap never learns two.
+
+**Saving for something.** The selection is kept for each save on the device. So a far skill can stay selected for days, with its way and what is missing. Nothing else has to be set.
+
+**Learning is felt.** The place fills with a short pop and a light knock, the color runs along its lines, and what it opens grows into view. A crown plays the larger answer that a stage has. With less motion only the colors change.
+
+**Large text and VoiceOver.** At accessibility sizes the list of branches stands in place of the board. On the board VoiceOver goes branch by branch in the order in which skills open, says name, effect, state, price and way, and offers a rotor for skills that can be paid. Arrow keys move to the nearest skill in that direction.
+
+The header reads “34 skills”, without a total. Six skills are closed by choices, so 90 can never be reached.
+
+### What the new skills add elsewhere
+
+| Skill | Where | What the player sees |
+|---|---|---|
+| Full crates | Build | The button says what the purchase brings, such as “+20”, at the price of 10. Next counts the free ones |
+| Head start | Build | Beside the level of an upgrade stands “+1” |
+| Opening party, Care packages | Message line | “Cores doubled · 4.1 Qid Cycles”. Several at once join in one line. The return summary has one line for all gifts |
+| Slow burn | Overclock key | Three small flames that light up at 10, 20 and 30 minutes |
+| Shopping list | Build | A key **Buy for me** on the picture, opposite Overclock. Afterwards one message says what it bought. Its reserve and switches are those on the page Automation |
+| Third lab, Third job | Lab, Jobs | A third slot of the same kind. On a low phone the slots get lower and the offers stay |
+| Stamp card | Jobs | Five dots beside the title. The fifth reads “Next job pays double” |
+| Hand-picked | Jobs | Nothing new: the pay on an offer is already the doubled one |
+| Your pick | Jobs | The face of an offer is a key. It opens the same choice of faces as for the leader of an outpost |
+| Shared lunch | Jobs | “Trains Atlas and Void” |
+| Duet | Jobs | Chorus's tile shows two jobs |
+| Both ways | Companions | The result that was not chosen says “Half” beside its value |
+| Home team | Outposts | Below the map one line: “At home: Echo, Void and 2 more, a fifth each” |
+| Third law, Young worlds | Universes | The gift of a point rises. No line lights up for it |
+| Three worlds | Universes | The card gets a fourth row of 44 points, once and for good, and the star above it gives that height |
+
+Nothing of this appears before its skill is learned. None of it needs an explanation, because the card of the skill has said it.
+
+**Insights that come from universes and stars** stand in the message and in the return summary beside the others. **The move to these rules** shows the card that every move shows, with the Insights that passed steps now pay and a key to Skills.
+
 ### Edits and interruptions
 
 One editor at a time. Tie drafts to their owner and starting values. Plan and Edit profile have explicit Save or Confirm and Cancel. Block interactive dismissal of dirty work until the player chooses to keep editing or discard it. A tab tap, portrait tap, machine switch or Back request follows the same rule. Continue to the requested destination only after resolving the draft.  Changing tabs alone never saves an edit. A write failure retains the draft and the last committed state, shows the failure and offers retry. During a pending local write prevent duplicate submissions, editing or discard of the submitted draft. Defer departure until success. On a known failure remain in the editor. An explicit retry is a new attempt. When an adopted state removes a project from an otherwise editable plan, keep the invalid selection flagged until removed or reloaded.
@@ -691,13 +772,18 @@ Across all destinations the app exposes rate, what each section contributes, cos
 | Automation settings | Every tap saved at once | An editor with Done, as before | A page with several switches and a Done that waits needs drafts, a review after a sync and a rule for closing the app. One decision for each tap costs two rows on the server and needs none of it. |
 | Time of a job | Its length as a promise that is never exceeded | An estimate with Overclock | Automatic Overclock and later purchases only make it shorter. A player who comes back at the promised time always finds it done. |
 | Skill board | A tree out of the processor with six directions | Three rows of two around a line, a larger tree with zoom keys, four corners with a fifth beside them | The rows fit, but hid what opens what. In the tree every line answers that. With six skills in a branch it fits one screen, so nobody has to zoom. |
-| Skills | Connected board with a list alternative | A separate sheet per branch, a free map to drag | Players can see the forks at once. The list preserves reachability with larger text and new catalog shapes. |
+| Skills with up to 42 places | Connected board with a list alternative | A separate sheet per branch, a free map to drag | Players can see the forks at once. The list preserves reachability with larger text and new catalog shapes. |
 | Profile appearance | Private local preferences per player | Temporary edits, a shared device default, cloud profile API | A player keeps edits offline across launches without exposing one player's identity to another or introducing remote editing conflicts. |
 | Conflicting local appearances | Player chooses between different edits after verified ownership | Last edit wins, select by machine progress | Offline clocks and progression do not express which appearance the player prefers. |
 | Interrupted orders | Apply only validated edits against the same base | Always flush, drop every draft | Ordinary changes survive backgrounding without overwriting a newer decision. |
 | Archive confirmation | Confirm pending play before computing the replacement | Confirm against cached totals | The player sees the actual progress at stake. |
 | Account deletion | Per-request receipt independent of navigation | One device-wide pending record | A second account cannot overwrite or consume an earlier receipt. |
 | Recovery controls | Actionable notices lead to private, named confirmations | Destructive buttons in ordinary play, one generic Keep action | Players see the exact machine and effect before an irreversible choice. |
+| Board of 90 skills | The whole tree when it opens, with drag and zoom for a closer look | Open at the place that was left, rings with names, keys for smaller, larger and all | The first version covered skills with keys and opened at a part of the tree. What could be paid was often out of sight. |
+| Kinds of skills | Four shapes and a picture for each | One shape in colors | 118 equal squares could not be told apart, least of all without color. |
+| Places of the board | A plan in the app | Places worked out from the catalog, or sent with it | Lines without a crossing on a small page had to be searched for. A catalog that adds a place needs a new picture anyway, and the list shows it until then. |
+| Key after learning | Next | The key vanishes, or the card closes | Learning several skills in a row takes one finger in one place. |
+| A skill to save for | The selection stays | A goal that is set and cleared | It needs no new word, no mode and no second key. |
 | Learning a skill | One tap, except for a choice between two | Always ask | A wrong tap only changes the order, because nearly every skill becomes affordable. |
 | Changing skills | Swap the two ends of a choice | Rearrange the whole tree in a mode of its own, take back single skills, no change at all | Only a choice closes something for good. One key on its card explains itself, and the machine is never weaker in between. |
 | Light or dark | Always dark | Follow the phone, or only a dark picture | Overclock is light, which only shows in the dark. One look to draw and test. |

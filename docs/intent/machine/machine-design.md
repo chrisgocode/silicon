@@ -83,6 +83,11 @@ Replay each branch independently from the common checkpoint. Remove only a prove
 - **The next pair of laws** that both devices chose is the later one, as long as that universe has not begun. A choice for one that has begun in the union, or for a line that is taken there, is left out. Nothing was paid, and every line of a star comes in the end.
 - **A heart** counts once for each full star. If both devices chose for the same star, the earlier choice stays and the later one is left out, also when it names another law. A heart is for good, but the player loses none: the star gave one, and the next star gives another. A question about two saves would cost more than it saves.
 
+- **Gifts of skills**, such as the Cycles of Opening party, follow from the machine, so the union calculates them anew. So does the Overclock that starts when the player returns.
+- **An order by hand** from Shopping list is run again in the union with the money that is there. What it buys may differ, because the player left the choice to the machine. If a later purchase cannot be paid then, the ordinary rules apply.
+
+**A skill stays a difference, and so does a level of a crown.** Both were paid with Insights. The same one on both devices was paid twice, and the owner chooses. Two different skills combine as before.
+
 What is left out stays in the record with the combination, and its receipt says leftOut. The device that made it still builds on it until it adopts the union. When its branch is [rebuilt](#replay-protocol) for a later upload, these decisions go back to their places. Otherwise a second start that was lawful there would look illegal, and the server would refuse everything after it.
 
 The same holds when a claim exceeds the available time: a job that has not ended yet in the bounded replay is not a changed outcome.
@@ -96,7 +101,7 @@ Histories under different catalogs are never combined. Two cases need no choice 
 
 If both sides hold decisions, the comparison moves the older one to the newer rules at zero time. The app picks the save that is further along, and that is only fair when both speak the same language: under machines.4 no machine is past Supercomputer, however much it has done.
 
-**An app that cannot read the save.** State 5 writes the numbers of parts as text, which builds before Networks cannot decode, and builds before Awakening do not know companions, and builds before Expansion know neither outposts nor amounts of more than 256 digits. Those before Infinite know neither universes nor amounts of more than 1,024. GET /v1/sync carries the build of the app. A build that is too old, or a request without one, gets 409 unsupportedVersion with the required build when the state has version 5 or later. Installed apps know this answer: they stop, keep their play and ask for the update. Their pending decisions go up after it.
+**An app that cannot read the save.** State 5 writes the numbers of parts as text, which builds before Networks cannot decode, and builds before Awakening do not know companions, and builds before Expansion know neither outposts nor amounts of more than 256 digits. Those before Infinite know neither universes nor amounts of more than 1,024, and those before the big tree know no levels of a crown. GET /v1/sync carries the build of the app. A build that is too old, or a request without one, gets 409 unsupportedVersion with the required build when the state has version 5 or later. Installed apps know this answer: they stop, keep their play and ask for the update. Their pending decisions go up after it.
 
 ### Comparisons and choices
 
