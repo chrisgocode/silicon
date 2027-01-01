@@ -83,7 +83,7 @@ struct UniversesView: View {
                         let room = g.size.width / 2 - abs((Double(at.x) + 0.5) * cell - g.size.width / 2) - Double(StarPlan.point) * cell - 8, right = i < 3
                         point(page.points[i], cell, 35 * scale, beside: right ? .trailing : .leading, room: room).position(x: (Double(at.x) + 0.5) * cell + (right ? 1 : -1) * (room + 4) / 2, y: (Double(at.y) + 0.5) * cell)
                     } else {
-                        point(page.points[i], cell, label, above: above, line: low).position(x: (Double(at.x) + 0.5) * cell, y: (Double(at.y) + 0.5) * cell + (above ? -label : label) / 2)
+                        point(page.points[i], cell, label, above: above, line: low, room: plan.words).position(x: (Double(at.x) + 0.5) * cell, y: (Double(at.y) + 0.5) * cell + (above ? -label : label) / 2)
                     }
                 }
             }
@@ -102,7 +102,7 @@ struct UniversesView: View {
         let words = (line ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: beside == .trailing ? .leading : beside == .leading ? .trailing : .center, spacing: 0))) {
             Text(p.name).font(.pixel(19)).foregroundStyle(dim ? Color.dull : .ink)
             Text(p.opens.map { page.full == nil ? $0 : p.gift } ?? p.gift).font(.pixel(16)).foregroundStyle(dim ? Color.dull : .faint)
-        }.lineLimit(1).minimumScaleFactor(0.6).frame(width: beside != nil ? max(44, room) : line ? 190 : max(side, 116), height: label, alignment: beside == .trailing ? .leading : beside == .leading ? .trailing : .center)
+        }.lineLimit(1).minimumScaleFactor(0.6).frame(width: beside != nil ? max(44, room) : line ? 190 : max(side, room), height: label, alignment: beside == .trailing ? .leading : beside == .leading ? .trailing : .center)
         return Button { touch(p) } label: {
             (beside == nil ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))) {
                 if above || beside == .leading { words }

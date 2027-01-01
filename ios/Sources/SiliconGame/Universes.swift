@@ -227,10 +227,12 @@ public struct StarPlan: Sendable, Equatable {
     /// `label` is the height of a name with its small words. A cell has three points where the star still leaves room for them, and two on small phones.
     // @spec CLI-UNI-020
     public init(width: Double, height: Double, label: Double) {
-        let room = { (cell: Double) in min(Int(height / cell / 2 - label / cell) - Self.point - 1, 44) }, side = { (cell: Double) in Int(width / cell / 2) - Self.point - 6 }
+        let room = { (cell: Double) in min(Int(height / cell / 2 - label / cell) - Self.point - 1, Int(132 / cell)) }, side = { (cell: Double) in Int(width / cell / 2) - Self.point - 6 }
         let cell = min(width / 128, height / 132) >= 3 ? 3.0 : 2
         self.cell = cell; columns = Int(width / cell); rows = Int(height / cell); radius = max(24, min(room(cell), Int(Double(side(cell)) / 0.87)))
     }
+    /// How wide the words of a point can be, in points, so that they stay clear of the point beside it.
+    public var words: Double { min(116, (Double(radius) * 0.866).rounded(.down) * cell - 2) }
     /// The middle of a point, in cells.
     public func at(_ i: Int) -> (x: Int, y: Int) { let a = -Double.pi / 2 + Double(i) * .pi / 3; return (columns / 2 + Int((cos(a) * Double(radius)).rounded()), rows / 2 + Int((sin(a) * Double(radius)).rounded())) }
 }

@@ -221,9 +221,11 @@ private func item(_ all: String...) -> [Item] { all.map { Item($0) } }
     }
     // Every supported phone at default text size: the room below the bar and above the card.
     // @spec CLI-UNI-020
-    @Test(arguments: [(304.0, 230.0), (359, 330), (374, 420), (424, 500)]) func theStarFitsWithRoomForEveryFinger(_ width: Double, _ height: Double) {
+    @Test(arguments: [(304.0, 230.0), (304, 350), (359, 330), (374, 356), (374, 420), (424, 500)]) func theStarFitsWithRoomForEveryFinger(_ width: Double, _ height: Double) {
         let label = 35.0, plan = StarPlan(width: width, height: height, label: label), side = Double(StarPlan.point * 2) * plan.cell; #expect(side >= 44 && plan.cell == plan.cell.rounded())
-        let boxes = (0..<6).map { i in let at = plan.at(i), up = [0, 1, 5].contains(i); return Box(x: Double(at.x) * plan.cell - side / 2, y: Double(at.y) * plan.cell - side / 2 - (up ? label : 0), width: side, height: side + label) }
+        // With less than 250 points of height the words stand beside the points.
+        let wide = height < 250 ? side : max(side, plan.words); #expect(height < 250 || wide >= 84, "room for the longest words, 81 points")
+        let boxes = (0..<6).map { i in let at = plan.at(i), up = [0, 1, 5].contains(i); return Box(x: Double(at.x) * plan.cell - wide / 2, y: Double(at.y) * plan.cell - side / 2 - (up ? label : 0), width: wide, height: side + label) }
         for (i, a) in boxes.enumerated() {
             #expect(a.x >= 0 && a.x + a.width <= width && a.y >= -1 && a.y + a.height <= height + 1, "\(i) \(a)")
             for b in boxes.dropFirst(i + 1) { #expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, "\(a) \(b)") }
