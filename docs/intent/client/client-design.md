@@ -309,7 +309,7 @@ The title counts, “3 of 15”, and from the second star on “Star 2 · 3 of 1
 
 [Pictures](../../ideas/ranking.html). [Ranking](../ranking/ranking-design.md) decides who is in the list and in which order. The app shows its answers and works out no place itself.
 
-**The key in the Hub.** A trophy, the name and one line: “1,204 of 9,870”, “9,870 players” while the player has no place, “You are hidden”, and “All players” before the first answer. The place is asked for when the Hub opens, at most once in five minutes. If that fails, the key says nothing about it.
+**The key in the Hub.** A trophy, the name and one line: “#1204”, which VoiceOver reads as “Place 1,204 of 9,870”, “9,870 players” while the player has no place, “You are hidden”, and “All players” before the first answer. The place is asked for when the Hub opens, at most once in five minutes. If that fails, the key says nothing about it.
 
 **The page.** The card at the top has the place in large digits with the number of players, and beside it how many of them are behind, as “Ahead of 87%”, and who is directly ahead. Below stand up to seven rows, each with place, portrait, name, stage and Operations. Where places are left out between two rows, there is a gap with three dots. The player's own row has a frame and the word YOU, so it is found without color. Two keys end the page: **Top 100** and **Your name**. It fits every phone without scrolling at the default text size. With large text it scrolls.
 

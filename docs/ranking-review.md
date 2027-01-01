@@ -1,12 +1,12 @@
 # Ranking · Review
 
-**Status: waiting for the owner's review.** The [idea](ranking-phase-1-review.md) was approved on 31 December 2026 with one change: a single list of everyone, and everybody is on it by default. Requirements, tests and code were done in one go, as agreed.
+**Status: approved on 1 January 2027, with the place in the Hub written as “#1204”.** The [idea](ranking-phase-1-review.md) was approved on 31 December 2026 with one change: a single list of everyone, and everybody is on it by default. Requirements, tests and code were done in one go, as agreed.
 
 ## What you get
 
 1. **A list of all players by Operations.** [Pictures](ideas/ranking.html). It shows the first three, your neighbors and your own row, and behind a key the first hundred.
 2. **Everybody is on it without doing anything,** guests included. A player appears with the first save that the server has confirmed.
-3. **A key in the last row of the Hub,** beside Universes, with your place, such as “1,204 of 9,870”.
+3. **A key in the last row of the Hub,** beside Universes, with your place, such as “#1204”.
 4. **Names made by the game,** such as Quiet Relay 41. A key gives you another one. Nobody can type a name, so nothing has to be moderated.
 5. **A switch, Show me in the ranking.** Off takes you out at once and keeps your name for later.
 6. **No prizes,** as agreed.

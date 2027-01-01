@@ -449,7 +449,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Ranking on screen
 
-- [x] **CLI-RANK-001**: The page of tiles shall show a key for the ranking beside Universes, or alone over the full width without it, with the player's place and the number of players once they are known, and shall keep its size and place whatever it says.
+- [x] **CLI-RANK-001**: The page of tiles shall show a key for the ranking beside Universes, or alone over the full width without it, with the player's place such as #1204 once it is known, for VoiceOver together with the number of players, and shall keep its size and place whatever it says.
 - [x] **CLI-RANK-002**: When the Hub is opened and the last answer about the ranking is older than five minutes, the app shall ask for a new one without showing a failure.
 - [x] **CLI-RANK-003**: When the ranking is opened and the last answer is older than ten seconds, the app shall ask for a new one and leave the rows as they are until it arrives.
 - [x] **CLI-RANK-004**: The ranking shall show the returned rows in their order, each with its place, portrait, name, stage, step and Operations, shall mark the player's own with a word, and shall show a gap where places are left out.

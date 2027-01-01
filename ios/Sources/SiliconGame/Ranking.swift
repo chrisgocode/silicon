@@ -52,11 +52,14 @@ public struct Ranking: Sendable, Equatable {
     public var line: String {
         switch standing {
         case nil: "All players"
-        case .shown(let place): "\(Words.grouped(String(place))) of \(Words.grouped(String(max(players, place))))"
+        case .shown(let place): "#\(place)"
         case .hidden: "You are hidden"
         case .waiting?, Standing.none?: Self.count(players)
         }
     }
+    /// The same for VoiceOver, with the number of players.
+    // @spec CLI-RANK-001
+    public var spoken: String { if case .shown(let place)? = standing { "Place \(Words.grouped(String(place))) of \(Words.grouped(String(max(players, place))))" } else { line } }
     public static func count(_ players: Int) -> String { players == 1 ? "1 player" : "\(Words.grouped(String(players))) players" }
     /// The large line of the card, and the two small ones beside or below it.
     // @spec CLI-RANK-005, CLI-RANK-006

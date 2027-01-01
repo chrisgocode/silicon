@@ -120,7 +120,7 @@ struct HubRoom: View {
         Button { ranking = .all } label: {
             low("trophy", .gold, "Ranking", game.ranking.line, closed: false).background(Color.raised).border(Color.edge, width: 2)
                 .overlay(alignment: .top) { Color.gold.frame(height: 4) }.contentShape(Rectangle())
-        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel("Ranking. " + game.ranking.line).accessibilityIdentifier("hub.ranking")
+        }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel("Ranking. " + game.ranking.spoken).accessibilityIdentifier("hub.ranking")
     }
     private func low(_ art: String, _ hue: Color, _ name: String, _ line: String, closed: Bool) -> some View {
         HStack(spacing: 8) {
