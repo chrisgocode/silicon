@@ -177,7 +177,7 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         let p = Handset("Phone"); try await p.open(); await p.play(60); #expect(await p.buy(.core) == .saved); try await p.settle()
         #expect(p.game.screen.status == .synced)
         await p.game.lookAtRanking()
-        let name = try #require(p.game.ranking.name), own = try #require(p.game.ranking.rows.first(where: \.own))
+        let mine = p.game.ranking.rows.first { $0.own }, name = try #require(p.game.ranking.name), own = try #require(mine)
         #expect(p.game.ranking.standing == .shown(own.number) && own.name == name && p.game.ranking.players >= 1 && p.game.ranking.trouble == nil)
         try await p.game.anotherName(); #expect(p.game.ranking.name != name)
         try await p.game.showInRanking(false); #expect(p.game.ranking.hidden && !p.game.ranking.rows.contains(where: \.own))
