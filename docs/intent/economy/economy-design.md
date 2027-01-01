@@ -1563,7 +1563,7 @@ Six things are new to grow with. Like the older ones they count one more than th
 | New home, Outposts | cycles 20,000 | Cycles ×3 for each level |
 | All worlds, Singularity | laws 2,500 | All six laws +25% for each level, also one without a line yet |
 
-**The strengths are starting values.** Each level must bring the next star at least 10% sooner (the 10% rule). In the trial Production ×1.75, Operations ×3, Cycles ×3, While away ×3 and a crown of Overclock reached 7 to 9%, and Job pay ×3 reached 18%. Phase 5 sets them by measurement, and they can only go up from the values here, apart from Everywhere.
+**Each level brings the next star at least a tenth sooner,** as the 10% rule asks. Measured after the sixth star with one level each: Perfect chip 14%, Free energy 10%, Deep thought 17%, Self-made 10%, Everywhere 17%, Best friends 18%, New home 10%, All worlds 16%.
 
 ### Insights that never end
 
@@ -1611,7 +1611,7 @@ A state of version 9 enters at zero elapsed time. Every learned skill, choice an
 ### How the tree is measured
 
 - **Each of the 46 must change a number or a page at the moment it is learned.** Tests learn it on a machine that has just reached its step and compare.
-- **The new skills of a branch are measured together.** Leaving them all out must delay the ending by at least half a day. The time of one skill alone says little here, because the others make up for it.
+- **The new skills of a branch are measured together.** Leaving them all out must delay the ending by at least half a day. Intelligence and Singularity count at the tenth full star instead, because a regular player learns their strongest skills only after the ending. Without them that star came eight and eleven days later in the trial. The time of one skill alone says little here, because the others make up for it.
 - **Today's 36 skills keep the 10% rule,** measured within their own era as before.
 - **No order is a trap.** Whichever branch a player fills first, the ending stays within a tenth.
 - **The ending of a regular player who buys nothing comes between day 25 and day 32,** and from day 10 on a new skill is never more than two days away.
