@@ -1584,9 +1584,28 @@ Steps before Neural Network pay what they paid. The steps after it pay 5,625 tog
 
 ### Stars keep their time
 
-With these skills the trial filled the second and third star in 2.3 and 1.6 days. The promise is 5 to 8. The amounts from the second star on are therefore measured again in phase 5, [star by star as before](#the-ladder), for a player who buys no Insights and raises the crown that helps most. The first star keeps its amounts, because the ending lies in it. A universe that runs at the move keeps its amount too.
+Under the amounts of infinite.3 a player with these skills filled the second and third star in 2.3 and 1.6 days. The promise is 5 to 8. The amounts from the second star on are therefore measured again, [star by star as before](#the-ladder), for a player who buys no Insights and raises the crown that helps most. The first star keeps its amounts, because the ending lies in it. A universe that runs at the move keeps its amount too. The 15 universes of a star need the same multiples of its first amount as before.
 
-Whoever has more crowns fills stars faster, and that is what crowns are for. The ladder must only not run away: with 25% more for each level and a fixed income for each star, levels come ever slower. Phase 5 shows it for 30 stars, with 0, 1,000 and 10,000 Insights added.
+The first amounts of the stars after the first, in their order:
+
+| | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 | +10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1.9 × 10^363 | 1.3 × 10^381 | 1.4 × 10^395 | 1.3 × 10^408 | 8.2 × 10^419 | 7 × 10^431 | 1.9 × 10^443 | 1.8 × 10^455 | 6.9 × 10^465 | 1.2 × 10^477 |
+| 11 | 5.1 × 10^487 | 1.4 × 10^498 | 4.8 × 10^508 | 1.2 × 10^519 | 3.2 × 10^529 | 7.3 × 10^539 | 2.2 × 10^550 | 3.6 × 10^560 | 5.4 × 10^570 | 2.6 × 10^580 |
+| 21 | 5 × 10^590 | 5.3 × 10^600 | 3.4 × 10^610 | 3.9 × 10^620 | 5.4 × 10^630 | 4.8 × 10^640 | 1.6 × 10^650 | 2.2 × 10^660 | 1.2 × 10^670 | 2 × 10^679 |
+| 31 | 2.1 × 10^689 | 1.1 × 10^699 | 3.4 × 10^708 | 1.8 × 10^718 | 1.6 × 10^728 | 1.8 × 10^738 | 3.4 × 10^747 | 1.9 × 10^757 | 6.6 × 10^766 | 1.9 × 10^776 |
+| 41 | 1.1 × 10^786 | 2.6 × 10^795 | 7.6 × 10^804 | 2.3 × 10^814 | 7.9 × 10^823 | 2.5 × 10^833 | 7.9 × 10^842 | 3.2 × 10^852 | 1.1 × 10^862 | 3.9 × 10^871 |
+| 51 | 1.2 × 10^881 | 3.2 × 10^890 | 6.4 × 10^899 | 1.3 × 10^909 | 2.2 × 10^918 | 4.2 × 10^927 | 8.3 × 10^936 | 1.7 × 10^946 | 3.7 × 10^955 | 7.9 × 10^964 |
+| 61 | 1.7 × 10^974 | 3.5 × 10^983 | 7.4 × 10^992 | 1.5 × 10^1002 | 3.2 × 10^1011 | 6.6 × 10^1020 | 1.3 × 10^1030 | 2.7 × 10^1039 | 5.4 × 10^1048 | 1.1 × 10^1058 |
+| 71 | 2.2 × 10^1067 | 4.3 × 10^1076 | 8.4 × 10^1085 | 1.6 × 10^1095 | 3.2 × 10^1104 | 6.1 × 10^1113 | 1.2 × 10^1123 | 2.3 × 10^1132 | 4.3 × 10^1141 | 8.1 × 10^1150 |
+| 81 | 1.5 × 10^1160 | 2.9 × 10^1169 | 5.3 × 10^1178 | 9.9 × 10^1187 | 1.8 × 10^1197 | 3.4 × 10^1206 | 6.2 × 10^1215 | 1.1 × 10^1225 | 2.1 × 10^1234 | 3.8 × 10^1243 |
+| 91 | 6.8 × 10^1252 | 1.2 × 10^1262 | 2.2 × 10^1271 | 3.9 × 10^1280 | 7 × 10^1289 | 1.2 × 10^1299 | 2.2 × 10^1308 | 3.9 × 10^1317 | 6.9 × 10^1326 | 1.2 × 10^1336 |
+
+From then on each is 1.7 × 10^9 times the one before.
+
+Stars 2 to 42 were set one after the other so that each takes about 5.9 days. The ladder up to star 60 was measured, and its growth goes on from there. It falls slowly, because every level of a crown costs a quarter more than the last, so that levels come ever more rarely.
+
+**Whoever has more crowns fills stars faster,** and that is what crowns are for. The ladder does not run away from anybody: with 10,000 Insights added on day 11, thirty stars still take more than a day each.
 
 ### The order on one tick
 
