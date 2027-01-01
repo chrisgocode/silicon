@@ -8,7 +8,7 @@
 | [Client](intent/client/client-design.md#the-big-tree) | The board, its states, the card, moving, VoiceOver, and [what each skill adds on other pages](intent/client/client-design.md#what-the-new-skills-add-elsewhere) |
 | [Content](intent/content/content-design.md#catalog-lifecycle) | Checks before the new rules can go live |
 | [Machine](intent/machine/machine-design.md#jobs-never-split-a-save) | Two devices that learn, order or get gifts at the same time |
-| [API shapes](intent/access/rule-10-shapes.md) | Shapes for rules, saves and one new decision |
+| [API contract](intent/access/openapi.yaml) | Shapes for rules, saves and one new decision |
 | [Drawing](ideas/skill-map.html) | The tree, now with Bright sparks |
 
 ## What was settled
