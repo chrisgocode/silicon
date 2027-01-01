@@ -236,17 +236,13 @@ describe('orders', () => {
     expect(I.attempt([order()], { state: I.at(LAST) })).toEqual(fault('malformed'))
   })
   // @spec ECO-HAND-003
-  test('a smart order spends ten amounts where each helps most, and makes more of them', () => {
-    const set = { parts: true, upgrades: false, designs: false, reserveBps: 0 }, skills = (...more: string[]) => has('shoppingList', 'warmWelcome', ...more), s = still(LAST, { ...money, orders: set, skills: skills('smartSpending') }), plain = after([order()], { state: { ...s, skills: skills() } }), clever = after([order()], { state: s })
-    expect(makes({ ...clever, skills: [] })).toBeGreaterThan(makes({ ...plain, skills: [] }))
-    // The same by hand: at each amount the part that raises Operations most.
-    let now = s, held = 0n, rest = big(s.cycles); const share = rest / 10n
-    for (let n = 1; n <= 10; n++) {
-      held = n < 10 ? held + share : rest
-      const best = tall.parts.map(p => { const levels = N.offered({ ...now, cycles: String(held) }, { kind: 'buy', item: p.item, levels: '1' }, tall).most, q = N.offered({ ...now, cycles: String(held) }, { kind: 'buy', item: p.item, levels: levels! }, tall); return { item: p.item, levels: levels!, price: big(q.price!), makes: big(q.rates.operationsMilli) } }).reduce((a, b) => b.makes > a.makes ? b : a)
-      now = after([take(best.item, best.levels, String(best.price))], { state: now }); held -= best.price; rest -= best.price
-    }
-    for (const k of ['cycles', 'cores', 'memory', 'supplies', 'links'] as const) expect(clever[k], k).toBe(now[k])
+  test('an order brings more parts than it pays for, and a purchase by hand does not', () => {
+    const set = { parts: true, upgrades: false, designs: false, reserveBps: 0 }, skills = (...more: string[]) => has('shoppingList', 'warmWelcome', ...more), s = still(LAST, { ...money, orders: set, skills: skills('smartSpending') }), bought = of(play([order()], { state: s }), 'purchase'), plain = of(play([order()], { state: { ...s, skills: skills() } }), 'purchase')
+    expect(plain.length).toBe(4)
+    for (const [i, e] of bought.entries()) { const more = big(plain[i]!.bought!) * big(bonus('smartSpending')) / 10_000n; expect(e).toEqual({ ...plain[i]!, sourceId: e.sourceId, free: String(more), owned: String(big(plain[i]!.owned!) + more) }) }
+    expect(offer(s, 'core', '40')).not.toHaveProperty('free')
+    // What a skill for free parts brings is counted together with it.
+    const both = of(play([order()], { state: { ...s, skills: [...skills('smartSpending'), ...has('fullCrates')] } }), 'purchase'); expect(both[0]!.free).toBe(String(big(both[0]!.bought!) * big(bonus('smartSpending') + bonus('fullCrates')) / 10_000n))
   })
 })
 

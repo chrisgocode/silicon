@@ -43,8 +43,6 @@ const MILLION: u32 = 1_000_000;
 const BURNS: [u64; 3] = [600, 1200, 1800];
 /// The seconds of an absence in which a skill can raise what the machine earns.
 const FIRST: u64 = 3600;
-/// Into how many amounts an order divides what is left for parts if it looks for the best ones.
-const SHARES: u32 = 10;
 /// The first number of levels at which a project counts as one without an end.
 const ENDLESS: u64 = 1000;
 /// What a machine that moves to fixed prices gets on top of the parts that make up for its speed, so that no later step comes
@@ -2594,28 +2592,8 @@ impl<'a> Networks<'a> {
         let (c, one, rest, set) = (self.rules.catalog, BigUint::from(1u32), self.allowed(), &self.s.orders);
         let within = |item: Item, times: u32| self.on_sale(item) && self.cost(item, &one) * times <= rest;
         let sale = (0..c.parts.len()).map(Item::Part).filter(|&p| self.on_sale(p)).count();
-        let share = if self.sum(NetworkRaises::SmartOrders) > 0 { 1 } else { sale as u32 };
+        let share = sale as u32;
         set.designs && (0..c.designs.len()).any(|i| within(Item::Design(i), 1)) || set.upgrades && (0..c.upgrades.len()).any(|i| within(Item::Upgrade(i), 3)) || set.parts && (0..c.parts.len()).any(|i| within(Item::Part(i), share))
-    }
-    /// The part for which an amount raises Operations most, and how many of it that pays for.
-    // @spec ECO-HAND-003
-    fn best(&mut self, sale: &[usize], money: &BigUint) -> Option<(usize, BigUint)> {
-        let mut best: Option<(BigUint, usize, BigUint)> = None;
-        for &i in sale {
-            let levels = self.most(Item::Part(i), money);
-            if levels == BigUint::ZERO {
-                continue;
-            }
-            let (part, free) = (self.rules.catalog.parts[i].item, self.free(Item::Part(i), &levels));
-            let before = self.count(part).clone();
-            self.set(part, &before + &levels + free);
-            let makes = self.normal();
-            self.set(part, before);
-            if best.as_ref().is_none_or(|b| makes > b.0) {
-                best = Some((makes, i, levels));
-            }
-        }
-        best.map(|(_, i, levels)| (i, levels))
     }
     /// Spends the balance less the reserve: on designs, then on cheap upgrades, then on parts in equal shares.
     fn order(&mut self, source: &str) -> Result<(), Fault> {
@@ -2653,30 +2631,13 @@ impl<'a> Networks<'a> {
         }
         if self.s.orders.parts {
             let sale: Vec<_> = (0..c.parts.len()).filter(|&i| self.on_sale(Item::Part(i))).collect();
-            if self.sum(NetworkRaises::SmartOrders) > 0 {
-                let (share, mut money) = (&rest / SHARES, BigUint::ZERO);
-                let mut bought = vec![(BigUint::ZERO, BigUint::ZERO, Extra::default()); c.parts.len()];
-                for round in 1..=SHARES {
-                    // The last amount has what the division left over.
-                    money = if round == SHARES { rest.clone() } else { money + &share };
-                    let Some((i, levels)) = self.best(&sale, &money) else { continue };
-                    let price = self.cost(Item::Part(i), &levels);
-                    let extra = self.purchase(Item::Part(i), &levels, &price, &mut rest)?;
-                    money -= &price;
-                    let own = &mut bought[i];
-                    (own.0, own.1) = (&own.0 + levels, &own.1 + price);
-                    (own.2.free, own.2.doublings) = (&own.2.free + extra.free, own.2.doublings + extra.doublings);
-                }
-                parts.extend(bought.into_iter().enumerate().filter(|(_, b)| b.0 != BigUint::ZERO).map(|(i, (levels, price, extra))| (Item::Part(i), levels, price, extra)));
-            } else {
-                let share = &rest / sale.len().max(1);
-                for item in sale.into_iter().map(Item::Part) {
-                    let levels = self.most(item, &share);
-                    if levels != BigUint::ZERO {
-                        let price = self.cost(item, &levels);
-                        let extra = self.purchase(item, &levels, &price, &mut rest)?;
-                        parts.push((item, levels, price, extra));
-                    }
+            let share = &rest / sale.len().max(1);
+            for item in sale.into_iter().map(Item::Part) {
+                let levels = self.most(item, &share);
+                if levels != BigUint::ZERO {
+                    let price = self.cost(item, &levels);
+                    let extra = self.purchase(item, &levels, &price, &mut rest)?;
+                    parts.push((item, levels, price, extra));
                 }
             }
         }
@@ -2692,10 +2653,10 @@ impl<'a> Networks<'a> {
         }
         self.give(NetworkRaises::PartyPay, source, doublings)
     }
-    /// The parts that come with a purchase of so many without being paid for.
-    // @spec ECO-FREE-001
-    fn free(&self, item: Item, levels: &BigUint) -> BigUint {
-        let share = self.sum(NetworkRaises::FreeParts);
+    /// The parts that come with a purchase of so many without being paid for. An order can bring more.
+    // @spec ECO-FREE-001, ECO-HAND-003
+    fn free(&self, item: Item, levels: &BigUint, ordered: bool) -> BigUint {
+        let share = self.sum(NetworkRaises::FreeParts) + if ordered { self.sum(NetworkRaises::SmartOrders) } else { 0 };
         if share == 0 || !matches!(item, Item::Part(_)) {
             return BigUint::ZERO;
         }
@@ -2704,8 +2665,8 @@ impl<'a> Networks<'a> {
     }
     /// Adds what was paid for and what comes with it.
     // @spec ECO-FREE-002, ECO-GIFT-003
-    fn receive(&mut self, item: Item, levels: &BigUint) -> Result<Extra, Fault> {
-        let free = self.free(item, levels);
+    fn receive(&mut self, item: Item, levels: &BigUint, ordered: bool) -> Result<Extra, Fault> {
+        let free = self.free(item, levels, ordered);
         let doubled = |m: &Self| if let Item::Part(i) = item { m.doubled(m.rules.catalog.parts[i].item) } else { 0 };
         // Only the skill for it asks how many numbers that double a part were passed.
         let counts = self.sum(NetworkRaises::PartyPay) > 0;
@@ -2733,7 +2694,7 @@ impl<'a> Networks<'a> {
         self.books.pay(price);
         *rest -= price;
         self.books.cycles += self.back(item, price) * 1000u32;
-        self.receive(item, levels)
+        self.receive(item, levels, true)
     }
 }
 /// What a purchase brought beside what was paid for.
@@ -3126,7 +3087,7 @@ impl Machine for Networks<'_> {
                 let back = self.back(item, &price);
                 self.books.pay(&price);
                 self.books.cycles += &back * 1000u32;
-                let extra = self.receive(item, &levels)?;
+                let extra = self.receive(item, &levels, false)?;
                 self.bought(id, item, &price, &back).free = extra.stated();
                 self.give(NetworkRaises::PartyPay, id, extra.doublings)?;
             }
@@ -3366,7 +3327,7 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
         Action::Buy { item, levels, .. } => {
             most = Some(machine.most(item, &machine.balance()).to_string());
             back = Some(machine.back(item, &machine.cost(item, &levels))).filter(|b| *b != BigUint::ZERO).map(|b| b.to_string());
-            let extra = machine.receive(item, &levels)?;
+            let extra = machine.receive(item, &levels, false)?;
             free = extra.stated();
             machine.give(NetworkRaises::PartyPay, "quote", extra.doublings)?;
             gift = machine.first_gift();

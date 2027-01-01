@@ -115,7 +115,7 @@ A dot marks a dead end: it is not needed for the crown. The last column tells wh
 | Intelligence | Third lab | Three projects at once, all 25% faster | 200 | Orbital Computer I |  |
 | Intelligence | Deep thought | Operations ×3 for each level | 1,000 | the ending | yes |
 | Automation | Warm welcome | Overclock +15%, starts when you return | 40 | Neural Network I | yes |
-| Automation | Smart spending | Orders buy what helps most | 150 | Orbital Computer I | yes |
+| Automation | Smart spending | Orders bring 50% more parts | 150 | Orbital Computer I | yes |
 | Automation | Perpetual motion · | Cycles +75% | 400 | Orbital Computer I |  |
 | Automation | Shopping list | One key buys for you. Cycles +10% | 30 | Neural Network I | yes |
 | Automation | Quick errands | Orders every half hour. While away +15% | 120 | Orbital Computer I |  |

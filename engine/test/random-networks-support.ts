@@ -17,7 +17,7 @@ function whole(input: ReturnType<typeof inputOf>) {
   return effects.length && r.effects ? { ...r, effects: [...effects, ...r.effects] } : r
 }
 /** What only a skill of rule 10 raises, with the largest bonus that a game gives it. */
-const TALL: [NetworkRaises, number][] = [['boosted', 9000], ['companions', 6000], ['freeParts', 25_000], ['freeLevels', 2], ['partyPay', 300], ['firstHour', 9000], ['burn', 5000], ['overclockWork', 2], ['projectLevels', 2], ['orderNow', 1], ['smartOrders', 1], ['welcome', 1], ['stampPay', 4], ['chosenPay', 12_000], ['alsoTrains', 1],
+const TALL: [NetworkRaises, number][] = [['boosted', 9000], ['companions', 6000], ['freeParts', 25_000], ['freeLevels', 2], ['partyPay', 300], ['firstHour', 9000], ['burn', 5000], ['overclockWork', 2], ['projectLevels', 2], ['orderNow', 1], ['smartOrders', 9000], ['welcome', 1], ['stampPay', 4], ['chosenPay', 12_000], ['alsoTrains', 1],
   ['ownTasks', 2], ['lessonStep', 2], ['lessons', 9000], ['anyFace', 1], ['bothResults', 9000], ['headStart', 2], ['climbSpeed', 9000], ['outpostWork', 2], ['homeLeaders', 9000], ['climbPay', 300], ['dawn', 1200], ['youngLaws', 2], ['worldPlaces', 2], ['weakLaw', 3], ['laws', 9000]]
 const GROWERS = ['coolers', 'running', 'challenges', 'tasks', 'mateLevels', 'posts', 'layers', 'universes'] as const
 /** What only games of rule 10 show. */

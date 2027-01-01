@@ -294,7 +294,7 @@ function most(s: S, c: C, item: string, money = big(s.cycles)) {
   return low
 }
 /** ECO-FREE-001: what comes with so many parts. */
-const freebies = (s: S, c: C, item: string, levels: bigint) => { const more = levels * big(sumOf(s, c, 'freeParts')) / ONE, room = limit(c, item) - level(s, c, item) - levels; return !(item in FIELD) || room < 0n ? 0n : more < room ? more : room }
+const freebies = (s: S, c: C, item: string, levels: bigint, ordered = false) => { const more = levels * big(sumOf(s, c, 'freeParts') + (ordered ? sumOf(s, c, 'smartOrders') : 0)) / ONE, room = limit(c, item) - level(s, c, item) - levels; return !(item in FIELD) || room < 0n ? 0n : more < room ? more : room }
 /** ECO-FREE-004. */
 const lastOf = (s: S, c: C, p: C['research'][number]) => p.limit < 1000 ? p.limit + sumOf(s, c, 'projectLevels') : p.limit
 /** The first level of a project that is neither finished nor running. */
@@ -599,7 +599,7 @@ function ordered(s: S, c: C) {
   let rest = big(s.cycles) - ceil([big(s.cycles) * big(s.orders.reserveBps), ONE])
   const bought = new Map<string, Line>()
   const buy = (item: string, levels: bigint) => {
-    const paid = cost(s, c, item, levels), line = bought.get(item) ?? { item, levels: 0n, paid: 0n, again: 0n, free: 0n, doubled: 0 }, again = back(s, c, item, paid), free = freebies(s, c, item, levels), old = item in FIELD ? milestones(s, c, item as Part) : 0
+    const paid = cost(s, c, item, levels), line = bought.get(item) ?? { item, levels: 0n, paid: 0n, again: 0n, free: 0n, doubled: 0 }, again = back(s, c, item, paid), free = freebies(s, c, item, levels, true), old = item in FIELD ? milestones(s, c, item as Part) : 0
     s.cycles = String(big(s.cycles) - paid + again); rest += again - paid
     change(s, c, () => install(s, c, item, levels + free))
     bought.set(item, { item, levels: line.levels + levels, paid: line.paid + paid, again: line.again + again, free: line.free + free, doubled: line.doubled + (item in FIELD ? milestones(s, c, item as Part) - old : 0) })
@@ -612,20 +612,8 @@ function ordered(s: S, c: C) {
     buy(cheapest.item, 1n)
   }
   if (s.orders.parts) {
-    const sale = () => c.parts.filter(p => has(s, p.from) && level(s, c, p.item) < big(p.limit)), all = sale()
-    if (sumOf(s, c, 'smartOrders')) {
-      // ECO-HAND-003: ten amounts, each for the part that helps most right then.
-      const share = rest / 10n
-      let money = 0n
-      for (let n = 1; n <= 10; n++) {
-        money = n < 10 ? money + share : rest
-        const gains = sale().map(({ item }) => { const levels = most(s, c, item, money), then = structuredClone(s); install(then, c, item, levels + freebies(s, c, item, levels)); return { item, levels, makes: normal(then, c) } }).filter(x => x.levels)
-        if (gains.length) { const top = gains.reduce((a, b) => b.makes > a.makes ? b : a); money -= buy(top.item, top.levels) }
-      }
-    } else {
-      const share = all.length ? rest / big(all.length) : 0n
-      for (const { item } of all) { const levels = most(s, c, item, share); if (levels) buy(item, levels) }
-    }
+    const all = c.parts.filter(p => has(s, p.from) && level(s, c, p.item) < big(p.limit)), share = all.length ? rest / big(all.length) : 0n
+    for (const { item } of all) { const levels = most(s, c, item, share); if (levels) buy(item, levels) }
   }
   const order = [...c.designs, ...c.upgrades, ...c.parts].map(x => x.item), lines = [...bought.values()].sort((a, b) => order.indexOf(a.item) - order.indexOf(b.item))
   return { lines, doublings: lines.reduce((n, x) => n + x.doubled, 0) }

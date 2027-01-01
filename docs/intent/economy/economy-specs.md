@@ -716,7 +716,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 
 - [ ] **ECO-HAND-001**: When a player with a skill that raises orderNow places an order, the engine shall buy at that tick what an automatic order with the settings of the player would buy, with the ID of the decision as its source.
 - [ ] **ECO-HAND-002**: If the machine has no skill that raises orderNow, then the engine shall reject the order with locked, and if the order would buy nothing, with insufficientCycles.
-- [ ] **ECO-HAND-003**: While a machine has a skill that raises smartOrders, an order shall divide what is left for parts into ten equal amounts and spend each, with what the ones before it left over, on the part for which it raises Operations most at that moment, the first in catalog order on equal gains.
+- [ ] **ECO-HAND-003**: While a machine has a skill that raises smartOrders, each part that an order buys shall come with the share of ECO-FREE-001 (free parts) raised by the points of that skill, and a part that the player buys shall not.
 - [ ] **ECO-HAND-004**: When a host calls quote for an order that can be placed, the engine shall also return the effects that the order would have.
 
 ### Jobs under rule 10

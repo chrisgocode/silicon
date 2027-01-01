@@ -1432,7 +1432,7 @@ The third place is the end of the plain path. In Efficiency and Automation that 
 |  | b1 | Busy minds | operations 500 for each of running | 30 | Neural Network I |
 |  | b2 | Third lab | labs 1, researchTime 2,500 | 200 | Orbital Computer I |
 | Automation | a1 | Warm welcome | welcome 1, overclock 1,500 | 40 | Neural Network I |
-|  | a2 | Smart spending | smartOrders 1 | 150 | Orbital Computer I |
+|  | a2 | Smart spending | smartOrders 5,000 | 150 | Orbital Computer I |
 |  | a3 | Perpetual motion | cycles 7,500 | 400 | Orbital Computer I |
 |  | b1 | Shopping list | orderNow 1, cycles 1,000 | 30 | Neural Network I |
 |  | b2 | Quick errands | orders 1,800, away 1,500 | 120 | Orbital Computer I |
@@ -1482,7 +1482,7 @@ The catalog combines these words as before, so numbers and even whole skills can
 | overclockWork | number | Added to the 2 with which Overclock counts for jobs, Challenges and universes |
 | projectLevels | number | Added to the last level of every project that has an end |
 | orderNow | 1 | Opens the decision placeOrder |
-| smartOrders | 1 | Orders choose the parts that help most |
+| smartOrders | points | Every part that an order buys brings this share more of it, free |
 | welcome | 1 | Overclock starts when the player returns |
 | stampPay | number | Each job with a number that this divides pays double |
 | chosenPay | points | The pay of jobs that the player chose |
@@ -1528,7 +1528,7 @@ Six things are new to grow with. Like the older ones they count one more than th
 - **Triple time and Sunny side** change one number each. They act on the next credited second, also within a running Overclock.
 - **Two steps further.** A project without an end, which is one with 1,000 levels or more, is not touched. A plan goes on by itself when new levels appear.
 - **Shopping list.** placeOrder runs the [order](#automation-while-away) of an absence once, at this tick, with the player's reserve and switches. It costs nothing and may be repeated. Designs, upgrades and parts that cannot be paid are left out. An order that would buy nothing is refused as insufficientCycles.
-- **Smart spending.** What is left for parts is divided into ten equal amounts. Each goes to the part that raises Operations most for it at that moment, the first in the catalog on equal gains. What an amount leaves over goes to the next one, so a part that costs more than a tenth is still bought. Designs and upgrades stay as they are, because the cheapest first is right for them.
+- **Smart spending.** Every part that an order buys brings more of the same kind without being paid for, exactly like Full crates and counted together with it. It holds for automatic orders and for one placed by hand, never for a purchase of the player. An earlier version let orders choose the part that raises Operations most at that moment. Measured, that made the game slower, because it starved the parts that later designs need.
 - **Warm welcome.** When an absence ends, Overclock starts as if the player had pressed the key, unless it runs or cools. It has the source `auto.return` with the tick and does not use up the wait. An absence without a credited second starts none, so opening the app again and again gives nothing.
 - **Stamp card.** Count the finished jobs of all kinds except a companion's own. The fifth, tenth and so on pays double, in Cycles or in lab time. Nothing new has to be stored. If several jobs end on one tick, the order in which they started decides, as before.
 - **Hand-picked.** A running job keeps whether the player started or queued it. The promise is made at the start, so a quote for an offer shows the doubled pay.
