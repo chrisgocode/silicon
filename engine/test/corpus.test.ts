@@ -12,6 +12,7 @@ import * as M from './machines-support'
 import * as K from './skills-support'
 import * as F from './fixed-support'
 import * as N from './networks-support'
+import * as T from './tree-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
 import { referenceEngine } from './reference'
 
@@ -353,6 +354,30 @@ collect('infinite-1', put => {
   ask('a level of Clock speed at the end', large('digitalSingularity.5', 125, { universes: after(3) }), { kind: 'buy', item: 'clock', levels: '1' })
   ask('a pair', large('galacticIntelligence.2', 85), { kind: 'chooseUniverse', laws: [gravity, suns], number: 1 })
   ask('a heart', large('digitalSingularity.5', 125, { universes: { ...after(6), laws: owned({ [suns]: [60, 5] }) } }), { kind: 'chooseHeart', item: suns })
+})
+
+collect('tree-1', put => {
+  const { act, boost, done, gone, own, wait } = N, { at, crowns, edited, knows, learn, list, order, price, rung, rungs, skill, tall } = T, { ending, laws, lines, owned, sky } = I
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = tall) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `e${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), before = (step: string) => String(BigInt(rung(step).operations) - 1n), every = list.filter(s => !s.levelBps && !list.some(o => o !== s && tall.tree.some(b => b.places.some(p => p.indexOf(o) >= 0 && p.indexOf(s) > p.indexOf(o))))).map(s => s.item)
+  const five = [E.post('orbit', 'dynamo', 30, 90), E.post('moon', 'echo', 25, 4), E.post('sun', 'pulse', 22), E.post('jupiter', 'void', 14), E.post('proxima', 'hunch', 24, 9)]
+  const large = (step: string, zeros: number, changes: Parameters<typeof at>[1] = {}) => at(step, { cycles: n('5', zeros * 3), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), upgrades: [own('clock', 40), own('cooler', 24)], research: [done('parallelism', 9)], outposts: five, insights: 90_000, ...changes })
+  const end = (changes: Parameters<typeof at>[1] = {}) => large('digitalSingularity.5', 125, { skills: knows(...every), ...changes }), orders = { parts: true, upgrades: true, designs: true, reserveBps: 1000 }
+  history('new machine', [])
+  for (const step of ['neuralNetwork.1', 'orbitalComputer.1', 'digitalSingularity.5']) { const i = rungs.findIndex(r => r.id === step); history(`${step}, its Insights and what it opens`, [wait(1), wait(100), gone(4000)], large(rungs[i - 1]!.id, i > 70 ? 84 : 40, { operations: before(step), cycles: '777', ...(i < 56 ? { outposts: [] } : {}) })) }
+  for (const item of list.filter(s => s.from && !s.levelBps).map(s => s.item)) history(`learning ${item}`, [learn(item), wait(7), gone(5000)], large('digitalSingularity.5', 125, { skills: knows(...T.below(item).filter(x => x !== item)), tick: 1000 }))
+  for (const s of crowns) history(`three levels of ${s.item}`, [1, 2, 3].map(l => learn(s.item, price(s, l))).concat(wait(60), gone(9000)), end())
+  history('everything at once for a day', [boost(), wait(700), wait(1300), gone(90_000), wait(5)], end({ orders, skills: knows(...every, 'orders'), tasks: { ...at('digitalSingularity.5').tasks, auto: true }, universes: sky(lines.slice(0, 6), { laws: owned({ [laws[0]!]: [10], [laws[1]!]: [3] }) }) }))
+  history('an order by hand', [order(), order(), wait(5)], end({ orders, skills: knows(...every, 'orders') }))
+  history('a universe ends and a star is full', [wait(3), wait(30)], end({ universes: { ...sky(lines.slice(0, 14)), begun: 15, laws: owned({ [laws[0]!]: [10] }), stars: [{ star: 1, begun: 15, lit: lines.slice(0, 14) }], running: [ending(15, lines[14]!)] } }))
+  history('a rebuild turns a choice', [act({ kind: 'rebuild', skills: knows(...every).map(k => k.item), quotedInsights: 0 }), wait(1)], end())
+  history('too few Insights', [learn('fullCrates')], end({ insights: 3, skills: [] })); history('a crown before the ending', [learn(crowns[0]!.item)], large('digitalSingularity.4', 120, { skills: knows(...every) })); history('an old price for a crown', [learn(crowns[0]!.item), learn(crowns[0]!.item)], end())
+  for (const step of ['supercomputer.1', 'planetaryComputer.5', 'digitalSingularity.5']) history(`entering from infinite.3 at ${step}`, [wait(1), gone(9000)], { ...I.at(step), tick: 50, cycles: '7' })
+  history('entering from machines.4', [wait(1), gone(9000)], { ...K.at('supercomputer', { tick: 50, cycles: '777', cores: 9_000_000, memory: 8_000_000, supplies: 9_500_000, designs: D.built('copper', 'sleep'), skills: K.knows('dense', 'masks') }) })
+  history('a later list that pays more', [wait(1)], end(), edited(c => { c.catalogId = 'tree.2'; for (const s of c.stages) for (const x of s.steps) x.insights += 1; c.universes!.insights!.each += 5 }))
+  const quote = (name: string, state: ReturnType<typeof at>, action: unknown) => put(`quote: ${name}`, 'quote', { catalog: tall, state, action })
+  quote('ten cores with free ones', end(), { kind: 'buy', item: 'core', levels: '10' }); quote('an order', end({ orders, skills: knows(...every, 'orders') }), { kind: 'placeOrder' }); quote('the next level of a crown', end({ skills: knows(...every, [crowns[0]!.item, 4]) }), { kind: 'learn', item: crowns[0]!.item })
+  quote('a skill that gives once', large('digitalSingularity.5', 125, { skills: knows(...T.below('openingParty').filter(x => x !== 'openingParty')) }), { kind: 'learn', item: 'openingParty' }); expect(skill('openingParty').cost).toBeGreaterThan(0)
 })
 
 describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1'])('pinned corpus %s', name => {

@@ -677,7 +677,7 @@ The header reads “34 skills”, without a total. Six skills are closed by choi
 | Both ways | Companions | The result that was not chosen says “Half” beside its value |
 | Home team | Outposts | Below the map one line: “At home”, the faces, and “20% each” |
 | Third law, Young worlds | Universes | The gift of a point rises. No line lights up for it |
-| Three worlds | Universes | The card gets a fourth row of 44 points, once and for good, and the star above it gives that height |
+| Three worlds | Universes | The card gets a fourth row of 44 points, once and for good, and the star above it gives that height. Where it stands lower than 250 points, the four laws at its sides have their words beside their points and the other two on one line |
 
 Nothing of this appears before its skill is learned. None of it needs an explanation, because the card of the skill has said it.
 
