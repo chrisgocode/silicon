@@ -284,21 +284,23 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 *Proposed on 1 January 2027, see the [review](big-tree-phase-1-review.md). Not built. Where this section and an earlier one differ, this one describes the proposal.*
 
-**The skill tree goes on outward, from 36 to 118 skills.** Under infinite.3 a regular player can learn no skill from day 10 to day 35 and none after day 40. Two new directions, **Companions** and **Outposts**, join the six, so that all eight directions around the processor are taken. The five older branches grow in two rings, which open with Neural Network and Orbital Computer. Companions opens with Artificial Intelligence, Outposts with Lunar Grid, and Singularity goes on beyond its present end. The further out a skill stands, the stronger and the more expensive it is. No new skill closes another one.
+**The skill tree goes on outward, from 36 to 90 skills, and never beyond 90.** Under infinite.3 a regular player can learn no skill from day 10 to day 35 and none after day 40. Two new directions, **Companions** and **Outposts**, join the six, so that all eight directions around the processor are taken. Each of the older branches receives five skills and a crown, each new branch eight and a crown. Each new skill opens with a stage of its own, from Neural Network on. The further out a skill stands, the stronger and the more expensive it is. No new skill closes another one. Some stand at dead ends and are not needed for the crown.
 
-**A crown ends each direction.** It opens with the ending, once both paths of its direction are complete. It has levels without an end, each dearer than the last, and each multiplies production. So Insights always have a use, and a crown follows the same promise as everything else: every level gives something.
+**Most new skills change how the game plays.** They give a second part for free, a third lab or a companion that does two jobs at once. A skill that only raises a number is the exception.
+
+**A crown ends each direction.** It opens with the ending, once both paths of its direction are complete. It has levels without an end, each dearer than the last, and each raises what its direction stands for. So Insights always have a use, and a crown follows the same promise as everything else: every level gives something.
 
 **Insights never end.** Later steps pay more, and each universe and each full star pays too. All of it comes from Operations and none from a clock. A machine that has already passed a step receives the difference.
 
-**A stage opens a ring, and nothing else does.** Insights buy skills and never a stage. So a player with any number of Insights still plays through the eras.
+**A stage opens a skill for learning, and nothing else does.** Insights buy skills and never a stage. So a player with any number of Insights still plays through the eras.
 
-**What a skill must achieve.** The 10% rule holds for the tree of today and for each level of a crown, which must bring the next star at least 10% sooner. The 74 skills in between cannot each be a tenth of an era. Each of them must bring the ending at least 3 hours closer when it is measured alone. The whole tree brings the ending of a regular player from day 44 to about day 32.
+**What a skill must achieve.** The 10% rule holds for the tree of today and for each level of a crown, which must bring the next star at least 10% sooner. The 46 skills in between cannot each be a tenth of an era. Each of them must visibly change something when it is learned, and their branches are measured as groups. The whole tree brings the ending of a regular player from day 44 to about day 28.
 
-**The tree becomes a map.** The player drags it, pinches it, or uses the keys for smaller, larger and the whole tree. It opens where the player left it. Small, it shows colors, lines and what can be paid for. Larger, symbols and then names appear. Symbols are drawn in whole pixels at every size. The list for large text stays.
+**The whole tree is on the page when it opens.** At that size every skill has room around it and a picture that no other skill has. The shape tells the kind: a square is ordinary, a circle is big, a frame holds a choice, and a crown ends a direction. Filled, framed, faint and empty tell the state, so that color is never needed to read it. The player can drag and pinch, and one key outside the tree goes closer and back. A tap selects the nearest skill at any size. Symbols are drawn in whole pixels. The list stays for large text and for reading aloud, and no longer takes over because skills stand closer than 44 points.
 
 **Insights may be sold one day.** That is not part of this change and needs its own decision, because the store design forbids a production bonus and the [ranking](#the-ranking-shows-what-the-server-has-confirmed) would reward buyers. What is settled now is that every skill can be earned by play, and that there is no chance and no Insight that expires.
 
-**Alternatives.** Doublings as in other idle games were tried: the last 32 days would shrink to 4. A second currency for the outer skills would make the first one worthless. Small skills without a stage in front of them would let a purchase skip whole eras.
+**Alternatives.** Doublings as in other idle games were tried: the last 32 days would shrink to 4. A second currency for the outer skills would make the first one worthless. Small skills without a stage in front of them would let a purchase skip whole eras. A first version with 118 skills did not fit on a phone and repeated itself.
 
 ### The living picture
 

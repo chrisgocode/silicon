@@ -1,6 +1,6 @@
 # SILICON · Big skill tree study
 
-Research and measurements behind [the big tree](../high-level-design.md#the-big-tree), 1 January 2027. The [drawing](skill-map.html) can be dragged, zoomed and tapped. Its strengths and prices are those of the trial and are not final.
+Research and measurements behind [the big tree](../high-level-design.md#the-big-tree), 1 January 2027. The [drawing](skill-map.html) can be dragged, zoomed and tapped. Its strengths and prices are trial values and not final. The first version had 118 skills. [Four audits](#what-the-audits-found) led to the present one with 90.
 
 ## What Orbivore does
 
@@ -38,28 +38,31 @@ The trial added 74 skills to infinite.3, moved no goal and played with the real 
 
 **Small numbers do a lot here.** More production buys more parts, which produce more again. Doublings as in Orbivore would shrink the last 32 days to 4.
 
-The final trial keeps +10% to +30% for most and makes the last skill of each path three times as strong, and expensive.
+The list of 90 therefore gives most skills a small bonus or a behavior of its own, and keeps the large ones for the far ends.
 
-| Player | Ending today | Ending with the big tree |
+| Player | Ending today | Ending with 90 skills |
 |---|---:|---:|
-| Four visits of a minute a day | 47.5 | 35.3 |
-| Seven visits of three minutes | 43.6 | 31.6 |
-| Eleven visits of seven minutes | 41.3 | 29.0 |
+| Four visits of a minute a day | 47.5 | 30.8 |
+| Seven visits of three minutes | 43.6 | 27.6 |
+| Eleven visits of seven minutes | 41.3 | 25.1 |
 
 | The regular player buys, on day 11 | Ending on day |
 |---|---:|
-| Nothing | 31.6 |
-| 1,000 Insights | 26.8 |
-| 4,000 Insights | 22.8 |
-| Everything as soon as it opens | 19.9 |
+| Nothing | 27.6 |
+| 1,000 Insights | 24.5 |
+| 4,000 Insights, more than the 46 need before the ending | 23.0 |
 
-A player who buys nothing learns 45 of the 74 before the ending and never waits longer than 1.9 days for a skill from day 10 on. Today that wait is 25.4 days.
+**These numbers are rough.** 33 of the 46 new skills need rules that the engine does not have yet. The trial used the nearest bonus it knows, and it bought the cheapest skill first without following the lines.
 
-**One skill alone** brought the ending between 0.4 and 17 hours closer. Strong current, which only strengthens Power, was the weakest and needs more strength. The 10% rule cannot hold for 74 skills in 20 days: ten of them would already cut the time by more than half.
+A player who buys nothing learns 39 of the 46 before the ending and never waits longer than 1.7 days for a skill from day 10 on. Today that wait is 25.4 days.
+
+**One skill alone** brings little when many others are there. 26 of the 46 bring the ending less than 3 hours closer. The first proposal asked each skill for 3 hours, and that bar does not hold. The 10% rule cannot hold either: ten such skills would already cut the time by more than half.
 
 **After the ending** one more skill of production ×2 brought the first three stars 15% sooner, and ×1.5 brought them 8% sooner. ×1.75 should pass the 10% rule. It was not measured on its own.
 
-Not measured: new Insights from universes and stars, crowns with levels, more than three stars, and what the faster growth does to the room for numbers. All of it needs a new rule version first.
+**Stars would come too fast.** With these skills the second and third star took 2.3 and 1.6 days. The infinite era promises 5 to 8. Its ladder of amounts has to be set again.
+
+Not measured: new Insights from universes and stars, crowns with many levels, more than three stars, and what the faster growth does to the room for numbers. All of it needs the new rules first.
 
 ## What players and rules say about selling such a currency
 
@@ -74,91 +77,76 @@ These are single voices and guides, not measurements of our players.
 
 Comments under small games on itch.io, so hints rather than proof. Players ask for [zoom](https://itch.io/post/14794733) and for the view to [stay where they left it](https://itch.io/post/15090655). One game opens [wider the further the player is](https://itch.io/post/15097418), and its author worried about people getting lost. Small text becomes [hard to read](https://itch.io/post/15248363), and a player there asked for a zoom step in the middle.
 
-## The trial skills
+## What the audits found
 
-New skills only. In each branch they stand in the order of their paths.
+The first version was hard to read on a phone. Four audits looked at it, each at one side.
 
-| Branch | Skill | Gives | Insights | Opens with |
-|---|---|---|---:|---|
-| Architecture | Fine lines | Cores +40% | 30 | Neural Network |
-| Architecture | Deep shelves | Memory +40% | 50 | Neural Network |
-| Architecture | Strong current | Power +60% | 120 | Orbital Computer |
-| Architecture | Tall stacks | Production +45% | 400 | Orbital Computer |
-| Architecture | Full crates | Production +10% | 30 | Neural Network |
-| Architecture | Spare parts | Cycles +10% | 50 | Neural Network |
-| Architecture | Chip city | Cycles +15% | 120 | Orbital Computer |
-| Architecture | Neat rows | Production +45% | 400 | Orbital Computer |
-| Architecture | Perfect chip | Production +75% for each level | 1,000 | the ending |
-| Efficiency | Warm nights | While away +15% | 30 | Neural Network |
-| Efficiency | Waste nothing | Cycles +10% | 50 | Neural Network |
-| Efficiency | Moonlight | While away +20% | 120 | Orbital Computer |
-| Efficiency | Cold stars | Cycles +45% | 400 | Orbital Computer |
-| Efficiency | White heat | Overclock +15% | 30 | Neural Network |
-| Efficiency | Second wind | Overclock time +10% | 50 | Neural Network |
-| Efficiency | Blue flame | Overclock +20% | 120 | Orbital Computer |
-| Efficiency | Long fuse | Overclock time +30% | 400 | Orbital Computer |
-| Efficiency | Free energy | Production +75% for each level | 1,000 | the ending |
-| Intelligence | Open questions | Operations +15% | 30 | Neural Network |
-| Intelligence | Big library | Cycles +10% | 50 | Neural Network |
-| Intelligence | New physics | Operations +20% | 120 | Orbital Computer |
-| Intelligence | Old masters | Production +45% | 400 | Orbital Computer |
-| Intelligence | Late lab | Research speed +50% | 30 | Neural Network |
-| Intelligence | Good teachers | Production +10% | 50 | Neural Network |
-| Intelligence | Fast answers | Research speed +50% | 120 | Orbital Computer |
-| Intelligence | Theory of all | Production +45% | 400 | Orbital Computer |
-| Intelligence | Deep thought | Production +75% for each level | 1,000 | the ending |
-| Automation | Own rhythm | Production +10% | 30 | Neural Network |
-| Automation | Clean handover | Cycles +10% | 50 | Neural Network |
-| Automation | Silent work | While away +20% | 120 | Orbital Computer |
-| Automation | Perpetual motion | Production +45% | 400 | Orbital Computer |
-| Automation | Quick repairs | Production +10% | 30 | Neural Network |
-| Automation | Smart spending | Cycles +10% | 50 | Neural Network |
-| Automation | Swarm mind | Production +15% | 120 | Orbital Computer |
-| Automation | No supervisor | Cycles +45% | 400 | Orbital Computer |
-| Automation | Self-made | Production +75% for each level | 1,000 | the ending |
-| Networking | Wide streets | Links +60% | 30 | Neural Network |
-| Networking | Regulars | Job pay +15% | 50 | Neural Network |
-| Networking | World cable | Links +80% | 120 | Orbital Computer |
-| Networking | Famous name | Job pay +60% | 400 | Orbital Computer |
-| Networking | Short ways | Production +10% | 30 | Neural Network |
-| Networking | Express jobs | Job speed +15% | 50 | Neural Network |
-| Networking | One net | Production +15% | 120 | Orbital Computer |
-| Networking | Instant jobs | Job speed +60% | 400 | Orbital Computer |
-| Networking | Everywhere | Production +75% for each level | 1,000 | the ending |
-| Companions | Good company | Companions +10% | 30 | Artificial Intelligence |
-| Companions | Shared lunch | Companions +10% | 40 | Artificial Intelligence |
-| Companions | Team spirit | Production +10% | 50 | Artificial Intelligence |
-| Companions | Hobby | Their own jobs +15% | 40 | Artificial Intelligence |
-| Companions | Solo show | Their own jobs +20% | 50 | Artificial Intelligence |
-| Companions | Old friends | Companions +15% | 70 | Artificial Intelligence |
-| Companions | Inside jokes | Production +15% | 90 | Artificial Intelligence |
-| Companions | One heart | Companions +20% | 120 | Artificial Intelligence |
-| Companions | Family | Production +60% | 300 | Artificial Intelligence |
-| Companions | Bright ideas | Cycles +10% | 70 | Artificial Intelligence |
-| Companions | Night talks | While away +20% | 90 | Artificial Intelligence |
-| Companions | Trust | Cycles +15% | 120 | Artificial Intelligence |
-| Companions | Home | Cycles +60% | 300 | Artificial Intelligence |
-| Companions | Best friends | Production +75% for each level | 1,000 | the ending |
-| Outposts | Supply line | Outposts +5% | 90 | Lunar Grid |
-| Outposts | Better rockets | Outposts +5% | 110 | Lunar Grid |
-| Outposts | Warm base | Production +15% | 140 | Lunar Grid |
-| Outposts | Radio | Cycles +15% | 110 | Lunar Grid |
-| Outposts | Star charts | Operations +20% | 140 | Lunar Grid |
-| Outposts | Greenhouse | Production +15% | 180 | Lunar Grid |
-| Outposts | Second home | Outposts +10% | 220 | Lunar Grid |
-| Outposts | Free trade | Cycles +20% | 260 | Lunar Grid |
-| Outposts | New Earth | Production +60% | 600 | Lunar Grid |
-| Outposts | Beacons | Production +15% | 180 | Lunar Grid |
-| Outposts | Deep probes | Operations +20% | 220 | Lunar Grid |
-| Outposts | Ring gate | Cycles +20% | 260 | Lunar Grid |
-| Outposts | Far shore | Production +60% | 600 | Lunar Grid |
-| Outposts | New home | Production +75% for each level | 1,000 | the ending |
-| Singularity | Inner worlds | Production +20% | 200 | Galactic Intelligence |
-| Singularity | Fast dust | Operations +30% | 300 | Galactic Intelligence |
-| Singularity | Full sky | Production +25% | 500 | Galactic Intelligence |
-| Singularity | First light | Cycles +90% | 900 | Galactic Intelligence |
-| Singularity | Kind laws | Cycles +20% | 200 | Galactic Intelligence |
-| Singularity | More time | While away +30% | 300 | Galactic Intelligence |
-| Singularity | Twin stars | Production +25% | 500 | Galactic Intelligence |
-| Singularity | Last question | Operations +90% | 900 | Galactic Intelligence |
-| Singularity | All worlds | Production +75% for each level | 1,000 | the ending |
+| Side | What was wrong | What changed |
+|---|---|---|
+| Look | Half of the squares had less than 3 points between them, 14 overlapped. 118 skills shared 59 pictures, and in the whole view the pictures vanished | Four shapes for four kinds of skill, 90 different pictures that stay visible, and a state never shown by color alone |
+| Room | Only 344 of 498 points of height were used | A circuit of straight and diagonal lines. Centers stand at least 37 points apart, and no lines cross |
+| Skills | 35 of the 74 new skills only raised Production or Cycles | 46 new ones, 33 of them with a behavior of their own |
+| Use | Half of what could be bought was out of view, the keys covered four skills, and after learning the key vanished | The whole tree is there when it opens, no key lies on it, and after learning comes **Next** |
+
+On a phone 360 points wide the tree is shown at nine tenths of its size. On the smallest one, 375 by 667, it is about seven tenths.
+
+## The 46 new skills and the 8 crowns
+
+A dot marks a dead end: it is not needed for the crown. The last column tells which ones need a new rule.
+
+| Branch | Skill | Gives | Insights | Opens with | New rule |
+|---|---|---|---:|---|---|
+| Architecture | Full crates | Buy one part, get one free | 50 | Neural Network I | yes |
+| Architecture | Head start | Every upgrade gets one free level | 150 | Orbital Computer I | yes |
+| Architecture | Tall stacks · | Production +75% | 400 | Orbital Computer I |  |
+| Architecture | Opening party | A doubled part pays two hours of Cycles | 40 | Neural Network I | yes |
+| Architecture | Round numbers | Every doubling of a part counts 2% more | 150 | Orbital Computer I |  |
+| Architecture | Perfect chip | Production +75% for each level | 1,000 | the ending | yes |
+| Efficiency | Slow burn | Overclock gets up to 30% stronger | 50 | Neural Network I | yes |
+| Efficiency | Afterglow | When Overclock ends, half of it stays | 120 | Orbital Computer I | yes |
+| Efficiency | Triple time · | Overclock ×3 for jobs and universes | 400 | Orbital Computer I | yes |
+| Efficiency | First hour | The first hour away pays half more | 30 | Neural Network I | yes |
+| Efficiency | Cold air | Each cooler adds 2% while away | 150 | Orbital Computer I |  |
+| Efficiency | Free energy | Overclock ×3 for each level | 1,000 | the ending | yes |
+| Intelligence | Great answers | Operations +10% per Grand Challenge | 40 | Neural Network I | yes |
+| Intelligence | New physics | Operations ×2 | 300 | Orbital Computer I |  |
+| Intelligence | Two steps further · | Every project gets two more levels | 450 | Orbital Computer I | yes |
+| Intelligence | Busy minds | Each running project adds 5% Operations | 30 | Neural Network I |  |
+| Intelligence | Third lab | Three projects at once, all 25% faster | 200 | Orbital Computer I |  |
+| Intelligence | Deep thought | Operations ×3 for each level | 1,000 | the ending | yes |
+| Automation | Warm welcome | Overclock +15%, starts when you return | 40 | Neural Network I | yes |
+| Automation | Smart spending | Orders buy what helps most | 150 | Orbital Computer I | yes |
+| Automation | Perpetual motion · | Cycles +75% | 400 | Orbital Computer I |  |
+| Automation | Shopping list | One key buys for you. Cycles +10% | 30 | Neural Network I | yes |
+| Automation | Quick errands | Orders every half hour. While away +15% | 120 | Orbital Computer I |  |
+| Automation | Self-made | While away ×3 for each level | 1,000 | the ending | yes |
+| Networking | Stamp card | Every fifth job pays double | 30 | Neural Network I | yes |
+| Networking | Third job | Three jobs at once | 200 | Orbital Computer I |  |
+| Networking | Hand-picked · | Jobs that you choose pay double | 120 | Orbital Computer I | yes |
+| Networking | Regulars | Every 50 jobs done add 1% speed | 40 | Neural Network I | yes |
+| Networking | Express jobs | Jobs are done 50% faster | 400 | Orbital Computer I |  |
+| Networking | Everywhere | Jobs pay ×3 for each level | 1,000 | the ending | yes |
+| Companions | Good company | Companions +15% | 30 | Artificial Intelligence I |  |
+| Companions | Shared lunch | Each job also trains who is furthest behind | 50 | Artificial Intelligence III | yes |
+| Companions | Duet | Chorus does two jobs at once | 80 | Superintelligence I | yes |
+| Companions | Both ways | Each pair also does its other thing, half | 60 | General Intelligence I | yes |
+| Companions | Quick learners | Companions learn faster, level up now | 100 | Autonomous Factory III | yes |
+| Companions | Family · | Companions +25% | 300 | Planetary Computer I |  |
+| Companions | Your pick | Pick who goes. Jobs teach 50% more | 70 | Superintelligence III | yes |
+| Companions | Old friends · | Every 4 companion levels add 1% speed | 120 | Planetary Network I | yes |
+| Companions | Best friends | Companions +25% for each level | 1,000 | the ending | yes |
+| Outposts | Better rockets | Every outpost climbs one stage at once | 90 | Lunar Grid I | yes |
+| Outposts | Tailwind | Outposts climb a quarter faster | 120 | Lunar Grid III | yes |
+| Outposts | Sunny side | Outposts climb ×3 during Overclock | 180 | Dyson Swarm I | yes |
+| Outposts | Care packages | Outpost stages send 2 hours of Cycles | 120 | Lunar Grid II | yes |
+| Outposts | Home team | Companions at home lead too, at a fifth | 260 | Interstellar Network I | yes |
+| Outposts | Growth rings · | Every full layer adds 5% speed | 500 | Galactic Intelligence I | yes |
+| Outposts | Star charts | Each outpost adds 10% Operations | 180 | Matrioshka Brain I | yes |
+| Outposts | Free trade · | Cycles and job pay +45% | 450 | Interstellar Network III |  |
+| Outposts | New home | Cycles ×3 for each level | 1,000 | the ending | yes |
+| Singularity | Early dawn | Every universe starts one fifth done | 200 | Galactic Intelligence II | yes |
+| Singularity | Young worlds | A growing universe already gives its laws | 300 | Black Hole Computer I | yes |
+| Singularity | Three worlds · | Three universes at once | 900 | Universe Engine III | yes |
+| Singularity | Full sky | Every complete universe adds 5% speed | 200 | Galactic Intelligence II | yes |
+| Singularity | Third law | Universes also raise your weakest law | 450 | Reality Simulator I | yes |
+| Singularity | All worlds | All six laws +25% for each level | 1,000 | the ending | yes |
