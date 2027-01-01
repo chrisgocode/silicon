@@ -1,6 +1,6 @@
 # The big skill tree · Phase 2 review
 
-**Status: waiting for your approval.** This phase writes the exact rules, the screen and the API shapes. No requirement, game, server or app behavior has changed.
+**Status: approved on 1 January 2027, with all three recommendations.** Requirements, their check, tests and code follow in one go, with one review at the end.
 
 | Design | Content |
 |---|---|
