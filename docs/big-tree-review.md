@@ -1,6 +1,6 @@
 # The big skill tree · Review
 
-**Status: built and tested, waiting for approval.** The [idea](big-tree-phase-1-review.md) and the [design](big-tree-phase-2-review.md) were approved on 1 January 2027. Requirements, their check, tests and code were done in one go, as agreed.
+**Status: built, tested and live on staging, waiting for approval.** TestFlight build 30000051 has it. The [idea](big-tree-phase-1-review.md) and the [design](big-tree-phase-2-review.md) were approved on 1 January 2027. Requirements, their check, tests and code were done in one go, as agreed.
 
 ![From left: the tree in the middle of the game, late in it, the closer view, Buy for me, and jobs](images/big-tree.png)
 
@@ -52,11 +52,12 @@ Everything stays as it is. For steps, universes and stars that you have already 
 |---|---|
 | Rules | 1,637 tests, and random games in which the engine and a separate calculator agree |
 | Pace | 47 tests with scripted players on the final list. Sixty stars in a row take 4.3 to 8.4 days each |
-| Older rules | OLDER |
+| Older rules | 458 of 462 tests in 67 files pass on the new engine. The other four are the known gap ECO-PACE-026 in infinite.3: four purchases before Data Center give 8 to 10% instead of 10%. The values are the same as before this change |
 | Server | 1,568 tests |
 | The app's logic | 655 tests, 70 of them the same again with older rules |
 | The screens | 107 of 108 screen tests in Xcode Cloud on iOS 27.3, build 30000048. The last one found the double tap and passes there since the fix, build 30000050. All 108 pass on iOS 26. The tree, the Hub and the universes also on a small iPhone, 375 by 667 points |
 | The app with the real server code | Two phones on a bad connection learned 64 to 72 skills, got gifts, ordered by hand and played up to 591 universes. Both phones and the server agree |
+| Staging | Backed up twice, 35 of 35 objects. The new list is served byte for byte as in the repository. A trial player on the old rules moved to the new ones, a new one started and played on them, and both were deleted |
 | Requirements | 1,930 active, none without a test or other evidence |
 
 ## Not checked yet
