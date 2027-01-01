@@ -34,9 +34,10 @@ struct PerksPage: View {
             if flat { HStack(spacing: 6) { effect(p, stacked: true); Spacer(minLength: 0); foot(p, hue, can, wide: false) }.frame(maxHeight: .infinity) }
             else { effect(p, stacked: false).frame(maxHeight: .infinity, alignment: .leading); foot(p, hue, can, wide: true) }
         }.padding(.horizontal, 9).padding(.vertical, flat ? 3 : 7).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(p.closed ? Color.closed : Color.deck).border(p.standing == .most ? hue : .edge, width: 2).burst(bought[p.item] ?? 0, hue)
+            .background(p.closed ? Color.closed : Color.deck).border(p.standing == .most ? hue : .edge, width: 2)
             .accessibilityElement(children: .ignore).accessibilityLabel(p.spoken).accessibilityAddTraits(.isButton).accessibilityRemoveTraits(can ? [] : .isButton).accessibilityAction { if can { buy(p) } }
             .accessibilityActivationPoint(flat ? UnitPoint(x: 0.85, y: 0.7) : UnitPoint(x: 0.5, y: 0.8)).accessibilityIdentifier("perk." + id)
+            .burst(bought[p.item] ?? 0, hue)
     }
     /// What all levels give now and with the next one.
     @ViewBuilder private func effect(_ p: PerkCard, stacked: Bool) -> some View {

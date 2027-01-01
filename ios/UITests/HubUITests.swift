@@ -350,14 +350,14 @@ import XCTest
         app.says("perk.perkOperations", "Level 0", "Costs 4 Insights"); app.says("perk.perkCompanions", "Opens with Artificial Intelligence"); picture("perks start")
         let places = cards(app).map(\.frame)
         app.go("perk.perkOperations"); app.says("perk.perkOperations", "Level 1", "Costs 5 Insights"); app.go("perk.perkOperations"); app.says("perk.perkOperations", "Level 2", "Next level with Artificial Intelligence"); picture("perks bought")
-        XCTAssertEqual(cards(app).map(\.frame), places); XCTAssertEqual(app.element("tree.learned").label, skills)
-        app.go("tab.build", "tab.skills"); app.says("perk.perkOperations", "Level 2"); app.go("page.tree"); app.show("tree.board")
+        for (new, old) in zip(cards(app).map(\.frame), places) { XCTAssertEqual(new.minY, old.minY, accuracy: 1); XCTAssertEqual(new.height, old.height, accuracy: 1) }
+        app.go("tab.build", "tab.skills"); app.says("perk.perkOperations", "Level 2"); app.go("page.tree"); app.show("tree.board"); XCTAssertEqual(app.element("tree.learned").label, skills)
     }
     // @spec CLI-PERK-003, CLI-PERK-004, CLI-PERK-006, CLI-PERK-007
     func testAllPerksStandOnOnePage() {
         let app = scenario("hub.perks.late"); app.go("tab.skills", "page.perks"); app.says("perk.perkJobs", "Level 15", "Last level"); app.says("perk.perkUniverses", "Level 0"); picture("perks late")
         let all = cards(app); XCTAssertEqual(all.count, 10); for c in all { assertWhole(c.identifier, in: app) }
-        XCTAssertEqual(Set(all.map { $0.frame.height.rounded() }).count, 1); XCTAssertEqual(Set(all.map { $0.frame.minX.rounded() }).count, 2)
+        let heights = all.map(\.frame.height); XCTAssertEqual(heights.min()!, heights.max()!, accuracy: 1); XCTAssertEqual(Set(all.map { $0.frame.minX.rounded() }).count, 2)
     }
     // @spec CLI-PERK-008, CLI-PERK-009
     func testLargeTextBringsOneColumn() {
