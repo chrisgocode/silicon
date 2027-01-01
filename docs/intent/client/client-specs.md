@@ -270,7 +270,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-004**: When the player opens Skills, the app shall use the open save's rules without initiating migration.
 - [x] **CLI-TREE-005**: When compatible rules are adopted, the app shall reevaluate the Skills tab in place from the adopted save.
 - [x] **CLI-TREE-006**: While the skill tree is locked, the app shall reveal no branch contents.
-- [x] **CLI-TREE-007**: While the whole tree fits with places at least 44 points apart, and the card of any skill fits below it with its name, key, changed values and what it opens without scrolling, at the current text size outside accessibility sizes, Skills shall show the tree as one board without zoom or scrolling, with every branch growing out of a processor in the direction that the client design gives to its place in the catalog, and shall make the board lower before it uses the list of CLI-UI-086.
+- [x] **CLI-TREE-007**: While the open save uses rules 5 to 9 and the whole tree fits with places at least 44 points apart, and the card of any skill fits below it with its name, key, changed values and what it opens without scrolling, at the current text size outside accessibility sizes, Skills shall show the tree as one board without zoom or scrolling, with every branch growing out of a processor in the direction that the client design gives to its place in the catalog, and shall make the board lower before it uses the list of CLI-UI-086.
 - [ ] **CLI-TREE-008**: While displaying the board, Skills shall draw a line bright if its skill is learned, dashed if its skill could be learned regardless of price, dim if it comes later and gray if the other choice closed it, shall mark with a plus each skill that the Insights in hand pay for now and the selected one with an outline, and shall say each state in words on the card and to VoiceOver.
 - [x] **CLI-TREE-009**: While an unlocked tree is viewed at accessibility text sizes, Skills shall use the branch list of CLI-UI-086.
 - [x] **CLI-TREE-010**: When a player inspects a skill in either layout, Skills shall update the selection and detail without spending Insights.
@@ -294,6 +294,47 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-030**: While the open save uses rules in which no branch splits, Skills shall show the board of those rules with the places in a row.
 - [x] **CLI-TREE-031**: When a card shows values before and after under CLI-UI-089, it shall write them in one line where they fit, shall leave out a value that reads the same before and after, and shall give the effect in words only if no value is left.
 - [x] **CLI-TREE-032**: While a phone of 375 by 667 points is held upright at the default text size, Skills shall show the board of networks.1 with the whole card of every one of its skills below it.
+
+### The tree of 90 skills
+
+- [ ] **CLI-TREE-033**: While the open save uses rules with more than one need for a place, Skills shall show the board with every skill at the point that the app's plan gives to its branch and place, whole when the page opens, with middles at least 37 points apart at full size on a page 377 points wide.
+- [ ] **CLI-TREE-034**: If the catalog has a branch or a place that the plan does not know, then Skills shall show the branch list of CLI-UI-086.
+- [ ] **CLI-TREE-035**: The board shall draw an ordinary skill as a square, a big one as a circle, the two sides of a choice on one plate and a skill with levels as a crown, and shall draw a picture for each of the 90 skills of tree.1 that no other skill has.
+- [ ] **CLI-TREE-036**: The board shall tell the states learned, payable now, open but too expensive, later, not open yet, closed by the other side and selected apart by shape, plus and line as well as by color, as the client design lists them.
+- [ ] **CLI-TREE-037**: The board shall draw one line from each needed place to the one that needs it, straight or at 45 degrees, and no line shall cross another or pass behind a skill.
+- [ ] **CLI-TREE-038**: When two fingers move apart or together on the board, Skills shall change its size between the whole tree and 2.2 times that, around the point between them.
+- [ ] **CLI-TREE-039**: While the tree is larger than the page, one finger shall move it, no further than to its edge, and a touch that moves less than 8 points shall count as a tap.
+- [ ] **CLI-TREE-040**: When the key at the end of the top row or a double tap on the board is used, Skills shall go to twice the size around the selected skill or the touched point, and from any larger size back to the whole tree.
+- [ ] **CLI-TREE-041**: When the board is tapped, Skills shall select the nearest skill within 24 points at every size, and shall not move the board.
+- [ ] **CLI-TREE-042**: While the board is at least 1.6 times its whole size, it shall show the names of the skills below them, and otherwise those of the branches.
+- [ ] **CLI-TREE-043**: The card shall keep one height in every state and show the name, what the skill does or changes for this machine, one line for its state, and one key.
+- [ ] **CLI-TREE-044**: While a skill is selected that needs others or Insights that are missing, the card shall state how many skills and how many Insights are missing, or the step that opens it, and its key shall select the first missing skill on the way without learning it.
+- [ ] **CLI-TREE-045**: When a skill needs two places, the way to it shall hold every missing skill of both, and of an undecided choice the cheaper side, the first on equal prices.
+- [ ] **CLI-TREE-046**: When a skill was learned and another one can be paid, the key of the card shall become Next after a quarter of a second in which it takes no tap, and shall select the nearest skill that can be paid.
+- [ ] **CLI-TREE-047**: While a skill with levels is selected, the card shall show its level, what all levels give together and the price of the next one.
+- [ ] **CLI-TREE-048**: The app shall keep the selected skill for each save on this device.
+- [ ] **CLI-TREE-049**: While Reduce Motion is on, the board shall change its size and place at once, and learning shall change only colors.
+- [ ] **CLI-TREE-050**: At accessibility text sizes Skills shall show the branch list, and VoiceOver shall read the skills of the board branch by branch in the order in which they open, each with name, effect, state, price and way.
+- [ ] **CLI-TREE-051**: The header of Skills shall state the number of learned skills without a total.
+- [ ] **CLI-TREE-052**: While a phone of 375 by 667 points is held upright at the default text size, Skills shall show the whole board of tree.1 with the whole card of every one of its skills below it.
+
+### What the new skills show elsewhere
+
+- [ ] **CLI-NEW-001**: While a purchase brings free parts, its button shall state the parts that it brings in all at the price of those that are paid, and Next shall buy as many as bring the part to its next doubling with the free ones.
+- [ ] **CLI-NEW-002**: While a machine has free levels, each open upgrade shall show their number beside its level.
+- [ ] **CLI-NEW-003**: When gifts of skills arrive while the app is open, it shall tell them in one message with what caused them and the Cycles, and the return summary shall give all gifts of an absence in one line.
+- [ ] **CLI-NEW-004**: While a machine has a skill that raises burn and Overclock runs, the Overclock key shall show three marks, of which as many are lit as steps are reached.
+- [ ] **CLI-NEW-005**: While a machine has a skill that raises orderNow, Machine shall offer one key that places an order, off while the order would buy nothing, and shall say in one message afterwards how many things it bought.
+- [ ] **CLI-NEW-006**: While a machine has three slots for projects or jobs, Lab and Jobs shall show all three without scrolling at the default text size on every supported phone.
+- [ ] **CLI-NEW-007**: While a machine has a skill that raises stampPay, Jobs shall show as many marks as jobs belong to one round, those of finished ones filled, and shall say when the next one pays double.
+- [ ] **CLI-NEW-008**: While a machine has a skill that raises anyFace, touching the face of an offer shall open a choice of every companion, and the job shall start with the chosen one.
+- [ ] **CLI-NEW-009**: While a machine has a skill that raises alsoTrains, an offer and a running job shall name the second companion.
+- [ ] **CLI-NEW-010**: While a machine has a skill that raises ownTasks, Jobs shall show every running job that belongs to a companion.
+- [ ] **CLI-NEW-011**: While a machine has a skill that raises bothResults, the result of a pair that was not chosen shall show the value that it gives.
+- [ ] **CLI-NEW-012**: While a machine has a skill that raises homeLeaders, Outposts shall name in one line the companions at home and their share.
+- [ ] **CLI-NEW-013**: While three places for universes are open, the card of Universes shall show three running ones and the next pair without scrolling on every supported phone.
+- [ ] **CLI-NEW-014**: The app shall show nothing of this section before the skill that brings it is learned, except that the card of the skill says it.
+- [ ] **CLI-NEW-015**: When universes or stars pay Insights, their message and the return summary shall state them.
 
 ## Editors and automatic orders
 

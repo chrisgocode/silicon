@@ -1520,15 +1520,15 @@ Six things are new to grow with. Like the older ones they count one more than th
 
 **Time in Cycles** is always reckoned like the [pay of a job](#jobs): what the machine earns alone in so many seconds, with the average of automatic Overclock, without anything that raises the pay of jobs. So neither a visit nor a running Overclock changes a gift.
 
-- **Full crates.** A purchase of n parts pays for n and brings n × the share more, rounded down. The price still follows the number owned, so the same money buys about a quarter more parts and not twice as many. A purchase that would pass the limit is cut to what fits, and is refused only when not one part fits. Orders and Next count the free parts. Parts that come with a stage are not bought and bring none.
+- **Full crates.** A purchase of n parts pays for n and brings n × the share more, rounded down. The price still follows the number owned, so the same money buys about a quarter more parts and not twice as many. Free parts that would pass the limit are left out. Orders and Next count the free parts. Parts that come with a stage are not bought and bring none.
 - **Head start.** The free level counts for the effect alone. It moves neither the price nor the last level, and it exists only while the upgrade is open. An upgrade that compounds does so once more.
-- **Opening party.** If one purchase passes several doublings, each pays. Learning it pays one party at once. Each number of a part pays once, because parts never become fewer.
+- **Opening party.** If one purchase passes several doublings, each pays, and one effect joins them. Only purchases pay, by hand or by order. Learning it pays one party at once. Each number of a part pays once, because parts never become fewer.
 - **First hour.** It counts credited seconds of the absence, which the state holds already. The end of the hour is one more stop on the way. Jobs, Challenges and universes do not see it.
-- **Slow burn.** Overclock remembers the tick at which it began. A start while it runs does not set that back. The steps stand at 600, 1,200 and 1,800 seconds and add up to 30%. They multiply the strength that was banked at the start.
+- **Slow burn.** The pay of jobs and the gifts reckon automatic Overclock with these steps. Overclock remembers the tick at which it began. A start while it runs does not set that back. The steps stand at 600, 1,200 and 1,800 seconds and add up to 30%. They multiply the strength that was banked at the start.
 - **Triple time and Sunny side** change one number each. They act on the next credited second, also within a running Overclock.
 - **Two steps further.** A project without an end, which is one with 1,000 levels or more, is not touched. A plan goes on by itself when new levels appear.
 - **Shopping list.** placeOrder runs the [order](#automation-while-away) of an absence once, at this tick, with the player's reserve and switches. It costs nothing and may be repeated. Designs, upgrades and parts that cannot be paid are left out. An order that would buy nothing is refused as insufficientCycles.
-- **Smart spending.** What is left for parts is divided into ten equal amounts. Each goes to the part that raises Operations most for it at that moment, the first in the catalog on equal gains. Designs and upgrades stay as they are, because the cheapest first is right for them.
+- **Smart spending.** What is left for parts is divided into ten equal amounts. Each goes to the part that raises Operations most for it at that moment, the first in the catalog on equal gains. What an amount leaves over goes to the next one, so a part that costs more than a tenth is still bought. Designs and upgrades stay as they are, because the cheapest first is right for them.
 - **Warm welcome.** When an absence ends, Overclock starts as if the player had pressed the key, unless it runs or cools. It has the source `auto.return` with the tick and does not use up the wait. An absence without a credited second starts none, so opening the app again and again gives nothing.
 - **Stamp card.** Count the finished jobs of all kinds except a companion's own. The fifth, tenth and so on pays double, in Cycles or in lab time. Nothing new has to be stored. If several jobs end on one tick, the order in which they started decides, as before.
 - **Hand-picked.** A running job keeps whether the player started or queued it. The promise is made at the start, so a quote for an offer shows the doubled pay.
@@ -1561,7 +1561,7 @@ Six things are new to grow with. Like the older ones they count one more than th
 | Everywhere, Networking | taskPay 20,000 | Jobs pay ×3 for each level |
 | Best friends, Companions | companions 2,500 | Companions +25% for each level |
 | New home, Outposts | cycles 20,000 | Cycles ×3 for each level |
-| All worlds, Singularity | laws 2,500 | All six laws +25% for each level |
+| All worlds, Singularity | laws 2,500 | All six laws +25% for each level, also one without a line yet |
 
 **The strengths are starting values.** Each level must bring the next star at least 10% sooner (the 10% rule). In the trial Production ×1.75, Operations ×3, Cycles ×3, While away ×3 and a crown of Overclock reached 7 to 9%, and Job pay ×3 reached 18%. Phase 5 sets them by measurement, and they can only go up from the values here, apart from Everywhere.
 
@@ -1590,11 +1590,11 @@ Whoever has more crowns fills stars faster, and that is what crowns are for. The
 
 As under rule 9. A climb pays its package, a job its stamp and a doubling its party at the moment it happens, so a stage of the same tick does not change them. Warm welcome acts on the tick on which the absence ends, before the first decision.
 
-The new effects are gift with its source, which is the skill, and the Cycles paid, and insights with the universe or star that paid them. Learning a crown gives learned with its level. Full crates adds the free parts to what a purchase reports.
+The new effects are gift with what caused it, the skill, the Cycles paid and their number, lessons with the companion that learned beside the first, and insights with the universe or star that paid them, or with steps or universes for a difference. Learning a crown gives learned with its level. Full crates adds the free parts to what a purchase reports.
 
 ### What a quote says
 
-Beside everything under rule 9: for a crown its next level and price, for parts the free ones, for Overclock its strength with every step of Slow burn, and for placeOrder what it would buy, in the form of an order's effects. A quote for a skill compares before and after as always. Skills whose worth is an event, such as Opening party, give the Cycles of one such gift.
+Beside everything under rule 9: for a crown the price of its next level, for parts the free ones, for a running Overclock the points that Slow burn adds now, and for placeOrder what it would buy, in the form of an order's effects. A quote for a skill compares before and after as always. Skills whose worth is an event, such as Opening party, give the Cycles of one such gift.
 
 ### What state 10 keeps
 
@@ -1604,7 +1604,7 @@ State 10 holds the fields of state 9 and adds the level of every crown, the tick
 
 A state of version 9 enters at zero elapsed time. Every learned skill, choice and bonus stays. It receives the difference for the steps, universes and stars it has reached. It then reaches whatever it has earned. Working together keeps what it has banked and grows up to its cap. A state of version 1 to 8 first takes the steps of [rule 9](#entering-rule-9) with the stages of tree.1, in the same evaluation. No state returns to an earlier rule version.
 
-**A rebuild can only swap sides.** From rule 10 on it must keep every learned skill that is not part of a choice. Otherwise somebody could drop a skill that gives something at once, such as Better rockets, and learn it again with every star. The app has never offered more than the swap.
+**A rebuild can only swap sides.** From rule 10 on it names the learned skills, with any choice turned to its other side, and nothing else. Otherwise somebody could drop a skill that gives something at once, such as Better rockets, and learn it again with every star. The app has never offered more than the swap.
 
 ### How the tree is measured
 
