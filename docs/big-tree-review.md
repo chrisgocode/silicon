@@ -54,7 +54,7 @@ Everything stays as it is. For steps, universes and stars that you have already 
 | Older rules | OLDER |
 | Server | 1,568 tests |
 | The app's logic | 655 tests, 70 of them the same again with older rules |
-| The screens | All 108 screen tests in Xcode Cloud, build 30000048, on a normal iPhone. The tree, the Hub and the universes also on a small iPhone, 375 by 667 points |
+| The screens | CLOUD. The tree, the Hub and the universes also on a small iPhone, 375 by 667 points |
 | The app with the real server code | Two phones on a bad connection learned 64 to 72 skills, got gifts, ordered by hand and played up to 591 universes. Both phones and the server agree |
 | Requirements | 1,930 active, none without a test or other evidence |
 
