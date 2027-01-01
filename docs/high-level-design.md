@@ -302,6 +302,26 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **Alternatives.** Doublings as in other idle games were tried: the last 32 days would shrink to 4. A second currency for the outer skills would make the first one worthless. Small skills without a stage in front of them would let a purchase skip whole eras. A first version with 118 skills did not fit on a phone and repeated itself.
 
+### Perks
+
+*Proposed on 1 January 2027, see the [review](perks-phase-1-review.md). Not approved and not built.*
+
+**Perks are the small change beside the tree.** A skill is bought once, costs more and more and often changes how the game plays. A perk has levels, its first ones cost only a few Insights, and each level makes one familiar thing a little stronger. So the Insights that are left over between two skills have a use at once.
+
+**There are ten, one for each part of the game,** and each is called what it raises: Operations, Cycles, Parts, Overclock, Away, Research, Jobs, Companions, Outposts and Universes. Operations and Cycles have no last level. The other eight do.
+
+**Perks begin with Neural Network.** Before it there are few Insights and every one is needed for the tree. With perks from the start the same player reached Neural Network a day and a half later. Three perks open later, together with the system that they raise.
+
+**Each stage opens two more levels of every perk.** This keeps the promise of [the big tree](#the-big-tree) that Insights never replace a stage. It also protects whoever has many: without it they could put everything into perks, lack it for the strong skills and finish later than with fewer. After the ending the limit is gone.
+
+**Every level counts as much as the one before.** It multiplies what is there, and its price rises by about a third. The card shows the effect now and after the next level, and a tap on the price buys at once.
+
+**What a perk must achieve.** No level gives nothing. Each perk alone must bring the steps after it sooner on average, or the later stars if it is made for them, and a player who always buys perks first must still finish sooner than without them. The 10% rule stays with the tree of today and the crowns, because a level for four Insights cannot be a tenth of an era.
+
+**Perks share the tab Skills with the tree.** Two keys at the top switch between them, and a number on the key Perks tells how many can be bought. All ten are on one page, in the same cards as in Build.
+
+**Alternatives.** More skills in the tree would break its limit of 90. Perks for faster projects, a longer Overclock and free parts were tried and dropped. The first slowed the game down, because projects took the Cycles that parts need, and the other two brought nothing. A currency of their own would be one more thing to learn and would make Insights worth less. Perks with a reset, as in other games, contradict the promise that the game never starts over. Putting the crowns here would leave the directions of the tree without an end.
+
 ### The living picture
 
 **Every stage has its own picture, and the whole earlier machine is one part of it.** A transistor becomes one of four in a logic gate, and the processor becomes one chip on the board of a computer. Reaching a stage zooms out from the old picture into the new one. The machine that once filled the screen is still there, too small to see. Later eras continue the same way, up to universes.
