@@ -449,22 +449,22 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ## Ranking on screen
 
-- [ ] **CLI-RANK-001**: The page of tiles shall show a key for the ranking beside Universes, or alone over the full width without it, with the player's place and the number of players once they are known, and shall keep its size and place whatever it says.
-- [ ] **CLI-RANK-002**: When the Hub is opened and the last answer about the ranking is older than five minutes, the app shall ask for a new one without showing a failure.
-- [ ] **CLI-RANK-003**: When the ranking is opened and the last answer is older than ten seconds, the app shall ask for a new one and leave the rows as they are until it arrives.
-- [ ] **CLI-RANK-004**: The ranking shall show the returned rows in their order, each with its place, portrait, name, stage, step and Operations, shall mark the player's own with a word, and shall show a gap where places are left out.
-- [ ] **CLI-RANK-005**: While the player has a place, the card at the top shall show it with the number of players, the share of players behind from 1% on, and the name directly ahead.
-- [ ] **CLI-RANK-006**: While the player has no place, the card shall say that it comes with the next sync, on which date it comes, or that the player is hidden.
-- [ ] **CLI-RANK-007**: If the ranking cannot be loaded, then the app shall keep the last rows with a message outside the layout, or without any show what is wrong with a key to try again.
-- [ ] **CLI-RANK-008**: If a request about the ranking fails, then the app shall sync at the same times as without it.
-- [ ] **CLI-RANK-009**: When the player opens Top 100, the app shall show the first hundred entries in the same form.
-- [ ] **CLI-RANK-010**: When the player asks for another name, the app shall send the name shown and then show the one that the server returns.
-- [ ] **CLI-RANK-011**: When the player changes the switch Show me in the ranking, the app shall send it at once and show the state that the server returns, or the former one with a message if it was not taken.
-- [ ] **CLI-RANK-012**: When the ranking is opened and the player's entry has another portrait than Profile, the app shall send the number of the present one.
-- [ ] **CLI-RANK-013**: The page Your name shall say everything that others see of the player, and shall offer no field for a name.
-- [ ] **CLI-RANK-014**: When another save is opened, the app shall drop what it knows of the ranking and ignore answers that arrive for the former one.
+- [x] **CLI-RANK-001**: The page of tiles shall show a key for the ranking beside Universes, or alone over the full width without it, with the player's place and the number of players once they are known, and shall keep its size and place whatever it says.
+- [x] **CLI-RANK-002**: When the Hub is opened and the last answer about the ranking is older than five minutes, the app shall ask for a new one without showing a failure.
+- [x] **CLI-RANK-003**: When the ranking is opened and the last answer is older than ten seconds, the app shall ask for a new one and leave the rows as they are until it arrives.
+- [x] **CLI-RANK-004**: The ranking shall show the returned rows in their order, each with its place, portrait, name, stage, step and Operations, shall mark the player's own with a word, and shall show a gap where places are left out.
+- [x] **CLI-RANK-005**: While the player has a place, the card at the top shall show it with the number of players, the share of players behind from 1% on, and the name directly ahead.
+- [x] **CLI-RANK-006**: While the player has no place, the card shall say that it comes with the next sync, on which date it comes, or that the player is hidden.
+- [x] **CLI-RANK-007**: If the ranking cannot be loaded, then the app shall keep the last rows with a message outside the layout, or without any show what is wrong with a key to try again.
+- [x] **CLI-RANK-008**: If a request about the ranking fails, then the app shall sync at the same times as without it.
+- [x] **CLI-RANK-009**: When the player opens Top 100, the app shall show the first hundred entries in the same form.
+- [x] **CLI-RANK-010**: When the player asks for another name, the app shall send the name shown and then show the one that the server returns.
+- [x] **CLI-RANK-011**: When the player changes the switch Show me in the ranking, the app shall send it at once and show the state that the server returns, or the former one with a message if it was not taken.
+- [x] **CLI-RANK-012**: When the ranking is opened and the player's entry has another portrait than Profile, the app shall send the number of the present one.
+- [x] **CLI-RANK-013**: The page Your name shall say everything that others see of the player, and shall offer no field for a name.
+- [x] **CLI-RANK-014**: When another save is opened, the app shall drop what it knows of the ranking and ignore answers that arrive for the former one.
 - [ ] **CLI-RANK-015**: While the default text size is used, the ranking shall fit without scrolling on every supported phone, and at accessibility sizes no word shall be cut.
-- [ ] **CLI-RANK-016**: While Wi-Fi only is chosen, the app shall not ask for the ranking over mobile data and shall say why when the ranking is opened.
+- [x] **CLI-RANK-016**: While Wi-Fi only is chosen, the app shall not ask for the ranking over mobile data and shall say why when the ranking is opened.
 
 ## Main screen
 

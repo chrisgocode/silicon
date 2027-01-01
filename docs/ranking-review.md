@@ -35,6 +35,22 @@ With 100,000 players who look three times a day, this stays within what the Clou
 - **One person can have several entries,** one for each device that plays as a guest.
 - **Your stage is visible** in the ranking even if Profile hides it there. The page Your name says so.
 
+## What was checked
+
+| Check | Result |
+|---|---|
+| Server | 1,536 tests, 21 of them about the ranking |
+| The app's logic | 627 tests in seven parts, 11 of them about the ranking |
+| The screens | All 103 screen tests in Xcode Cloud, build 30000043, on a normal iPhone. [Pictures of the real pages](images/ranking.png). Afterwards only two sizes changed: portraits are larger and the rows of Top 100 higher |
+| Requirements | 1,802 active, none without a test or other evidence |
+
+## Not checked yet
+
+- **A small iPhone.** The test for it is written, but the Mac was not reachable long enough.
+- **The app with the real server code.** Written as well, and waiting for the Mac. Both sides were checked against the same written contract.
+- **The two sizes that changed last,** on a real screen.
+- **Speed on the real database.** The numbers above come from tests and prices. Staging does not have the ranking yet.
+
 ## Before the App Store
 
 The privacy details and the privacy policy must name the ranking. If the store ever sells something that raises Operations, decide first whether its buyers take part.

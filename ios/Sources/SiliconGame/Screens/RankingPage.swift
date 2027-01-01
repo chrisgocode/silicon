@@ -92,7 +92,7 @@ struct RankingRoom: View {
     }
     // @spec CLI-RANK-009
     private func top(_ rows: [RankRow]) -> some View {
-        ScrollView { LazyVStack(spacing: 3) { ForEach(rows) { row($0) } }.page() }
+        ScrollView { LazyVStack(spacing: 3) { ForEach(rows) { row($0).frame(minHeight: 48) } }.page() }
     }
     // @spec CLI-RANK-004, CLI-RANK-015
     private func row(_ r: RankRow) -> some View {
@@ -107,7 +107,7 @@ struct RankingRoom: View {
             } else {
                 HStack(spacing: 8) {
                     place.frame(width: 46, alignment: .trailing)
-                    Sprite("p\(r.portrait)", 26)
+                    Sprite("p\(r.portrait)", 32)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 5) { Text(r.name).font(.pixel(21)).lineLimit(1).minimumScaleFactor(0.6); if r.own { Text("YOU").tag().fixedSize() } }
                         Text(r.stage).font(.pixel(16)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.7)
