@@ -31,10 +31,10 @@ code=0
 if [ $# -gt 0 ]; then limited "${TEST_LIMIT:-180}" "$products/SiliconGameTests-test-runner" --testing-library swift-testing "$@" >"$log" 2>&1 || code=$?; else
   # Tests share one thread within a process, and each may take a minute at most. Three processes with a third of the work each keep well below that.
   # Everything about the Hub, jobs and four sections runs once more with fixed prices.
-  late='CompanionsTests|PictureTests' posts='OutpostsTests' skies='UniversesTests' hub='HubTests|NetworksTests' shop='SkillsTests|DesignsTests|MachinesTests|PlayTests'
+  late='CompanionsTests|PictureTests' posts='OutpostsTests' skies='UniversesTests' hub='HubTests|NetworksTests' shop='SkillsTests|DesignsTests' play='MachinesTests|PlayTests'
   { one=0; run --filter "$late" || one=$?; run --filter "$hub" || one=$?; SILICON_RULES=networks.2 run --filter "$hub" || one=$?; exit $one; } >"$log.late" 2>&1 & child=$!
-  { one=0; run --filter "$shop" || one=$?; run --filter "$skies" || one=$?; exit $one; } >"$log.shop" 2>&1 & shop_child=$!
-  run --skip "$late|$posts|$skies|$hub|$shop" >"$log" 2>&1 || code=$?
+  { one=0; run --filter "$shop" || one=$?; run --filter "$play" || one=$?; run --filter "$skies" || one=$?; exit $one; } >"$log.shop" 2>&1 & shop_child=$!
+  run --skip "$late|$posts|$skies|$hub|$shop|$play" >"$log" 2>&1 || code=$?
   run --filter "$posts" >>"$log" 2>&1 || code=$?
   wait $shop_child || code=$?; wait $child || code=$?; child= shop_child=
   cat "$log.late" "$log.shop" >>"$log"; rm -f "$log.late" "$log.shop"
