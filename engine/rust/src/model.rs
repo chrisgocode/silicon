@@ -226,6 +226,9 @@ model! {
         pub cycles_bps: u64,
         pub end_tick: u64,
         pub ops_bps: u64,
+        /// The tick from which it has run without a break, from state 10 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub since: Option<u64>,
         pub start_id: String,
     }
     pub struct Built {
@@ -384,6 +387,9 @@ model! {
         pub bonuses: Vec<u64>,
         pub cost: u64,
         pub item: String,
+        /// Of a skill with levels, from state 10 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub level: Option<u64>,
     }
     /// What automatic orders may buy, and the share of the balance they leave.
     pub struct Orders {
@@ -503,7 +509,13 @@ model! {
     pub struct NetworkSkill {
         pub cost: u64,
         pub effects: Vec<NetworkEffect>,
+        /// The step that opens it, from rule 10 on. Without one it opens with its branch.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
         pub item: String,
+        /// Every further level costs so many basis points of the one before. Without it the skill is learned once.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub level_bps: Option<u64>,
         pub name: String,
     }
     pub struct NetworkBranch {
@@ -515,6 +527,9 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub from: Option<String>,
         pub name: String,
+        /// For each place the numbers of all places that it needs, from 1. From rule 10 on, in place of `after`.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub needs: Option<Vec<Vec<usize>>>,
         pub places: Vec<Vec<NetworkSkill>>,
     }
     pub struct TaskKind {
@@ -621,6 +636,11 @@ model! {
         pub full: u64,
         pub later: u64,
     }
+    /// The Insights of a finished universe, and what a full star pays beside them.
+    pub struct UniverseInsights {
+        pub each: u64,
+        pub full: u64,
+    }
     /// Amounts are a number and its zeros.
     pub struct UniverseRules {
         /// The factor from star to star after the last listed one.
@@ -628,6 +648,9 @@ model! {
         /// The amounts of the first star, in the order in which universes begin.
         pub first: Vec<(u64, u32)>,
         pub gains: UniverseGains,
+        /// From rule 10 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub insights: Option<UniverseInsights>,
         pub laws: Vec<LawRule>,
         /// The steps that open the places in which universes run.
         pub places: Vec<String>,
@@ -698,6 +721,9 @@ model! {
         pub companions: Option<CompanionRules>,
         pub designs: Vec<NetworkDesign>,
         pub earlier_goals: Vec<Milestone>,
+        /// What each step paid under rule 9, from rule 10 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub earlier_insights: Option<Vec<u64>>,
         pub milestones: Vec<String>,
         /// The zeros between two numbers that double a part after the last listed one, from rule 9 on.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -729,6 +755,9 @@ model! {
     }
     /// A running task. Size, work done and pay are in thousandths.
     pub struct RunningTask {
+        /// Whether the player started or queued it, from state 10 on. Left out if not.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub chosen: Option<bool>,
         /// Whom it trains, from rule 7 on.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub companion: Option<String>,
@@ -770,6 +799,11 @@ model! {
         pub goal: String,
         pub item: String,
     }
+    /// What steps, and what universes and stars have paid so far.
+    pub struct PaidInsights {
+        pub steps: u64,
+        pub universes: u64,
+    }
     pub struct NetworksState {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub away: Option<Absence>,
@@ -802,6 +836,9 @@ model! {
         pub orders: Orders,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub outposts: Option<Vec<Outpost>>,
+        /// From state 10 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub paid_insights: Option<PaidInsights>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub pairs: Option<Vec<Learned>>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -904,6 +941,9 @@ model! {
         /// Paid by a task.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub cycles_milli: Option<String>,
+        /// The parts that came without being paid for.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub free: Option<String>,
         /// Paid by steps, and by a kind of task that is done for the first time.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub insights: Option<u64>,
@@ -1257,8 +1297,37 @@ pub enum NetworkRaises {
     Companions,
     /// Only for Breakthroughs of rule 8.
     Outposts,
-    /// Only for laws of rule 9: what the machine makes while Overclock runs.
+    /// Only for laws of rule 9 and skills of rule 10: what the machine makes while Overclock runs.
     Boosted,
+    /// What follows is only for skills of rule 10.
+    FreeParts,
+    FreeLevels,
+    PartyPay,
+    FirstHour,
+    Burn,
+    OverclockWork,
+    ProjectLevels,
+    OrderNow,
+    SmartOrders,
+    Welcome,
+    StampPay,
+    ChosenPay,
+    AlsoTrains,
+    OwnTasks,
+    LessonStep,
+    Lessons,
+    AnyFace,
+    BothResults,
+    HeadStart,
+    ClimbSpeed,
+    OutpostWork,
+    HomeLeaders,
+    ClimbPay,
+    Dawn,
+    YoungLaws,
+    WorldPlaces,
+    WeakLaw,
+    Laws,
 }
 /// Each word of rule 3 beside the same one of rule 5.
 const SAME: [(Effects, NetworkRaises); 14] = [
@@ -1292,6 +1361,13 @@ pub enum NetworkGrower {
     Running,
     NewDesigns,
     NewSteps,
+    /// What follows is only for skills of rule 10.
+    Challenges,
+    Tasks,
+    MateLevels,
+    Posts,
+    Layers,
+    Universes,
 }
 #[derive(Serialize)]
 pub struct NetworkShare {
@@ -1353,6 +1429,9 @@ pub struct UniversesOutput {
 #[serde(rename_all = "camelCase")]
 pub struct NetworksOutput {
     pub away: AwayOutput,
+    /// The points by which a running Overclock has grown, from a skill of rule 10.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub burn: Option<u64>,
     /// The points that each companion of the catalog gives now, or would give on arrival.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub companions: Option<Vec<Banked>>,
@@ -1380,7 +1459,18 @@ pub enum NetworksQuoted {
         #[serde(skip_serializing_if = "Option::is_none")]
         back: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        burn: Option<u64>,
+        /// What an order by hand would do.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        buys: Option<Vec<Effect>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         companions: Option<Vec<Banked>>,
+        /// The parts that come without being paid for.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        free: Option<String>,
+        /// One gift of a skill that pays gifts, in thousandths of a Cycle.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        gift: Option<String>,
         growing: Vec<Banked>,
         growing_skills: Vec<Banked>,
         #[serde(skip_serializing_if = "Option::is_none")]

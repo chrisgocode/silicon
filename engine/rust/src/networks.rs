@@ -8,6 +8,8 @@
 //! up to 1,024 digits. Everything else is as under rule 7.
 //! Rule version 9, Infinite: universes with two laws that grow with Operations, stars of 15 of them, and a machine that stops
 //! growing at the largest amount. Everything else is as under rule 8.
+//! Rule version 10, the big tree: skills with a step of their own, places that need two others, crowns with levels without an
+//! end, skills that pay gifts and change single rules, and Insights from universes. Everything else is as under rule 9.
 
 use std::cell::RefCell;
 
@@ -23,7 +25,7 @@ pub type EvaluateNetworks<S> = EvaluateInput<NetworksCatalog, S, NetworksMove, N
 
 const ONE: u64 = 10_000;
 /// How many things an effect can raise.
-const KINDS: usize = NetworkRaises::Boosted as usize + 1;
+const KINDS: usize = NetworkRaises::Laws as usize + 1;
 const MOST_RESERVE: u64 = 9000;
 /// The most levels of upgrades that one automatic order buys.
 const MOST_ORDERED: usize = 100;
@@ -37,6 +39,14 @@ const LINES: usize = 15;
 const OWN_LINES: usize = LAWS - 1;
 /// The factor of an outpost is counted in these.
 const MILLION: u32 = 1_000_000;
+/// The seconds of an unbroken Overclock after which it gets stronger once more.
+const BURNS: [u64; 3] = [600, 1200, 1800];
+/// The seconds of an absence in which a skill can raise what the machine earns.
+const FIRST: u64 = 3600;
+/// Into how many amounts an order divides what is left for parts if it looks for the best ones.
+const SHARES: u32 = 10;
+/// The first number of levels at which a project counts as one without an end.
+const ENDLESS: u64 = 1000;
 /// What a machine that moves to fixed prices gets on top of the parts that make up for its speed, so that no later step comes
 /// later than it would have.
 const WELCOME: u32 = 20;
@@ -64,6 +74,19 @@ fn is_task(raises: NetworkRaises) -> bool {
 }
 fn is_interval(raises: NetworkRaises) -> bool {
     matches!(raises, NetworkRaises::Orders | NetworkRaises::AutoOverclock)
+}
+/// What the next level of a skill costs after so many.
+// @spec ECO-TREE-005
+fn dearer(rule: &NetworkSkill, level: u64) -> u64 {
+    let Some(bps) = rule.level_bps.filter(|_| level > 0) else { return rule.cost };
+    let times = u32::try_from(level).unwrap_or(u32::MAX).min(ENDLESS as u32);
+    let price = BigUint::from(rule.cost) * BigUint::from(bps).pow(times) / (BigUint::from(ONE).pow(times) * 10u32) * 10u32;
+    u64::try_from(price).unwrap_or(MAX_INTEGER).min(MAX_INTEGER)
+}
+/// Words that only a skill of rule 10 can have.
+fn is_new(effect: &NetworkEffect) -> bool {
+    use NetworkGrower::*;
+    effect.raises as usize > NetworkRaises::Boosted as usize || effect.grows.as_ref().is_some_and(|g| matches!(g.with, Challenges | Tasks | MateLevels | Posts | Layers | Universes))
 }
 
 /// Something that Cycles can buy, by its place in the catalog.
@@ -99,6 +122,7 @@ enum Action {
     /// Two laws and the number of the universe.
     ChooseUniverse(Line, u64),
     ChooseHeart(usize),
+    PlaceOrder,
 }
 /// `quoted` is true for journal events, which must state the price the player saw. `None` only lets time pass.
 // @spec ECO-COUNT-003, ECO-NEXT-007, ECO-TASK-020, ECO-BREAK-006, ECO-MATE-004, ECO-LESSON-007
@@ -147,6 +171,8 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
             Some(Action::ChooseUniverse(line, rest.number.take().filter(|&n| n <= MAX_INTEGER).ok_or(Fault::Malformed)?))
         }
         "chooseHeart" if rules.universes.is_some() => Some(Action::ChooseHeart(item(&|id| rules.law(id))?)),
+        // @spec ECO-HAND-001
+        "placeOrder" if rules.tall => Some(Action::PlaceOrder),
         "chooseBreakthrough" => Some(Action::ChooseBreakthrough(item(&|id| rules.breakthrough(id))?)),
         "wait" if quoted => None,
         "planOff" if quoted => Some(Action::PlanOff),
@@ -168,8 +194,12 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
 struct Place<'a> {
     branch: usize,
     depth: usize,
-    /// The depth of the place that opens this one.
-    opener: Option<usize>,
+    /// The depths of the places that open this one. A skill must be learned in each.
+    openers: Vec<usize>,
+    /// How many steps open it.
+    from: u64,
+    /// Whether it is one side of a choice.
+    choice: bool,
     rule: &'a NetworkSkill,
 }
 /// One step of the list that runs through all stages. A stage is the first of its own steps.
@@ -203,6 +233,8 @@ struct Rules<'a> {
     rebuilds: usize,
     /// Whether a factor can grow with a part, by what it raises.
     growing: [bool; KINDS],
+    /// Whether the rules of the big tree are in force, as from rule 10 on.
+    tall: bool,
     /// Whether prices stand still when a stage is reached, as from rule 6 on.
     fixed: bool,
     /// From rule 7 on.
@@ -228,16 +260,21 @@ struct Rules<'a> {
 impl<'a> Rules<'a> {
     // @spec ECO-PATH-002, ECO-VER-025, ECO-COST-006, ECO-VER-032, ECO-VER-038
     fn new(c: &'a NetworksCatalog) -> Result<Self, Fault> {
-        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6) | (7, 7) | (8, 8) | (9, 9)) {
+        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6) | (7, 7) | (8, 8) | (9, 9) | (10, 10)) {
             return Err(Fault::VersionMismatch);
         }
-        let (expands, endless) = (c.rule_version > 7, c.rule_version > 8);
+        let (expands, endless, tall) = (c.rule_version > 7, c.rule_version > 8, c.rule_version > 9);
         let leads = || c.companions.iter().flat_map(|m| &m.kinds).map(|k| &k.leads);
         if (c.rule_version > 6) != c.companions.is_some() || expands != c.outposts.is_some() || leads().any(|l| l.as_ref().is_some_and(|l| !l.is_empty()) != expands) {
             return Err(Fault::Malformed);
         }
         // @spec ECO-VER-046
         if endless != c.universes.is_some() || endless != c.milestones_every.is_some() || c.milestones_every == Some(0) {
+            return Err(Fault::Malformed);
+        }
+        // @spec ECO-VER-057
+        let odd = |b: &NetworkBranch| b.needs.is_some() != tall || tall && b.after.is_some() || !tall && b.places.iter().flatten().any(|k| k.from.is_some() || k.level_bps.is_some());
+        if c.earlier_insights.is_some() != tall || c.universes.iter().any(|u| u.insights.is_some() != tall) || c.tree.iter().any(odd) {
             return Err(Fault::Malformed);
         }
         let digits = if endless { MOST_DIGITS } else if expands { MORE_DIGITS } else { DIGITS };
@@ -249,15 +286,26 @@ impl<'a> Rules<'a> {
             if b.after.as_ref().is_some_and(|after| after.len() != b.places.len() || after.iter().enumerate().any(|(depth, &opener)| opener > depth)) {
                 return Err(Fault::Malformed);
             }
+            if b.needs.as_ref().is_some_and(|needs| needs.len() != b.places.len() || needs.iter().enumerate().any(|(depth, all)| all.iter().any(|&n| n == 0 || n > depth) || all.is_empty() != (depth == 0))) {
+                return Err(Fault::Malformed);
+            }
             for (depth, place) in b.places.iter().enumerate() {
-                let opener = b.after.as_ref().map_or(depth, |after| after[depth]).checked_sub(1);
-                skills.extend(place.iter().map(|rule| Place { branch, depth, opener, rule }));
+                let openers: Vec<_> = match &b.needs {
+                    Some(needs) => needs[depth].iter().map(|n| n - 1).collect(),
+                    None => b.after.as_ref().map_or(depth, |after| after[depth]).checked_sub(1).into_iter().collect(),
+                };
+                skills.extend(place.iter().map(|rule| Place { branch, depth, openers: openers.clone(), from: 0, choice: place.len() > 1, rule }));
             }
         }
         let effects = || skills.iter().flat_map(|k| &k.rule.effects).chain(c.designs.iter().flat_map(|d| &d.effects)).chain(c.breakthroughs.iter().flat_map(|b| &b.effects))
             .chain(c.companions.iter().flat_map(|m| m.kinds.iter().flat_map(|k| &k.effects).chain(m.pairs.iter().flat_map(|p| p.results.iter().flat_map(|r| &r.effects)))));
         // What a leader raises grows with its outpost and with nothing else.
-        if !expands && effects().any(|e| e.raises == NetworkRaises::Outposts) || leads().flatten().flatten().any(|e| e.grows.is_some()) || effects().chain(leads().flatten().flatten()).any(|e| e.raises == NetworkRaises::Boosted) {
+        if !expands && effects().any(|e| e.raises == NetworkRaises::Outposts) || leads().flatten().flatten().any(|e| e.grows.is_some()) || effects().chain(leads().flatten().flatten()).any(|e| !tall && (is_new(e) || e.raises == NetworkRaises::Boosted)) {
+            return Err(Fault::Malformed);
+        }
+        // Only a skill has the words of rule 10. One with levels has the same effect at each of them.
+        let taught = skills.iter().flat_map(|k| &k.rule.effects).filter(|e| is_new(e) || e.raises == NetworkRaises::Boosted).count();
+        if effects().any(|e| e.raises as usize > NetworkRaises::Boosted as usize && e.grows.is_some()) || effects().chain(leads().flatten().flatten()).filter(|e| is_new(e) || e.raises == NetworkRaises::Boosted).count() != taught || skills.iter().any(|k| k.rule.level_bps.is_some_and(|bps| bps <= ONE || k.choice || k.rule.effects.iter().any(|e| e.grows.is_some()))) {
             return Err(Fault::Malformed);
         }
         let positive = [c.boost.duration, c.tasks.overclock].into_iter()
@@ -266,7 +314,8 @@ impl<'a> Rules<'a> {
             .chain(c.research.iter().flat_map(|p| [p.bonus_bps, p.limit, p.seconds, p.cost_power.into()]))
             .chain(c.stages.iter().flat_map(|s| [s.speed, s.prices]))
             .chain(c.tasks.lengths.iter().map(|l| l.seconds))
-            .chain(skills.iter().map(|k| k.rule.cost))
+            .chain(skills.iter().flat_map(|k| [k.rule.cost, k.rule.level_bps.unwrap_or(1)]))
+            .chain(c.universes.iter().filter_map(|u| u.insights.as_ref()).flat_map(|i| [i.each, i.full]))
             .chain(c.companions.iter().flat_map(|m| [m.every].into_iter().chain(m.pairs.iter().flat_map(|p| p.results.iter().map(|r| r.cost)))))
             .chain(c.outposts.iter().flat_map(|o| o.climbs.iter().chain(&o.layer).copied().chain(o.places.iter().flat_map(|p| [p.bonus, p.cost]))))
             .chain(leads().flatten().flatten().map(|e| e.bonus))
@@ -275,7 +324,7 @@ impl<'a> Rules<'a> {
         let paid = c.stages.iter().flat_map(|s| [s.insights, s.away_seconds.unwrap_or(0)].into_iter().chain(s.steps.iter().map(|x| x.insights)));
         let others = [c.away_seconds, c.minimum_build, c.boost.cooldown, c.boost.cycles_factor, c.boost.ops_factor].into_iter().chain(paid)
             .chain(c.tasks.lengths.iter().flat_map(|l| [l.cycles_bps, l.lab_bps])).chain(c.tasks.kinds.iter().map(|k| k.insights)).chain(c.challenges.iter().map(|x| x.task_bps))
-            .chain(c.companions.iter().map(|m| m.level_bps)).chain(c.tasks.lengths.iter().filter_map(|l| l.lessons));
+            .chain(c.companions.iter().map(|m| m.level_bps)).chain(c.tasks.lengths.iter().filter_map(|l| l.lessons)).chain(c.earlier_insights.iter().flatten().copied());
         let steep = c.upgrades.iter().any(|u| u.limit > MOST_UPGRADES || u.growth > 100) || c.research.iter().any(|p| p.cost_power > 3);
         // Seconds and points off cannot multiply each other. An upgrade that adds up leaves the field out.
         let plain = [Effects::AwaySeconds, Effects::OverclockSeconds, Effects::PartPrices, Effects::ResearchTime];
@@ -294,6 +343,9 @@ impl<'a> Rules<'a> {
                 ladder.push(Rung { stage: &s.feature, number: index as u64 + 1, goal: amount(operations)? * 1000u32, insights });
             }
         }
+        if c.earlier_insights.as_ref().is_some_and(|all| all.len() != ladder.len()) {
+            return Err(Fault::Malformed);
+        }
         let mut growing = [false; KINDS];
         for e in effects().filter(|e| e.grows.as_ref().is_some_and(|g| matches!(g.with, NetworkGrower::Core | NetworkGrower::Memory | NetworkGrower::Supply | NetworkGrower::Link))) {
             growing[e.raises as usize] = true;
@@ -303,10 +355,21 @@ impl<'a> Rules<'a> {
             growing = [true; KINDS];
         }
         growing[NetworkRaises::Production as usize] |= growing[NetworkRaises::Outposts as usize];
+        if growing[NetworkRaises::Laws as usize] || growing[NetworkRaises::Companions as usize] {
+            growing = [true; KINDS];
+        }
         let steps = |from: &String| {
             let named = from.rsplit_once('.').and_then(|(stage, number)| ladder.iter().position(|r| *r.stage == *stage && r.number.to_string() == number));
             named.map(|i| i as u64 + 1).ok_or(Fault::Malformed)
         };
+        for k in &mut skills {
+            k.from = k.rule.from.as_ref().map_or(Ok(0), steps)?;
+        }
+        // No lesson may be left out of a level, and a doubled pay needs two jobs at least.
+        let sum = |raises| skills.iter().flat_map(|k| &k.rule.effects).filter(|e| e.raises == raises).map(|e| e.bonus).sum::<u64>();
+        if c.companions.as_ref().is_some_and(|m| sum(NetworkRaises::LessonStep) >= m.every) || sum(NetworkRaises::Dawn) >= ONE || tall && skills.iter().flat_map(|k| &k.rule.effects).any(|e| e.raises == NetworkRaises::StampPay && e.bonus < 2) {
+            return Err(Fault::Malformed);
+        }
         let arrivals = c.companions.iter().flat_map(|m| &m.kinds).map(|k| steps(&k.from)).collect::<Result<Vec<_>, _>>()?;
         let openings = c.outposts.iter().flat_map(|o| &o.places).map(|p| steps(&p.from)).collect::<Result<Vec<_>, _>>()?;
         let laws = c.universes.iter().flat_map(|u| &u.laws).map(|l| l.from.as_ref().map_or(Ok(0), steps)).collect::<Result<Vec<_>, _>>()?;
@@ -346,7 +409,7 @@ impl<'a> Rules<'a> {
             projects: amounts(c.research.iter().map(|p| &p.base_cost).collect())?,
             milestones,
             challenges: numbers(c.challenges.iter().map(|x| &x.operations).collect())?.into_iter().map(|n| n * 1000u32).collect(),
-            growing, ladder, skills, fixed, arrivals, companions: c.companions.as_ref(), outposts: c.outposts.as_ref(), openings, digits, since: (since, before),
+            growing, ladder, skills, tall, fixed, arrivals, companions: c.companions.as_ref(), outposts: c.outposts.as_ref(), openings, digits, since: (since, before),
             rebuilds: power.and_then(|f| c.stages.iter().position(|s| s.feature == *f)).unwrap_or(0),
         })
     }
@@ -445,7 +508,7 @@ impl<'a> Rules<'a> {
     fn genesis(&self) -> NetworksState {
         let (awake, expands) = (self.companions.is_some(), self.outposts.is_some());
         NetworksState {
-            universes: self.universes.map(|_| nothing_yet()),
+            universes: self.universes.map(|_| nothing_yet()), paid_insights: self.tall.then_some(PaidInsights { steps: 0, universes: 0 }),
             outposts: expands.then(Vec::new), leader_change: expands.then_some(false), spare_seconds: expands.then_some(0),
             companions: awake.then(Vec::new), pairs: awake.then(Vec::new), exchange: awake.then_some(false),
             away: None, boost: None, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: 0, cores: "1".into(), cycles: self.catalog.start_cycles.clone(), cycles_remainder: 0, designs: vec![],
@@ -467,7 +530,7 @@ fn convert(old: SkillsState) -> Result<NetworksState, Fault> {
         return Err(Fault::VersionMismatch);
     }
     Ok(NetworksState {
-        companions: None, pairs: None, exchange: None, outposts: None, leader_change: None, spare_seconds: None, universes: None,
+        companions: None, pairs: None, exchange: None, outposts: None, leader_change: None, spare_seconds: None, universes: None, paid_insights: None,
         away: old.away, boost: old.boost, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: old.cooldown_until, cores: old.cores.to_string(), cycles: old.cycles, cycles_remainder: old.cycles_remainder,
         designs: old.designs.into_iter().map(|d| Banked { bonuses: vec![d.bonus], item: d.item }).collect(), goal: old.goal, insights: old.insights, jobs: old.jobs, links: "0".into(), memory: old.memory.to_string(),
         operations: old.operations, ops_remainder: old.ops_remainder, orders: old.orders, plan: old.plan, price_level: old.price_level, rebuild: old.rebuild, research: old.research, skills: old.skills, speed: old.speed,
@@ -485,6 +548,8 @@ struct Work {
     pay: BigUint,
     companion: Option<String>,
     push: Option<u64>,
+    /// Whether the player chose it.
+    chosen: bool,
 }
 impl Work {
     /// The least that a paid second adds, so that a task never takes longer than its length.
@@ -517,6 +582,9 @@ struct Trial {
 #[derive(Clone)]
 struct Pace {
     away: bool,
+    /// Whether it is the first hour of an absence, and how often Overclock has grown.
+    first: bool,
+    burnt: u64,
     operations: BigUint,
     cycles: BigUint,
     /// What it adds to a task and to a Challenge.
@@ -540,6 +608,8 @@ struct Networks<'a> {
     pace: Option<Pace>,
     /// The place in the rules of every learned skill, in the order of the state.
     known: Vec<Option<usize>>,
+    /// What the learned skills give together for each word of rule 10.
+    sums: [u64; KINDS],
     /// Every factor worked out since something that it depends on changed, by what it raises.
     factors: RefCell<[Option<Ratio>; KINDS]>,
     /// Whether everything owned is known to stand in the order of the catalog.
@@ -584,6 +654,13 @@ impl<'a> Networks<'a> {
             (Some(u), Some(_)) => settled_universes(rules, u)?,
             _ => return Err(Fault::InvalidState),
         };
+        // @spec ECO-BURN-001, ECO-VER-058
+        let since = s.boost.as_ref().and_then(|b| b.since);
+        let levels = s.skills.iter().all(|k| k.level.is_some_and(|n| n > 0) == rules.skill(&k.item).is_some_and(|i| rules.skills[i].rule.level_bps.is_some()) && k.level.is_none_or(|n| n <= ENDLESS));
+        let received = s.paid_insights.as_ref().is_none_or(|p| p.steps.checked_add(p.universes).is_some_and(|n| n <= s.insights));
+        if s.paid_insights.is_some() != rules.tall || s.boost.is_some() && since.is_some() != rules.tall || since.is_some_and(|at| at > s.tick) || !levels || !received || s.tasks.running.iter().any(|t| t.chosen.is_some_and(|c| !c || !rules.tall)) {
+            return Err(Fault::InvalidState);
+        }
         let mut books = Books::with(rules.digits, (&s.cycles, s.cycles_remainder), (&s.operations, s.ops_remainder), counted)?;
         books.stops = rules.top.is_some();
         let (speed, price_level) = (rules.amount(&s.speed)?, rules.amount(&s.price_level)?);
@@ -595,7 +672,7 @@ impl<'a> Networks<'a> {
         let counts = [rules.amount(&s.cores)?, rules.amount(&s.memory)?, rules.amount(&s.supplies)?, rules.amount(&s.links)?];
         let tasks = std::mem::take(&mut s.tasks.running).into_iter().map(|t| {
             let kind = rules.kind(&t.item).ok_or(Fault::InvalidState)?;
-            Ok(Work { kind, start_id: t.start_id, seconds: t.seconds, size: rules.amount(&t.size)?, done: rules.amount(&t.done)?, pay: rules.amount(&t.pay)?, companion: t.companion, push: t.push })
+            Ok(Work { kind, start_id: t.start_id, seconds: t.seconds, size: rules.amount(&t.size)?, done: rules.amount(&t.done)?, pay: rules.amount(&t.pay)?, companion: t.companion, push: t.push, chosen: t.chosen.is_some() })
         }).collect::<Result<Vec<_>, _>>()?;
         let trial = s.challenge.take().map(|x| Ok(Trial { goal: rules.amount(&x.goal)?, done: rules.amount(&x.done)?, item: x.item })).transpose()?;
         let boost = s.boost.as_ref().map_or([0; 3], |b| [b.end_tick, b.cycles_bps, b.ops_bps]);
@@ -612,7 +689,9 @@ impl<'a> Networks<'a> {
             return Err(Fault::InvalidState);
         }
         let known = s.skills.iter().map(|k| rules.skill(&k.item)).collect();
-        Ok(Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, worlds, pace: None, known, factors: RefCell::default(), sorted: false })
+        let mut machine = Networks { rules, s, books, speed, price_level, ceiling, counts, tasks, trial, worlds, pace: None, known, sums: [0; KINDS], factors: RefCell::new([const { None }; KINDS]), sorted: false };
+        machine.add_up();
+        Ok(machine)
     }
     /// If the goal a machine is heading for has risen, the machine grows by the same factor, and the factor is returned.
     // @spec ECO-TASK-016, ECO-CHAL-007, ECO-GOAL-008
@@ -740,20 +819,21 @@ impl<'a> Networks<'a> {
                 better(own, &c.breakthroughs[i].effects);
             }
         }
+        let more = self.sum(NetworkRaises::ProjectLevels);
         for own in &mut self.s.research {
             if let Some(p) = c.research.iter().find(|p| p.feature == own.feature) {
-                own.bonus_bps = own.bonus_bps.max(own.level.min(p.limit).saturating_mul(p.bonus_bps).min(MAX_INTEGER));
+                own.bonus_bps = own.bonus_bps.max(own.level.min(p.limit.saturating_add(more)).saturating_mul(p.bonus_bps).min(MAX_INTEGER));
             }
         }
         for job in &mut self.s.jobs {
-            if let Some(p) = c.research.iter().find(|p| p.feature == job.feature && job.level <= p.limit) {
+            if let Some(p) = c.research.iter().find(|p| p.feature == job.feature && job.level <= p.limit.saturating_add(more)) {
                 job.bonus_bps = job.bonus_bps.max(p.bonus_bps);
             }
         }
         for own in &mut self.s.skills {
             if let Some(i) = rules.skill(&own.item) {
                 let rule = rules.skills[i].rule;
-                own.cost = own.cost.min(rule.cost);
+                own.cost = own.cost.min(own.level.map_or(rule.cost, |n| (0..n).map(|level| dearer(rule, level)).fold(0, u64::saturating_add)));
                 for (bonus, effect) in own.bonuses.iter_mut().zip(&rule.effects) {
                     *bonus = if is_interval(effect.raises) { effect.bonus.min(*bonus) } else { effect.bonus.max(*bonus) };
                 }
@@ -775,9 +855,28 @@ impl<'a> Networks<'a> {
         if let Some(all) = &mut self.s.outposts {
             all.sort_by_key(|o| rules.place(&o.item));
         }
-        let paid = rules.ladder.iter().take(self.s.steps as usize).map(|r| r.insights).sum::<u64>();
-        self.s.insights = self.s.insights.max(paid.min(MAX_INTEGER));
+        if !rules.tall {
+            let paid = rules.ladder.iter().take(self.s.steps as usize).map(|r| r.insights).sum::<u64>();
+            self.s.insights = self.s.insights.max(paid.min(MAX_INTEGER));
+        }
         self.sort();
+    }
+    /// Pays what the catalog in force gives for steps, universes and stars and the machine has not received yet.
+    // @spec ECO-PAY-003
+    fn top_up(&mut self) -> Result<(), Fault> {
+        let rules = self.rules;
+        let Some(pays) = rules.universes.and_then(|u| u.insights.as_ref()) else { return Ok(()) };
+        let steps = rules.ladder.iter().take(self.s.steps as usize).map(|r| r.insights).sum::<u64>();
+        let (done, full) = self.universes().map_or((0, 0), |u| (u.done, u.full));
+        let universes = done.saturating_mul(pays.each).saturating_add(full.saturating_mul(pays.full)).min(MAX_INTEGER);
+        let Some(paid) = &mut self.s.paid_insights else { return Ok(()) };
+        let missing = [("steps", steps.saturating_sub(paid.steps)), ("universes", universes.saturating_sub(paid.universes))];
+        (paid.steps, paid.universes) = (paid.steps.max(steps), paid.universes.max(universes));
+        for (from, insights) in missing.into_iter().filter(|m| m.1 > 0) {
+            self.s.insights = tick(&[self.s.insights, insights])?;
+            self.note(&rules.catalog.catalog_id, "insights", from).insights = Some(insights);
+        }
+        Ok(())
     }
     fn sort(&mut self) {
         let rules = self.rules;
@@ -789,13 +888,14 @@ impl<'a> Networks<'a> {
         self.s.tasks.finished.sort_by_cached_key(|f| rules.kind(&f.item));
         // Whatever is owned changes only together with its order.
         self.known = self.s.skills.iter().map(|k| rules.skill(&k.item)).collect();
-        *self.factors.get_mut() = Default::default();
+        self.add_up();
+        *self.factors.get_mut() = [const { None }; KINDS];
         self.sorted = true;
     }
     /// Something changed that companions and pairs grow with.
     fn refresh(&mut self) {
         if self.rules.companions.is_some() {
-            *self.factors.get_mut() = Default::default();
+            *self.factors.get_mut() = [const { None }; KINDS];
             self.pace = None;
         }
     }
@@ -803,7 +903,7 @@ impl<'a> Networks<'a> {
     fn stronger(&mut self, raises: NetworkRaises) {
         let factors = self.factors.get_mut();
         if matches!(raises, NetworkRaises::Levels | NetworkRaises::Projects) {
-            *factors = Default::default();
+            *factors = [const { None }; KINDS];
         } else {
             factors[raises as usize] = None;
         }
@@ -862,6 +962,13 @@ impl<'a> Networks<'a> {
             NetworkGrower::Running => have(self.s.jobs.len() as u64 + 1),
             NetworkGrower::NewDesigns => have(self.s.designs.iter().filter(|d| self.rules.design(&d.item).is_some_and(|i| self.rules.recent(i))).count() as u64 + 1),
             NetworkGrower::NewSteps => have(self.s.steps.saturating_sub(self.rules.since.1).max(1)),
+            // @spec ECO-GROW-001, ECO-GROW-002
+            NetworkGrower::Challenges => have(self.s.challenges_done.len() as u64 + 1),
+            NetworkGrower::Tasks => have(self.s.tasks.finished.iter().map(|f| f.count).fold(g.every, u64::saturating_add)),
+            NetworkGrower::MateLevels => have(self.mates().iter().map(|m| self.level_at(m.lessons)).sum()),
+            NetworkGrower::Posts => have(self.outposts().len() as u64),
+            NetworkGrower::Layers => have(self.outposts().iter().map(|o| self.layers(o)).fold(g.every, u64::saturating_add)),
+            NetworkGrower::Universes => have(self.universes().map_or(0, |u| u.done).saturating_add(g.every)),
         };
         g.most.map_or(all.clone(), |most| all.min(most.into()))
     }
@@ -874,9 +981,36 @@ impl<'a> Networks<'a> {
         for (own, known) in self.s.skills.iter().zip(&self.known) {
             let &Some(i) = known else { continue };
             let effects = self.rules.skills[i].rule.effects.iter().zip(&own.bonuses).filter(|(e, _)| e.raises == raises);
-            all.extend(effects.map(|(e, &bonus)| self.grown(e, bonus, Some(&own.item))));
+            // @spec ECO-TREE-006
+            let levels = own.level.unwrap_or(1) as usize;
+            all.extend(effects.flat_map(|(e, &bonus)| std::iter::repeat_n(self.grown(e, bonus, Some(&own.item)), levels)));
         }
         all
+    }
+    /// The sum of what the learned skills give to one kind of bonus. Nothing under earlier rules.
+    fn sum(&self, raises: NetworkRaises) -> u64 {
+        self.sums[raises as usize]
+    }
+    /// Adds up the words of rule 10. None of them grows, so they change only together with the learned skills.
+    fn add_up(&mut self) {
+        self.sums = [0; KINDS];
+        for (own, known) in self.s.skills.iter().zip(&self.known) {
+            let &Some(i) = known else { continue };
+            for (effect, &bonus) in self.rules.skills[i].rule.effects.iter().zip(&own.bonuses).filter(|(e, _)| is_new(e) && e.grows.is_none()) {
+                let all = &mut self.sums[effect.raises as usize];
+                *all = all.saturating_add(bonus.saturating_mul(own.level.unwrap_or(1))).min(MAX_INTEGER);
+            }
+        }
+    }
+    /// The skill that raises something, if it is learned.
+    fn teaches(&self, raises: NetworkRaises) -> Option<&'a str> {
+        let rules = self.rules;
+        self.known.iter().flatten().map(|&i| rules.skills[i].rule).find(|k| rules.tall && k.effects.iter().any(|e| e.raises == raises)).map(|k| &k.item[..])
+    }
+    /// The layers that an outpost has finished.
+    fn layers(&self, post: &Outpost) -> u64 {
+        let Some(o) = self.rules.outposts else { return 0 };
+        post.climbed.checked_sub(o.climbs.len() as u64).map_or(0, |more| 1 + more / o.layer.len() as u64)
     }
     /// The companions that are there, in the order of the catalog, with their lessons.
     fn mates(&self) -> &[Companion] {
@@ -893,10 +1027,12 @@ impl<'a> Networks<'a> {
     // @spec ECO-LESSON-002
     fn level_at(&self, lessons: u64) -> u64 {
         let Some(m) = self.rules.companions else { return 1 };
+        // @spec ECO-STAMP-007
+        let every = m.every.saturating_sub(self.sum(NetworkRaises::LessonStep)).max(1);
         let (mut low, mut high) = (1u64, 1 << 27);
         while low < high {
             let middle = (low + high).div_ceil(2);
-            if u128::from(m.every) * u128::from(middle) * u128::from(middle - 1) / 2 <= u128::from(lessons) { low = middle } else { high = middle - 1 }
+            if u128::from(every) * u128::from(middle) * u128::from(middle - 1) / 2 <= u128::from(lessons) { low = middle } else { high = middle - 1 }
         }
         low
     }
@@ -911,7 +1047,15 @@ impl<'a> Networks<'a> {
     // @spec ECO-NET-003, ECO-NET-004, ECO-BREAK-004
     fn owned(&self, raises: NetworkRaises) -> [Vec<BigUint>; 3] {
         let c = self.rules.catalog;
-        let upgrades = c.upgrades.iter().filter(|u| raises == u.raises).filter_map(|u| self.s.upgrades.iter().find(|o| o.item == u.item)).map(|o| o.bonus.into());
+        // @spec ECO-FREE-003
+        let extra = if raises == NetworkRaises::FreeLevels { 0 } else { self.sum(NetworkRaises::FreeLevels) };
+        let upgrades = c.upgrades.iter().filter(|u| raises == u.raises).filter_map(|u| {
+            let own = self.s.upgrades.iter().find(|o| o.item == u.item).map(|o| o.bonus);
+            if extra == 0 || !self.reached(&u.from) {
+                return own.map(BigUint::from);
+            }
+            Some(points(u.bonus, u.compounds.is_some(), own.unwrap_or(0), extra).unwrap_or(MAX_INTEGER).into())
+        });
         let projects = c.research.iter().filter(|p| raises.is(p.raises)).filter_map(|p| self.s.research.iter().find(|o| o.feature == p.feature)).map(|o| o.bonus_bps.into());
         let mut others = self.taught(raises);
         let mut bank = |effects: &[NetworkEffect], own: &[Banked], item: &str| {
@@ -925,6 +1069,10 @@ impl<'a> Networks<'a> {
             for own in self.holds() {
                 let Some((i, j)) = self.rules.result(&own.item) else { continue };
                 others.extend(m.pairs[i].results[j].effects.iter().zip(&own.bonuses).filter(|(e, _)| e.raises == raises).map(|(e, &bonus)| self.grown(e, bonus, None)));
+                // @spec ECO-STAMP-009
+                let share = if raises == NetworkRaises::BothResults { 0 } else { self.sum(NetworkRaises::BothResults) };
+                let other = m.pairs[i].results.iter().enumerate().filter(|(k, _)| share > 0 && *k != j).flat_map(|(_, r)| &r.effects);
+                others.extend(other.filter(|e| e.raises == raises).map(|e| self.multiple(e, BigUint::from(e.bonus) * share / ONE, None)));
             }
             for own in self.mates() {
                 let Some(i) = self.rules.companion(&own.item).filter(|&i| m.kinds[i].effects.iter().any(|e| e.raises == raises)) else { continue };
@@ -933,6 +1081,15 @@ impl<'a> Networks<'a> {
             for post in self.outposts() {
                 let Some(leads) = self.rules.companion(&post.companion).and_then(|i| m.kinds[i].leads.as_ref()) else { continue };
                 others.extend(leads.iter().filter(|e| e.raises == raises).map(|e| led(e, post)));
+            }
+            // @spec ECO-CLIMB-005
+            let home = if raises == NetworkRaises::HomeLeaders || self.outposts().is_empty() { 0 } else { self.sum(NetworkRaises::HomeLeaders) };
+            if home > 0 {
+                let stages = self.outposts().iter().map(|o| o.climbed + 1).sum::<u64>() / self.outposts().len() as u64;
+                for mate in self.mates().iter().filter(|m| !self.outposts().iter().any(|o| o.companion == m.item)) {
+                    let Some(leads) = self.rules.companion(&mate.item).and_then(|i| m.kinds[i].leads.as_ref()) else { continue };
+                    others.extend(leads.iter().filter(|e| e.raises == raises).map(|e| BigUint::from(e.bonus) * stages * home / ONE));
+                }
             }
         }
         [upgrades.collect(), projects.collect(), others]
@@ -976,9 +1133,13 @@ impl<'a> Networks<'a> {
     /// What a law gives with so many marks and hearts.
     // @spec ECO-UNI-017
     fn gives(&self, law: &LawRule) -> Ratio {
-        let Some(own) = self.s.universes.iter().flat_map(|u| &u.laws).find(|o| o.item == law.item) else { return Ratio::whole(1u32) };
-        let (heart, times) = (share(law.heart.into()), u32::try_from(own.hearts).unwrap_or(u32::MAX));
-        share(BigUint::from(law.bonus) * own.marks + ONE).times(&Ratio(heart.0.pow(times), heart.1.pow(times)))
+        let own = self.s.universes.iter().flat_map(|u| &u.laws).find(|o| o.item == law.item).map_or((0, 0), |o| (o.marks, o.hearts));
+        // @spec ECO-DAWN-003, ECO-DAWN-007
+        let young = self.sum(NetworkRaises::YoungLaws);
+        let now = if young > 0 { self.rules.law(&law.item).map_or(0, |at| self.worlds.iter().filter(|w| w.line.0 == at || w.line.1 == at).count() as u64) * young } else { 0 };
+        let (heart, times) = (share(law.heart.into()), u32::try_from(own.1).unwrap_or(u32::MAX));
+        let gift = share(BigUint::from(law.bonus) * (own.0 + now) + ONE).times(&Ratio(heart.0.pow(times), heart.1.pow(times)));
+        if self.rules.tall { gift.times(&self.factor(NetworkRaises::Laws)) } else { gift }
     }
     /// The gift of the law that raises this, or 1.
     // @spec ECO-UNI-018
@@ -1004,7 +1165,16 @@ impl<'a> Networks<'a> {
     fn ahead(&self, post: &Outpost) -> Option<u64> {
         let o = self.rules.outposts?;
         let (climbed, first) = (post.climbed as usize, o.climbs.len());
-        o.climbs.get(climbed).copied().or_else(|| self.reached(&o.layers_from).then(|| o.layer[(climbed - first) % o.layer.len()]))
+        let need = o.climbs.get(climbed).copied().or_else(|| self.reached(&o.layers_from).then(|| o.layer[(climbed - first) % o.layer.len()]));
+        need.map(|seconds| self.faster(seconds))
+    }
+    /// The seconds of a climb after what makes climbs faster.
+    // @spec ECO-CLIMB-003
+    fn faster(&self, seconds: u64) -> u64 {
+        match self.sum(NetworkRaises::ClimbSpeed) {
+            0 => seconds,
+            more => (u128::from(seconds) * u128::from(ONE)).div_ceil(u128::from(ONE + more)) as u64,
+        }
     }
     /// The outpost that a finished task would push now: the one of its companion, or the one furthest behind.
     // @spec ECO-POST-013
@@ -1074,18 +1244,38 @@ impl<'a> Networks<'a> {
     }
     // @spec ECO-TASK-005, ECO-CHAL-002
     fn pace(&mut self, away: bool) -> Pace {
-        if let Some(p) = self.pace.as_ref().filter(|p| p.away == away) {
+        let first = away && self.rules.tall && self.s.away.as_ref().is_some_and(|a| a.used < FIRST);
+        let burnt = self.burnt();
+        if let Some(p) = self.pace.as_ref().filter(|p| p.away == away && p.first == first && p.burnt == burnt) {
             return p.clone();
         }
         let base = self.base();
         let on = self.s.boost.as_ref().filter(|b| self.s.tick < b.end_tick);
         let (ops, cycles) = on.map_or((ONE, ONE), |b| (b.ops_bps, b.cycles_bps));
-        let shared = self.driven(if away { self.away_base(&base) } else { base.clone() }, on.is_some());
-        let trial = self.normal(&base) * on.map_or(1, |_| self.rules.catalog.tasks.overclock);
+        let mut shared = self.driven(if away { self.away_base(&base) } else { base.clone() }, on.is_some());
+        if burnt > 0 {
+            shared = shared.times(&share((ONE + burnt).into()));
+        }
+        // @spec ECO-BURN-004
+        if first {
+            shared = shared.times(&self.factor(NetworkRaises::FirstHour));
+        }
+        // @spec ECO-BURN-003
+        let trial = self.normal(&base) * on.map_or(1, |_| self.overclocked());
         let work = Ratio::whole(trial.clone()).times(&self.factor(NetworkRaises::TaskWork)).floor();
-        let pace = Pace { away, operations: self.rate(&shared, NetworkRaises::Operations, ops), cycles: self.rate(&shared, NetworkRaises::Cycles, cycles), work, trial };
+        let pace = Pace { away, first, burnt, operations: self.rate(&shared, NetworkRaises::Operations, ops), cycles: self.rate(&shared, NetworkRaises::Cycles, cycles), work, trial };
         self.pace = Some(pace.clone());
         pace
+    }
+    /// How often a second counts for tasks, Challenges and universes while Overclock runs.
+    fn overclocked(&self) -> u64 {
+        self.rules.catalog.tasks.overclock + self.sum(NetworkRaises::OverclockWork)
+    }
+    /// The points by which the running Overclock has grown until now.
+    // @spec ECO-BURN-002
+    fn burnt(&self) -> u64 {
+        let Some(since) = self.s.boost.as_ref().filter(|b| self.s.tick < b.end_tick).and_then(|b| b.since) else { return 0 };
+        BURNS.iter().filter(|&&after| self.s.tick - since >= after).count() as u64 * self.sum(NetworkRaises::Burn)
     }
     /// The base, the coolers and what the stages add.
     // @spec ECO-NET-001, ECO-NET-002
@@ -1109,7 +1299,8 @@ impl<'a> Networks<'a> {
         let base = self.base();
         let running = self.s.boost.as_ref().filter(|b| self.s.tick < b.end_tick);
         let on = running.map_or((ONE, ONE), |b| (b.ops_bps, b.cycles_bps));
-        let present = self.driven(base.clone(), running.is_some());
+        let burnt = self.burnt();
+        let present = self.driven(base.clone(), running.is_some()).times(&share((ONE + burnt).into()));
         let rates = |base: &Ratio, bps: (u64, u64)| Rates { cycles_milli: self.rate(base, NetworkRaises::Cycles, bps.1).to_string(), operations_milli: self.rate(base, NetworkRaises::Operations, bps.0).to_string() };
         let millionths = |raises| small(self.factor(raises).times(&Ratio::whole(1_000_000u32)).floor());
         let growing = |item: &str, effects: &[NetworkEffect], own: Option<&[u64]>, skill: Option<&str>| {
@@ -1132,6 +1323,7 @@ impl<'a> Networks<'a> {
         }).collect::<Result<Vec<_>, Fault>>()).transpose()?;
         Ok(NetworksOutput {
             companions, outposts, universes: self.rules.universes.map(|u| self.sky(u, &base)),
+            burn: self.teaches(NetworkRaises::Burn).map(|_| burnt),
             away: AwayOutput { rates: rates(&self.away_base(&base), (ONE, ONE)), seconds: self.allowance()? },
             growing: designs.collect::<Result<_, _>>()?,
             growing_skills: skills.collect::<Result<_, _>>()?,
@@ -1152,7 +1344,9 @@ impl<'a> Networks<'a> {
     }
     /// How many universes can run at once.
     fn places(&self) -> usize {
-        self.rules.worlds.iter().filter(|&&steps| steps <= self.s.steps).count()
+        let open = self.rules.worlds.iter().filter(|&&steps| steps <= self.s.steps).count();
+        // @spec ECO-DAWN-004
+        if open > 0 { open + self.sum(NetworkRaises::WorldPlaces) as usize } else { 0 }
     }
     /// The lines of a star that are lit or whose universe runs.
     fn taken(&self, star: &OpenStar) -> Vec<Line> {
@@ -1226,7 +1420,12 @@ impl<'a> Networks<'a> {
                 None => u.stars.push(OpenStar { begun: 1, lit: vec![], star }),
             }
             let number = u.begun;
-            self.worlds.push(World { line, number, star, size, done: BigUint::ZERO });
+            // @spec ECO-DAWN-001
+            let done = &size * self.sum(NetworkRaises::Dawn) / ONE;
+            self.worlds.push(World { line, number, star, size, done });
+            if rules.tall {
+                self.refresh();
+            }
             let effect = self.note(&format!("universe.{number}"), "universeStarted", "universe");
             (effect.laws, effect.level) = (Some(rules.named(line)), Some(number));
         }
@@ -1263,6 +1462,7 @@ impl<'a> Networks<'a> {
                 self.speed = rules.capped(&self.speed * rule.gains.full);
                 (self.s.rebuild, self.s.exchange, self.s.leader_change) = (true, Some(true), Some(true));
             }
+            self.mark(self.sum(NetworkRaises::WeakLaw));
             self.refresh();
             let effect = self.note(&format!("universe.{number}"), "universeFinished", "universe");
             (effect.laws, effect.level) = (Some(names), Some(lines as u64));
@@ -1272,8 +1472,43 @@ impl<'a> Networks<'a> {
             if last {
                 self.note(&format!("star.{star}"), "starFilled", "star").level = Some(star);
             }
+            // @spec ECO-PAY-002
+            if let Some(pays) = &rule.insights {
+                for (source, target, insights) in [(format!("universe.{number}"), "universe", pays.each), (format!("star.{star}"), "star", pays.full)].into_iter().take(if last { 2 } else { 1 }) {
+                    self.s.insights = tick(&[self.s.insights, insights])?;
+                    if let Some(paid) = &mut self.s.paid_insights {
+                        paid.universes = tick(&[paid.universes, insights])?;
+                    }
+                    self.note(&source, "insights", target).insights = Some(insights);
+                }
+            }
         }
         Ok(())
+    }
+    /// Gives so many marks, one by one, to the open law that has the fewest at that moment.
+    // @spec ECO-DAWN-005, ECO-DAWN-006
+    fn mark(&mut self, mut marks: u64) {
+        let (rules, open): (_, Vec<_>) = (self.rules, (0..LAWS).filter(|&a| self.grants(a)).collect());
+        let (Some(rule), Some(u)) = (rules.universes, &mut self.s.universes) else { return };
+        if open.is_empty() {
+            return;
+        }
+        while marks > 0 {
+            let have = |u: &Universes, law: usize| u.laws.iter().find(|l| l.item == rule.laws[law].item).map_or(0, |l| l.marks);
+            let least = open.iter().map(|&a| have(u, a)).min().unwrap_or(0);
+            let lowest: Vec<_> = open.iter().copied().filter(|&a| have(u, a) == least).collect();
+            let (next, count) = (open.iter().map(|&a| have(u, a)).filter(|&n| n > least).min(), lowest.len() as u64);
+            // Whole rounds are given at once.
+            let rounds = (marks / count).min(next.map_or(u64::MAX, |n| n - least));
+            for (i, &law) in lowest.iter().enumerate() {
+                let more = if rounds > 0 { rounds } else { u64::from((i as u64) < marks) };
+                if more > 0 {
+                    u.own(&rule.laws[law].item).marks += more;
+                }
+            }
+            marks -= if rounds > 0 { rounds * count } else { marks };
+        }
+        u.laws.sort_by_key(|l| rules.law(&l.item));
     }
     /// What a quote says about universes.
     // @spec ECO-UNI-023
@@ -1380,6 +1615,12 @@ impl<'a> Networks<'a> {
         }
         if level > own { (level - own).min(room) } else { BigUint::ZERO }
     }
+    /// The last level of a project.
+    // @spec ECO-FREE-004
+    fn last(&self, project: usize) -> u64 {
+        let limit = self.rules.catalog.research[project].limit;
+        if limit < ENDLESS { limit + self.sum(NetworkRaises::ProjectLevels) } else { limit }
+    }
     fn next(&self, project: usize) -> Next {
         let rule = &self.rules.catalog.research[project];
         let running = self.s.jobs.iter().filter(|j| j.feature == rule.feature).count() as u64;
@@ -1403,6 +1644,12 @@ impl<'a> Networks<'a> {
     fn worth(&self, skill: usize) -> u64 {
         let rule = self.rules.skills[skill].rule;
         self.learned(&rule.item).map_or(rule.cost, |k| k.cost)
+    }
+    /// What learning a skill costs now: its first level, or the next one.
+    // @spec ECO-TREE-004
+    fn asks(&self, skill: usize) -> u64 {
+        let rule = self.rules.skills[skill].rule;
+        dearer(rule, self.learned(&rule.item).and_then(|k| k.level).unwrap_or(0))
     }
     /// The Insights that pairs and outposts do not hold. A rebuild can use all of them.
     // @spec ECO-PAIR-007, ECO-POST-018
@@ -1430,12 +1677,12 @@ impl<'a> Networks<'a> {
         (all.iter().map(|m| u128::from(m.lessons)).sum::<u128>() / all.len().max(1) as u128) as u64
     }
     /// Whether the places allow a skill next to those named, and the machine has something for it to act on.
-    // @spec ECO-PATH-001, ECO-PATH-003, ECO-PATH-004, ECO-PATH-005, ECO-PATH-006
+    // @spec ECO-PATH-001, ECO-PATH-003, ECO-PATH-004, ECO-PATH-005, ECO-PATH-006, ECO-TREE-001, ECO-TREE-002, ECO-TREE-003, ECO-TREE-009
     fn learnable(&self, skill: usize, named: impl Fn(usize) -> bool) -> bool {
         let (c, all, own) = (self.rules.catalog, &self.rules.skills, &self.rules.skills[skill]);
         let near = |depth: usize| all.iter().enumerate().any(|(i, k)| k.branch == own.branch && k.depth == depth && i != skill && named(i));
         let gate = |step: &String| self.rules.ladder.iter().take(self.s.steps as usize).any(|r| format!("{}.{}", r.stage, r.number) == *step);
-        if self.s.insights == 0 || !c.tree[own.branch].from.as_ref().is_none_or(gate) || own.opener.is_some_and(|depth| !near(depth)) || near(own.depth) {
+        if self.s.insights == 0 || !c.tree[own.branch].from.as_ref().is_none_or(gate) || own.from > self.s.steps || own.openers.iter().any(|&depth| !near(depth)) || near(own.depth) {
             return false;
         }
         own.rule.effects.iter().any(|e| match e.raises {
@@ -1444,8 +1691,18 @@ impl<'a> Networks<'a> {
             NetworkRaises::Levels => c.upgrades.iter().any(|u| !matches!(u.raises, NetworkRaises::PartPrices | NetworkRaises::ResearchTime | NetworkRaises::AwaySeconds | NetworkRaises::OverclockSeconds) && self.s.upgrades.iter().any(|o| o.item == u.item && o.level > 0)),
             NetworkRaises::Supply | NetworkRaises::Link => c.parts.iter().any(|p| raised_by(p.item) == e.raises && self.opened(p)),
             raises if is_task(raises) => self.reached(&c.tasks.from),
+            NetworkRaises::HeadStart => !self.outposts().is_empty(),
+            NetworkRaises::BothResults => !self.holds().is_empty(),
+            NetworkRaises::YoungLaws => self.universes().is_some_and(|u| u.begun > 0),
             _ => true,
         })
+    }
+    /// Whether these are the learned skills, with any choice turned to its other side.
+    fn swaps(&self, skills: &[usize]) -> bool {
+        let all = &self.rules.skills;
+        let same = |a: usize, b: usize| a == b || all[a].choice && all[b].choice && all[a].branch == all[b].branch && all[a].depth == all[b].depth;
+        let own: Vec<_> = self.known.iter().flatten().copied().collect();
+        own.len() == skills.len() && own.iter().all(|&a| skills.iter().filter(|&&b| same(a, b)).count() == 1)
     }
     fn knows(&self, skill: usize) -> bool {
         self.learned(&self.rules.skills[skill].rule.item).is_some()
@@ -1506,31 +1763,57 @@ impl<'a> Networks<'a> {
         let c = &self.rules.catalog.tasks;
         // The catalog has a length for every kind.
         let length = c.lengths.iter().find(|l| l.length == c.kinds[kind].length).ok_or(Fault::Malformed)?;
-        let base = self.base();
-        let size = self.rules.capped(self.normal(&base) * length.seconds);
+        let size = self.rules.capped(self.normal(&self.base()) * length.seconds);
         let pay = if c.kinds[kind].pays == Pays::LabTime {
             BigUint::from(length.seconds) * 1000u32 * length.lab_bps / ONE
         } else {
-            let alone = Ratio::whole(self.rate(&self.away_base(&base), NetworkRaises::Cycles, ONE));
-            // Without a skill that starts Overclock by itself nothing is added. An Overclock never covers more than its interval.
-            let more = match self.interval(NetworkRaises::AutoOverclock)? {
-                Some(every) => {
-                    let on = self.overclock()?;
-                    // @spec ECO-UNI-019
-                    let Ratio(over, under) = self.driven(Ratio(on.cycles_bps.into(), ONE.into()), true);
-                    let more = if over > under { over - &under } else { BigUint::ZERO };
-                    alone.clone().times(&Ratio(more * on.seconds.min(every), under * every))
-                }
-                None => Ratio::whole(0u32),
-            };
-            alone.plus(&more).times(&Ratio(BigUint::from(length.seconds) * length.cycles_bps, ONE.into())).floor()
+            self.alone()?.times(&Ratio(BigUint::from(length.seconds) * length.cycles_bps, ONE.into())).floor()
         };
         Ok(Offer { seconds: length.seconds, size, pay: self.rules.capped(pay) })
     }
+    /// The milli-Cycles that the machine makes alone in a second, with the average of automatic Overclock.
+    fn alone(&self) -> Result<Ratio, Fault> {
+        let alone = Ratio::whole(self.rate(&self.away_base(&self.base()), NetworkRaises::Cycles, ONE));
+        // Without a skill that starts Overclock by itself nothing is added. An Overclock never covers more than its interval.
+        let Some(every) = self.interval(NetworkRaises::AutoOverclock)? else { return Ok(alone) };
+        let on = self.overclock()?;
+        let covered = on.seconds.min(every);
+        // @spec ECO-UNI-019
+        let strength = self.driven(Ratio(on.cycles_bps.into(), ONE.into()), true);
+        let Ratio(over, under) = match self.sum(NetworkRaises::Burn) {
+            0 => strength,
+            burn => {
+                let grown = BURNS.iter().map(|&after| covered.saturating_sub(after)).sum::<u64>() * burn;
+                strength.times(&Ratio((covered * ONE + grown).into(), (covered * ONE).max(1).into()))
+            }
+        };
+        let more = if over > under { over - &under } else { BigUint::ZERO };
+        Ok(alone.clone().plus(&alone.times(&Ratio(more * covered, under * every))))
+    }
+    /// A gift of so many seconds, in milli-Cycles.
+    // @spec ECO-GIFT-001
+    fn worth_of(&self, seconds: u64) -> Result<BigUint, Fault> {
+        Ok(self.rules.capped(self.alone()?.times(&Ratio::whole(seconds)).floor()))
+    }
+    /// Pays so many gifts of a skill, if it is learned.
+    // @spec ECO-GIFT-002
+    fn give(&mut self, raises: NetworkRaises, id: &str, times: u64) -> Result<(), Fault> {
+        let Some(skill) = self.teaches(raises).filter(|_| times > 0) else { return Ok(()) };
+        let pay = self.rules.capped(self.worth_of(self.sum(raises))? * times);
+        self.books.cycles += &pay;
+        self.books.check()?;
+        let effect = self.note(id, "gift", skill);
+        (effect.cycles_milli, effect.level) = (Some(pay.to_string()), Some(times));
+        Ok(())
+    }
     /// What a task pays with the bonuses of this moment, in thousandths. Lab time comes in whole seconds.
     // @spec ECO-TASK-008
-    fn paid(&self, kind: usize, pay: &BigUint) -> BigUint {
+    fn paid(&self, kind: usize, pay: &BigUint, chosen: bool) -> BigUint {
         let mut all = Ratio::whole(pay.clone()).times(&self.factor(NetworkRaises::TaskPay));
+        // @spec ECO-STAMP-003
+        if chosen {
+            all = all.times(&share((ONE + self.sum(NetworkRaises::ChosenPay)).into()));
+        }
         // @spec ECO-QUEUE-009
         if self.rules.catalog.tasks.kinds[kind].by.is_some() {
             all = all.times(&self.factor(NetworkRaises::OwnTask));
@@ -1547,11 +1830,11 @@ impl<'a> Networks<'a> {
         // A machine has a core, so a second is always worth something.
         until(size, &BigUint::ZERO, &work).map_or(length, |s| s.min(length))
     }
-    fn start_task(&mut self, kind: usize, id: String, companion: Option<String>) -> Result<(), Fault> {
+    fn start_task(&mut self, kind: usize, id: String, companion: Option<String>, chosen: bool) -> Result<(), Fault> {
         let Offer { seconds, size, pay } = self.offer(kind)?;
         let push = self.rules.outposts.filter(|_| !self.outposts().is_empty()).map(|o| (u128::from(self.lasts(&size, seconds)) * u128::from(o.push_bps)).div_ceil(u128::from(ONE)) as u64);
         self.note(&id, "taskStarted", &self.rules.catalog.tasks.kinds[kind].item).companion = companion.clone();
-        self.tasks.push(Work { kind, start_id: id, seconds, size, done: BigUint::ZERO, pay, companion, push });
+        self.tasks.push(Work { kind, start_id: id, seconds, size, done: BigUint::ZERO, pay, companion, push, chosen: chosen && self.rules.tall });
         Ok(())
     }
     /// Gives lessons to a companion, which can bring it to a higher level.
@@ -1573,8 +1856,13 @@ impl<'a> Networks<'a> {
         let c = self.rules.catalog;
         while let Some(i) = self.tasks.iter().position(|t| t.done >= t.size) {
             let t = self.tasks.remove(i);
-            let (kind, pay) = (&c.tasks.kinds[t.kind], self.paid(t.kind, &t.pay));
-            let lessons = t.companion.as_ref().and_then(|_| c.tasks.lengths.iter().find(|l| l.length == kind.length)?.lessons);
+            let (kind, mut pay) = (&c.tasks.kinds[t.kind], self.paid(t.kind, &t.pay, t.chosen));
+            // @spec ECO-STAMP-001
+            let round = self.sum(NetworkRaises::StampPay);
+            if round > 0 && kind.by.is_none() && (self.stamps() + 1) % round == 0 {
+                pay *= 2u32;
+            }
+            let lessons = t.companion.as_ref().and_then(|_| self.lessons(t.kind));
             let effect = if kind.pays == Pays::Cycles {
                 self.books.cycles += &pay;
                 self.books.check()?;
@@ -1603,6 +1891,12 @@ impl<'a> Networks<'a> {
             }
             if let (Some(companion), Some(lessons)) = (&t.companion, lessons) {
                 self.teach(&t.start_id, companion, lessons)?;
+                // @spec ECO-STAMP-004
+                if self.sum(NetworkRaises::AlsoTrains) > 0 && let Some(behind) = self.behind() {
+                    let effect = self.note(&t.start_id, "lessons", &behind);
+                    effect.lessons = Some(lessons);
+                    self.teach(&t.start_id, &behind, lessons)?;
+                }
             }
             if let Some(f) = self.s.tasks.finished.iter_mut().find(|f| f.item == kind.item) {
                 f.count += 1;
@@ -1617,11 +1911,34 @@ impl<'a> Networks<'a> {
             if let Some(trial) = &mut self.trial && let Some(rule) = c.challenges.iter().find(|x| x.item == trial.item) {
                 trial.done += &trial.goal * rule.task_bps / ONE;
             }
+            // Something can grow with the number of finished tasks.
+            if self.rules.tall {
+                self.refresh();
+            }
         }
         let Some(t) = self.trial.take_if(|t| t.done >= t.goal) else { return Ok(false) };
         self.note(&t.item, "challengeFinished", &t.item);
         self.s.challenges_done.push(t.item);
+        if self.rules.tall {
+            self.refresh();
+        }
         Ok(true)
+    }
+    /// How many tasks were done that do not belong to a companion.
+    fn stamps(&self) -> u64 {
+        let c = &self.rules.catalog.tasks;
+        self.s.tasks.finished.iter().filter(|f| self.rules.kind(&f.item).is_some_and(|k| c.kinds[k].by.is_none())).map(|f| f.count).fold(0, u64::saturating_add)
+    }
+    /// What a companion learns from a kind of task.
+    // @spec ECO-STAMP-006
+    fn lessons(&self, kind: usize) -> Option<u64> {
+        let c = &self.rules.catalog.tasks;
+        let lessons = c.lengths.iter().find(|l| l.length == c.kinds[kind].length)?.lessons?;
+        Some(lessons.saturating_mul(ONE + self.sum(NetworkRaises::Lessons)) / ONE)
+    }
+    /// The companion with the fewest lessons, the first of several.
+    fn behind(&self) -> Option<String> {
+        self.mates().iter().min_by_key(|m| m.lessons).map(|m| m.item.clone())
     }
     /// Keeps growth that no outpost can use now.
     fn spare(&mut self, seconds: u64) -> Result<(), Fault> {
@@ -1629,10 +1946,10 @@ impl<'a> Networks<'a> {
         Ok(())
     }
     /// The seconds of growth that a paid second is worth.
-    // @spec ECO-POST-005
+    // @spec ECO-POST-005, ECO-CLIMB-004
     fn growth(&self) -> u64 {
         let on = self.s.boost.as_ref().is_some_and(|b| self.s.tick < b.end_tick);
-        if on && self.rules.outposts.is_some_and(|o| self.reached(&o.overclock_from)) { self.rules.catalog.tasks.overclock } else { 1 }
+        if on && self.rules.outposts.is_some_and(|o| self.reached(&o.overclock_from)) { self.rules.catalog.tasks.overclock + self.sum(NetworkRaises::OutpostWork) } else { 1 }
     }
     /// Whether there are spare seconds that an outpost can use.
     fn hands_out(&self) -> bool {
@@ -1643,19 +1960,39 @@ impl<'a> Networks<'a> {
     fn rise(&mut self) -> Result<(), Fault> {
         for i in 0..self.outposts().len() {
             let Some(need) = self.ahead(&self.outposts()[i]).filter(|&need| self.outposts()[i].worked >= need) else { continue };
-            let level = self.change(|m| {
-                let own = &mut m.s.outposts.as_mut().ok_or(Fault::InvalidState)?[i];
-                own.worked -= need;
-                own.climbed = tick(&[own.climbed, 1])?;
-                let level = own.climbed + 1;
-                m.refresh();
-                Ok(level)
-            })?;
             let item = self.outposts()[i].item.clone();
-            self.note(&item, "outpostStage", &item).level = Some(level);
-            if self.ahead(&self.outposts()[i]).is_none() && let Some(all) = &mut self.s.outposts {
-                let left = std::mem::take(&mut all[i].worked);
-                self.spare(left)?;
+            self.ascend(i, need, &item)?;
+        }
+        Ok(())
+    }
+    /// One climb of an outpost for so many seconds of its growth.
+    // @spec ECO-GIFT-004
+    fn ascend(&mut self, i: usize, need: u64, id: &str) -> Result<(), Fault> {
+        let level = self.change(|m| {
+            let own = &mut m.s.outposts.as_mut().ok_or(Fault::InvalidState)?[i];
+            own.worked -= need;
+            own.climbed = tick(&[own.climbed, 1])?;
+            let level = own.climbed + 1;
+            m.refresh();
+            Ok(level)
+        })?;
+        let item = self.outposts()[i].item.clone();
+        self.note(id, "outpostStage", &item).level = Some(level);
+        if self.ahead(&self.outposts()[i]).is_none() && let Some(all) = &mut self.s.outposts {
+            let left = std::mem::take(&mut all[i].worked);
+            self.spare(left)?;
+        }
+        self.give(NetworkRaises::ClimbPay, id, 1)
+    }
+    /// Lets an outpost climb without growth for it. One that has finished leaves the seconds of its next climb to the others.
+    // @spec ECO-CLIMB-001, ECO-CLIMB-002
+    fn lift(&mut self, i: usize, id: &str) -> Result<(), Fault> {
+        for _ in 0..self.sum(NetworkRaises::HeadStart).min(ENDLESS) {
+            if self.ahead(&self.outposts()[i]).is_some() {
+                self.ascend(i, 0, id)?;
+            } else if let Some(o) = self.rules.outposts {
+                let beyond = (self.outposts()[i].climbed as usize).saturating_sub(o.climbs.len());
+                self.spare(self.faster(o.layer[beyond % o.layer.len()]))?;
             }
         }
         Ok(())
@@ -1689,7 +2026,10 @@ impl<'a> Networks<'a> {
     /// The kind of task that belongs to a companion who is there and does not do it now.
     fn idle_own(&self) -> Option<usize> {
         let c = &self.rules.catalog.tasks;
-        (0..c.kinds.len()).find(|&k| c.kinds[k].by.as_ref().is_some_and(|by| self.mates().iter().any(|m| m.item == *by)) && !self.tasks.iter().any(|t| t.kind == k)).filter(|_| self.reached(&c.from))
+        // @spec ECO-STAMP-005
+        let most = 1 + self.sum(NetworkRaises::OwnTasks) as usize;
+        let within = |k: usize, by: &String| !self.rules.tall || c.kinds[..k].iter().filter(|o| o.by.as_ref() == Some(by)).count() < most;
+        (0..c.kinds.len()).find(|&k| c.kinds[k].by.as_ref().is_some_and(|by| within(k, by) && self.mates().iter().any(|m| m.item == *by)) && !self.tasks.iter().any(|t| t.kind == k)).filter(|_| self.reached(&c.from))
     }
     /// Whether the task that the player chose can start.
     fn next_ready(&self) -> Result<bool, Fault> {
@@ -1701,11 +2041,11 @@ impl<'a> Networks<'a> {
     fn take_next(&mut self) -> Result<(), Fault> {
         if let Some(kind) = self.idle_own() {
             // Of several with the fewest lessons the first is found.
-            let least = self.mates().iter().min_by_key(|m| m.lessons).map(|m| m.item.clone());
-            self.start_task(kind, format!("own.task.{}", self.s.tick), least)?;
+            let least = self.behind();
+            self.start_task(kind, format!("own.task.{}", self.s.tick), least, false)?;
         }
         if self.next_ready()? && let Some(next) = self.s.tasks.next.take() && let Some(kind) = self.rules.kind(&next.item) {
-            self.start_task(kind, next.start_id, next.companion)?;
+            self.start_task(kind, next.start_id, next.companion, true)?;
         }
         Ok(())
     }
@@ -1785,10 +2125,74 @@ impl<'a> Networks<'a> {
     fn plant(&mut self, skills: &[usize]) -> Result<(), Fault> {
         self.s.skills = skills.iter().map(|&i| {
             let rule = self.rules.skills[i].rule;
-            self.learned(&rule.item).cloned().unwrap_or_else(|| Learned { bonuses: rule.effects.iter().map(|e| e.bonus).collect(), cost: rule.cost, item: rule.item.clone() })
+            self.learned(&rule.item).cloned().unwrap_or_else(|| Learned { bonuses: rule.effects.iter().map(|e| e.bonus).collect(), cost: rule.cost, item: rule.item.clone(), level: rule.level_bps.map(|_| 1) })
         }).collect();
         self.sort();
         Ok(())
+    }
+    /// Learns a skill, or one more level of it, and returns the level.
+    fn grow(&mut self, skill: usize) -> Result<u64, Fault> {
+        let (item, price) = (&self.rules.skills[skill].rule.item, self.asks(skill));
+        match self.s.skills.iter_mut().find(|k| k.item == *item) {
+            Some(own) => {
+                let level = tick(&[own.level.unwrap_or(0), 1])?;
+                (own.cost, own.level) = (tick(&[own.cost, price])?, Some(level));
+                self.sort();
+                Ok(level)
+            }
+            None => self.plant(&self.with(skill)).map(|_| 1),
+        }
+    }
+    /// What a skill does once, at the moment it is learned.
+    // @spec ECO-GIFT-005, ECO-STAMP-008, ECO-CLIMB-001, ECO-DAWN-002, ECO-DAWN-006
+    fn greet(&mut self, skill: usize, id: &str, before: &[u64]) -> Result<(), Fault> {
+        if !self.rules.tall {
+            return Ok(());
+        }
+        let rules = self.rules;
+        for effect in &rules.skills[skill].rule.effects {
+            match effect.raises {
+                NetworkRaises::PartyPay | NetworkRaises::ClimbPay => self.give(effect.raises, id, 1)?,
+                NetworkRaises::LessonStep => {
+                    for (i, &old) in before.iter().enumerate() {
+                        let mate = self.mates()[i].clone();
+                        let now = self.level_at(mate.lessons);
+                        if now > old {
+                            self.note(id, "companionLevel", &mate.item).level = Some(now);
+                            continue;
+                        }
+                        let every = rules.companions.map_or(1, |m| m.every).saturating_sub(self.sum(NetworkRaises::LessonStep));
+                        let missing = (u128::from(every) * u128::from(old) * u128::from(old + 1) / 2).saturating_sub(u128::from(mate.lessons));
+                        self.teach(id, &mate.item, u64::try_from(missing).unwrap_or(0))?;
+                    }
+                }
+                NetworkRaises::HeadStart => {
+                    for i in 0..self.outposts().len() {
+                        self.lift(i, id)?;
+                    }
+                }
+                NetworkRaises::Dawn => {
+                    for w in &mut self.worlds {
+                        w.done = (&w.done + &w.size * effect.bonus / ONE).min(&w.size - 1u32);
+                    }
+                }
+                NetworkRaises::WeakLaw => self.mark(self.universes().map_or(0, |u| u.done).saturating_mul(effect.bonus)),
+                _ => (),
+            }
+        }
+        self.refresh();
+        Ok(())
+    }
+    /// The level of every companion.
+    fn ranks(&self) -> Vec<u64> {
+        self.mates().iter().map(|m| self.level_at(m.lessons)).collect()
+    }
+    /// Learns a skill with everything that it does at once.
+    fn learn(&mut self, skill: usize, id: &str) -> Result<(), Fault> {
+        let (ranks, item) = (self.ranks(), &self.rules.skills[skill].rule.item);
+        let level = self.change(|m| m.grow(skill))?;
+        self.emit(id, "learned", item, None, level);
+        self.change(|m| m.greet(skill, id, &ranks))
     }
     /// Gives a pair this result, in place of another one, whose cost it keeps.
     // @spec ECO-PAIR-001, ECO-PAIR-004
@@ -1797,7 +2201,7 @@ impl<'a> Networks<'a> {
         let (rules, rule) = (self.rules, &m.pairs[pair].results[result]);
         let all = self.s.pairs.get_or_insert_default();
         let held = all.iter().position(|k| rules.result(&k.item).is_some_and(|(i, _)| i == pair)).map(|at| all.remove(at).cost);
-        all.push(Learned { bonuses: rule.effects.iter().map(|e| e.bonus).collect(), cost: held.unwrap_or(rule.cost), item: rule.item.clone() });
+        all.push(Learned { bonuses: rule.effects.iter().map(|e| e.bonus).collect(), cost: held.unwrap_or(rule.cost), item: rule.item.clone(), level: None });
         all.sort_by_key(|k| rules.result(&k.item));
         self.refresh();
         Ok(())
@@ -1876,7 +2280,7 @@ impl<'a> Networks<'a> {
         let mut order = plan.order.iter().filter_map(|id| self.rules.project(id));
         Ok(order.find_map(|project| {
             let rule = &self.rules.catalog.research[project];
-            Some(self.next(project)).filter(|n| self.reached(&rule.from) && n.level <= rule.limit && n.price <= *ceiling)
+            Some(self.next(project)).filter(|n| self.reached(&rule.from) && n.level <= self.last(project) && n.price <= *ceiling)
         }))
     }
     /// Reaches every stage whose threshold is met, one after the other, starts a Challenge that waits, and then records the
@@ -1932,6 +2336,10 @@ impl<'a> Networks<'a> {
         for rung in rules.ladder.iter().take(to as usize).skip(from as usize) {
             self.s.steps += 1;
             self.s.insights = tick(&[self.s.insights, rung.insights])?;
+            // @spec ECO-PAY-001
+            if let Some(paid) = &mut self.s.paid_insights {
+                paid.steps = tick(&[paid.steps, rung.insights])?;
+            }
             if !entering {
                 let effect = self.note(&format!("{}.{}", rung.stage, rung.number), "step", rung.stage);
                 (effect.level, effect.insights) = (Some(rung.number), Some(rung.insights));
@@ -1967,7 +2375,20 @@ impl<'a> Networks<'a> {
     fn boost(&mut self, fresh: Strength, id: &str) -> Result<(), Fault> {
         let old = self.s.boost.as_ref().map_or([0; 3], |b| [b.end_tick, b.cycles_bps, b.ops_bps]);
         let end_tick = tick(&[self.s.tick, fresh.seconds])?.max(old[0]);
-        self.s.boost = Some(RunningOverclock { cycles_bps: fresh.cycles_bps.max(old[1]), end_tick, ops_bps: fresh.ops_bps.max(old[2]), start_id: id.into() });
+        // @spec ECO-BURN-001
+        let since = self.rules.tall.then(|| self.s.boost.as_ref().and_then(|b| b.since).unwrap_or(self.s.tick));
+        self.s.boost = Some(RunningOverclock { cycles_bps: fresh.cycles_bps.max(old[1]), end_tick, ops_bps: fresh.ops_bps.max(old[2]), since, start_id: id.into() });
+        Ok(())
+    }
+    /// Ends an absence. Overclock can greet the player.
+    // @spec ECO-BURN-005
+    fn come_back(&mut self) -> Result<(), Fault> {
+        let paid = self.s.away.take().is_some_and(|a| a.used > 0);
+        if paid && self.sum(NetworkRaises::Welcome) > 0 && self.s.tick >= self.s.cooldown_until && self.s.boost.is_none() {
+            let wait = self.s.cooldown_until;
+            self.start_overclock(&format!("auto.return.{}", self.s.tick))?;
+            self.s.cooldown_until = wait;
+        }
         Ok(())
     }
     fn start_overclock(&mut self, id: &str) -> Result<(), Fault> {
@@ -2011,7 +2432,7 @@ impl<'a> Networks<'a> {
             // @spec ECO-QUEUE-006
             let liked = self.s.tasks.favorite.as_ref().and_then(|id| faces.iter().position(|f| f == id));
             if let Some(i) = liked.or_else(|| (0..offers.len()).min_by_key(|&i| (self.finished(offers[i]), offers[i]))) {
-                self.start_task(offers[i], format!("auto.task.{}", self.s.tick), faces.get(i).cloned())?;
+                self.start_task(offers[i], format!("auto.task.{}", self.s.tick), faces.get(i).cloned(), false)?;
             }
         }
         Ok(())
@@ -2026,15 +2447,48 @@ impl<'a> Networks<'a> {
             }
         }
         if self.interval(NetworkRaises::Orders)?.is_some_and(|every| used % every == 0) {
-            self.order()?;
+            self.order(&format!("auto.orders.{}", self.s.tick))?;
         }
         Ok(())
     }
-    /// Spends the balance less the reserve: on designs, then on cheap upgrades, then on parts in equal shares.
-    fn order(&mut self) -> Result<(), Fault> {
-        let (c, one) = (self.rules.catalog, BigUint::from(1u32));
+    /// What an order can spend: the balance less the reserve of the player.
+    fn allowed(&self) -> BigUint {
         let balance = self.balance();
-        let mut rest = &balance - Ratio(&balance * self.s.orders.reserve_bps, ONE.into()).ceil();
+        &balance - Ratio(&balance * self.s.orders.reserve_bps, ONE.into()).ceil()
+    }
+    /// Whether an order would buy anything now.
+    // @spec ECO-HAND-002
+    fn finds(&self) -> bool {
+        let (c, one, rest, set) = (self.rules.catalog, BigUint::from(1u32), self.allowed(), &self.s.orders);
+        let within = |item: Item, times: u32| self.on_sale(item) && self.cost(item, &one) * times <= rest;
+        let sale = (0..c.parts.len()).map(Item::Part).filter(|&p| self.on_sale(p)).count();
+        let share = if self.sum(NetworkRaises::SmartOrders) > 0 { 1 } else { sale as u32 };
+        set.designs && (0..c.designs.len()).any(|i| within(Item::Design(i), 1)) || set.upgrades && (0..c.upgrades.len()).any(|i| within(Item::Upgrade(i), 3)) || set.parts && (0..c.parts.len()).any(|i| within(Item::Part(i), share))
+    }
+    /// The part for which an amount raises Operations most, and how many of it that pays for.
+    // @spec ECO-HAND-003
+    fn best(&mut self, sale: &[usize], money: &BigUint) -> Option<(usize, BigUint)> {
+        let mut best: Option<(BigUint, usize, BigUint)> = None;
+        for &i in sale {
+            let levels = self.most(Item::Part(i), money);
+            if levels == BigUint::ZERO {
+                continue;
+            }
+            let (part, free) = (self.rules.catalog.parts[i].item, self.free(Item::Part(i), &levels));
+            let before = self.count(part).clone();
+            self.set(part, &before + &levels + free);
+            let makes = self.normal(&self.base());
+            self.set(part, before);
+            if best.as_ref().is_none_or(|b| makes > b.0) {
+                best = Some((makes, i, levels));
+            }
+        }
+        best.map(|(_, i, levels)| (i, levels))
+    }
+    /// Spends the balance less the reserve: on designs, then on cheap upgrades, then on parts in equal shares.
+    fn order(&mut self, source: &str) -> Result<(), Fault> {
+        let (c, one) = (self.rules.catalog, BigUint::from(1u32));
+        let mut rest = self.allowed();
         let (mut designs, mut upgrades, mut parts) = (vec![], vec![(0u64, BigUint::ZERO, BigUint::ZERO); c.upgrades.len()], vec![]);
         if self.s.orders.designs {
             for item in (0..c.designs.len()).map(Item::Design) {
@@ -2066,24 +2520,66 @@ impl<'a> Networks<'a> {
             }
         }
         if self.s.orders.parts {
-            let sale: Vec<_> = (0..c.parts.len()).map(Item::Part).filter(|&p| self.on_sale(p)).collect();
-            let share = &rest / sale.len().max(1);
-            for item in sale {
-                let levels = self.most(item, &share);
-                if levels != BigUint::ZERO {
-                    let price = self.cost(item, &levels);
-                    self.purchase(item, &levels, &price, &mut rest)?;
-                    parts.push((item, levels, price));
+            let sale: Vec<_> = (0..c.parts.len()).filter(|&i| self.on_sale(Item::Part(i))).collect();
+            if self.sum(NetworkRaises::SmartOrders) > 0 {
+                let (share, mut money) = (&rest / SHARES, BigUint::ZERO);
+                let mut bought = vec![(BigUint::ZERO, BigUint::ZERO, Extra::default()); c.parts.len()];
+                for round in 1..=SHARES {
+                    // The last amount has what the division left over.
+                    money = if round == SHARES { rest.clone() } else { money + &share };
+                    let Some((i, levels)) = self.best(&sale, &money) else { continue };
+                    let price = self.cost(Item::Part(i), &levels);
+                    let extra = self.purchase(Item::Part(i), &levels, &price, &mut rest)?;
+                    money -= &price;
+                    let own = &mut bought[i];
+                    (own.0, own.1) = (&own.0 + levels, &own.1 + price);
+                    (own.2.free, own.2.doublings) = (&own.2.free + extra.free, own.2.doublings + extra.doublings);
+                }
+                parts.extend(bought.into_iter().enumerate().filter(|(_, b)| b.0 != BigUint::ZERO).map(|(i, (levels, price, extra))| (Item::Part(i), levels, price, extra)));
+            } else {
+                let share = &rest / sale.len().max(1);
+                for item in sale.into_iter().map(Item::Part) {
+                    let levels = self.most(item, &share);
+                    if levels != BigUint::ZERO {
+                        let price = self.cost(item, &levels);
+                        let extra = self.purchase(item, &levels, &price, &mut rest)?;
+                        parts.push((item, levels, price, extra));
+                    }
                 }
             }
         }
         let upgrades = upgrades.into_iter().enumerate().filter(|(_, u)| u.0 > 0).map(|(i, (levels, paid, back))| (Item::Upgrade(i), levels.into(), paid, back));
-        let none = |(item, levels, paid)| (item, levels, paid, BigUint::ZERO);
-        let source = format!("auto.orders.{}", self.s.tick);
-        for (item, levels, paid, back) in designs.into_iter().map(none).chain(upgrades).chain(parts.into_iter().map(none)) {
-            self.bought(&source, item, &paid, &back).bought = Some(levels.to_string());
+        for (item, levels, paid, back) in designs.into_iter().map(|(item, levels, paid)| (item, levels, paid, BigUint::ZERO)).chain(upgrades) {
+            self.bought(source, item, &paid, &back).bought = Some(levels.to_string());
         }
-        Ok(())
+        let mut doublings = 0;
+        for (item, levels, paid, extra) in parts {
+            let effect = self.bought(source, item, &paid, &BigUint::ZERO);
+            (effect.bought, effect.free) = (Some(levels.to_string()), extra.stated());
+            doublings += extra.doublings;
+        }
+        self.give(NetworkRaises::PartyPay, source, doublings)
+    }
+    /// The parts that come with a purchase of so many without being paid for.
+    // @spec ECO-FREE-001
+    fn free(&self, item: Item, levels: &BigUint) -> BigUint {
+        let share = self.sum(NetworkRaises::FreeParts);
+        if share == 0 || !matches!(item, Item::Part(_)) {
+            return BigUint::ZERO;
+        }
+        let (own, limit) = (self.level(item) + levels, self.limit(item));
+        if own < limit { (levels * share / ONE).min(limit - own) } else { BigUint::ZERO }
+    }
+    /// Adds what was paid for and what comes with it.
+    // @spec ECO-FREE-002, ECO-GIFT-003
+    fn receive(&mut self, item: Item, levels: &BigUint) -> Result<Extra, Fault> {
+        let free = self.free(item, levels);
+        let doubled = |m: &Self| if let Item::Part(i) = item { m.doubled(m.rules.catalog.parts[i].item) } else { 0 };
+        // Only the skill for it asks how many numbers that double a part were passed.
+        let counts = self.sum(NetworkRaises::PartyPay) > 0;
+        let before = if counts { doubled(self) } else { 0 };
+        self.change(|m| m.install(item, &(levels + &free)))?;
+        Ok(Extra { doublings: if counts { u64::from(doubled(self) - before) } else { 0 }, free })
     }
     /// Tells of a purchase that was made.
     fn bought(&mut self, source: &str, item: Item, paid: &BigUint, back: &BigUint) -> &mut Effect {
@@ -2101,11 +2597,23 @@ impl<'a> Networks<'a> {
         }
         price - Ratio::whole(price.clone()).over(&self.factor(NetworkRaises::Refunds)).ceil()
     }
-    fn purchase(&mut self, item: Item, levels: &BigUint, price: &BigUint, rest: &mut BigUint) -> Result<(), Fault> {
+    fn purchase(&mut self, item: Item, levels: &BigUint, price: &BigUint, rest: &mut BigUint) -> Result<Extra, Fault> {
         self.books.pay(price);
         *rest -= price;
         self.books.cycles += self.back(item, price) * 1000u32;
-        self.change(|m| m.install(item, levels))
+        self.receive(item, levels)
+    }
+}
+/// What a purchase brought beside what was paid for.
+#[derive(Clone, Default)]
+struct Extra {
+    free: BigUint,
+    /// How many numbers that double a part it passed.
+    doublings: u64,
+}
+impl Extra {
+    fn stated(&self) -> Option<String> {
+        (self.free != BigUint::ZERO).then(|| self.free.to_string())
     }
 }
 /// So many of the 10,000 points of a whole, in lowest terms. The value is the same, and what is multiplied with it stays short.
@@ -2252,14 +2760,25 @@ impl Machine for Networks<'_> {
             // @spec ECO-UNI-016
             Action::ChooseHeart(_) => return if self.universes().is_some_and(|u| u.laws.iter().map(|l| l.hearts).sum::<u64>() < u.full) { None } else { Some("locked") },
             Action::Learn { skill, quoted } => {
-                return if self.knows(*skill) {
+                return if self.knows(*skill) && self.rules.skills[*skill].rule.level_bps.is_none() {
                     Some("maxLevel")
                 } else if !self.learnable(*skill, |i| self.knows(i)) {
                     Some("locked")
                 } else {
-                    insights(quoted, self.worth(*skill), self.spendable())
+                    insights(quoted, self.asks(*skill), self.spendable())
                 };
             }
+            Action::PlaceOrder => {
+                return if self.sum(NetworkRaises::OrderNow) == 0 {
+                    Some("locked")
+                } else if !self.finds() {
+                    Some("insufficientCycles")
+                } else {
+                    None
+                };
+            }
+            // @spec ECO-TREE-007
+            Action::Rebuild { skills, .. } if self.rules.tall && !self.swaps(skills) => return Some("locked"),
             Action::Rebuild { skills, quoted } => {
                 if !self.s.rebuild || !skills.iter().all(|&k| self.learnable(k, |i| skills.contains(&i))) {
                     return Some("locked");
@@ -2280,7 +2799,7 @@ impl Machine for Networks<'_> {
                 if !self.reached(&rule.from) {
                     return Some("locked");
                 }
-                if self.next(*project).level > rule.limit {
+                if self.next(*project).level > self.last(*project) {
                     return Some("maxLevel");
                 }
                 if self.slots(NetworkRaises::Labs).is_ok_and(|slots| self.s.jobs.len() as u64 >= slots) {
@@ -2302,6 +2821,9 @@ impl Machine for Networks<'_> {
     fn advance(&mut self, left: u64, activity: Activity, mode: Mode) -> Result<u64, Fault> {
         let mut span = left;
         let mut stop = |seconds: u64| span = span.min(seconds.max(1));
+        if activity == Activity::Active && self.rules.tall {
+            self.come_back()?;
+        }
         let allowance = if self.s.away.is_none() { self.allowance()? } else { 0 };
         let (paid, ends) = presence(&mut self.s.away, activity, mode, allowance);
         if let Some(seconds) = ends {
@@ -2314,6 +2836,12 @@ impl Machine for Networks<'_> {
         }
         if let Some(b) = &self.s.boost {
             stop(b.end_tick.saturating_sub(self.s.tick));
+            if self.sum(NetworkRaises::Burn) > 0 && let Some(since) = b.since && let Some(next) = BURNS.iter().map(|after| since + after).find(|&at| at > self.s.tick) {
+                stop(next - self.s.tick);
+            }
+        }
+        if self.sum(NetworkRaises::FirstHour) > 0 && let Some(a) = self.s.away.as_ref().filter(|a| paid && a.used < FIRST) {
+            stop(FIRST - a.used);
         }
         for j in &self.s.jobs {
             let due = j.due_tick.saturating_sub(self.s.tick);
@@ -2439,7 +2967,7 @@ impl Machine for Networks<'_> {
     }
     // @spec ECO-NEXT-005, ECO-NEXT-008
     fn decide(&mut self, action: Action, id: &str) -> Result<(), Fault> {
-        self.s.away = None;
+        self.come_back()?;
         let c = self.rules.catalog;
         match action {
             Action::Buy { item, levels, .. } => {
@@ -2447,9 +2975,11 @@ impl Machine for Networks<'_> {
                 let back = self.back(item, &price);
                 self.books.pay(&price);
                 self.books.cycles += &back * 1000u32;
-                self.change(|m| m.install(item, &levels))?;
-                self.bought(id, item, &price, &back);
+                let extra = self.receive(item, &levels)?;
+                self.bought(id, item, &price, &back).free = extra.stated();
+                self.give(NetworkRaises::PartyPay, id, extra.doublings)?;
             }
+            Action::PlaceOrder => self.order(id)?,
             Action::Overclock => self.start_overclock(id)?,
             Action::StartResearch { project, .. } => self.start(self.next(project), id.into())?,
             Action::PlanOn { order, ceiling } => {
@@ -2458,9 +2988,7 @@ impl Machine for Networks<'_> {
             }
             Action::PlanOff => (self.s.plan, self.ceiling) = (None, None),
             Action::Learn { skill, .. } => {
-                let all = self.with(skill);
-                self.change(|m| m.plant(&all))?;
-                self.emit(id, "learned", &self.rules.skills[skill].rule.item, None, 1);
+                self.learn(skill, id)?;
             }
             Action::Rebuild { skills, .. } => {
                 let drops = self.s.skills.iter().any(|k| !skills.iter().any(|&i| self.rules.skills[i].rule.item == k.item));
@@ -2478,7 +3006,7 @@ impl Machine for Networks<'_> {
             Action::StartTask(kind, companion) => {
                 let companion = self.trainee(kind, companion);
                 self.s.tasks.next.take_if(|n| n.item == c.tasks.kinds[kind].item);
-                self.start_task(kind, id.into(), companion)?;
+                self.start_task(kind, id.into(), companion, true)?;
             }
             Action::NextTask(kind, companion) => {
                 let companion = self.trainee(kind, companion);
@@ -2497,6 +3025,9 @@ impl Machine for Networks<'_> {
             Action::OpenOutpost { place, companion, .. } => {
                 self.change(|m| m.open_outpost(place, companion))?;
                 self.name_leader(id, "outpostOpened", place, companion);
+                if let Some(i) = self.rules.outposts.and_then(|o| self.outposts().iter().position(|p| p.item == o.places[place].item)) {
+                    self.lift(i, id)?;
+                }
             }
             Action::LeadOutpost(place, companion) => {
                 self.change(|m| m.lead(place, companion))?;
@@ -2521,7 +3052,7 @@ impl Machine for Networks<'_> {
         (self.s.speed, self.s.price_level) = (self.speed.to_string(), self.price_level.to_string());
         [self.s.cores, self.s.memory, self.s.supplies, self.s.links] = self.counts.each_ref().map(BigUint::to_string);
         self.s.tasks.running = self.tasks.into_iter().map(|t| RunningTask {
-            companion: t.companion, done: t.done.to_string(), item: self.rules.catalog.tasks.kinds[t.kind].item.clone(), pay: t.pay.to_string(), push: t.push, seconds: t.seconds, size: t.size.to_string(), start_id: t.start_id,
+            chosen: t.chosen.then_some(true), companion: t.companion, done: t.done.to_string(), item: self.rules.catalog.tasks.kinds[t.kind].item.clone(), pay: t.pay.to_string(), push: t.push, seconds: t.seconds, size: t.size.to_string(), start_id: t.start_id,
         }).collect();
         if let Some(u) = &mut self.s.universes {
             u.running = self.worlds.into_iter().map(|w| RunningUniverse { done: w.done.to_string(), laws: self.rules.named(w.line), number: w.number, size: w.size.to_string(), star: w.star }).collect();
@@ -2615,8 +3146,17 @@ pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<
                 (start.outposts, start.leader_change, start.spare_seconds) = (Some(vec![]), Some(false), Some(0));
             }
             // @spec ECO-MOVE-050, ECO-MOVE-051
-            if wakes && rules.universes.is_some() {
+            if wakes && start.state_version < 9 && rules.universes.is_some() {
                 start.universes = Some(nothing_yet());
+            }
+            // @spec ECO-MOVE-053, ECO-MOVE-054
+            if wakes && let Some(earlier) = &catalog.earlier_insights {
+                let steps = earlier.iter().take(start.steps as usize).fold(0, |sum: u64, n| sum.saturating_add(*n));
+                start.insights = start.insights.max(steps);
+                start.paid_insights = Some(PaidInsights { steps, universes: 0 });
+                if let Some(b) = &mut start.boost {
+                    b.since = Some(start.tick);
+                }
             }
             if settles || wakes {
                 start.state_version = catalog.state_version;
@@ -2635,6 +3175,7 @@ pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<
                 fresh.emit(&stage, "goal", &stage, None, by);
             }
             fresh.raise();
+            fresh.top_up()?;
             fresh.stages(older || settles || wakes, false)?;
             (fresh, (0, 0))
         }
@@ -2653,6 +3194,7 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
     let mut machine = Networks::new(&rules, state, Counted::default())?;
     machine.follow()?;
     machine.raise();
+    machine.top_up()?;
     let action = parse(asked, &rules, false)?.ok_or(Fault::Malformed)?;
     let refused = machine.refusal(&action);
     if let Action::StartTask(kind, companion) | Action::NextTask(kind, companion) = action && refused.is_none_or(|reason| reason == "slotBusy") {
@@ -2662,22 +3204,33 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
         let insights = if machine.finished(kind) > 0 { 0 } else { catalog.tasks.kinds[kind].insights };
         // @spec ECO-LESSON-008
         let companion = machine.trainee(kind, companion);
-        let length = catalog.tasks.kinds[kind].length;
-        let lessons = companion.as_ref().and_then(|_| catalog.tasks.lengths.iter().find(|l| l.length == length)?.lessons);
+        let lessons = companion.as_ref().and_then(|_| machine.lessons(kind));
         // @spec ECO-POST-023
         let outpost = machine.pushed(companion.as_ref()).map(|i| machine.outposts()[i].item.clone());
-        return Ok(NetworksQuoted::Task { allowed: refused.is_none(), companion, insights, lessons, outpost, pay: machine.paid(kind, &offer.pay).to_string(), reason: refused, seconds, size: offer.size.to_string() });
+        return Ok(NetworksQuoted::Task { allowed: refused.is_none(), companion, insights, lessons, outpost, pay: machine.paid(kind, &offer.pay, rules.tall).to_string(), reason: refused, seconds, size: offer.size.to_string() });
     }
     if let Some(reason) = refused {
         return Ok(NetworksQuoted::Refused { allowed: false, reason });
     }
     let (mut price, present) = (Some(machine.price(&action).to_string()), machine.output()?);
     let (mut most, mut seconds, mut insights, mut back) = (None, None, None, None);
+    let (mut free, mut gift, mut buys) = (None, None, None);
     match action {
         Action::Buy { item, levels, .. } => {
             most = Some(machine.most(item, &machine.balance()).to_string());
             back = Some(machine.back(item, &machine.cost(item, &levels))).filter(|b| *b != BigUint::ZERO).map(|b| b.to_string());
-            machine.change(|m| m.install(item, &levels))?;
+            let extra = machine.receive(item, &levels)?;
+            free = extra.stated();
+            if extra.doublings > 0 {
+                gift = Some((machine.worth_of(machine.sum(NetworkRaises::PartyPay))? * extra.doublings).to_string());
+            }
+        }
+        // @spec ECO-HAND-004
+        Action::PlaceOrder => {
+            price = None;
+            let before = machine.books.effects.len();
+            machine.order("order")?;
+            buys = Some(machine.books.effects.split_off(before));
         }
         // As if this level alone had finished, whatever else runs.
         Action::StartResearch { project, .. } => {
@@ -2687,9 +3240,10 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
             machine.change(|m| m.study(&rule.feature, done + 1, rule.bonus_bps))?;
         }
         Action::Learn { skill, .. } => {
-            (price, insights) = (None, Some(machine.worth(skill)));
-            let all = machine.with(skill);
-            machine.change(|m| m.plant(&all))?;
+            (price, insights) = (None, Some(machine.asks(skill)));
+            machine.learn(skill, "quote")?;
+            let gives = rules.skills[skill].rule.effects.iter().find(|e| matches!(e.raises, NetworkRaises::PartyPay | NetworkRaises::ClimbPay));
+            gift = gives.map(|e| machine.worth_of(e.bonus)).transpose()?.map(|n| n.to_string());
         }
         Action::Rebuild { skills, .. } => {
             (price, insights) = (None, Some(skills.iter().map(|&k| machine.worth(k)).sum()));
@@ -2724,6 +3278,6 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
             machine.boost(fresh, "")?;
         }
     }
-    let NetworksOutput { away, companions, growing, growing_skills, labs, outposts, overclock, part_prices, rates, research_time, shares, tasks, universes } = machine.output()?;
-    Ok(NetworksQuoted::Allowed { allowed: true, away, back, companions, growing, growing_skills, insights, labs, most, outposts, overclock, part_prices, present: Box::new(present), price, rates, research_time, seconds, shares, tasks, universes })
+    let NetworksOutput { away, burn, companions, growing, growing_skills, labs, outposts, overclock, part_prices, rates, research_time, shares, tasks, universes } = machine.output()?;
+    Ok(NetworksQuoted::Allowed { allowed: true, away, back, burn, buys, companions, free, gift, growing, growing_skills, insights, labs, most, outposts, overclock, part_prices, present: Box::new(present), price, rates, research_time, seconds, shares, tasks, universes })
 }

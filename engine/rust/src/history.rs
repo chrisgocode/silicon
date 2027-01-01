@@ -42,7 +42,7 @@ impl Books {
     /// An effect that has no level. The caller adds what else it says.
     pub fn note(&mut self, tick: u64, source: &str, kind: &str, target: &str) -> &mut Effect {
         self.effects.push(Effect {
-            bought: None, companion: None, cycles_back: None, cycles_delta: None, cycles_milli: None, insights: None, kind: kind.into(), lab_seconds: None, laws: None, lessons: None, level: None, levels: None, ordinal: self.ordinal, outpost: None, owned: None, push: None,
+            bought: None, companion: None, cycles_back: None, cycles_delta: None, cycles_milli: None, free: None, insights: None, kind: kind.into(), lab_seconds: None, laws: None, lessons: None, level: None, levels: None, ordinal: self.ordinal, outpost: None, owned: None, push: None,
             source_id: source.into(), target_id: target.into(), tick,
         });
         self.ordinal += 1;

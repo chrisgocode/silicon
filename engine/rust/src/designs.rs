@@ -170,7 +170,7 @@ fn convert(old: MachinesState) -> Result<DesignsState, Fault> {
     if old.coolers > 0 {
         upgrades.push(Installed { bonus: times(old.coolers, COOLER_SECONDS)?, item: "cooler".into(), level: old.coolers });
     }
-    let boost = old.boost.map(|b| Ok(RunningOverclock { cycles_bps: times(b.cycles_factor, ONE)?, end_tick: b.end_tick, ops_bps: times(b.ops_factor, ONE)?, start_id: b.start_id })).transpose()?;
+    let boost = old.boost.map(|b| Ok(RunningOverclock { cycles_bps: times(b.cycles_factor, ONE)?, end_tick: b.end_tick, ops_bps: times(b.ops_factor, ONE)?, since: None, start_id: b.start_id })).transpose()?;
     Ok(DesignsState {
         away: old.away, boost, cooldown_until: old.cooldown_until, cores: old.cores, cycles: old.cycles, cycles_remainder: old.cycles_remainder, designs: vec![], job: old.job,
         memory: old.memory, operations: old.operations, ops_remainder: old.ops_remainder, plan: None, price_level: old.price_level, research: old.research, speed: old.speed,
@@ -730,7 +730,7 @@ impl Designs<'_> {
     fn boost(&mut self, fresh: Strength, id: &str) -> Result<(), Fault> {
         let old = self.s.boost.as_ref().map_or([0; 3], |b| [b.end_tick, b.cycles_bps, b.ops_bps]);
         let end_tick = tick(&[self.s.tick, fresh.seconds])?.max(old[0]);
-        self.s.boost = Some(RunningOverclock { cycles_bps: fresh.cycles_bps.max(old[1]), end_tick, ops_bps: fresh.ops_bps.max(old[2]), start_id: id.into() });
+        self.s.boost = Some(RunningOverclock { cycles_bps: fresh.cycles_bps.max(old[1]), end_tick, ops_bps: fresh.ops_bps.max(old[2]), since: None, start_id: id.into() });
         Ok(())
     }
 }

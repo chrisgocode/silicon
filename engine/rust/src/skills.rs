@@ -751,7 +751,7 @@ impl<'a> Skills<'a> {
     fn plant(&mut self, skills: &[usize]) -> Result<(), Fault> {
         self.s.skills = skills.iter().map(|&i| {
             let rule = self.rules.skills[i].rule;
-            self.learned(&rule.item).cloned().unwrap_or_else(|| Learned { bonuses: rule.effects.iter().map(|e| e.bonus).collect(), cost: rule.cost, item: rule.item.clone() })
+            self.learned(&rule.item).cloned().unwrap_or_else(|| Learned { bonuses: rule.effects.iter().map(|e| e.bonus).collect(), cost: rule.cost, item: rule.item.clone(), level: None })
         }).collect();
         self.sort();
         Ok(())
@@ -833,7 +833,7 @@ impl<'a> Skills<'a> {
     fn boost(&mut self, fresh: Strength, id: &str) -> Result<(), Fault> {
         let old = self.s.boost.as_ref().map_or([0; 3], |b| [b.end_tick, b.cycles_bps, b.ops_bps]);
         let end_tick = tick(&[self.s.tick, fresh.seconds])?.max(old[0]);
-        self.s.boost = Some(RunningOverclock { cycles_bps: fresh.cycles_bps.max(old[1]), end_tick, ops_bps: fresh.ops_bps.max(old[2]), start_id: id.into() });
+        self.s.boost = Some(RunningOverclock { cycles_bps: fresh.cycles_bps.max(old[1]), end_tick, ops_bps: fresh.ops_bps.max(old[2]), since: None, start_id: id.into() });
         Ok(())
     }
     // @spec ECO-AUTO-004
