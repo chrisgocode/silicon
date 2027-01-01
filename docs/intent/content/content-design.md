@@ -91,6 +91,7 @@ Stable IDs retain meaning forever: the parts core, memory, supply and cooler, th
 
    For rule 10 apply every check of rule 9 and reject as well:
    - more than 90 skills in the tree
+   - a field or word of rule 10 in a list of an older rule
    - a list of earlier Insights that does not name every step of rule 9
    - a list of openers that is empty anywhere but on the first place, names a place that does not stand before its own, or names a place twice
    - a skill that opens with a step the catalog does not have, or earlier than one that it needs
