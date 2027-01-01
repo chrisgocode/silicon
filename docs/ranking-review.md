@@ -40,7 +40,7 @@ With 100,000 players who look three times a day, this stays within what the Clou
 | Check | Result |
 |---|---|
 | Server | 1,536 tests, 21 of them about the ranking |
-| The app's logic | 627 tests in seven parts, 11 of them about the ranking |
+| The app's logic | 627 tests, 11 of them about the ranking and 70 the same again with older rules |
 | The screens | All 103 screen tests in Xcode Cloud, build 30000043, on a normal iPhone. [Pictures of the real pages](images/ranking.png). Afterwards only two sizes changed: portraits are larger and the rows of Top 100 higher |
 | Requirements | 1,802 active, none without a test or other evidence |
 
