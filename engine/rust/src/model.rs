@@ -516,6 +516,9 @@ model! {
         /// Every further level costs so many basis points of the one before. Without it the skill is learned once.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub level_bps: Option<u64>,
+        /// The last level. Only a perk can have one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub most: Option<u64>,
         pub name: String,
     }
     pub struct NetworkBranch {
@@ -710,6 +713,12 @@ model! {
         pub item: String,
         pub lessons: u64,
     }
+    /// Skills with levels that stand beside the tree. Each stage opens some levels of each, and from one step on there is no such limit.
+    pub struct PerkRules {
+        pub each: u64,
+        pub free: String,
+        pub kinds: Vec<NetworkSkill>,
+    }
     pub struct NetworksCatalog {
         pub away_seconds: u64,
         pub boost: BoostRule,
@@ -733,6 +742,9 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub outposts: Option<OutpostRules>,
         pub parts: Vec<NetworkPartRule>,
+        /// From rule 10 on, if the list has any.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub perks: Option<PerkRules>,
         pub plan_from: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub plan_skill: Option<String>,

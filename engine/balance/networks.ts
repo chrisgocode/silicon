@@ -37,6 +37,8 @@ export interface NetworksSetup {
   universes?: false; gifts?: false; hearts?: string[] | 'none'
   /** Rule 10: skills that this player never learns. Their Insights stay unspent. And the crowns that this player raises, or none. */
   skip?: string[]; crowns?: string[] | 'none'
+  /** Perks go before every skill, or none is ever bought. Otherwise a perk is bought while it costs little beside the next skill or crown. */
+  perks?: 'first' | 'none'
   /** `best` looks for the best value. `cheapest` always buys the cheapest thing on sale, `even` one of each in turn. */
   style?: 'best' | 'cheapest' | 'even'
 }
@@ -51,6 +53,8 @@ export interface NetworksJourney {
   universes: { number: number; laws: string[]; begun: number; done?: number }[]; stars: Record<string, number>; hearts: string[]
   /** Rule 10: every level of a crown in the order in which they were learned. */
   crowns: string[]
+  /** Every level of a perk, with what it cost. */
+  perks: { at: number; item: string; cost: number }[]
   /** Purchases of the player and of orders, and projects that started. */
   bought: Record<string, number[]>
   /** Every finished job, and those that the player started by hand. */
@@ -70,14 +74,16 @@ const compounded = (u: { bonus: number; compounds?: true }, levels: number, from
 const amount = (n: number, more = 0) => n < 1e15 && !more ? String(Math.max(1, Math.round(n))) : (zeros => `${Math.ceil(n / 10 ** zeros)}${'0'.repeat(zeros + more)}`)(Math.floor(Math.log10(n)) - 6)
 /** An amount without so many of its zeros, as a double. Beyond 10^90 parts no double could hold their price. */
 const shrunk = (n: string, zeros: number) => zeros ? Number(`${n.slice(0, 17)}e${n.length - Math.min(17, n.length) - zeros}`) : Number(n)
-const skillsOf = (c: NetworksCatalog) => c.tree.flatMap(b => b.places.flat())
-/** What the next level of a crown costs, in whole tens. */
-export const crownPrice = ({ cost, levelBps }: NetworkSkill, level: number) => Number(big(cost) * big(levelBps!) ** big(level) / 10_000n ** big(level) / 10n * 10n)
+/** The skills of the tree, then the perks beside it. */
+const skillsOf = (c: NetworksCatalog) => [...c.tree.flatMap(b => b.places.flat()), ...c.perks?.kinds ?? []]
+/** What the next level of a crown costs, in whole tens, and that of a perk in whole Insights. */
+export const crownPrice = ({ cost, levelBps }: NetworkSkill, level: number, unit = 10n) => Number(big(cost) * big(levelBps!) ** big(level) / 10_000n ** big(level) / unit * unit)
 /** The places that a place needs, counted from zero. Until rule 9 it is one at most. */
 const needed = ({ needs, after }: NetworksCatalog['tree'][number], place: number) => needs ? needs[place]!.map(n => n - 1) : (up => up ? [up - 1] : [])(after ? after[place]! : place)
 /** The skills on the way to one, and itself. */
 export function way(c: NetworksCatalog, item: string): string[] {
-  const branch = c.tree.find(b => b.places.some(p => p.some(s => s.item === item)))!
+  const branch = c.tree.find(b => b.places.some(p => p.some(s => s.item === item)))
+  if (!branch) return [item]
   if (branch.needs) {
     const places = new Set<number>(), visit = (i: number) => { needed(branch, i).forEach(visit); places.add(i) }, own = branch.places.findIndex(p => p.some(s => s.item === item))
     visit(own); return [...places].map(i => i === own ? item : branch.places[i]![0]!.item)
@@ -113,6 +119,7 @@ function lacking(c: NetworksCatalog, without: string): { catalog: NetworksCatalo
     b.places.splice(i, 1); b.after = after.filter((_, k) => k !== i).map(n => n === i + 1 ? up : n > i + 1 ? n - 1 : n)
   }
   if (left.some(s => s.item === c.planSkill)) delete catalog.planSkill
+  if (c.perks) catalog.perks!.kinds = c.perks.kinds.filter(p => p.item !== without)
   if (c.companions?.kinds.some(k => k.item === without)) leave(catalog, [without])
   if (c.outposts) catalog.outposts!.places = c.outposts.places.filter(x => x.item !== without)
   return { catalog, left }
@@ -154,7 +161,7 @@ class Mind {
     if (grows.with === 'posts') return per(s.outposts?.length ?? 0, 0)
     if (grows.with === 'layers') { const o = c.outposts!; return per((s.outposts ?? []).reduce((sum, x) => sum + (x.climbed < o.climbs.length ? 0 : 1 + Math.floor((x.climbed - o.climbs.length) / o.layer.length)), 0)) }
     if (grows.with === 'universes') return per(s.universes?.done ?? 0)
-    const have = grows.with === 'research' ? count(c.research.map(p => p.feature)) : grows.with === 'designs' ? count(c.designs.map(d => d.item)) : grows.with === 'skills' ? s.skills.length : own[grows.with] ?? 0
+    const have = grows.with === 'research' ? count(c.research.map(p => p.feature)) : grows.with === 'designs' ? count(c.designs.map(d => d.item)) : grows.with === 'skills' ? s.skills.filter(k => !c.perks?.kinds.some(x => x.item === k.item)).length : own[grows.with] ?? 0
     return Math.min(grows.most ?? Infinity, bonus * Math.floor(have / grows.every))
   }
   /** The first stage that brings a companion, and the steps before it. */
@@ -349,7 +356,7 @@ class Mind {
 export function playNetworks(setup: NetworksSetup): NetworksJourney {
   const { engine, catalog, shift = 0, reaction = 5, until, days, without, first = [], prefer = [], jobs, breakthrough, second, third, fourth, hearts, favorite, leaders = [], style = 'best' } = setup, player = setup.player ?? players.regular
   const visits = player.visits.map(([hour, seconds]) => [hour + shift, seconds] as [number, number]), look = (s: NetworksState) => new Mind(c, s, { ...player, visits })
-  const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, companions: {}, pairs: {}, outposts: {}, climbs: {}, universes: [], stars: {}, hearts: [], crowns: [], bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
+  const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, companions: {}, pairs: {}, outposts: {}, climbs: {}, universes: [], stars: {}, hearts: [], crowns: [], perks: [], bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
   // Orders would buy what this player leaves out, and a skill opens the places below it. So a copy of the catalog lacks it.
   let { catalog: c, left } = without && without !== 'plan' ? lacking(whole, without) : { catalog: whole, left: [] as NetworkSkill[] }
   for (const item of setup.skip ?? []) { const less = lacking(c, item); c = less.catalog; left = [...left, ...less.left] }
@@ -365,7 +372,7 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
   // The skills with a step of their own come after all others, the cheapest of the open ones first. Crowns come last.
   const usual = Array.from({ length: depth }, (_, i) => whole.tree.flatMap(b => b.places[i] ? [pick(b.places[i])] : [])).flat(), crowned = usual.filter(s => s.levelBps && setup.crowns !== 'none' && (!setup.crowns || setup.crowns.includes(s.item))), later = usual.filter(s => s.from && !s.levelBps).sort((a, b) => a.cost - b.cost)
   const wanted = [...new Set([...first.map(item => every.find(s => s.item === item)!), ...usual.filter(s => !s.from), ...later])]
-  const noPlans = without === 'plan' || left.some(s => s.item === whole.planSkill), steps = new Map<string, string>(whole.stages.flatMap(s => [[`${s.feature}.1`, s.operations] as const, ...s.steps.map((x, i) => [`${s.feature}.${i + 2}`, x.operations] as const)]))
+  const skipped = { levels: 0, paid: 0 }, noPlans = without === 'plan' || left.some(s => s.item === whole.planSkill), steps = new Map<string, string>(whole.stages.flatMap(s => [[`${s.feature}.1`, s.operations] as const, ...s.steps.map((x, i) => [`${s.feature}.${i + 2}`, x.operations] as const)]))
   let state = without ? forgetting(setup.state as NetworksState | undefined, without) : setup.state as NetworksState | undefined, count = 0, over = false
   const now = () => state?.tick ?? 0, event = (action: NetworksAction | { kind: 'wait' }, deltaSeconds = 0, activity: 'active' | 'away' = 'active'): NetworksEvent => ({ action, activity, deltaSeconds, eventId: `n${++count}` })
   function send(events: NetworksEvent[]): void {
@@ -422,16 +429,33 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
       if (free < result.cost) return events
       free -= result.cost; events.push(event({ kind: 'choosePair', item: result.item, quotedInsights: result.cost }))
     }
+    const levels = Object.fromEntries(s.skills.map(k => [k.item, k.level ?? 0])), climbed = (step: string) => big(s.operations) >= big(steps.get(step)!)
+    // What a perk that is left out would have cost stays unspent.
+    free -= skipped.paid
+    /** Buys the cheapest open perk as long as it costs no more than this. */
+    const perks = (limit: number) => {
+      for (const { each, free: all, kinds } = whole.perks ?? { each: 0, free: '', kinds: [] as NetworkSkill[] }; ;) {
+        const opened = (from: string) => climbed(all) ? Infinity : each * whole.stages.slice(whole.stages.findIndex(x => x.feature === from.split('.')[0])).filter(x => climbed(`${x.feature}.1`)).length
+        const has = (item: string) => item === without ? skipped.levels : levels[item] ?? 0
+        const [next] = kinds.filter(k => climbed(k.from!) && has(k.item) < Math.min(k.most ?? Infinity, opened(k.from!))).map(k => ({ item: k.item, price: crownPrice(k, has(k.item), 1n) })).sort((a, b) => a.price - b.price)
+        if (!next || free < next.price || next.price > limit) return
+        free -= next.price
+        if (next.item === without) { skipped.levels++; skipped.paid += next.price; continue }
+        levels[next.item] = (levels[next.item] ?? 0) + 1; log.perks.push({ at: s.tick, item: next.item, cost: next.price })
+        events.push(event({ kind: 'learn', item: next.item, quotedInsights: next.price }))
+      }
+    }
+    if (setup.perks === 'first') perks(Infinity)
     for (const skill of wanted) {
       const branch = whole.tree.find(b => b.places.some(p => p.includes(skill)))!
       if (branch.places.find(p => p.includes(skill))!.some(k => known.includes(k.item)) || branch.from && big(s.operations) < big(steps.get(branch.from)!) || !open(skill, known)) continue
-      if (free < skill.cost) return events
+      if (free < skill.cost) { if (!setup.perks) perks(skill.cost / 4); return events }
       free -= skill.cost
       if (left.some(k => k.item === skill.item)) continue
       events.push(event({ kind: 'learn', item: skill.item, quotedInsights: skill.cost })); known.push(skill.item)
     }
     // Every further level costs more, so the cheapest crown brings the most.
-    const levels = Object.fromEntries(s.skills.map(k => [k.item, k.level ?? 0]))
+    if (!setup.perks) perks(Math.min(...crowned.filter(k => open(k, known)).map(k => crownPrice(k, levels[k.item] ?? 0))) * 0.15)
     for (;;) {
       const [next] = crowned.filter(k => open(k, known)).map(k => ({ item: k.item, price: crownPrice(k, levels[k.item] ?? 0) })).sort((a, b) => a.price - b.price)
       if (!next || free < next.price) return events

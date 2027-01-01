@@ -74,11 +74,11 @@ fn is_interval(raises: NetworkRaises) -> bool {
     matches!(raises, NetworkRaises::Orders | NetworkRaises::AutoOverclock)
 }
 /// What the next level of a skill costs after so many.
-// @spec ECO-TREE-005
-fn dearer(rule: &NetworkSkill, level: u64) -> u64 {
+// @spec ECO-TREE-005, ECO-PERK-003
+fn dearer(rule: &NetworkSkill, level: u64, perk: bool) -> u64 {
     let Some(bps) = rule.level_bps.filter(|_| level > 0) else { return rule.cost };
-    let times = u32::try_from(level).unwrap_or(u32::MAX).min(ENDLESS as u32);
-    let price = BigUint::from(rule.cost) * BigUint::from(bps).pow(times) / (BigUint::from(ONE).pow(times) * 10u32) * 10u32;
+    let (times, unit) = (u32::try_from(level).unwrap_or(u32::MAX).min(ENDLESS as u32), if perk { 1u32 } else { 10 });
+    let price = BigUint::from(rule.cost) * BigUint::from(bps).pow(times) / (BigUint::from(ONE).pow(times) * unit) * unit;
     u64::try_from(price).unwrap_or(MAX_INTEGER).min(MAX_INTEGER)
 }
 /// Words that only a skill of rule 10 can have.
@@ -188,7 +188,7 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
     Ok(action)
 }
 
-/// A skill and where it stands in the tree.
+/// A skill and where it stands in the tree. A perk stands on a branch of its own beside it.
 struct Place<'a> {
     branch: usize,
     depth: usize,
@@ -236,6 +236,10 @@ struct Rules<'a> {
     /// Every step with its threshold in milli-Operations.
     ladder: Vec<Rung<'a>>,
     skills: Vec<Place<'a>>,
+    /// How many of them are in the tree. The perks follow.
+    planted: usize,
+    /// The step from which on the levels of perks are free.
+    free: u64,
     /// The first stage that brings a rebuild, which is the one that opens power.
     rebuilds: usize,
     /// Whether a factor can grow with a part, by what it raises.
@@ -310,6 +314,18 @@ impl<'a> Rules<'a> {
                 skills.extend(place.iter().map(|rule| Place { branch, depth, openers: openers.clone(), from: 0, choice: place.len() > 1, rule }));
             }
         }
+        // @spec ECO-VER-064
+        let planted = skills.len();
+        if let Some(p) = &c.perks {
+            let wrong = |(i, k): (usize, &NetworkSkill)| k.from.is_none() || k.level_bps.is_none() || k.most == Some(0) || k.effects.is_empty() || skills.iter().any(|s| s.rule.item == k.item) || p.kinds[..i].iter().any(|o| o.item == k.item);
+            if !tall || p.each == 0 || p.each > MAX_INTEGER || p.kinds.is_empty() || p.kinds.iter().enumerate().any(wrong) {
+                return Err(Fault::Malformed);
+            }
+        }
+        if skills.iter().any(|k| k.rule.most.is_some()) {
+            return Err(Fault::Malformed);
+        }
+        skills.extend(c.perks.iter().flat_map(|p| &p.kinds).enumerate().map(|(depth, rule)| Place { branch: c.tree.len(), depth, openers: vec![], from: 0, choice: false, rule }));
         let effects = || skills.iter().flat_map(|k| &k.rule.effects).chain(c.designs.iter().flat_map(|d| &d.effects)).chain(c.breakthroughs.iter().flat_map(|b| &b.effects))
             .chain(c.companions.iter().flat_map(|m| m.kinds.iter().flat_map(|k| &k.effects).chain(m.pairs.iter().flat_map(|p| p.results.iter().flat_map(|r| &r.effects)))));
         // What a leader raises grows with its outpost and with nothing else.
@@ -327,7 +343,7 @@ impl<'a> Rules<'a> {
             .chain(c.research.iter().flat_map(|p| [p.bonus_bps, p.limit, p.seconds, p.cost_power.into()]))
             .chain(c.stages.iter().flat_map(|s| [s.speed, s.prices]))
             .chain(c.tasks.lengths.iter().map(|l| l.seconds))
-            .chain(skills.iter().flat_map(|k| [k.rule.cost, k.rule.level_bps.unwrap_or(1)]))
+            .chain(skills.iter().flat_map(|k| [k.rule.cost, k.rule.level_bps.unwrap_or(1), k.rule.most.unwrap_or(1)]))
             .chain(c.universes.iter().filter_map(|u| u.insights.as_ref()).flat_map(|i| [i.each, i.full]))
             .chain(c.companions.iter().flat_map(|m| [m.every].into_iter().chain(m.pairs.iter().flat_map(|p| p.results.iter().map(|r| r.cost)))))
             .chain(c.outposts.iter().flat_map(|o| o.climbs.iter().chain(&o.layer).copied().chain(o.places.iter().flat_map(|p| [p.bonus, p.cost]))))
@@ -383,6 +399,7 @@ impl<'a> Rules<'a> {
         for k in &mut skills {
             k.from = k.rule.from.as_ref().map_or(Ok(0), steps)?;
         }
+        let free = c.perks.as_ref().map_or(Ok(0), |p| steps(&p.free))?;
         // No lesson may be left out of a level, and a doubled pay needs two jobs at least.
         let sum = |raises| skills.iter().flat_map(|k| &k.rule.effects).filter(|e| e.raises == raises).map(|e| e.bonus).sum::<u64>();
         if c.companions.as_ref().is_some_and(|m| sum(NetworkRaises::LessonStep) >= m.every) || sum(NetworkRaises::Dawn) >= ONE || tall && skills.iter().flat_map(|k| &k.rule.effects).any(|e| e.raises == NetworkRaises::StampPay && e.bonus < 2) {
@@ -427,7 +444,7 @@ impl<'a> Rules<'a> {
             projects: amounts(c.research.iter().map(|p| &p.base_cost).collect())?,
             milestones,
             challenges: numbers(c.challenges.iter().map(|x| &x.operations).collect())?.into_iter().map(|n| n * 1000u32).collect(),
-            growing, moves, sold, banked, paired, ladder, skills, tall, fixed, arrivals, companions: c.companions.as_ref(), outposts: c.outposts.as_ref(), openings, digits, since: (since, before),
+            growing, moves, sold, banked, paired, ladder, skills, planted, free, tall, fixed, arrivals, companions: c.companions.as_ref(), outposts: c.outposts.as_ref(), openings, digits, since: (since, before),
             rebuilds: power.and_then(|f| c.stages.iter().position(|s| s.feature == *f)).unwrap_or(0),
         })
     }
@@ -882,7 +899,7 @@ impl<'a> Networks<'a> {
         for own in &mut self.s.skills {
             if let Some(i) = rules.skill(&own.item) {
                 let rule = rules.skills[i].rule;
-                own.cost = own.cost.min(own.level.map_or(rule.cost, |n| (0..n).map(|level| dearer(rule, level)).fold(0, u64::saturating_add)));
+                own.cost = own.cost.min(own.level.map_or(rule.cost, |n| (0..n).map(|level| dearer(rule, level, i >= rules.planted)).fold(0, u64::saturating_add)));
                 for (bonus, effect) in own.bonuses.iter_mut().zip(&rule.effects) {
                     *bonus = if is_interval(effect.raises) { effect.bonus.min(*bonus) } else { effect.bonus.max(*bonus) };
                 }
@@ -1028,7 +1045,8 @@ impl<'a> Networks<'a> {
             // Counted one ahead, so that something helps from the start.
             NetworkGrower::Research => have(self.s.research.iter().map(|r| r.level).sum::<u64>() + 1),
             NetworkGrower::Designs => have(self.s.designs.len() as u64 + 1),
-            NetworkGrower::Skills => have(self.s.skills.len() as u64 + u64::from(skill.is_none_or(|id| self.learned(id).is_none()))),
+            // @spec ECO-PERK-006
+            NetworkGrower::Skills => have(self.known.iter().flatten().filter(|&&i| i < self.rules.planted).count() as u64 + u64::from(skill.is_none_or(|id| self.learned(id).is_none()))),
             NetworkGrower::Coolers => have(self.rules.catalog.upgrades.iter().enumerate().filter(|(_, u)| u.raises == NetworkRaises::AwaySeconds).map(|(i, _)| self.upgraded(i)).sum::<u64>() + 1),
             NetworkGrower::Running => have(self.s.jobs.len() as u64 + 1),
             NetworkGrower::NewDesigns => have(self.s.designs.iter().filter(|d| self.rules.design(&d.item).is_some_and(|i| self.rules.recent(i))).count() as u64 + 1),
@@ -1770,7 +1788,20 @@ impl<'a> Networks<'a> {
     // @spec ECO-TREE-004
     fn asks(&self, skill: usize) -> u64 {
         let rule = self.rules.skills[skill].rule;
-        dearer(rule, self.learned(&rule.item).and_then(|k| k.level).unwrap_or(0))
+        dearer(rule, self.learned(&rule.item).and_then(|k| k.level).unwrap_or(0), skill >= self.rules.planted)
+    }
+    /// Why a perk has no further level now. A skill of the tree never has such a reason.
+    // @spec ECO-PERK-004, ECO-PERK-005
+    fn held_back(&self, skill: usize) -> Option<&'static str> {
+        let (rules, own) = (self.rules, &self.rules.skills[skill]);
+        let perks = rules.catalog.perks.as_ref().filter(|_| skill >= rules.planted)?;
+        let level = self.learned(&own.rule.item).and_then(|k| k.level).unwrap_or(0);
+        if own.rule.most.is_some_and(|most| level >= most) {
+            return Some("maxLevel");
+        }
+        let stage = |step: u64| rules.ladder[..(step as usize).min(rules.ladder.len())].iter().filter(|r| r.number == 1).count() as u64;
+        let open = (stage(self.s.steps) + 1).saturating_sub(stage(own.from)).saturating_mul(perks.each);
+        (self.s.steps < rules.free && level >= open).then_some("locked")
     }
     /// The Insights that pairs and outposts do not hold. A rebuild can use all of them.
     // @spec ECO-PAIR-007, ECO-POST-018
@@ -1803,7 +1834,7 @@ impl<'a> Networks<'a> {
         let (c, all, own) = (self.rules.catalog, &self.rules.skills, &self.rules.skills[skill]);
         let near = |depth: usize| all.iter().enumerate().any(|(i, k)| k.branch == own.branch && k.depth == depth && i != skill && named(i));
         let gate = |step: &String| self.rules.ladder.iter().take(self.s.steps as usize).any(|r| format!("{}.{}", r.stage, r.number) == *step);
-        if self.s.insights == 0 || !c.tree[own.branch].from.as_ref().is_none_or(gate) || own.from > self.s.steps || own.openers.iter().any(|&depth| !near(depth)) || near(own.depth) {
+        if self.s.insights == 0 || !c.tree.get(own.branch).and_then(|b| b.from.as_ref()).is_none_or(gate) || own.from > self.s.steps || own.openers.iter().any(|&depth| !near(depth)) || near(own.depth) {
             return false;
         }
         own.rule.effects.iter().any(|e| match e.raises {
@@ -2873,6 +2904,8 @@ impl Machine for Networks<'_> {
                     Some("maxLevel")
                 } else if !self.learnable(*skill, |i| self.knows(i)) {
                     Some("locked")
+                } else if let Some(reason) = self.held_back(*skill) {
+                    Some(reason)
                 } else {
                     insights(quoted, self.asks(*skill), self.spendable())
                 };

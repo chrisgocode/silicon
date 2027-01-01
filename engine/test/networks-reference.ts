@@ -2,7 +2,7 @@
  * The independent oracle for rule versions 5 to 10. Like the others it advances one second at a time, straight from the economy
  * requirements, and shares no code with the engine. Numbers of parts are big integers here.
  */
-import type { Amount, Cause, NetworkEffect, NetworkPart, NetworkRaises, NetworksAction, NetworksCatalog, NetworksEffect, NetworksEvent, NetworksOutput, NetworksProposal, NetworksQuote, NetworksState, Reason, SkillsCatalog, SkillsReason, SkillsState } from '../src/contract'
+import type { Amount, Cause, NetworkEffect, NetworkPart, NetworkRaises, NetworksAction, NetworkSkill, NetworksCatalog, NetworksEffect, NetworksEvent, NetworksOutput, NetworksProposal, NetworksQuote, NetworksState, Reason, SkillsCatalog, SkillsReason, SkillsState } from '../src/contract'
 import type { Fail } from './machines-reference'
 import { enter } from './skills-reference'
 
@@ -21,7 +21,8 @@ const FIELD = { core: 'cores', memory: 'memory', supply: 'supplies', link: 'link
 const has = (s: S, stage?: string) => stage === undefined || s.unlocks.some(u => u.feature === stage)
 const count = (s: S, part: Part) => big(s[FIELD[part]])
 const finished = (s: S) => s.research.reduce((n, r) => n + r.level, 0)
-const listed = (c: C) => c.tree.flatMap(b => b.places.flat())
+/** Every skill of the tree, then the perks beside it. */
+const planted = (c: C) => c.tree.flatMap(b => b.places.flat()), listed = (c: C): NetworkSkill[] => [...planted(c), ...(c.perks?.kinds ?? [])]
 const learnt = (s: S, item: string) => s.skills.find(k => k.item === item)
 
 /** The bonus of something that grows as things stand. `bonus` is that of one step. */
@@ -34,7 +35,7 @@ function grown(s: S, c: C, grows: NetworkEffect['grows'], bonus: number, item?: 
     coolers: () => 1n + c.upgrades.filter(u => u.raises === 'awaySeconds').reduce((n, u) => n + level(s, c, u.item), 0n), running: () => 1n + big(s.jobs.length)
   }
   if (g === 'newDesigns' || g === 'newSteps') throw new Error('only for companions')
-  const have = many[g] ? many[g]!() : grows.with === 'research' ? big(finished(s) + 1) : grows.with === 'designs' ? big(s.designs.length + 1) : grows.with === 'skills' ? big(s.skills.length + Number(!learnt(s, item!))) : count(s, g as Part)
+  const have = many[g] ? many[g]!() : grows.with === 'research' ? big(finished(s) + 1) : grows.with === 'designs' ? big(s.designs.length + 1) : grows.with === 'skills' ? big(s.skills.filter(k => planted(c).some(p => p.item === k.item)).length + Number(!learnt(s, item!))) : count(s, g as Part)
   const all = have / big(grows.every) * big(bonus)
   return grows.most !== undefined && all > big(grows.most) ? big(grows.most) : all
 }
@@ -305,10 +306,16 @@ const project = (s: S, c: C, feature: string) => {
   return { p, level, cost: big(p.baseCost) * big(level) ** big(p.costPower) * big(s.priceLevel), seconds: Math.max(own, ...running.map(j => j.dueTick - s.tick)) }
 }
 const price = (s: S, c: C, a: A) => a.kind === 'startResearch' ? project(s, c, a.item).cost : a.kind === 'buy' ? cost(s, c, a.item, big(a.levels)) : 0n
-/** ECO-TREE-005: what level n of a skill costs. */
-const priceOf = (k: { cost: number; levelBps?: number }, n: number) => n < 2 || !k.levelBps ? k.cost : Number(big(k.cost) * big(k.levelBps) ** big(n - 1) / ONE ** big(n - 1) / 10n * 10n)
+const isPerk = (c: C, item: string) => !!c.perks?.kinds.some(k => k.item === item)
+/** ECO-TREE-005 and ECO-PERK-003: what level n of a skill costs, in tens, and of a perk in whole Insights. */
+const priceOf = (k: { cost: number; levelBps?: number }, n: number, unit = 10n) => n < 2 || !k.levelBps ? k.cost : Number(big(k.cost) * big(k.levelBps) ** big(n - 1) / ONE ** big(n - 1) / unit * unit)
 /** What learning it costs now: its first level or the next one. */
-const asked = (s: S, c: C, item: string) => priceOf(listed(c).find(k => k.item === item)!, (learnt(s, item)?.level ?? 0) + 1)
+const asked = (s: S, c: C, item: string) => priceOf(listed(c).find(k => k.item === item)!, (learnt(s, item)?.level ?? 0) + 1, isPerk(c, item) ? 1n : 10n)
+/** ECO-PERK-005: how many levels of a perk the stages have opened. */
+function opened(s: S, c: C, item: string) {
+  const { each, free, kinds } = c.perks!, steps = climbed(s, c), stage = (step: string) => c.stages.findIndex(x => x.feature === step.split('.')[0])
+  return steps.includes(free) ? Infinity : each * (stage(steps.at(-1)!) - stage(kinds.find(k => k.item === item)!.from!) + 1)
+}
 /** What a skill costs now: what is held for it, or what the catalog asks. */
 const held = (s: S, c: C, item: string) => learnt(s, item)?.cost ?? listed(c).find(k => k.item === item)!.cost
 
@@ -347,6 +354,8 @@ function open(s: S, c: C, item: string, named: string[]) {
     if ((needs ? needs[depth]! : [(after ?? places.map((_, i) => i))[depth]!]).some(opener => opener && !places[opener - 1]!.some(k => named.includes(k.item)))) return false
     if (place.some(k => k.item !== item && named.includes(k.item))) return false
   }
+  const perk = c.perks?.kinds.find(k => k.item === item)
+  if (perk && !climbed(s, c).includes(perk.from!)) return false
   return listed(c).find(k => k.item === item)!.effects.some(({ raises }) => {
     if (raises === 'doublings') return counted(s, c).some(p => milestones(s, c, p) > 0)
     if (raises === 'projects') return s.research.some(r => r.level > 0 && !OFF.includes(c.research.find(p => p.feature === r.feature)!.raises))
@@ -368,6 +377,11 @@ function refusal(s: S, c: C, a: A, checkQuote: boolean): SkillsReason | undefine
   if (a.kind === 'learn') {
     if (learnt(s, a.item) && !listed(c).find(k => k.item === a.item)!.levelBps) return 'maxLevel'
     if (!open(s, c, a.item, s.skills.map(k => k.item))) return 'locked'
+    if (isPerk(c, a.item)) {
+      const level = learnt(s, a.item)?.level ?? 0
+      if (level >= (listed(c).find(k => k.item === a.item)!.most ?? Infinity)) return 'maxLevel'
+      if (level >= opened(s, c, a.item)) return 'locked'
+    }
     const cost = asked(s, c, a.item)
     if (checkQuote && 'quotedInsights' in a && a.quotedInsights !== cost) return 'priceChanged'
     return unpaired(s) - s.skills.reduce((n, k) => n + k.cost, 0) < cost ? 'insufficientInsights' : undefined
@@ -376,7 +390,7 @@ function refusal(s: S, c: C, a: A, checkQuote: boolean): SkillsReason | undefine
     if (!s.rebuild || !a.skills.every(item => open(s, c, item, a.skills))) return 'locked'
     // ECO-TREE-007: the same places, however their choices stand.
     const spots = (items: string[]) => c.tree.flatMap(b => b.places.filter(p => p.some(k => items.includes(k.item))))
-    if (c.ruleVersion > 9 && (a.skills.length !== s.skills.length || spots(a.skills).some((p, i) => p !== spots(s.skills.map(k => k.item))[i]))) return 'locked'
+    if (c.ruleVersion > 9 && (a.skills.length !== s.skills.length || spots(a.skills).some((p, i) => p !== spots(s.skills.map(k => k.item))[i]) || s.skills.some(k => isPerk(c, k.item) && !a.skills.includes(k.item)))) return 'locked'
     const cost = a.skills.reduce((n, item) => n + held(s, c, item), 0)
     if (checkQuote && 'quotedInsights' in a && a.quotedInsights !== cost) return 'priceChanged'
     return unpaired(s) < cost ? 'insufficientInsights' : undefined
@@ -520,7 +534,7 @@ function raise(s: S, c: C) {
   for (const j of s.jobs) { const p = c.research.find(p => p.feature === j.feature)!; if (j.level <= lastOf(s, c, p)) j.bonusBps = Math.max(j.bonusBps, p.bonusBps) }
   for (const o of s.skills) {
     const k = listed(c).find(k => k.item === o.item)!
-    o.cost = Math.min(o.cost, Array.from({ length: o.level ?? 1 }, (_, n) => priceOf(k, n + 1)).reduce((a, b) => a + b, 0))
+    o.cost = Math.min(o.cost, Array.from({ length: o.level ?? 1 }, (_, n) => priceOf(k, n + 1, isPerk(c, k.item) ? 1n : 10n)).reduce((a, b) => a + b, 0))
     o.bonuses = o.bonuses.map((b, i) => INTERVALS.includes(k.effects[i]!.raises) ? Math.min(b, k.effects[i]!.bonus) : Math.max(b, k.effects[i]!.bonus))
   }
   if (c.ruleVersion < 10) s.insights = Math.max(s.insights, ladder(c).slice(0, s.steps).reduce((n, x) => n + x.insights, 0))

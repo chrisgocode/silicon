@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import type { DesignsState, MachinesState, NetworkEffect, NetworkPart, NetworkRaises, NetworksCatalog, NetworksEvent, NetworksProposal, NetworksState, SkillsState, State } from '../src/index'
+import type { DesignsState, MachinesState, NetworkEffect, NetworkPart, NetworkRaises, NetworkSkill, NetworksCatalog, NetworksEvent, NetworksProposal, NetworksState, SkillsState, State } from '../src/index'
 import { act, inputOf, networks } from './networks-support'
 import type { Options } from './networks-support'
 import { bytes, canonical, engine, parse, random } from './support'
@@ -23,10 +23,11 @@ const GROWERS = ['coolers', 'running', 'challenges', 'tasks', 'mateLevels', 'pos
 /** What only games of rule 10 show. */
 // Free parts come up too rarely to ask for. tree.test.ts looks at them.
 const TALLER = ['from version 10', 'gift', 'lessons', 'auto.return', 'placeOrder', 'placeOrder locked', 'placeOrder insufficientCycles', 'another level', 'a stronger Overclock', 'the first hour', 'a doubled job', 'Insights of a star', 'what a list pays more', 'two jobs of their own']
+const PERKED = ['perk first', 'perk again', 'perk locked', 'perk maxLevel', 'perk insufficientInsights']
 /** Plays every third game, beginning with this one. Each part has a file of its own, so they use several cores. */
-export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5) {
+export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5, perked = false) {
   const seen: Record<string, number> = {}, count = (k: string) => { seen[k] = (seen[k] ?? 0) + 1 }
-  for (let seed = part; seed <= Number(process.env.GAMES ?? (rule > 9 ? 540 : rule > 6 ? 600 : rule === 6 ? 450 : 300)); seed += 3) {
+  for (let seed = part; seed <= Number(process.env.GAMES ?? (perked ? 270 : rule > 9 ? 540 : rule > 6 ? 600 : rule === 6 ? 450 : 300)); seed += 3) {
     if (process.env.SEED && seed !== Number(process.env.SEED)) continue
     const p = random(seed * 71_993), up = (n: number) => 1 + p(n), stages = networks.stages.map(s => s.feature).slice(0, 10), opens = () => stages[p(4)]!, pick = <T>(l: readonly T[]) => l[p(l.length)]!
     const seconds = (r: NetworkRaises) => r === 'awaySeconds' || r === 'overclockSeconds', off = (r: NetworkRaises) => r === 'partPrices' || r === 'researchTime', bonus = (r: NetworkRaises, levels: number) => up(seconds(r) ? 60 : off(r) ? Math.floor(8900 / levels) : 9000)
@@ -103,6 +104,10 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5) {
       // Free parts come fast, so what grows with parts stays within numbers that a quote can tell.
       for (const e of [...catalog.designs, ...catalog.tree.flatMap(b => b.places.flat())].flatMap(x => x.effects)) if (e.grows && PARTS.includes(e.grows.with as NetworkPart)) e.grows.most ??= 20_000
     }
+    const floors = catalog.stages.flatMap(s => [`${s.feature}.1`, ...s.steps.map((_, i) => `${s.feature}.${i + 2}`)])
+    if (perked) catalog.perks = {
+      each: up(3), free: pick(floors.slice(-4)), kinds: Array.from({ length: up(4) }, (_, i) => ({ item: `perk${i}`, name: 'Perk', cost: up(p(3) ? 4 : 90), from: pick(floors.slice(0, 12)), levelBps: 10_001 + p(9000), ...(p(2) ? {} : { most: up(4) }), effects: [{ raises: pick([...KINDS.filter(k => !off(k)), 'projects', 'companions', 'climbSpeed', 'laws'] as const), bonus: up(3000) }, ...(p(3) ? [] : [{ raises: 'taskPay' as const, bonus: up(3000) }])] }))
+    }
     const every = catalog.tree.flatMap(b => b.places.flat()); if (seed % 2) catalog.planSkill = every[seed % every.length]!.item
     const o: Options = { catalog, mode: p(8) ? 'solo' : 'season' }, tick = p(50) + (rule > 9 ? 4000 : 0), age = p(rule > 9 ? 20 : rule > 8 ? 14 : rule > 6 ? 11 : 8), fixed = rule > 5 && age > 5, awake = rule > 6 && age > 6, spread = rule > 7 && age > 7, endless = rule > 8 && age > 9, tall = rule > 9 && age > 11, reached = age < 4 ? p(4) : p(6), unlocks = stages.slice(0, reached).map(f => ({ feature: f, source: f, catalogId: 'foundation.1', tick: 0 })), known = catalog.tree.flatMap(b => b.places.slice(0, p(5)).map(pl => pick(pl))).filter(k => !(rule > 9 && age < 12 && 'levelBps' in k))
     const shared = { tick, cycles: String(p(20_000)), operations: String(p(9000)), cyclesRemainder: p(1000), opsRemainder: p(1000), cores: up(9), memory: up(9), cooldownUntil: rule > 9 ? 4000 + p(80) : p(80), unlocks, ...(p(3) ? {} : rule > 9 && p(6) ? { away: { used: 3500 + p(90), allowance: 3600 + p(300) } } : { away: { used: 3, allowance: 3 + p(150) } }) }
@@ -152,6 +157,7 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5) {
           if (tall) {
             const rule10 = (item: string) => catalog.tree.flatMap(b => b.places.flat()).find(k => k.item === item)!
             s.skills = s.skills.map(k => { const r = rule10(k.item); return { item: k.item, cost: k.cost, bonuses: r.effects.map(e => TALL.some(t => t[0] === e.raises) ? e.bonus : TIMES.includes(e.raises) ? up(90) : NUMBERS.includes(e.raises) ? 1 : up(off(e.raises) ? 4000 : 3000)), ...(r.levelBps ? { level: up(3) } : {}) } })
+            for (const k of catalog.perks?.kinds ?? []) if (!p(3)) s.skills.push({ item: k.item, cost: k.cost + p(9), bonuses: k.effects.map(() => up(6000)), level: up(6) })
             if (s.boost) { s.boost.since = tick - p(2000); if (p(2)) s.boost.endTick = tick + up(900) }
             for (const t of s.tasks.running) if (p(2)) t.chosen = true
             s.paidInsights = { steps: p(3), universes: p(3) }
@@ -165,11 +171,11 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5) {
     }
     // Points off are banked too, and a real catalog never lets them reach the whole price.
     if (age) for (const x of [...(o.state as DesignsState).upgrades, ...(o.state as DesignsState).research] as { item?: string; feature?: string; bonus?: number; bonusBps?: number }[]) if (off([...catalog.upgrades, ...catalog.research].find(e => ('item' in e ? e.item : e.feature) === (x.item ?? x.feature))!.raises)) x.item ? x.bonus = p(500) : x.bonusBps = p(500)
-    const events: NetworksEvent[] = [], list = catalog.tree.flatMap(b => b.places.flat())
+    const events: NetworksEvent[] = [], list: NetworkSkill[] = [...catalog.tree.flatMap(b => b.places.flat()), ...catalog.perks?.kinds ?? []]
     let now: NetworksState | undefined
     for (let i = 0; i < 4 + p(20); i++) {
       const items = [...catalog.parts, ...catalog.upgrades, ...catalog.designs].map(x => x.item), projects = catalog.research.map(r => r.feature)
-      const gap = p(4) ? p(30) : p(400), activity = p(3) ? 'away' as const : 'active' as const, kind = p(rule === 10 ? 48 : rule === 9 ? 45 : rule === 8 ? 33 : rule === 7 ? 27 : 21)
+      const gap = p(4) ? p(30) : p(400), activity = p(3) ? 'away' as const : 'active' as const, kind = perked && !p(4) ? 9 : p(rule === 10 ? 48 : rule === 9 ? 45 : rule === 8 ? 33 : rule === 7 ? 27 : 21)
       const step = whole(inputOf([...events, act({ kind: 'wait' }, gap, activity)], o)); expect(['complete', 'reject'], `seed ${seed} ${step.cause} from ${o.state?.stateVersion}`).toContain(step.result)
       if (step.result !== 'complete') break
       now = step.state as NetworksState
@@ -181,11 +187,11 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5) {
       let action: NetworksEvent['action'] = { kind: 'wait' }
       if (kind < 12) {
         // A tree that can stand, from the top of each branch, or now and then one that cannot.
-        const wanted = () => rule > 9 && p(4) ? now!.skills.map(k => { const place = catalog.tree.flatMap(b => b.places).find(pl => pl.some(x => x.item === k.item))!; return pick(place).item }) : p(6) ? catalog.tree.flatMap(b => b.places.slice(0, p(4)).map(pl => pick(pl).item)) : list.filter(() => !p(4)).map(k => k.item)
-        const ask: NetworksProposal = kind < 4 ? { kind: 'buy', item: pick(items), levels: String(up(p(3) ? 1 : 9)) } : kind < 5 ? { kind: 'overclock' } : kind < 7 ? { kind: 'startResearch', item: pick(projects) } : kind < 10 ? { kind: 'learn', item: pick(p(3) ? catalog.tree.map(b => b.places.find(pl => !pl.some(k => now!.skills.some(x => x.item === k.item))) ?? b.places[0]!) : [list]).map(k => k.item)[p(2)] ?? pick(list).item } : { kind: 'rebuild', skills: wanted() }
+        const wanted = () => rule > 9 && p(4) ? now!.skills.filter(k => !perked || !k.item.startsWith('perk') || p(12)).map(k => { const place = catalog.tree.flatMap(b => b.places).find(pl => pl.some(x => x.item === k.item)); return place ? pick(place).item : k.item }) : p(6) ? catalog.tree.flatMap(b => b.places.slice(0, p(4)).map(pl => pick(pl).item)) : list.filter(() => !p(4)).map(k => k.item)
+        const ask: NetworksProposal = kind < 4 ? { kind: 'buy', item: pick(items), levels: String(up(p(3) ? 1 : 9)) } : kind < 5 ? { kind: 'overclock' } : kind < 7 ? { kind: 'startResearch', item: pick(projects) } : kind < 10 ? { kind: 'learn', item: perked && p(3) ? pick(catalog.perks!.kinds).item : pick(p(3) ? catalog.tree.map(b => b.places.find(pl => !pl.some(k => now!.skills.some(x => x.item === k.item))) ?? b.places[0]!) : [list]).map(k => k.item)[p(2)] ?? pick(list).item } : { kind: 'rebuild', skills: wanted() }
         const call = bytes({ catalog, state: now, action: ask }), q = parse<any>(engine.quote(call))
         expect(q, `quote ${seed}`).toEqual(parse<any>(referenceEngine.quote(call)))
-        count(q.allowed ? ask.kind : `${ask.kind} ${q.reason}`)
+        count(q.allowed ? ask.kind : `${ask.kind} ${q.reason}`); if (ask.kind === 'learn' && ask.item.startsWith('perk')) count(`perk ${q.allowed ? now.skills.some(k => k.item === ask.item) ? 'again' : 'first' : q.reason}`)
         if (q.allowed && now.jobs.length && ask.kind !== 'buy' && q.researchTime < q.present.researchTime) count('a skill speeds up a project')
         if (!q.allowed && p(25)) continue
         const wrong = !p(40)
@@ -231,7 +237,7 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 = 5) {
     }
   }
   if (process.env.SHOW) console.log(seen)
-  // What earlier rules refuse is counted in their own games.
-  const missing = ['complete', 'reject', 'unlock', 'advance', 'grant', 'purchase', 'jobStarted', 'jobFinished', 'boostEnded', 'step', 'steps', rule > 5 ? 'fixedPrices' : 'goal', 'learned', 'rebuilt', 'auto.orders', 'auto.overclock', 'learn locked', 'learn maxLevel', 'learn insufficientInsights', 'rebuild locked', ...(rule > 9 ? [] : ['rebuild insufficientInsights']), 'startResearch slotBusy', ...(rule > 9 ? [] : ['a skill speeds up a project']), 'taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'breakthroughChosen', 'auto.task', 'startTask', 'startTask locked', 'startTask slotBusy', 'chooseBreakthrough', 'chooseBreakthrough locked', 'chooseBreakthrough maxLevel', 'from version 1', 'from version 2', 'from version 3', 'from version 4', 'from version 5', ...(rule > 5 ? ['from version 6'] : []), ...(rule > 9 ? TALLER : []), ...(rule > 8 ? ['from version 9', 'chooseUniverse', 'chooseUniverse locked', 'chooseUniverse maxLevel', 'chooseHeart', 'chooseHeart locked', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled', 'heartChosen', 'a second star', 'a line more than once'] : []), ...(rule > 7 ? ['from version 8', 'openOutpost', 'openOutpost locked', 'openOutpost maxLevel', 'openOutpost insufficientInsights', 'leadOutpost', 'leadOutpost locked', 'leadOutpost maxLevel', 'outpostOpened', 'outpostStage', 'leaderChanged', 'a push', 'a push that is kept', 'a later layer'] : []), ...(rule > 6 ? ['from version 7', 'companionArrived', 'companionLevel', 'pairChosen', 'pairExchanged', 'nextTask', 'nextTask locked', 'own.task', 'choosePair', 'choosePair locked', 'choosePair maxLevel', 'choosePair insufficientInsights', 'lab time from Overclock', 'Cycles back', 'orders with Cycles back'] : [])].filter(k => rule < 10 || !k.includes(' ') || TALLER.includes(k)).filter(k => !seen[k])
+  // What earlier rules refuse is counted in their own games, and with perks only what perks add.
+  const missing = ['complete', 'reject', 'unlock', 'advance', 'grant', 'purchase', 'jobStarted', 'jobFinished', 'boostEnded', 'step', 'steps', rule > 5 ? 'fixedPrices' : 'goal', 'learned', 'rebuilt', 'auto.orders', 'auto.overclock', 'learn locked', 'learn maxLevel', 'learn insufficientInsights', 'rebuild locked', ...(rule > 9 ? [] : ['rebuild insufficientInsights']), 'startResearch slotBusy', ...(rule > 9 ? [] : ['a skill speeds up a project']), 'taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'breakthroughChosen', 'auto.task', 'startTask', 'startTask locked', 'startTask slotBusy', 'chooseBreakthrough', 'chooseBreakthrough locked', 'chooseBreakthrough maxLevel', 'from version 1', 'from version 2', 'from version 3', 'from version 4', 'from version 5', ...(rule > 5 ? ['from version 6'] : []), ...(rule > 9 ? TALLER : []), ...(perked ? PERKED : []), ...(rule > 8 ? ['from version 9', 'chooseUniverse', 'chooseUniverse locked', 'chooseUniverse maxLevel', 'chooseHeart', 'chooseHeart locked', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled', 'heartChosen', 'a second star', 'a line more than once'] : []), ...(rule > 7 ? ['from version 8', 'openOutpost', 'openOutpost locked', 'openOutpost maxLevel', 'openOutpost insufficientInsights', 'leadOutpost', 'leadOutpost locked', 'leadOutpost maxLevel', 'outpostOpened', 'outpostStage', 'leaderChanged', 'a push', 'a push that is kept', 'a later layer'] : []), ...(rule > 6 ? ['from version 7', 'companionArrived', 'companionLevel', 'pairChosen', 'pairExchanged', 'nextTask', 'nextTask locked', 'own.task', 'choosePair', 'choosePair locked', 'choosePair maxLevel', 'choosePair insufficientInsights', 'lab time from Overclock', 'Cycles back', 'orders with Cycles back'] : [])].filter(k => rule < 10 || !k.includes(' ') || TALLER.includes(k) || PERKED.includes(k)).filter(k => !perked || PERKED.includes(k)).filter(k => !seen[k])
   expect(missing).toEqual([])
 }
