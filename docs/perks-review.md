@@ -1,6 +1,6 @@
 # Perks · Review
 
-**Status: finished, waits for your approval.** The [idea](perks-phase-1-review.md) was approved on 1 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
+**Status: finished, waits for your approval.** It is live on staging, and TestFlight build 30000053 has it. The [idea](perks-phase-1-review.md) was approved on 1 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
 
 ![From left: the key Perks above the tree, the page when it opens, after two purchases, and late in the game](images/perks.png)
 
@@ -68,7 +68,7 @@ Everything stays as it is, and the save keeps its format. Nothing is paid or tak
 | The screens | All tests in Xcode Cloud on iOS 27, build 30000052. The Perks page also on a small iPhone, 375 by 667 points |
 | The app with the real server code | Two phones on a bad connection bought 175 to 186 perks in each of three games. Both phones and the server agree |
 | Requirements | 1,970 active, none without a test or other evidence |
-| Staging | STAGING |
+| Staging | Backed up, 42 of 42 objects. The new list is served byte for byte as in the repository. A trial player moved over from older rules, a new one started and played, and both were deleted |
 
 After Apple's check only the amounts of the stars from the 33rd on were set again, and this page was written.
 
