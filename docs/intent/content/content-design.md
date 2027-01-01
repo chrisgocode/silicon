@@ -149,7 +149,7 @@ Serve bootstrap from a fresh D1 primary read and return 503 if freshness cannot 
 
 ## Open Questions & Future Decisions
 
-The values of machines.1 to machines.4, networks.1, networks.2, awakening.1, expansion.1 and infinite.1 to infinite.3, tree.1 and tree.2 come from a model and need play data. Future incompatible migration transforms need their own review. A supported catalog cannot ship without a defined transform.
+The values of machines.1 to machines.4, networks.1, networks.2, awakening.1, expansion.1 and infinite.1 to infinite.3, tree.1, tree.2 and perks.1 come from a model and need play data. Future incompatible migration transforms need their own review. A supported catalog cannot ship without a defined transform.
 
 ## Relies on
 

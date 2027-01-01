@@ -8,7 +8,7 @@
 
 **The big skill tree is built:** 90 skills on one page that can be moved and enlarged, crowns with levels without an end, and Insights that never stop. See the [review](docs/big-tree-review.md).
 
-**Perks beside the tree are proposed:** see the [phase 1 review](docs/perks-phase-1-review.md).
+**Perks stand beside the tree** and wait for approval: see the [review](docs/perks-review.md).
 
 **Infinite, the last era, is live on staging** with universes that grow with your Operations, an ending and no last star: see the [review](docs/infinite-review.md). The [research plan](docs/research-plan-review.md) then lost its price limit and holds every project from the start.
 

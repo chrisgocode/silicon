@@ -304,7 +304,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 ### Perks
 
-*Approved on 1 January 2027, see the [review](perks-phase-1-review.md).*
+*Approved on 1 January 2027, see the [review](perks-phase-1-review.md). Built with the rules perks.1.*
 
 **Perks are the small change beside the tree.** A skill is bought once, costs more and more and often changes how the game plays. A perk has levels, its first ones cost only a few Insights, and each level makes one familiar thing a little stronger. So the Insights that are left over between two skills have a use at once.
 

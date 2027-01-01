@@ -24,7 +24,21 @@
 | Outposts | Climb 10% faster | 20 | 10 | Lunar Grid |
 | Universes | Laws +10% | 30 | 10 | Galactic Intelligence II |
 
-PACE
+## The pace
+
+| Player | Ending on day, before | With perks |
+|---|---:|---:|
+| Regular, nothing bought | 26.0 | **19.6** |
+| Regular, 1,000 Insights bought at Neural Network | 23.5 | **17.0** |
+| Regular, 10,000 Insights bought at Neural Network | | **15.0** |
+| With few visits | 28.9 | **22.3** |
+| With many visits | 23.7 | **17.4** |
+
+- **Nothing changes before Neural Network.** Every kind of player reaches every step there on the same second.
+- **86 small purchases more** up to the ending. The longest wait for something to buy with Insights falls from 26 to 14 hours.
+- **Each of the ten helps on its own,** and buying perks before every skill is no trap: the ending comes on day 19.9.
+- **More bought Insights never end later than fewer.**
+- STARS
 
 ## What differs from the approved idea
 
