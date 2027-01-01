@@ -1,6 +1,6 @@
 # The big skill tree · Review
 
-**Status: built, tested and live on staging, waiting for approval.** TestFlight build 30000051 has it. The [idea](big-tree-phase-1-review.md) and the [design](big-tree-phase-2-review.md) were approved on 1 January 2027. Requirements, their check, tests and code were done in one go, as agreed.
+**Status: approved on 1 January 2027, merged and live on staging.** TestFlight build 30000051 has it. The [idea](big-tree-phase-1-review.md) and the [design](big-tree-phase-2-review.md) were approved on 1 January 2027. Requirements, their check, tests and code were done in one go, as agreed.
 
 ![From left: the tree in the middle of the game, late in it, the closer view, Buy for me, and jobs](images/big-tree.png)
 
