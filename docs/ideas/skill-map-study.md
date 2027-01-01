@@ -97,56 +97,56 @@ A dot marks a dead end: it is not needed for the crown. The last column tells wh
 | Branch | Skill | Gives | Insights | Opens with | New rule |
 |---|---|---|---:|---|---|
 | Architecture | Full crates | Buy one part, get one free | 50 | Neural Network I | yes |
-| Architecture | Head start | Every upgrade gets one free level | 150 | Orbital Computer I | yes |
-| Architecture | Tall stacks · | Production +75% | 400 | Orbital Computer I |  |
+| Architecture | Head start | Every upgrade gets one free level | 300 | Orbital Computer I | yes |
+| Architecture | Tall stacks · | Production +75% | 800 | Orbital Computer I |  |
 | Architecture | Opening party | A doubled part pays two hours of Cycles | 40 | Neural Network I | yes |
-| Architecture | Round numbers | Every doubling of a part counts 2% more | 150 | Orbital Computer I |  |
+| Architecture | Round numbers | Every doubling of a part counts 2% more | 300 | Orbital Computer I |  |
 | Architecture | Perfect chip | Production +75% for each level | 1,000 | the ending | yes |
 | Efficiency | Slow burn | Overclock gets up to 30% stronger | 50 | Neural Network I | yes |
-| Efficiency | Bright sparks | Overclock +0.2% per research level | 120 | Orbital Computer I |  |
-| Efficiency | Triple time · | Overclock ×3 for jobs and universes | 400 | Orbital Computer I | yes |
+| Efficiency | Bright sparks | Overclock +0.2% per research level | 240 | Orbital Computer I |  |
+| Efficiency | Triple time · | Overclock ×3 for jobs and universes | 800 | Orbital Computer I | yes |
 | Efficiency | First hour | The first hour away pays half more | 30 | Neural Network I | yes |
-| Efficiency | Cold air | Each cooler adds 2% while away | 150 | Orbital Computer I |  |
+| Efficiency | Cold air | Each cooler adds 2% while away | 300 | Orbital Computer I |  |
 | Efficiency | Free energy | Overclock ×3 for each level | 1,000 | the ending | yes |
 | Intelligence | Great answers | Operations +10% per Grand Challenge | 40 | Neural Network I | yes |
-| Intelligence | New physics | Operations ×2 | 300 | Orbital Computer I |  |
-| Intelligence | Two steps further · | Every project gets two more levels | 450 | Orbital Computer I | yes |
+| Intelligence | New physics | Operations ×2 | 600 | Orbital Computer I |  |
+| Intelligence | Two steps further · | Every project gets two more levels | 900 | Orbital Computer I | yes |
 | Intelligence | Busy minds | Each running project adds 5% Operations | 30 | Neural Network I |  |
-| Intelligence | Third lab | Three projects at once, all 25% faster | 200 | Orbital Computer I |  |
+| Intelligence | Third lab | Three projects at once, all 25% faster | 400 | Orbital Computer I |  |
 | Intelligence | Deep thought | Operations ×3 for each level | 1,000 | the ending | yes |
 | Automation | Warm welcome | Overclock +15%, starts when you return | 40 | Neural Network I | yes |
-| Automation | Smart spending | Orders bring 50% more parts | 150 | Orbital Computer I | yes |
-| Automation | Perpetual motion · | Cycles +75% | 400 | Orbital Computer I |  |
+| Automation | Smart spending | Orders bring 50% more parts | 300 | Orbital Computer I | yes |
+| Automation | Perpetual motion · | Cycles +75% | 800 | Orbital Computer I |  |
 | Automation | Shopping list | One key buys for you. Cycles +10% | 30 | Neural Network I | yes |
-| Automation | Quick errands | Orders every half hour. While away +15% | 120 | Orbital Computer I |  |
+| Automation | Quick errands | Orders every half hour. While away +15% | 240 | Orbital Computer I |  |
 | Automation | Self-made | While away ×3 for each level | 1,000 | the ending | yes |
 | Networking | Stamp card | Every fifth job pays double | 30 | Neural Network I | yes |
-| Networking | Third job | Three jobs at once | 200 | Orbital Computer I |  |
-| Networking | Hand-picked · | Jobs that you choose pay double | 120 | Orbital Computer I | yes |
+| Networking | Third job | Three jobs at once | 400 | Orbital Computer I |  |
+| Networking | Hand-picked · | Jobs that you choose pay double | 240 | Orbital Computer I | yes |
 | Networking | Regulars | Every 50 jobs done add 1% speed | 40 | Neural Network I | yes |
-| Networking | Express jobs | Jobs are done 50% faster | 400 | Orbital Computer I |  |
+| Networking | Express jobs | Jobs are done 50% faster | 800 | Orbital Computer I |  |
 | Networking | Everywhere | Jobs pay ×3 for each level | 1,000 | the ending | yes |
 | Companions | Good company | Companions +15% | 30 | Artificial Intelligence I |  |
 | Companions | Shared lunch | Each job also trains who is furthest behind | 50 | Artificial Intelligence III | yes |
 | Companions | Duet | Chorus does two jobs at once | 80 | Superintelligence I | yes |
 | Companions | Both ways | Each pair also does its other thing, half | 60 | General Intelligence I | yes |
 | Companions | Quick learners | Companions learn faster, level up now | 100 | Autonomous Factory III | yes |
-| Companions | Family · | Companions +25% | 300 | Planetary Computer I |  |
+| Companions | Family · | Companions +25% | 600 | Planetary Computer I |  |
 | Companions | Your pick | Pick who goes. Jobs teach 50% more | 70 | Superintelligence III | yes |
-| Companions | Old friends · | Every 4 companion levels add 1% speed | 120 | Planetary Network I | yes |
+| Companions | Old friends · | Every 4 companion levels add 1% speed | 240 | Planetary Network I | yes |
 | Companions | Best friends | Companions +25% for each level | 1,000 | the ending | yes |
 | Outposts | Better rockets | Every outpost climbs one stage at once | 90 | Lunar Grid I | yes |
-| Outposts | Tailwind | Outposts climb a quarter faster | 120 | Lunar Grid III | yes |
-| Outposts | Sunny side | Outposts climb ×3 during Overclock | 180 | Dyson Swarm I | yes |
-| Outposts | Care packages | Outpost stages send 2 hours of Cycles | 120 | Lunar Grid II | yes |
-| Outposts | Home team | Companions at home lead too, at a fifth | 260 | Interstellar Network I | yes |
-| Outposts | Growth rings · | Every full layer adds 5% speed | 500 | Galactic Intelligence I | yes |
-| Outposts | Star charts | Each outpost adds 10% Operations | 180 | Matrioshka Brain I | yes |
-| Outposts | Free trade · | Cycles and job pay +45% | 450 | Interstellar Network III |  |
+| Outposts | Tailwind | Outposts climb a quarter faster | 240 | Lunar Grid III | yes |
+| Outposts | Sunny side | Outposts climb ×3 during Overclock | 360 | Dyson Swarm I | yes |
+| Outposts | Care packages | Outpost stages send 2 hours of Cycles | 240 | Lunar Grid II | yes |
+| Outposts | Home team | Companions at home lead too, at a fifth | 520 | Interstellar Network I | yes |
+| Outposts | Growth rings · | Every full layer adds 5% speed | 1,000 | Galactic Intelligence I | yes |
+| Outposts | Star charts | Each outpost adds 10% Operations | 360 | Matrioshka Brain I | yes |
+| Outposts | Free trade · | Cycles and job pay +45% | 900 | Interstellar Network III |  |
 | Outposts | New home | Cycles ×3 for each level | 1,000 | the ending | yes |
-| Singularity | Early dawn | Every universe starts one fifth done | 200 | Galactic Intelligence II | yes |
-| Singularity | Young worlds | A growing universe already gives its laws | 300 | Black Hole Computer I | yes |
-| Singularity | Three worlds · | Three universes at once | 900 | Universe Engine III | yes |
-| Singularity | Full sky | Every complete universe adds 5% speed | 200 | Galactic Intelligence II | yes |
-| Singularity | Third law | Universes also raise your weakest law | 450 | Reality Simulator I | yes |
+| Singularity | Early dawn | Every universe starts one fifth done | 400 | Galactic Intelligence II | yes |
+| Singularity | Young worlds | A growing universe already gives its laws | 600 | Black Hole Computer I | yes |
+| Singularity | Three worlds · | Three universes at once | 1,200 | Universe Engine III | yes |
+| Singularity | Full sky | Every complete universe adds 5% speed | 400 | Galactic Intelligence II | yes |
+| Singularity | Third law | Universes also raise your weakest law | 900 | Reality Simulator I | yes |
 | Singularity | All worlds | All six laws +25% for each level | 1,000 | the ending | yes |

@@ -307,7 +307,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-TREE-040**: When the key at the end of the top row or a double tap on the board is used, Skills shall go to twice the size around the selected skill or the touched point, and from any larger size back to the whole tree.
 - [ ] **CLI-TREE-041**: When the board is tapped, Skills shall select the nearest skill within 24 points at every size, and shall not move the board.
 - [ ] **CLI-TREE-042**: While the board is at least 1.6 times its whole size, it shall show the names of the skills below them, and otherwise those of the branches.
-- [ ] **CLI-TREE-043**: The card shall keep one height in every state and show the name, what the skill does or changes for this machine, one line for its state, and one key.
+- [ ] **CLI-TREE-043**: The card shall keep one height in every state and show the name, what the skill does or changes for this machine, one line for its state, and one key. Beside it, a learned skill that brings a setting shall keep the key that leads there.
 - [ ] **CLI-TREE-044**: While a skill is selected that needs others or Insights that are missing, the card shall state how many skills and how many Insights are missing, or the step that opens it, and its key shall select the first missing skill on the way without learning it.
 - [ ] **CLI-TREE-045**: When a skill needs two places, the way to it shall hold every missing skill of both, and of an undecided choice the cheaper side, the first on equal prices.
 - [ ] **CLI-TREE-046**: When a skill was learned and another one can be paid, the key of the card shall become Next after a quarter of a second in which it takes no tap, and shall select the nearest skill that can be paid.

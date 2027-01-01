@@ -645,7 +645,7 @@ So the state never depends on color alone. A faint ground in the color of each b
 | Too expensive | “12 Insights to go” | The price, dim |
 | Skills are missing before it | “3 skills, 240 Insights” | **Show way** |
 | Its step is not reached | “Opens with Orbital Computer I” | **Show way**, or the price, dim |
-| Learned | “Learned” | **Next**, while another one can be paid |
+| Learned | “Learned” | **Next**, while another one can be paid. Beside it **Settings**, if the skill brings some |
 | Other side chosen | “You chose Link bundles” | **Swap**, as today |
 | Crown with levels | “Level 3, production ×5.4” | **Learn 1,950** |
 
