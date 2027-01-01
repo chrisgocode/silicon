@@ -62,7 +62,28 @@ A player who buys nothing learns 39 of the 46 before the ending and never waits 
 
 **Stars would come too fast.** With these skills the second and third star took 2.3 and 1.6 days. The infinite era promises 5 to 8. Its ladder of amounts has to be set again.
 
-Not measured: new Insights from universes and stars, crowns with many levels, more than three stars, and what the faster growth does to the room for numbers. All of it needs the new rules first.
+The trial could not measure new Insights from universes and stars, crowns with many levels or more than three stars. [The finished rules](#what-the-finished-rules-show) did.
+
+## What the finished rules show
+
+Everything above is the trial. These numbers come from the real rules tree.1, played by the simulator.
+
+| | |
+|---|---|
+| The ending, for a regular player who buys nothing | Day 26 to 27 on five calendars, 44 before |
+| Skills for it | 46 new ones cost 16,240 Insights, and about 37 are learned by the ending |
+| Each later star | 5.6 to 6.6 days up to the thirtieth, 4.3 to 8.4 up to the sixtieth. Light and keen players 5.5 to 6.6 up to the fifteenth |
+| One level of a crown | The next star comes 10 to 18% sooner |
+| The branches | Without one of Architecture, Efficiency, Automation, Networking, Companions or Outposts the ending comes at least half a day later. Without Intelligence the tenth star comes eight days later, without Singularity eleven |
+| The order of learning | At most 5% between the best and the worst branch to begin with |
+
+| Bought on day 11 | Ending on day | Thirty stars full on day |
+|---|---:|---:|
+| Nothing | 26.6 | 203 |
+| 1,000 Insights | 23.9 | 196 |
+| 10,000 Insights | 20.3 | 153 |
+
+**The first prices were too low.** With them the player had every new skill before the ending, reached it on day 24 and had nothing to save for. The far skills cost twice as much now.
 
 ## What players and rules say about selling such a currency
 
