@@ -35,7 +35,7 @@ An era is a group of stages, each reached at a published total of Operations. A 
 | | Edge Network | 10^65 | × 10 | **Jobs**: choose one of three, and the machine does it beside everything else |
 | | Compute Grid | 8 × 10^70 | × 10 | **Twelve hours alone** instead of eight, free with the stage |
 | | Quantum Computer | 6.6 × 10^77 | × 10 | **The first Grand Challenge**, whose reward is a Breakthrough |
-| | Neural Network | 1.4 × 10^90 | × 10 | The end of the era |
+| | Neural Network | 1.4 × 10^90 | × 10 | **Perks**: small boosts with levels, beside the skill tree. The end of the era |
 | **Awakening** | Artificial Intelligence | 3.6 × 10^105 | × 10 | **Companions**: AIs that live in the machine and always help |
 | | General Intelligence | 5.1 × 10^117 | × 10 | **Pairs**: two companions that do something together |
 | | Superintelligence | 1.1 × 10^129 | × 10 | One more job at once, by Chorus |
@@ -304,7 +304,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 ### Perks
 
-*Proposed on 1 January 2027, see the [review](perks-phase-1-review.md). Not approved and not built.*
+*Approved on 1 January 2027, see the [review](perks-phase-1-review.md).*
 
 **Perks are the small change beside the tree.** A skill is bought once, costs more and more and often changes how the game plays. A perk has levels, its first ones cost only a few Insights, and each level makes one familiar thing a little stronger. So the Insights that are left over between two skills have a use at once.
 

@@ -659,6 +659,28 @@ With numbers from the engine, the second line shows what changes for this machin
 
 The header reads “34 skills”, without a total. Six skills are closed by choices, so 90 can never be reached.
 
+### Perks
+
+For rules with [perks](../economy/economy-design.md#perks). The [drawing](../../ideas/perks.html) can be tapped. Where it differs from this text, the text counts.
+
+**Two keys at the top of Skills, Tree and Perks.** They arrive with the step that opens the first perk. Before it Skills looks as it always did. While the tree is shown, the key Perks has a number: how many perks can be paid now. The app remembers the page for each save until it is closed. The mark on the tab Skills stands for both pages.
+
+**All perks are on one page,** two in a row, in the cards of Build. Every card keeps one height in every state, so nothing jumps.
+
+| State | Below the effect |
+|---|---|
+| Can be paid | The price on the key |
+| Too expensive | The price, dim |
+| Next level not open yet | “Next level with” and the stage |
+| Perk not open yet | “Opens with” and the stage, the whole card faint |
+| Last level reached | “Max” |
+
+- **A tap on the price buys one level at once,** without a question, as in Build. The next price is there for the next tap.
+- **The effect stands as now and next,** such as “+61% › +77%”. Before the first level only the next one is shown.
+- **The level stands at the right of the name,** with the last one if there is one: “Lv 5/15”.
+- On an iPhone of 375 × 667 points the cards are flatter, so that all ten fit there too. At accessibility sizes they stand in one column and the page scrolls.
+- A perk that the app has no picture for shows the plain one of Insights and its effect in words. So a later list can add one without a new app.
+
 ### What the new skills add elsewhere
 
 | Skill | Where | What the player sees |

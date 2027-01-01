@@ -1,6 +1,6 @@
 # Perks · Phase 1 review
 
-**Status: proposed on 1 January 2027, waiting for approval.** This phase changes the [high-level design](high-level-design.md#perks) only. No requirement, rule, server or app code has changed. The [drawing](ideas/perks.html) can be tapped, and the [study](ideas/perks-study.md) has the measurements.
+**Status: approved on 1 January 2027, with the remaining phases in one go and one review at the end.** Below is the proposal as it was. One thing became simpler: perks need no new rule version, so a save keeps its format. This phase changes the [high-level design](high-level-design.md#perks) only. No requirement, rule, server or app code has changed. The [drawing](ideas/perks.html) can be tapped, and the [study](ideas/perks-study.md) has the measurements.
 
 ## The idea
 

@@ -1661,6 +1661,50 @@ Workstation took a regular player about 18 hours, and two thirds of it passed be
 - **The ending of a regular player who buys nothing comes between day 25 and day 32,** and from day 10 on a new skill is never more than two days away.
 - **The longest answer of the engine stays within its present limits,** because six new counters and the gifts add work to every evaluation.
 
+## Perks
+
+Catalog perks.1 is tree.2 with a list of perks and other amounts for the stars. It stays with rule 10 and state 10: a perk is a skill with levels that stands beside the tree, so the decision learn, its price in Insights, its effects, a rebuild and a merge work as they do for a crown. An engine from before refuses a list with perks, and the minimum build keeps such an app on older rules. The reasons are in the [high-level design](../../high-level-design.md#perks), the measurements in the [study](../../ideas/perks-study.md).
+
+### The list
+
+<!-- perk-tables -->
+| Perk | Raises | Insights | Levels | Opens with |
+|---|---|---:|---:|---|
+| Operations | operations 2,000 | 4 | | Neural Network I |
+| Cycles | cycles 1,000 | 4 | | Neural Network I |
+| Parts | production 1,000 | 5 | 10 | Neural Network I |
+| Overclock | overclock 1,000 | 5 | 10 | Neural Network I |
+| Away | away 1,000 | 5 | 15 | Neural Network I |
+| Research | projects 200 | 5 | 15 | Neural Network I |
+| Jobs | taskPay 1,000 | 5 | 15 | Neural Network I |
+| Companions | companions 1,000 | 10 | 10 | Artificial Intelligence I |
+| Outposts | climbSpeed 1,000 | 20 | 10 | Lunar Grid I |
+| Universes | laws 1,000 | 30 | 10 | Galactic Intelligence II |
+
+### Prices
+
+Level n costs the first price × 1.35^(n−1), rounded down to a whole Insight once at the end: 4, 5, 7, 9, 13, 17, 24. Crowns go on rounding to tens. That would give a price of 4 nothing to grow by.
+
+### How far a perk goes
+
+**Each stage opens two more levels.** The stages count from the one whose step opens the perk, so a perk starts with two. Levels that are not open yet are locked. From Digital Singularity V on, the ending, there is no such limit, and only the number in the table ends a perk.
+
+**Why not all levels at once.** In the trial 10,000 bought Insights then brought the ending later than 1,000, because the player put them into the last, dear levels and lacked them for strong skills. Two levels for each stage also leave every stage something to buy.
+
+### What perks do not do
+
+**Perks are not skills of the tree.** Effects that grow with the number of learned skills count the tree only, and so does the number on the page. Otherwise ten cheap first levels would be worth ten skills.
+
+**A perk is never taken back.** A rebuild names it like every other learned skill and keeps its levels and everything paid for it. A later list may open more levels, but never fewer, and never at a higher price.
+
+### How perks are measured
+
+- **The first eleven days stay the same.** Up to Neural Network every kind of player reaches every step on the same second as without perks.
+- **Each perk must help by itself.** Without it the steps up to the ending come later on average. Operations and Universes are made for what comes after and count at the third star.
+- **Perks are no trap.** Whoever always buys perks first still ends sooner than without any, and more bought Insights never end later than fewer.
+- **The 10% rule stays with the tree of today and the crowns.** A level for four Insights cannot be a tenth of an era.
+- **Stars keep their time.** Perks make a machine stronger, so the amounts from the second star on are measured again, as for [the big tree](#stars-keep-their-time).
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.

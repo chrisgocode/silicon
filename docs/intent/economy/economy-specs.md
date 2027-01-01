@@ -689,6 +689,17 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-TREE-009**: If a skill raises headStart before the first outpost is open, bothResults before any pair has a result, or youngLaws before the first universe has begun, and nothing else that could act, then the engine shall reject learning it with locked.
 - [x] **ECO-TREE-010**: When a player learns a skill of tree.1 on a machine that has just reached its step and may learn it, the engine shall change a rate, a price, an amount, a number of slots, a time or something that the machine holds within the first absence of a day after it.
 
+### Perks
+
+- [ ] **ECO-PERK-001**: If a machine has not reached the step that a perk names, then the engine shall reject learning it with locked.
+- [ ] **ECO-PERK-002**: When a player learns a perk, the engine shall do what ECO-TREE-004 (a skill with levels) and ECO-TREE-006 (a factor for each level) say of a skill with levels.
+- [ ] **ECO-PERK-003**: The engine shall take as the price of level n of a perk its cost × (its factor)^(n − 1), rounded down to a whole Insight once at the end.
+- [ ] **ECO-PERK-004**: If a perk has as many levels as its catalog gives it, then the engine shall reject learning it with maxLevel.
+- [ ] **ECO-PERK-005**: While the step that frees perks is not reached, if the next level of a perk is higher than the levels of a stage times the stages reached from that of its step on, then the engine shall reject learning it with locked.
+- [ ] **ECO-PERK-006**: The engine shall not count perks among the learned skills that an effect grows with.
+- [ ] **ECO-PERK-007**: When a rebuild names the learned perks as ECO-TREE-007 (a rebuild only swaps sides) asks, the engine shall keep their levels and everything paid for them.
+- [ ] **ECO-PERK-008**: If a state holds more levels of a perk than the catalog in force opens, then the engine shall keep them and their effect.
+
 ### Gifts
 
 - [x] **ECO-GIFT-001**: The engine shall reckon a gift of so many seconds as what the machine earns alone in that time at the moment of the gift, as ECO-TASK-003 (pay of a job) does, without the share of the length and without anything that raises the pay of jobs.
@@ -788,6 +799,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-061**: If a version 10 state is evaluated with a catalog of rule 1 to 9, or a host calls quote for a state of version 1 to 9 with a rule 10 catalog, then the engine shall return a versionMismatch fault.
 - [x] **ECO-VER-062**: The engine shall meet for rule 10 every requirement that names rule 9, except where one that names rule 10 says otherwise.
 - [ ] **ECO-VER-063**: The tree.2 catalog shall contain the goals that the economy design gives under A shorter Workstation and, for everything else except its ID, the values of tree.1.
+- [ ] **ECO-VER-064**: If a catalog of an earlier rule than 10 has perks, a skill of the tree has a highest level, or a list of perks is empty, names a step that no stage has, opens no level for a stage or has a perk without a factor above one, without a step, with a growing effect, with a highest level of 0 or with the ID of a skill, then the engine shall return a malformed fault.
+- [ ] **ECO-VER-065**: When given any published case of a catalog without perks, an engine that supports perks shall return the same bytes as the engine before it.
+- [ ] **ECO-VER-066**: The perks.1 catalog shall contain the perks that the economy design gives under Perks, the amounts of universes given there and, for everything else except its ID and its minimum build, the values of tree.2.
 - [x] **ECO-MOVE-053**: When a version 9 state is evaluated with a rule 10 catalog, the engine shall keep every field, take the steps of the list of earlier Insights as paid, pay what ECO-PAY-003 (the difference) states, and then reach the stages and steps that its Operations meet.
 - [x] **ECO-MOVE-054**: When a state of version 1 to 8 is evaluated with a rule 10 catalog, the engine shall meet ECO-MOVE-051 (moving to rule 9) with the stages of that catalog and then ECO-MOVE-053, in the same evaluation.
 - [x] **ECO-MOVE-055**: When a decision was made under rule 9 and is evaluated after the move to tree.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
@@ -885,6 +899,14 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-PACE-079**: When the balance simulator plays tree.2 up to the first step of Data Center, every player of ECO-PACE-028 (no step later than before) shall reach every step no later than with tree.1, and Server at least an hour earlier.
 - [ ] **ECO-PACE-080**: When the balance simulator plays tree.2, the regular, the light and the keen player, each starting at midnight and at 9 in the morning, and one with three visits a day of 30 minutes shall need at most 16 hours for Workstation and at most 37 for Server, and none of them shall wait longer than 12 hours between two steps of these stages.
 - [ ] **ECO-PACE-081**: When the balance simulator moves a machine of tree.1 to tree.2 at each of eight moments between Workstation and Data Center, that machine shall reach every later step up to the first of Data Center no later than without the move.
+- [ ] **ECO-PACE-082**: When the balance simulator plays perks.1 up to the first step of Neural Network, every player of ECO-PACE-028 (no step later than before) shall reach every step on the same tick as with tree.2.
+- [ ] **ECO-PACE-083**: When the balance simulator plays perks.1 and nothing is bought with money, the regular player shall reach the last step of Digital Singularity between day 17 and day 23, and the light and the keen player no later than with tree.2.
+- [ ] **ECO-PACE-084**: When the balance simulator plays perks.1 without any one perk, with its Insights unspent for it, the regular player shall reach the steps after Neural Network I later on average, or the third full star when the perk is Operations or Universes.
+- [ ] **ECO-PACE-085**: When the balance simulator plays perks.1 with a player who buys every open perk before any skill, that player shall reach the last step of Digital Singularity at least three days sooner than the regular player without perks.
+- [ ] **ECO-PACE-086**: When the balance simulator adds 1,000 or 10,000 Insights to a machine of perks.1 on day 11, that machine shall reach every later step no later than without them, and the last one no later with 10,000 than with 1,000.
+- [ ] **ECO-PACE-087**: When the balance simulator plays perks.1, from day 11 to the last step of Digital Singularity the regular player shall never wait longer than 24 hours for a new skill or a level of a perk.
+- [ ] **ECO-PACE-088**: When the balance simulator plays perks.1 through 30 stars without bought Insights, every star after the first shall take the regular player between four and nine days, and no star less than three quarters or more than four thirds of the time of the star before it.
+- [ ] **ECO-PACE-089**: When the balance simulator moves a machine of tree.2 to perks.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
 
 ## Engine selection
 
