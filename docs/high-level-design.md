@@ -79,7 +79,7 @@ All six eras are built, and their goals were measured with a scripted player. Th
 
 A stage opens upgrades and projects. A number of parts opens designs. The player always sees the next few designs and what they need, never the whole list.
 
-**The skill tree gives each machine a direction.** It opens with the second step of Adder, so that it does not arrive together with power. Its first four branches are Architecture, Efficiency, Intelligence and Automation, with five skills each. The last skill of a branch is a choice between two. From the Networks era on every branch splits after its first skill: one path has two more skills, the other leads to the choice. A regular player owns about two thirds of the tree by Supercomputer, so the order matters. **Skills are permanent, and the game never starts over for them.** No build is a trap: whichever branch or path comes first, the time to the last stage stays within a quarter of the fastest, and nearly every skill becomes affordable in the end. Only the choice at the end of a branch closes something, so each new stage, and after the last one each full [star of universes](#the-infinite-era), allows one free swap there.
+**The skill tree gives each machine a direction.** It opens with the second step of Adder, so that it does not arrive together with power. Its first four branches are Architecture, Efficiency, Intelligence and Automation, with five skills each. The last skill of a branch is a choice between two. From the Networks era on every branch splits after its first skill: one path has two more skills, the other leads to the choice. A regular player owns about two thirds of the tree by Supercomputer, so the order matters. **Skills are permanent, and the game never starts over for them.** No build is a trap: whichever branch or path comes first, the time to the last stage stays within a quarter of the fastest, and nearly every skill becomes affordable in the end. Only the choice at the end of a branch closes something, so each new stage, and after the last one each full [star of universes](#the-infinite-era), allows one free swap there. [The big tree](#the-big-tree) is the proposal for what comes after it.
 
 **Automation works only while the player is away, and only within the time that heat allows.** The machine then places orders once an hour, and starts Overclock every few hours, by the rules that the player has set. While the app is open the player decides. The number of automatic decisions in one absence is therefore small and known in advance, and every one of them appears in the return report. [Chorus](#the-awakening-era) and [universes](#the-infinite-era) are the exceptions: the next one starts by itself also while the app is open.
 
@@ -279,6 +279,26 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 **Why no universes inside universes to manage.** Each layer would pay less than the one above, so the fourth would already matter by less than 10%. The people start a universe of their own, and at the ending the player's game is one itself. Both say the same without a list.
 
 **Why no questions on the way.** A world could ask whether its people should build farms or ships. That is charming three times and a duty after thirty. The [study](ideas/universes-study.md) has the other models and what ten agents found, and the [pictures](ideas/universes.html) show the pages.
+
+### The big tree
+
+*Proposed on 1 January 2027, see the [review](big-tree-phase-1-review.md). Not built. Where this section and an earlier one differ, this one describes the proposal.*
+
+**The skill tree goes on outward, from 36 to 118 skills.** Under infinite.3 a regular player can learn no skill from day 10 to day 35 and none after day 40. Two new directions, **Companions** and **Outposts**, join the six, so that all eight directions around the processor are taken. The five older branches grow in two rings, which open with Neural Network and Orbital Computer. Companions opens with Artificial Intelligence, Outposts with Lunar Grid, and Singularity goes on beyond its present end. The further out a skill stands, the stronger and the more expensive it is. No new skill closes another one.
+
+**A crown ends each direction.** It opens with the ending, once both paths of its direction are complete. It has levels without an end, each dearer than the last, and each multiplies production. So Insights always have a use, and a crown follows the same promise as everything else: every level gives something.
+
+**Insights never end.** Later steps pay more, and each universe and each full star pays too. All of it comes from Operations and none from a clock. A machine that has already passed a step receives the difference.
+
+**A stage opens a ring, and nothing else does.** Insights buy skills and never a stage. So a player with any number of Insights still plays through the eras.
+
+**What a skill must achieve.** The 10% rule holds for the tree of today and for each level of a crown, which must bring the next star at least 10% sooner. The 74 skills in between cannot each be a tenth of an era. Each of them must bring the ending at least 3 hours closer when it is measured alone. The whole tree brings the ending of a regular player from day 44 to about day 32.
+
+**The tree becomes a map.** The player drags it, pinches it, or uses the keys for smaller, larger and the whole tree. It opens where the player left it. Small, it shows colors, lines and what can be paid for. Larger, symbols and then names appear. Symbols are drawn in whole pixels at every size. The list for large text stays.
+
+**Insights may be sold one day.** That is not part of this change and needs its own decision, because the store design forbids a production bonus and the [ranking](#the-ranking-shows-what-the-server-has-confirmed) would reward buyers. What is settled now is that every skill can be earned by play, and that there is no chance and no Insight that expires.
+
+**Alternatives.** Doublings as in other idle games were tried: the last 32 days would shrink to 4. A second currency for the outer skills would make the first one worthless. Small skills without a stage in front of them would let a purchase skip whole eras.
 
 ### The living picture
 
