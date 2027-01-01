@@ -14,6 +14,7 @@ struct WholeTree<Card: View, Goal: View>: View {
     /// The view when a finger came down, and when a second one joined it.
     @State private var held: MapView?
     @State private var pinched: MapView?
+    @State private var start: CGPoint?
     @State private var moved = false
     @State private var lastTap: (at: Date, place: CGPoint)?
     @GestureState private var touching = false
@@ -61,7 +62,7 @@ struct WholeTree<Card: View, Goal: View>: View {
         return MapCanvas(map: map, view: view, selected: selected, way: way, pop: pop.map { ($0.item, swell) })
             .frame(width: size.width, height: size.height).background(Color.closed).clipped().contentShape(Rectangle())
             .gesture(finger.simultaneously(with: fingers))
-            .onChange(of: touching) { _, _ in held = nil; pinched = nil; moved = false } // At the start too, because a pinch may report once more after the last finger has left.
+            .onChange(of: touching) { _, _ in if !touching { held = nil; pinched = nil; moved = false } } // A touch that the system ends reports nothing else.
             .focusable().focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
                 let way = switch press.key { case .leftArrow: (-1.0, 0.0); case .rightArrow: (1.0, 0.0); case .upArrow: (0.0, -1.0); default: (0.0, 1.0) }
@@ -76,8 +77,9 @@ struct WholeTree<Card: View, Goal: View>: View {
     private var finger: some Gesture {
         DragGesture(minimumDistance: 0).updating($touching) { _, on, _ in on = true }
             .onChanged { g in
+                // A new touch begins where the finger came down. It must not wait for the next picture, because a quick tap on a slow phone ends before that, and a pinch may report once more after its last finger has left.
+                if held == nil || start != g.startLocation { held = view; start = g.startLocation; pinched = nil; moved = false }
                 guard pinched == nil else { return }
-                if held == nil { held = view }
                 if hypot(g.translation.width, g.translation.height) >= 8 { moved = true }
                 if moved, let held { view = held.moved(by: g.translation.width, g.translation.height) }
             }

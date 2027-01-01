@@ -138,8 +138,10 @@ let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCatego
     }
     func says(_ id: String, _ parts: String..., file: StaticString = #filePath, line: UInt = #line) {
         show(id, file: file, line: line)
-        let control = element(id)
-        let text = control.label + " " + (control.value as? String ?? "")
+        let control = element(id), end = Date(timeIntervalSinceNow: 4), read = { control.label + " " + (control.value as? String ?? "") }
+        var text = read()
+        // What a tap changes is there once it is saved, which takes a slow machine a moment.
+        while Date() < end, !parts.allSatisfy({ text.localizedCaseInsensitiveContains($0) }) { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1)); text = read() }
         for part in parts {
             XCTAssertTrue(text.localizedCaseInsensitiveContains(part), "\(id) expected \(part) in \(text)", file: file, line: line)
         }
