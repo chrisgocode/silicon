@@ -319,19 +319,19 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-052**: While a phone of 375 by 667 points is held upright at the default text size, Skills shall show the whole board of tree.1 with the whole card of every one of its skills below it.
 ### Perks
 
-- [ ] **CLI-PERK-001**: While the open save's rules have perks and the machine has reached the step that opens the first of them, Skills shall show the two keys Tree and Perks above the page, and otherwise only the tree.
-- [ ] **CLI-PERK-002**: While the tree is shown beside perks, the key Perks shall show how many perks can be paid now, and nothing if none can.
-- [ ] **CLI-PERK-003**: The page Perks shall show every perk of the catalog in its order, two in a row, each with its picture, name, level, highest level if it has one, and its effect now and with the next level.
-- [ ] **CLI-PERK-004**: The card of a perk shall show the first of these that holds: the stage that opens the perk, that it has its last level, the stage that opens its next level, or the price of the next level, dim while it cannot be paid.
-- [ ] **CLI-PERK-005**: When a player taps the price of a perk, the app shall submit learn once at the shown price without a further question, and shall refuse the tap if that price has changed since it was shown.
-- [ ] **CLI-PERK-006**: The card of a perk shall keep its height in every state.
-- [ ] **CLI-PERK-007**: While a phone of 375 by 667 points or larger is held upright at the default text size, the page Perks shall show all ten perks of perks.1 without scrolling.
-- [ ] **CLI-PERK-008**: At accessibility text sizes the page Perks shall show the perks in one column that scrolls.
-- [ ] **CLI-PERK-009**: VoiceOver shall read each perk as one element with its name, level, effect now and next, and price or what is missing, and shall buy a level as its action.
-- [ ] **CLI-PERK-010**: The number of learned skills in the header and the board of Skills shall leave perks out.
-- [ ] **CLI-PERK-011**: While the open save is the same, Skills shall return to the page, Tree or Perks, that was shown last.
-- [ ] **CLI-PERK-012**: If the catalog has a perk that the app has no picture for, then the page shall show it with a plain picture.
-- [ ] **CLI-PERK-013**: When a stage opens perks or a new one, what the app says about that stage shall name them.
+- [x] **CLI-PERK-001**: While the open save's rules have perks and the machine has reached the step that opens the first of them, Skills shall show the two keys Tree and Perks above the page, and otherwise only the tree.
+- [x] **CLI-PERK-002**: While the tree is shown beside perks, the key Perks shall show how many perks can be paid now, and nothing if none can.
+- [x] **CLI-PERK-003**: The page Perks shall show every perk of the catalog in its order, two in a row, each with its picture, name, level, highest level if it has one, and its effect now and with the next level.
+- [x] **CLI-PERK-004**: The card of a perk shall show the first of these that holds: the stage that opens the perk, that it has its last level, the stage that opens its next level, or the price of the next level, dim while it cannot be paid.
+- [x] **CLI-PERK-005**: When a player taps the price of a perk, the app shall submit learn once at the shown price without a further question, and shall refuse the tap if that price has changed since it was shown.
+- [x] **CLI-PERK-006**: The card of a perk shall keep its height in every state.
+- [x] **CLI-PERK-007**: While a phone of 375 by 667 points or larger is held upright at the default text size, the page Perks shall show all ten perks of perks.1 without scrolling.
+- [x] **CLI-PERK-008**: At accessibility text sizes the page Perks shall show the perks in one column that scrolls.
+- [x] **CLI-PERK-009**: VoiceOver shall read each perk as one element with its name, level, effect now and next, and price or what is missing, and shall buy a level as its action.
+- [x] **CLI-PERK-010**: The number of learned skills in the header and the board of Skills shall leave perks out.
+- [x] **CLI-PERK-011**: While the open save is the same, Skills shall return to the page, Tree or Perks, that was shown last.
+- [x] **CLI-PERK-012**: If the catalog has a perk that the app has no picture for, then the page shall show it with a plain picture.
+- [x] **CLI-PERK-013**: When a stage opens perks or a new one, what the app says about that stage shall name them.
 
 ### What the new skills show elsewhere
 

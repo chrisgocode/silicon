@@ -1717,6 +1717,27 @@ Level n costs the first price × 1.35^(n−1), rounded down to a whole Insight o
 - **The 10% rule stays with the tree of today and the crowns.** A level for four Insights cannot be a tenth of an era.
 - **Stars keep their time.** Perks make a machine stronger, so the amounts from the second star on are measured again, as for [the big tree](#stars-keep-their-time).
 
+### The stars with perks
+
+The first amounts of the stars after the first, in their order:
+
+| | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 | +10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 2 × 10^367 | 1.5 × 10^385 | 2.1 × 10^400 | 6.1 × 10^415 | 4.8 × 10^428 | 2.1 × 10^440 | 3 × 10^451 | 4.5 × 10^462 | 5.3 × 10^473 | 4.2 × 10^484 |
+| 11 | 4.5 × 10^495 | 6 × 10^506 | 3.6 × 10^517 | 6.2 × 10^529 | 6 × 10^539 | 8.6 × 10^549 | 5.2 × 10^560 | 1.2 × 10^571 | 1.1 × 10^581 | 1.4 × 10^591 |
+| 21 | 2.5 × 10^601 | 6.7 × 10^611 | 1.1 × 10^622 | 1.5 × 10^632 | 1.7 × 10^642 | 9.7 × 10^651 | 5.2 × 10^661 | 8 × 10^671 | 4.8 × 10^681 | 2 × 10^691 |
+| 31 | 3.3 × 10^701 | 2.1 × 10^711 | 7.7 × 10^720 | 4.9 × 10^730 | 5.3 × 10^740 | 7.1 × 10^750 | 1.6 × 10^760 | 1.1 × 10^770 | 4.5 × 10^779 | 1.6 × 10^789 |
+| 41 | 1.1 × 10^799 | 2.6 × 10^808 | 7.5 × 10^817 | 2.3 × 10^827 | 7.8 × 10^836 | 2.5 × 10^846 | 7.8 × 10^855 | 3.2 × 10^865 | 1.1 × 10^875 | 3.9 × 10^884 |
+| 51 | 1.2 × 10^894 | 3.2 × 10^903 | 6.3 × 10^912 | 1.3 × 10^922 | 2.2 × 10^931 | 4.2 × 10^940 | 8.2 × 10^949 | 1.7 × 10^959 | 3.7 × 10^968 | 7.8 × 10^977 |
+| 61 | 1.7 × 10^987 | 3.5 × 10^996 | 7.3 × 10^1005 | 1.5 × 10^1015 | 3.2 × 10^1024 | 6.5 × 10^1033 | 1.3 × 10^1043 | 2.7 × 10^1052 | 5.4 × 10^1061 | 1.1 × 10^1071 |
+| 71 | 2.2 × 10^1080 | 4.3 × 10^1089 | 8.3 × 10^1098 | 1.6 × 10^1108 | 3.2 × 10^1117 | 6 × 10^1126 | 1.2 × 10^1136 | 2.3 × 10^1145 | 4.3 × 10^1154 | 8 × 10^1163 |
+| 81 | 1.5 × 10^1173 | 2.9 × 10^1182 | 5.3 × 10^1191 | 9.8 × 10^1200 | 1.8 × 10^1210 | 3.4 × 10^1219 | 6.1 × 10^1228 | 1.1 × 10^1238 | 2.1 × 10^1247 | 3.8 × 10^1256 |
+| 91 | 6.7 × 10^1265 | 1.2 × 10^1275 | 2.2 × 10^1284 | 3.9 × 10^1293 | 6.9 × 10^1302 | 1.2 × 10^1312 | 2.2 × 10^1321 | 3.9 × 10^1330 | 6.8 × 10^1339 | 1.2 × 10^1349 |
+
+From then on each is 1.7 × 10^9 times the one before.
+
+Stars 2 to 32 were set one after the other so that each takes about 5.9 days. Later ones keep the distance to the amounts of tree.2, which still grows a little up to the 42nd.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.

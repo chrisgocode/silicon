@@ -1,0 +1,40 @@
+# Perks · Review
+
+**Status: finished, waits for your approval.** The [idea](perks-phase-1-review.md) was approved on 1 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
+
+![From left: the key Perks above the tree, the page when it opens, after two purchases, and late in the game](images/perks.png)
+
+## What you get
+
+1. **A second page in Skills.** From Neural Network on there are two keys, Tree and Perks. A number shows how many perks you can buy now.
+2. **Ten perks with levels,** one for each part of the game. One tap buys a level. The card shows what you have and what comes next, such as +44% › +73%.
+3. **Something small to buy, almost always.** Prices start at 4 Insights and rise by about 35% for each level.
+4. **Two more levels with each stage.** A card that is not open yet names the stage that opens it. After the ending there is no such limit, and Operations and Cycles never end.
+
+| Perk | Each level | First price | Levels | Opens with |
+|---|---|---:|---:|---|
+| Operations | +20% | 4 | no end | Neural Network |
+| Cycles | +10% | 4 | no end | Neural Network |
+| Parts | +10% output | 5 | 10 | Neural Network |
+| Overclock | +10% | 5 | 10 | Neural Network |
+| Away | +10% | 5 | 15 | Neural Network |
+| Research | Every project counts 2% more | 5 | 15 | Neural Network |
+| Jobs | +10% pay | 5 | 15 | Neural Network |
+| Companions | +10% | 10 | 10 | Artificial Intelligence |
+| Outposts | Climb 10% faster | 20 | 10 | Lunar Grid |
+| Universes | Laws +10% | 30 | 10 | Galactic Intelligence II |
+
+PACE
+
+## What differs from the approved idea
+
+| What | Why |
+|---|---|
+| Universes opens with the second step of Galactic Intelligence, not the first | The first universe starts there, and before it the perk would give nothing |
+| Research needs one finished project | Without one it would give nothing. Everybody has one by then |
+
+## Your save
+
+Everything stays as it is, and the save keeps its format. Nothing is paid or taken away at the move.
+
+CHECKS

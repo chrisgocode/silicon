@@ -66,8 +66,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     var game: Game!
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
-    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices, the one with companions, the one with outposts, the one with universes or the one with the big tree.
-    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9, "infinite": 10, "infinite.3": 12, "tree": 13][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033, 10: 30_000_035, 12: 30_000_041, 13: 30_000_047][n]! }
+    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices, the one with companions, the one with outposts, the one with universes, the one with the big tree or the one with perks.
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9, "infinite": 10, "infinite.3": 12, "tree": 13, "perks": 15][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033, 10: 30_000_035, 12: 30_000_041, 13: 30_000_047, 15: 30_000_052][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
@@ -690,16 +690,17 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         if trace { print("seed", seed, "jobs", jobs, "stages", p.state.unlocks.count, "skills", p.state.skills.count) }
     }
 }
-/// The same with the rules that have companions and pairs, with those that have outposts, with those that have universes and with the big tree.
-private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree"], lateEra = lateEras.firstIndex(of: era) ?? 0
+/// The same with the rules that have companions and pairs, with those that have outposts, with those that have universes, with the big tree and with perks.
+private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "perks"], lateEra = lateEras.firstIndex(of: era) ?? 0
 @Suite(.enabled(if: server != nil && lateEra > 0), .serialized) @MainActor struct LiveAwakeningTests {
-    private static let far = lateEra > 1, last = lateEra > 2, big = lateEra > 3, old = big ? "infinite.3" : lateEras[max(lateEra, 1) - 1], new = lateEras[max(lateEra, 1)], version = 6 + max(lateEra, 1)
-    private func catalog() throws -> Data { try Catalog.bundled()[Self.big ? 12 : Self.version] }
+    private static let far = lateEra > 1, last = lateEra > 2, big = lateEra > 3, perky = lateEra > 4, old = perky ? "tree" : big ? "infinite.3" : lateEras[max(lateEra, 1) - 1], new = lateEras[max(lateEra, 1)], version = min(10, 6 + max(lateEra, 1)), past = perky ? 10 : version - 1
+    private func catalog() throws -> Data { try Catalog.bundled()[Self.perky ? 14 : Self.big ? 12 : Self.version] }
     private func history(_ owner: Handset) async throws {
         for (i, id) in ["machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2"].enumerated() where !Handset.published(id) { try await owner.publish(id, Catalog.bundled()[i + 1]) }
         try await owner.publish("networks.2", Catalog.bundled()[6])
-        for (i, name) in lateEras.enumerated().dropFirst().prefix(max(lateEra, 1) - 1) { try await owner.publish(name + ".1", Catalog.bundled()[6 + i]) }
+        for (i, name) in lateEras.enumerated().dropFirst().prefix(min(3, max(lateEra, 1) - 1)) { try await owner.publish(name + ".1", Catalog.bundled()[6 + i]) }
         if Self.big { for i in 2...3 { try await owner.publish("infinite.\(i)", Catalog.bundled()[8 + i]) } }
+        if Self.perky { for i in 1...2 { try await owner.publish("tree.\(i)", Catalog.bundled()[11 + i]) } }
     }
     // @spec CLI-UI-135, CAT-MIG-015, CAT-MIG-035
     @Test func theNewRulesReachBothPhones() async throws {
@@ -709,12 +710,12 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree"], 
         await p.play(3000); #expect(try await p.game.take(.core) == .saved); try await p.settle(); try await q.settle()
         try await p.publish(Self.new + ".1", catalog()); try await p.settle()
         // The app of before plays on and asks for the update.
-        #expect(p.state.stateVersion == Self.version - 1 && p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
+        #expect(p.state.stateVersion == Self.past && p.game.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
         await p.play(30); #expect(try await p.game.take(.memory) == .saved); try await p.settle()
         let before = p.state, rate = p.game.screen.panel.rate
         p.update(Self.new); try await p.open()
         for x in [p, q, p, q] { try await x.settle(); await x.game.refresh() }
-        #expect(p.state.stateVersion == Self.version && q.state.stateVersion == Self.version - 1 && p.game.screen.status == .synced)
+        #expect(p.state.stateVersion == Self.version && q.state.stateVersion == Self.past && p.game.screen.status == .synced)
         #expect([Item.core, .memory].allSatisfy { p.state.level($0) == before.level($0) } && p.state.steps >= before.steps && Digits.atLeast(p.game.screen.panel.rate.exact, rate.exact))
         q.update(Self.new); try await q.open(); try await q.settle()
         for x in [p, q] { await x.game.refresh() }
@@ -767,7 +768,7 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree"], 
         try #require(p.state.companions.count >= 2, "\(p.state.unlocks.last?.feature ?? "")")
         try await p.settle(); try await q.settle()
         for x in phones { x.line.loss = 15 }
-        var jobs = 0, waiting = 0, joined = 0, led = 0, chosen = 0, given = 0, ordered = 0
+        var jobs = 0, waiting = 0, joined = 0, led = 0, chosen = 0, given = 0, ordered = 0, perks = 0
         for _ in 0..<60 {
             let x = dice.pick(phones), hub = x.game.screen.hub
             // The first of these that can be led, with whoever the page would send.
@@ -786,6 +787,12 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree"], 
                     if !all.isEmpty { let skill = dice.pick(all); _ = await x.game.tap(.learn(skill.item, quoted: skill.cost)) }
                 }
                 await x.game.closeSkills(); if await x.game.tap(.order) == .saved { ordered += 1 }
+            }
+            // One perk after the other at the price on its card, as far as the stages and the Insights go.
+            if Self.perky, dice.chance(60) {
+                x.game.openSkills(); x.game.show(perks: true)
+                for _ in 0..<5 { if let perk = (x.game.screen.tree?.perks ?? []).filter({ $0.standing == .open }).min(by: { $0.price < $1.price }) { if await x.game.tap(.learn(perk.item, quoted: perk.price)) == .saved { perks += 1 } } }
+                await x.game.closeSkills()
             }
             switch dice.below(20) {
             case 0...3: await x.play(dice.pick([3, 40, 600, 3000])); await shop(x)
@@ -809,8 +816,8 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree"], 
             }
         }
         try await agree(p, q, seed)
-        #expect(p.state.stateVersion == Self.version && jobs > 0, "seed \(seed)")
-        print("seed", seed, "jobs", jobs, "waiting", waiting, "pairs", joined, "companions", p.state.companions.count, "stages", p.state.unlocks.count, "outposts", p.state.outposts.map(\.climbed), "led", led, "universes", p.state.universes.done, "chosen", chosen, "given", given, "skills", p.state.skills.count, "orders", ordered)
+        #expect(p.state.stateVersion == Self.version && jobs > 0 && (!Self.perky || perks > 0), "seed \(seed)")
+        print("seed", seed, "jobs", jobs, "waiting", waiting, "pairs", joined, "companions", p.state.companions.count, "stages", p.state.unlocks.count, "outposts", p.state.outposts.map(\.climbed), "led", led, "universes", p.state.universes.done, "chosen", chosen, "given", given, "skills", p.state.skills.count, "orders", ordered, "perks", perks)
     }
 }
 private extension String { var item: Item { Item(self) } }
