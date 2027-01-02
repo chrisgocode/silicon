@@ -8,15 +8,9 @@ Status: World in Mind was chosen on 1 January 2027 and is the app's icon.
 - **One large subject.** The icon has to be recognizable at 29 to 60 points.
 - **Apple draws the glass.** The [guidelines](https://developer.apple.com/design/human-interface-guidelines/app-icons) ask for simple, filled, layered shapes, full-bleed and opaque, without text, own corners, gloss or shadows. The system adds dark, clear and tinted versions.
 
-## Finalists
+## The design
 
-| Design | Idea | Weakness |
-|---|---|---|
-| [World in Mind](app-icon/world-in-mind.svg), chosen | The machine carries a living world in its head | Can suggest a snow globe |
-| [First Light](app-icon/first-light.svg) | The machine looks up at the first world it made | Two subjects. The world is small at 29 points |
-| [World Within](app-icon/world-within.svg) | A machine whose screen holds a world with a machine | Nearest to an old computer. Least readable when small |
-
-The other designs are in [explored](app-icon/explored/). All are pixel art on a grid of 32 × 32 with separate `bg`, `mid` and `front` layers.
+**World in Mind:** the machine carries a living world in its head. It is pixel art on a grid of 32 × 32. One silhouette says computer, world and character, and it stays readable at small sizes. Its weakness is that it can suggest a snow globe.
 
 ## How the icon is built
 
