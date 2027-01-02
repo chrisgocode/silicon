@@ -4,6 +4,7 @@ import { URL, fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import type { Event, State } from '../src/index'
 import * as A from './awakening-support'
+import * as Y from './daily-support'
 import * as D from './designs-support'
 import * as E from './expansion-support'
 import * as I from './infinite-support'
@@ -404,7 +405,35 @@ collect('perks-1', put => {
   quote('a perk that is not open', large('neuralNetwork.1', 24), 'perkUniverses')
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1', 'tree-1', 'perks-1'])('pinned corpus %s', name => {
+collect('daily-1', put => {
+  const { boost, gone, wait } = N, { DAY, at, begin, edited, fresh, goal, left, list, open, rules, swap } = Y
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = list) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `e${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), rich = (zeros: number, changes: Parameters<typeof at>[2] = {}) => ({ cycles: n('5', zeros * 3), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros), ...changes })
+  const five = [E.post('orbit', 'dynamo', 30, 90), E.post('moon', 'echo', 25, 4)], mates = { companions: [{ item: 'dynamo', lessons: 0 }, { item: 'echo', lessons: 4000 }], outposts: five }, turning = (s: ReturnType<typeof at>, seconds: number, week = false) => ({ ...s, daily: { ...s.daily!, shift: left(s, seconds, week) } })
+  history('new machine', [])
+  for (const [step, zeros] of [['computer.1', 3], ['computeGrid.3', 15], ['neuralNetwork.1', 24], ['generalIntelligence.2', 40], ['lunarGrid.4', 70], ['digitalSingularity.5', 125]] as const) {
+    const posts = zeros > 60 ? mates : {}
+    history(`Daily starts at ${step} and a week begins`, [begin(4000), wait(60), boost(), gone(5000), gone(4000)], fresh(step, rich(zeros, posts)))
+  }
+  history('it cannot start before its step', [begin(5)], fresh('processor.1')); history('it cannot start twice', [begin(5), begin(6)], fresh('computer.1')); history('too far away', [begin(604_801)], fresh('computer.1'))
+  const first = rules.kinds.slice(0, 5), few = rich(3, { cycles: n('5', 20), cores: '40' }), price = (item: string, levels: number) => N.buying(at('computer.1', {}, few), item, levels, list).price
+  history('parts finish a goal', [N.take('core', 100, price('core', 100)), open(1), wait(5)], at('computer.1', { goals: first.map(k => goal(k.item, 100)) }, few))
+  const close = String(BigInt(T.rung('digitalSingularity.5').operations) - 1n), busy = [{ startId: 'j', feature: 'parallelism', level: 1, dueTick: T.still('digitalSingularity.4').tick + 500, paid: '5', bonusBps: 1 }]
+  for (const k of rules.kinds) history(`${k.name} in a few hours`, [boost(), wait(200), gone(4000), boost(), gone(5000), wait(30)], at('digitalSingularity.4', { goals: [goal(k.item, k.item === 'spend' ? 10n ** 300n : k.item === 'operations' ? 10n ** 100n : k.item === 'overclocks' ? 2 : 1)], next: 3 }, rich(120, { operations: close, jobs: busy, ...mates, skills: T.knows('dense', 'orders'), orders: { parts: true, upgrades: true, designs: true, reserveBps: 0 }, tasks: { ...T.at('digitalSingularity.4').tasks, auto: true } })))
+  for (const p of rules.prizes.filter(p => [1, 15, 20, 30].includes(p.at))) history(`the prize of ${p.at} goals`, [boost(), wait(3), open(p.at), wait(5)], at('neuralNetwork.3', { done: p.at - 1, goals: [goal('overclocks', 5, 4)] }, rich(24)))
+  const waiting = { done: 26, prizes: [{ at: 1, cycles: n('7', 20) }, { at: 20, insights: 12 }, { at: 25, insights: 24 }], goals: [goal('operations', 10n ** 60n), goal('parts', 100, 99)] }
+  history('a day turns', [gone(900), wait(5)], turning(at('neuralNetwork.3', waiting, rich(24)), 500)); history('a week turns and pays what waits', [gone(900), wait(5)], turning(at('neuralNetwork.3', waiting, rich(24)), 500, true))
+  history('two days away', [gone(2 * DAY)], turning(at('computer.1', { done: 3, prizes: [{ at: 1, cycles: '9000' }], goals: [goal('parts', 100, 99)] }, rich(3)), 500, true))
+  history('swaps', [swap('parts'), swap('operations'), swap('overclocks')], at('computer.1', { goals: [goal('parts', 100, 30), goal('operations', 5000), goal('spend', 9)], next: 1 }, rich(3)))
+  for (const [name, item] of [['a finished goal', 'steps'], ['a kind that is not there', 'climbs']] as const) history(`no swap of ${name}`, [swap(item)], at('computer.1', { done: 1, goals: [goal('steps', 1, 1), goal('parts', 9)] }, rich(3)))
+  history('a prize that does not wait', [open(5)], at('computer.1', { done: 4 })); history('a prize too many', [wait(1)], at('computer.1', { done: 4, prizes: [{ at: 5, cycles: '5' }] }))
+  history('entering from perks.2', [wait(1), begin(9), wait(20)], T.at('neuralNetwork.3', rich(24))); history('a later list asks for less', [wait(1), gone(DAY)], turning(at('computer.1', { goals: [goal('parts', 100, 60)] }, rich(3)), 600), edited(c => { c.catalogId = 'daily.2'; c.daily!.kinds[0]!.amounts[0]!.count = 50 }))
+  const quote = (name: string, state: ReturnType<typeof at>, action: object) => put(`quote: ${name}`, 'quote', { catalog: list, state, action })
+  quote('start', fresh('computer.1'), { kind: 'startDaily', number: 5 }); quote('start again', at('computer.1'), { kind: 'startDaily', number: 5 }); quote('swap', at('computer.1', { goals: [goal('parts', 9)] }), { kind: 'swapGoal', item: 'parts' }); quote('no swap', at('computer.1'), { kind: 'swapGoal', item: 'parts' })
+  for (const at1 of [1, 20, 5]) quote(`the prize of ${at1}`, at('neuralNetwork.3', waiting), { kind: 'openPrize', number: at1 })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1', 'tree-1', 'perks-1', 'daily-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {
