@@ -145,8 +145,8 @@ struct HubRoom: View {
                 .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, 4) } }.contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(t.spoken).accessibilityIdentifier("hub.tile." + t.system.rawValue)
     }
-    /// The season wears its material.
-    private func color(_ t: HubTile) -> Color { t.system == .season ? Material.light(t.material) : t.system.color }
+    /// The season wears its own colors.
+    private func color(_ t: HubTile) -> Color { t.look?.text ?? t.system.color }
     // @spec CLI-RANK-001
     private var places: some View { places(short: false) }
     private func places(short: Bool) -> some View {

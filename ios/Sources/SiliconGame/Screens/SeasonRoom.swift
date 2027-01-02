@@ -1,9 +1,9 @@
 #if os(iOS)
 import SwiftUI
 
-extension Material {
-    static func color(_ item: String) -> Color { Color(hex: UInt32(hue(item).main)) }
-    static func light(_ item: String) -> Color { Color(hex: UInt32(hue(item).light)) }
+extension SeasonLook {
+    var hue: Color { Color(hex: UInt32(main)) }
+    var text: Color { Color(hex: UInt32(light)) }
 }
 /// The keys at the top of Daily and Season that lead from one to the other.
 // @spec CLI-PASS-003, CLI-PASS-004
@@ -13,7 +13,7 @@ struct SeasonKeys: View {
     var body: some View {
         HStack(spacing: 2) {
             key(.daily, hub.daily.prizes.filter { $0.standing == .waits }.count, .sea)
-            key(.season, hub.season.waiting.count, Material.color(hub.season.material))
+            key(.season, hub.season.waiting.count, hub.season.look.hue)
         }.frame(maxWidth: 190)
     }
     private func key(_ to: HubSystem, _ waiting: Int, _ hue: Color) -> some View {
@@ -33,8 +33,8 @@ struct SeasonRoom: View {
     /// How often each row was collected, for its sparks.
     @State private var opened: [Int: Int] = [:]
     private var large: Bool { size.isAccessibilitySize }
-    private var hue: Color { Material.color(page.material) }
-    private var light: Color { Material.light(page.material) }
+    private var hue: Color { page.look.hue }
+    private var light: Color { page.look.text }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -119,7 +119,7 @@ struct Medals: View {
     let all: [SeasonMedal]
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 8)], alignment: .leading, spacing: 8) {
-            ForEach(all, id: \.number) { m in Sprite("medal", 48, tint: Material.light(m.material)).accessibilityElement().accessibilityLabel(m.spoken).accessibilityIdentifier("medal.\(m.number)") }
+            ForEach(all, id: \.number) { m in Sprite("medal", 48, tint: m.look.text).accessibilityElement().accessibilityLabel(m.spoken).accessibilityIdentifier("medal.\(m.number)") }
         }.card().accessibilityElement(children: .contain).accessibilityIdentifier("profile.medals")
     }
 }

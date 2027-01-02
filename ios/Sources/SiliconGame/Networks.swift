@@ -81,11 +81,16 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
         public var from: String, goals: Int, pays: Int, kinds: [Kind], prizes: [Prize]
     }
     public var daily: Daily?
-    /// The levels of a season, from rule 12 on. `pays` is in seconds of income, and `extra` the goals for each reward after the last level.
+    /// The seasons in the order in which a player meets them, from rule 12 on. Everything that their page shows comes from here.
     public struct Pass: Codable, Sendable, Equatable {
-        public struct Levels: Codable, Sendable, Equatable { public var count: Int, goals: Int }
-        public struct Material: Codable, Sendable, Equatable { public var item: String, name: String }
-        public var weeks: Int, levels: [Levels], pays: Int, every: Int, steps: Int, extra: Int, materials: [Material]
+        /// So many seconds of income, so many times the Insights of a step, or the medal.
+        public struct Reward: Codable, Sendable, Equatable { public var seconds: Int?, steps: Int?, medal: Bool? }
+        public struct Level: Codable, Sendable, Equatable { public var goals: Int, free: Reward }
+        /// The length and the levels that several seasons can share. `extra` comes again and again after the last level.
+        public struct Track: Codable, Sendable, Equatable { public var item: String, weeks: Int, levels: [Level], extra: Level }
+        /// The colors are six hexadecimal digits: one for surfaces and a lighter one for text.
+        public struct Season: Codable, Sendable, Equatable { public var item: String, name: String, color: String, light: String, track: String }
+        public var seasons: [Season], tracks: [Track]
     }
     public var pass: Pass?
     /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
@@ -155,8 +160,10 @@ extension MachineState {
         public var daily: Daily?
         /// The season that runs and the medals of those before, from version 12 on. `weeks` is there once Daily has started and counts the Mondays until the season ends.
         public struct Pass: Codable, Sendable, Equatable {
-            public var goals = 0, medals: [Int] = [], number = 1, rewards: [Daily.Prize] = [], weeks: Int?
-            public init() {}
+            public struct Medal: Codable, Sendable, Equatable { public var item: String, number: Int; public init(item: String, number: Int) { self.item = item; self.number = number } }
+            /// `played` names the other seasons that this player had, the one longest ago first.
+            public var item: String, goals = 0, medals: [Medal] = [], number = 1, played: [String] = [], rewards: [Daily.Prize] = [], weeks: Int?
+            public init(_ item: String) { self.item = item }
         }
         public var pass: Pass?
         public init() {}

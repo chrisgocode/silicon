@@ -83,8 +83,12 @@ struct Rules: Sendable {
             /// What a goal of today pays and what every prize of the week is worth, in thousandths. From rule 11 on.
             struct Daily: Decodable, Equatable { var pays: String, prizes: [MachineState.Networks.Daily.Prize] }
             var daily: Daily?
-            /// What the two kinds of rewards of a season would pay now. Cycles are in thousandths. From rule 12 on.
-            struct Pass: Decodable, Equatable { var cycles: String, insights: Int }
+            /// What each kind of reward of the present season would pay now. Cycles are in thousandths. From rule 12 on.
+            struct Pass: Decodable, Equatable {
+                struct Pay: Decodable, Equatable { var seconds: Int?, steps: Int?, cycles: String?, insights: Int? }
+                var pays: [Pay]
+                func now(_ r: NetworksCatalog.Pass.Reward) -> Pay? { pays.first { $0.seconds == r.seconds && $0.steps == r.steps } }
+            }
             var pass: Pass?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }

@@ -408,6 +408,41 @@ import XCTest
     }
 }
 
+// `hub.daily` stands on level 22 of its first season with the rewards of 20, 21 and 22 waiting. `hub.daily.late` is past the last level of its second.
+@MainActor final class SeasonJourneyTests: XCTestCase {
+    private let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    /// Kept with the results, so the pages can be looked at without a Mac.
+    private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+    // @spec CLI-PASS-001, CLI-PASS-003, CLI-PASS-004, CLI-PASS-005, CLI-PASS-006, CLI-PASS-007, CLI-PASS-010, CLI-HUB-012
+    func testTheSeasonOpensAtWhatWaits() {
+        let app = scenario("hub.daily"); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); app.says("hub.tile.season", "a reward is ready", "Copper, level 22 of 50"); picture("hub")
+        app.go("hub.tile.daily"); XCTAssertEqual(app.element("page.season").value as? String, "3 to collect"); picture("daily with keys"); app.go("page.season"); app.says("season.head", "Copper season", "Level 22 of 50", "2 goals to level 23"); picture("season")
+        for id in ["season.head", "season.20", "season.21", "season.22", "season.23", "page.daily", "page.season"] { assertWhole(id, in: app) }
+        app.says("season.20", "Insights, ready"); app.says("season.21", "Cycles, ready"); XCTAssertLessThan(app.element("season.20").frame.maxY, app.element("season.21").frame.minY + 1); XCTAssertEqual(app.element("season.20").frame.minX, app.element("season.21").frame.minX, accuracy: 1)
+        XCTAssertEqual(app.element("page.daily").value as? String, "1 to collect"); app.go("page.daily"); app.show("goal.parts"); app.go("hub.back"); app.show("hub.tile.season")
+    }
+    // @spec CLI-PASS-008, CLI-PASS-010
+    func testOneTapCollectsAllAndMovesNothing() {
+        let app = scenario("hub.daily"); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); app.go("hub.tile.season"); app.says("season.21", "ready"); let rows = ["season.head", "season.20", "season.21", "season.22", "season.23"], were = rows.map { app.element($0).frame }
+        app.go("season.21"); app.says("season.20", "taken"); app.says("season.22", "taken"); picture("collected"); for (id, old) in zip(rows, were) { XCTAssertEqual(app.element(id).frame.minY, old.minY, accuracy: 1, id); XCTAssertEqual(app.element(id).frame.height, old.height, accuracy: 1, id) }
+        app.go("hub.back"); _ = bring("hub.tile.season", in: app); XCTAssertFalse(app.element("hub.tile.season").label.contains("ready"))
+    }
+    // @spec CLI-PASS-006, CLI-PASS-009, CLI-PASS-013
+    func testMedalsAndTheRewardsAfterTheLastLevel() {
+        let app = scenario("hub.daily.late"); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); app.says("hub.tile.season", "Cobalt, level 50 of 50"); app.go("hub.tile.season"); app.says("season.head", "1 goal to more Cycles"); app.says("season.49", "ready"); picture("late")
+        _ = bring("season.52", in: app); app.says("season.50", "Cobalt medal, taken"); app.says("season.51", "Reward after level 50", "ready"); picture("late end")
+        app.go("hub.back", "tab.profile"); _ = bring("medal.2", in: app); app.says("medal.1", "Copper medal, season 1"); app.says("medal.2", "Cobalt medal, season 2"); picture("medals")
+    }
+    // @spec CLI-PASS-002, CLI-PASS-003
+    func testTheSeasonIsGrayBeforeDaily() {
+        let app = scenario("hub.plan"); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); app.says("hub.tile.season", "Opens with Computer"); picture("closed"); app.go("hub.tile.season"); app.show("hub.closed"); app.absent("page.season")
+    }
+    // @spec CLI-PASS-014, CLI-HUB-012
+    func testLargestTextScrolls() {
+        let app = scenario("hub.daily", largest); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); picture("hub large"); app.go("hub.tile.season"); app.says("season.head", "Level 22 of 50"); picture("season large"); _ = bring("season.25", in: app); picture("season large further")
+    }
+}
+
 // `hub.ranking` is `hub.jobs` with a server that answers only about the ranking. The player is in place 1,204 of 9,870.
 @MainActor final class RankingJourneyTests: XCTestCase {
     /// Kept with the results, so the pages can be looked at without a Mac.

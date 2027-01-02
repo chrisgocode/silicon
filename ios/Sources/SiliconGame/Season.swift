@@ -1,6 +1,7 @@
 import Foundation
 
-// The levels of a season, which the goals of Daily fill. The engine counts and pays. This file finds the words and the color of the material.
+// The levels of a season, which the goals of Daily fill. The engine counts and pays, and the list says everything that makes one season different from another.
+// Nothing here or on the page names a season, a level or a reward of its own, so a new season needs no new app.
 
 /// One level on the page of the season, or a reward after the last one.
 public struct SeasonLevel: Sendable, Equatable {
@@ -10,15 +11,16 @@ public struct SeasonLevel: Sendable, Equatable {
     public var at: Int, reward: Reward, text: String, standing: Standing, spoken: String
 }
 /// A season whose last level was reached.
-public struct SeasonMedal: Sendable, Equatable { public var number: Int, material: String, name: String; public var spoken: String { "\(name) medal, season \(number)" } }
+public struct SeasonMedal: Sendable, Equatable { public var number: Int, name: String, look: SeasonLook; public var spoken: String { "\(name) medal, season \(number)" } }
 public struct SeasonPage: Sendable, Equatable {
     public var closed: String? = nil
-    /// The material by its ID and by its name.
-    public var material = "", name = ""
+    public var name = "", look = SeasonLook.plain
     /// The level reached, and how many goals of the next one, or of the next reward after the last level, are finished.
     public var level = 0, last = 0, have = 0, need = 1
     /// Seconds until the season ends.
     public var left = 0
+    /// What comes again and again after the last level.
+    public var beyond = SeasonLevel.Reward.cycles
     public var rows: [SeasonLevel] = [], medals: [SeasonMedal] = []
     public var share: Double { last == 0 ? 0 : Double(level) / Double(last) }
     public var full: Bool { level == last }
@@ -26,47 +28,51 @@ public struct SeasonPage: Sendable, Equatable {
     /// The row with which the list opens.
     // @spec CLI-PASS-010
     public var opens: Int { waiting.first?.at ?? (full ? rows.last?.at ?? last : max(1, level)) }
-    public var next: String { let more = need - have; return "\(more) \(more == 1 ? "goal" : "goals") to \(full ? "more Cycles" : "level \(level + 1)")" }
+    public var next: String { let more = need - have; return "\(more) \(more == 1 ? "goal" : "goals") to \(full ? beyond == .insights ? "more Insights" : "more Cycles" : "level \(level + 1)")" }
     /// “14 days left”, and hours on the last day.
     public var days: String { left >= 86_400 ? "\(left / 86_400) \(left < 172_800 ? "day" : "days") left" : span(left) + " left" }
     var daysSpoken: String { left >= 86_400 ? days : Words.span(left) + " left" }
     public var spoken: String { "\(name) season. Level \(level) of \(last). \(next). \(daysSpoken)." }
 }
-/// The colors of a material: one for surfaces and a lighter one for text.
-public enum Material {
-    static let hues: [String: (main: Int, light: Int)] = [
-        "copper": (0xe58a54, 0xffc59a), "cobalt": (0x5b94ff, 0xb9d8ff), "jade": (0x45c48c, 0xa8f0cf), "gold": (0xf2b632, 0xffe08a), "ruby": (0xf2607f, 0xffb8c6), "amethyst": (0xb37bff, 0xdcc4ff),
-        "amber": (0xff9a2e, 0xffd092), "silver": (0xaebbd0, 0xeaf0f8), "emerald": (0x3ccf6e, 0xaef2c2), "coral": (0xff8270, 0xffc6bc), "opal": (0x86ddd6, 0xd9f9f4), "titanium": (0x9a9fb8, 0xd5d8ea)
-    ]
+/// The colors of a season: one for surfaces and a lighter one for text.
+public struct SeasonLook: Sendable, Equatable {
+    public var main: Int, light: Int
+    /// The colors of Insights, for a list without seasons.
+    public static let plain = SeasonLook(main: 0xc097ff, light: 0xe0ccff)
     // @spec CLI-PASS-015
-    static func hue(_ item: String) -> (main: Int, light: Int) { hues[item] ?? (0xc097ff, 0xe0ccff) }
+    static func of(_ s: NetworksCatalog.Pass.Season) -> SeasonLook { .init(main: Int(s.color, radix: 16) ?? plain.main, light: Int(s.light, radix: 16) ?? plain.light) }
 }
 extension NetworksCatalog.Pass {
-    /// The goals that are finished when a level is complete, for each level.
-    var ends: [Int] { var sum = 0; return levels.flatMap { Array(repeating: $0.goals, count: $0.count) }.map { sum += $0; return sum } }
-    func level(_ goals: Int) -> Int { ends.prefix { $0 <= goals }.count }
-    func material(_ number: Int) -> Material { materials[(number - 1) % materials.count] }
-    func name(_ item: String) -> String { materials.first { $0.item == item }?.name ?? Words.name(item) }
+    func season(_ item: String) -> Season? { seasons.first { $0.item == item } }
+    func track(_ item: String) -> Track? { season(item).flatMap { s in tracks.first { $0.item == s.track } } }
 }
+extension NetworksCatalog.Pass.Track {
+    /// The goals that are finished when a level is complete, for each level.
+    var ends: [Int] { var sum = 0; return levels.map { sum += $0.goals; return sum } }
+    /// What a level pays, or a reward after the last one.
+    func reward(_ at: Int) -> NetworksCatalog.Pass.Reward { at <= levels.count ? levels[at - 1].free : extra.free }
+}
+extension NetworksCatalog.Pass.Reward { var kind: SeasonLevel.Reward { medal == true ? .medal : steps != nil ? .insights : .cycles } }
 extension Desk {
     // @spec CLI-PASS-002, CLI-PASS-005, CLI-PASS-006, CLI-PASS-007, CLI-PASS-009, CLI-PASS-013, CLI-PASS-014
     func season() -> SeasonPage {
         var page = SeasonPage()
-        guard let rules = c.pass, let p = n.pass else { return page }
-        page.medals = p.medals.map { let m = rules.material($0); return SeasonMedal(number: $0, material: m.item, name: m.name) }
-        let ends = rules.ends, m = rules.material(p.number), last = ends.count
-        (page.material, page.name, page.last) = (m.item, m.name, last)
+        guard let rules = c.pass, let p = n.pass, let season = rules.season(p.item), let track = rules.track(p.item) else { return page }
+        page.medals = p.medals.compactMap { m in rules.season(m.item).map { SeasonMedal(number: m.number, name: $0.name, look: .of($0)) } }
+        let ends = track.ends, last = ends.count
+        (page.name, page.look, page.last, page.beyond) = (season.name, .of(season), last, track.extra.free.kind)
         guard let weeks = p.weeks, let shift = n.daily?.shift, let worth = value else { page.closed = "Every goal of Daily fills a level of the season, and levels bring rewards."; return page }
         let week = 604_800; page.left = weeks * week - (s.tick + shift) % week
         // A season that began in the middle of a week counts the end of that week as well.
-        page.level = rules.level(p.goals); let before = page.level == 0 ? 0 : ends[page.level - 1]
-        let after = p.goals - ends[last - 1], extras = max(0, after / rules.extra)
-        (page.have, page.need) = page.full ? (after % rules.extra, rules.extra) : (p.goals - before, ends[page.level] - before)
+        page.level = ends.prefix { $0 <= p.goals }.count; let before = page.level == 0 ? 0 : ends[page.level - 1]
+        let after = p.goals - ends[last - 1], extras = max(0, after / track.extra.goals)
+        (page.have, page.need) = page.full ? (after % track.extra.goals, track.extra.goals) : (p.goals - before, ends[page.level] - before)
         let row = { (at: Int) in
-            let waits = p.rewards.first { $0.at == at }, gems = waits.map { $0.insights != nil } ?? (at < last && at % rules.every == 0), reward: SeasonLevel.Reward = at == last ? .medal : gems ? .insights : .cycles
+            let waits = p.rewards.first { $0.at == at }, rule = track.reward(at), now = worth.now(rule)
+            let reward = waits.map { $0.insights == nil ? .cycles : .insights } ?? rule.kind, gems = reward == .insights
             let standing: SeasonLevel.Standing = waits != nil ? .waits : at <= (at > last ? last + extras : page.level) ? .taken : .ahead
-            let text = standing == .taken || at == last ? "" : gems ? Words.grouped(String(waits?.insights ?? worth.insights)) : Amount(milli: waits?.cycles ?? worth.cycles).short
-            let what = at == last ? "\(m.name) medal" : text.isEmpty ? gems ? "Insights" : "Cycles" : "\(text) \(!gems ? "Cycles" : text == "1" ? "Insight" : "Insights")"
+            let text = standing == .taken || reward == .medal ? "" : gems ? Words.grouped(String(waits?.insights ?? now?.insights ?? 0)) : Amount(milli: waits?.cycles ?? now?.cycles ?? "0").short
+            let what = reward == .medal ? "\(season.name) medal" : text.isEmpty ? gems ? "Insights" : "Cycles" : "\(text) \(!gems ? "Cycles" : text == "1" ? "Insight" : "Insights")"
             return SeasonLevel(at: at, reward: reward, text: text, standing: standing, spoken: (at > last ? "Reward after level \(last). " : "Level \(at). ") + what + (standing == .taken ? ", taken." : standing == .waits ? ", ready." : "."))
         }
         // What was collected after the last level is gone. The next one always stands at the end.
@@ -78,7 +84,7 @@ extension Desk {
         if page.closed != nil, let rules = c.daily { return closed(.season, rules.opener(Growth(c), s)) }
         let line = "\(page.name), level \(page.level)", ready = !page.waiting.isEmpty
         var tile = HubTile(system: .season, name: "Season", line: line, share: page.share, ready: ready, spoken: "Season\(ready ? ", a reward is ready" : ""). \(line) of \(page.last). \(page.daysSpoken).")
-        tile.more = page.days; tile.material = page.material
+        tile.more = page.days; tile.look = page.look
         return tile
     }
 }
@@ -96,7 +102,7 @@ struct Seasonal: Sendable, Equatable {
     // @spec CLI-PASS-011, CLI-PASS-012
     var reached: String? { level.map { "Season level \($0)" } }
     var week: String? { rewards == 0 ? nil : "Season rewards · " + Words.rewards(paid, insights) }
-    func ended(_ c: NetworksCatalog?) -> String? { over.map { "\(c?.pass?.name($0.item) ?? Words.name($0.item)) season over · Level \($0.level)" } }
+    func ended(_ c: NetworksCatalog?) -> String? { over.map { "\(c?.pass?.season($0.item)?.name ?? Words.name($0.item)) season over · Level \($0.level)" } }
 }
 extension Words {
     /// Cycles in thousandths and Insights, as far as there are any.

@@ -229,7 +229,7 @@ extension Game {
             }
             if c.ruleVersion > 9 { n.paidInsights = .init(steps: rungs.prefix(count).reduce(0) { $0 + $1.insights }, universes: 0) }
             if c.daily != nil { n.daily = .init() }
-            if c.pass != nil { n.pass = .init() }
+            if let first = c.pass?.seasons.first { n.pass = .init(first.item) }
             s.networks = n
             if c.universes != nil { try! Self.seedUniverses(&s, c, name, book) }
             if name == "hub.ending" { s.operations = Digits.subtract(rungs.last!.operations, "1") }
@@ -255,7 +255,7 @@ extension Game {
 
     /// Two goals of today are finished, and the last prize that they brought waits. New ones come in nineteen hours.
     private nonisolated static func seedDaily(_ s: inout MachineState, late: Bool, _ book: Rules) throws {
-        let rates = try book.present(s).output.rates, made = { (rate: String, seconds: Int) in Digits.times(rate, seconds) }
+        let now = try book.present(s), rates = now.output.rates, made = { (rate: String, seconds: Int) in Digits.times(rate, seconds) }
         var d = MachineState.Networks.Daily(); d.shift = (late ? 5 : 2) * 86_400 + 18_000
         func goal(_ item: String, _ need: Int, _ done: Int) -> MachineState.Networks.Daily.Goal { .init(item: item, need: "\(need)000", done: done == 0 ? "0" : "\(done)000") }
         let spend = MachineState.Networks.Daily.Goal(item: "spend", need: made(rates.cyclesMilli, 14_400), done: made(rates.cyclesMilli, 6300)), operations = MachineState.Networks.Daily.Goal(item: "operations", need: made(rates.operationsMilli, 14_400), done: made(rates.operationsMilli, 3600))
@@ -264,9 +264,10 @@ extension Game {
         d.prizes = late ? [.init(at: 20, insights: 100), .init(at: 25, insights: 200)] : [.init(at: 10, cycles: made(rates.cyclesMilli, 10_800))]
         s.networks!.daily = d
         // The same goals have brought the first season to level 22, with three rewards waiting, or past the last level of the second.
-        if let pass = book.catalog.networks?.pass, let worth = try book.present(s).extra?.pass {
-            var p = MachineState.Networks.Pass(); (p.number, p.goals, p.weeks, p.medals) = late ? (2, 145, 2, [1, 2]) : (1, 57, 4, [])
-            p.rewards = (late ? [49, 51] : [20, 21, 22]).map { $0 % pass.every == 0 ? .init(at: $0, insights: worth.insights) : .init(at: $0, cycles: worth.cycles) }
+        if let pass = book.catalog.networks?.pass, let worth = now.extra?.pass {
+            let met = pass.seasons.prefix(late ? 2 : 1).map(\.item); var p = MachineState.Networks.Pass(met.last!); (p.number, p.goals, p.weeks) = late ? (2, 145, 2) : (1, 57, 4)
+            if late { p.medals = met.enumerated().map { .init(item: $1, number: $0 + 1) }; p.played = [met[0]] }
+            p.rewards = (late ? [49, 51] : [20, 21, 22]).map { let pay = worth.now(pass.track(p.item)!.reward($0)); return .init(at: $0, cycles: pay?.cycles, insights: pay?.insights) }
             s.networks!.pass = p
         }
     }

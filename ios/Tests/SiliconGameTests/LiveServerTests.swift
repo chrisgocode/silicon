@@ -66,8 +66,8 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
     var game: Game!
     /// What the installed app ships. An update replaces both.
     var ships: [Data] = [try! canonical(foundation)], build = 1
-    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices, the one with companions, the one with outposts, the one with universes, the one with the big tree, the one with perks or the one with Daily.
-    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9, "infinite": 10, "infinite.3": 12, "tree": 13, "perks": 15, "perks.2": 16, "daily": 17][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033, 10: 30_000_035, 12: 30_000_041, 13: 30_000_047, 15: 30_000_052, 16: 30_000_053, 17: 30_000_057][n]! }
+    /// Installs the app that came with the Machines rules, the one with designs, the one with skills, the one with gentler prices, the one with the Hub, the one with fixed prices, the one with companions, the one with outposts, the one with universes, the one with the big tree, the one with perks, the one with Daily or the one with seasons.
+    func update(_ to: String = "machines") { let n = ["machines": 2, "designs": 3, "skills": 4, "gentle": 5, "networks": 6, "fixed": 7, "awakening": 8, "expansion": 9, "infinite": 10, "infinite.3": 12, "tree": 13, "perks": 15, "perks.2": 16, "daily": 17, "season": 18][to]!; ships = Array(try! Catalog.bundled().prefix(n)); build = [2: 20_261_223, 3: 20_261_224, 4: 30_000_007, 5: 30_000_020, 6: 30_000_024, 7: 30_000_026, 8: 30_000_031, 9: 30_000_033, 10: 30_000_035, 12: 30_000_041, 13: 30_000_047, 15: 30_000_052, 16: 30_000_053, 17: 30_000_057, 18: 30_000_060][n]! }
     init(_ name: String, person: String = "person-\(UUID().uuidString)", clock: TestClock = TestClock()) { self.name = name; self.person = person; self.clock = clock; line = Line(clock) }
     /// Opening it again without closing it first is a crash.
     @discardableResult func open() async throws -> Game {
@@ -690,11 +690,11 @@ private struct LiveApple: AppleAuthorizer { let line: Line, person: String
         if trace { print("seed", seed, "jobs", jobs, "stages", p.state.unlocks.count, "skills", p.state.skills.count) }
     }
 }
-/// The same with the rules that have companions and pairs, with those that have outposts, with those that have universes, with the big tree, with perks and with Daily.
-private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "perks", "daily"], lateEra = lateEras.firstIndex(of: era) ?? 0
+/// The same with the rules that have companions and pairs, with those that have outposts, with those that have universes, with the big tree, with perks, with Daily and with seasons.
+private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "perks", "daily", "season"], lateEra = lateEras.firstIndex(of: era) ?? 0
 @Suite(.enabled(if: server != nil && lateEra > 0), .serialized) @MainActor struct LiveAwakeningTests {
-    private static let far = lateEra > 1, last = lateEra > 2, big = lateEra > 3, perky = lateEra > 4, daily = lateEra > 5, old = daily ? "perks.2" : perky ? "tree" : big ? "infinite.3" : lateEras[max(lateEra, 1) - 1], new = lateEras[max(lateEra, 1)], version = daily ? 11 : min(10, 6 + max(lateEra, 1)), past = perky ? 10 : version - 1
-    private func catalog() throws -> Data { try Catalog.bundled()[Self.daily ? 16 : Self.perky ? 14 : Self.big ? 12 : Self.version] }
+    private static let far = lateEra > 1, last = lateEra > 2, big = lateEra > 3, perky = lateEra > 4, daily = lateEra > 5, seasonal = lateEra > 6, old = seasonal ? "daily" : daily ? "perks.2" : perky ? "tree" : big ? "infinite.3" : lateEras[max(lateEra, 1) - 1], new = lateEras[max(lateEra, 1)], version = seasonal ? 12 : daily ? 11 : min(10, 6 + max(lateEra, 1)), past = seasonal ? 11 : perky ? 10 : version - 1
+    private func catalog() throws -> Data { try Catalog.bundled()[Self.seasonal ? 17 : Self.daily ? 16 : Self.perky ? 14 : Self.big ? 12 : Self.version] }
     private func history(_ owner: Handset) async throws {
         for (i, id) in ["machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2"].enumerated() where !Handset.published(id) { try await owner.publish(id, Catalog.bundled()[i + 1]) }
         try await owner.publish("networks.2", Catalog.bundled()[6])
@@ -702,6 +702,7 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "
         if Self.big { for i in 2...3 { try await owner.publish("infinite.\(i)", Catalog.bundled()[8 + i]) } }
         if Self.perky { for i in 1...2 { try await owner.publish("tree.\(i)", Catalog.bundled()[11 + i]) } }
         if Self.daily { for i in 1...2 { try await owner.publish("perks.\(i)", Catalog.bundled()[13 + i]) } }
+        if Self.seasonal { try await owner.publish("daily.1", Catalog.bundled()[16]) }
     }
     // @spec CLI-UI-135, CAT-MIG-015, CAT-MIG-035
     @Test func theNewRulesReachBothPhones() async throws {
@@ -737,6 +738,12 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "
             universes["first"] = (universes["first"] as! [[Int]]).indices.map { [1, 222 + $0] }; universes["stars"] = (universes["stars"] as! [[Int]]).indices.map { [1, 250 + 10 * $0] }
             object["stages"] = stages; object["universes"] = universes
         }
+        if Self.seasonal {
+            // A season that no app knows comes first: one week, a level for each goal, rewards of all kinds.
+            var pass = object["pass"] as! JSON; let level = { (at: Int) -> JSON in ["goals": 1, "free": at == 9 ? ["medal": true] : at % 3 == 0 ? ["steps": 2] : ["seconds": 600]] }
+            pass["tracks"] = (pass["tracks"] as! [JSON]) + [["item": "short", "weeks": 1, "levels": (1...10).map(level), "extra": ["goals": 2, "free": ["steps": 1]]]]
+            pass["seasons"] = [["item": "frost", "name": "Frost", "color": "9fe8ff", "light": "e4f9ff", "track": "short"]] + (pass["seasons"] as! [JSON]); object["pass"] = pass
+        }
         let bytes = try canonical(JSONDecoder().decode(NetworksCatalog.self, from: JSONSerialization.data(withJSONObject: object)))
         if !Handset.published(Self.new + ".1") { try await owner.publish(Self.new + ".1", catalog()) }
         try await owner.publish(Self.new + ".2", bytes)
@@ -769,7 +776,7 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "
         try #require(p.state.companions.count >= 2, "\(p.state.unlocks.last?.feature ?? "")")
         try await p.settle(); try await q.settle()
         for x in phones { x.line.loss = 15 }
-        var jobs = 0, waiting = 0, joined = 0, led = 0, chosen = 0, given = 0, ordered = 0, perks = 0, swapped = 0, opened = 0, finished = 0
+        var jobs = 0, waiting = 0, joined = 0, led = 0, chosen = 0, given = 0, ordered = 0, perks = 0, swapped = 0, opened = 0, finished = 0, risen = 0, collected = 0, seen: Set<String> = []
         for _ in 0..<60 {
             let x = dice.pick(phones), hub = x.game.screen.hub
             // The first of these that can be led, with whoever the page would send.
@@ -802,6 +809,11 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "
                 for prize in page.prizes where prize.standing == .waits { if dice.chance(40), await x.game.tap(.openPrize(prize.at)) == .saved { opened += 1 } }
                 if dice.chance(15) { await x.game.enterBackground(); x.clock.advance(Double(dice.pick([30_000, 90_000, 200_000]))); await x.game.enterForeground() }
             }
+            // Levels fill, rewards are collected on both phones, and seasons end in between.
+            if Self.seasonal {
+                let page = x.game.screen.hub.season; risen = max(risen, page.level); if !page.name.isEmpty { seen.insert(page.name) }
+                if !page.waiting.isEmpty, dice.chance(40), await x.game.tap(.collectPass) == .saved { collected += 1 }
+            }
             switch dice.below(20) {
             case 0...3: await x.play(dice.pick([3, 40, 600, 3000])); await shop(x)
             case 4: _ = await x.game.tap(.overclock)
@@ -824,8 +836,8 @@ private let lateEras = ["fixed", "awakening", "expansion", "infinite", "tree", "
             }
         }
         try await agree(p, q, seed)
-        #expect(p.state.stateVersion == Self.version && jobs > 0 && (!Self.perky || perks > 0) && (!Self.daily || finished > 0 && swapped > 0), "seed \(seed)")
-        print("seed", seed, "jobs", jobs, "waiting", waiting, "pairs", joined, "companions", p.state.companions.count, "stages", p.state.unlocks.count, "outposts", p.state.outposts.map(\.climbed), "led", led, "universes", p.state.universes.done, "chosen", chosen, "given", given, "skills", p.state.skills.count, "orders", ordered, "perks", perks, "goals", finished, "swapped", swapped, "opened", opened)
+        #expect(p.state.stateVersion == Self.version && jobs > 0 && (!Self.perky || perks > 0) && (!Self.daily || finished > 0 && swapped > 0) && (!Self.seasonal || risen > 0 && collected > 0 && seen.contains("Frost")), "seed \(seed)")
+        print("seed", seed, "jobs", jobs, "waiting", waiting, "pairs", joined, "companions", p.state.companions.count, "stages", p.state.unlocks.count, "outposts", p.state.outposts.map(\.climbed), "led", led, "universes", p.state.universes.done, "chosen", chosen, "given", given, "skills", p.state.skills.count, "orders", ordered, "perks", perks, "goals", finished, "swapped", swapped, "opened", opened, "level", risen, "collected", collected, "seasons", seen.sorted())
     }
 }
 private extension String { var item: Item { Item(self) } }

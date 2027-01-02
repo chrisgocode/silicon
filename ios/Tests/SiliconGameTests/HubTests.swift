@@ -28,7 +28,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         let (_, g) = try await Phone.networker(networked(stage)), tiles = g.screen.hub.tiles
         #expect(tiles.map(\.system) == HubSystem.allCases)
         #expect(tiles.map(\.name) == ["Jobs", "Challenge", "Breakthroughs", "Automation", "Companions", "Outposts", "Universes", "Daily", "Season"])
-        #expect(tiles.map(\.closed) == closed + [true, true, true, true, true], "no skill of automation is learned yet, and these rules have no companions, no outposts, no universes and no goals")
+        #expect(tiles.map(\.closed) == closed + [true, true, true, true, true, true], "no skill of automation is learned yet, and these rules have no companions, no outposts, no universes, no goals and no season")
         for (tile, opens) in zip(tiles, ["Edge Network", "Quantum Computer", "First Challenge", "Skills", "sync", "sync", "sync", "sync"]) where tile.closed {
             #expect(says(tile.line, opens) && tile.share == nil && !tile.ready, "\(tile)")
             #expect(says(tile.spoken, tile.name, opens))
@@ -47,7 +47,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
         await p.connect(g)
         try #require(g.screen.notices.contains { if case .updateRequired = $0 { true } else { false } })
         for tile in g.screen.hub.tiles.prefix(3) { #expect(says(tile.line, "update") && !says(tile.line, "sync"), "\(tile)") }
-        #expect(g.screen.hub.tiles.count == 8)
+        #expect(g.screen.hub.tiles.count == 9)
     }
     // Pins: without skills a second adds exactly what a job needs for its length (economy, Jobs).
     // @spec CLI-HUB-005
