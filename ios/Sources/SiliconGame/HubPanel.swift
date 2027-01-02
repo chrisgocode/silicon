@@ -5,6 +5,8 @@ import Foundation
 /// Jobs that finished together, with what they paid. Cycles are in thousandths.
 struct Paid: Sendable, Equatable {
     var count = 0, name = "", cycles = "0", lab = 0, insights = 0, kept = false
+    /// The most lab time that the engine keeps, in seconds.
+    static let most = (1 << 53) - 1
     /// The highest level that each companion reached with them.
     var levels: [(name: String, level: Int)] = []
     static func == (a: Paid, b: Paid) -> Bool { a.text == b.text && a.message == b.message }
@@ -12,8 +14,9 @@ struct Paid: Sendable, Equatable {
     mutating func rise(_ e: Rules.Effect, _ rules: Rules) { let name = rules.catalog.name(e.targetId); levels.removeAll { $0.name == name }; levels.append((name, e.level ?? 1)) }
     /// Such as "Frost and Pulse reached a new level".
     var risen: String? { levels.isEmpty ? nil : levels.count == 1 ? "\(levels[0].name) reached level \(levels[0].level)" : levels.count > 3 ? "\(levels.count) companions reached a new level" : "\(Words.list(levels.map(\.name))) reached a new level" }
+    // @spec CLI-JOB-025
     mutating func add(_ e: Rules.Effect, _ rules: Rules) {
-        count += 1; name = rules.catalog.name(e.targetId); cycles = Digits.plus(cycles, e.cyclesMilli ?? "0"); lab += e.labSeconds ?? 0
+        count += 1; name = rules.catalog.name(e.targetId); cycles = Digits.plus(cycles, e.cyclesMilli ?? "0"); lab = min(lab + (e.labSeconds ?? 0), Self.most)
     }
     private var earned: String? { cycles == "0" ? nil : Amount(milli: Digits.subtract(cycles, Digits.under(cycles, 1000))).short }
     /// For a return, such as "9 jobs · 6.3 Qid · 5 hr of lab time". Their Insights stand with those of the steps.

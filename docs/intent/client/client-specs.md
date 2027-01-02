@@ -413,6 +413,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-JOB-022**: When a job is started or chosen as the next one while a companion is there, the decision shall name the companion that the app showed at the touch.
 - [x] **CLI-JOB-023**: When a finished job brings a companion to a new level, its message shall say so.
 - [x] **CLI-JOB-024**: While there is an outpost that a job on offer would push according to the engine's quote, the offer shall show the symbol of its place and name it to VoiceOver, without changing the height of the row.
+- [ ] **CLI-JOB-025**: If jobs that finished together paid more lab time than the engine keeps (ECO-NUM-010), then the app shall count it as that much and shall go on.
 - [x] **CLI-JOB-019**: While lab time is left over, Lab shall show how much there is and that the next project uses it, and the message of a job that paid lab time while no project ran shall say that it is kept.
 
 ## Companions on screen

@@ -155,6 +155,13 @@ private func row(_ p: Panel, _ item: String) throws -> Upgrade { try #require(p.
         var done = Finished(); done.add(try effect(#"{"kind":"universeFinished","sourceId":"u","targetId":"u","laws":["lowGravity","twoSuns"]}"#), big, star: 0); #expect(done.message?.contains("Insight") == false)
         done.insights = 5; #expect(done.message?.hasSuffix(" complete · Production ×15 · 5 Insights") == true, "\(done.message ?? "")")
     }
+    // A thousand jobs that each pay the most would not fit into a whole number of the phone.
+    // @spec CLI-JOB-025
+    @Test func labTimeStopsAtItsLimit() throws {
+        let most = (1 << 53) - 1, job = try JSONDecoder().decode(Rules.Effect.self, from: Data(#"{"kind":"taskFinished","sourceId":"x","targetId":"search","labSeconds":\#(most)}"#.utf8))
+        var paid = Paid(); for _ in 0..<1100 { paid.add(job, engineRules) }
+        #expect(paid.count == 1100 && paid.lab == most && paid.text.hasSuffix(" of lab time"), "\(paid.text)")
+    }
     // @spec CAT-MIG-047
     @Test func theMoveSaysWhatItPaid() throws {
         let told = { (insights: Int) in Card(.init(stages: [], before: "1000", after: "1000", insights: insights, from: 9), engineRules.catalog, away: nil) }
