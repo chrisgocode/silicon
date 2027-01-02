@@ -80,6 +80,6 @@ After Apple's check only the amounts of the stars from the 33rd on were set agai
 
 - **Stars 46 to 100 take about 6 days each,** like the ones before. Under perks.1 the stars from the 46th to the 52nd took 7 to 10.5 days. The list perks.2 lowers their amounts and changes nothing else.
 
-## Known bug
+## A bug that is fixed
 
-- **The game would stop at about star 93,** after a year and a half, also for players with many visits. Saved lab time adds up for ever, and its counter reaches the largest number that the engine allows. From then on every finished job that pays lab time is refused. The bug is older than perks. It needs a change to the engine and a new app build.
+- **The game would have stopped at about star 93,** after a year and a half. Saved lab time adds up for ever, and its counter reached the largest number that the engine allows. Since engine 1.11.1 the counter stays at that number and the game goes on. A simulated machine played on to star 130, and one with every amount at its limit ran on as well.
