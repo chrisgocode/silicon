@@ -908,7 +908,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-087**: When the balance simulator plays perks.1, from day 11 to the last step of Digital Singularity the regular player shall never wait longer than 24 hours for a new skill or a level of a perk.
 - [x] **ECO-PACE-088**: When the balance simulator plays perks.1 through 30 stars without bought Insights, every star after the first shall take the regular player between four and nine days, and no star less than three quarters or more than four thirds of the time of the star before it.
 - [x] **ECO-PACE-089**: When the balance simulator moves a machine of tree.2 to perks.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
-- [ ] **ECO-PACE-090**: When the balance simulator plays perks.2 through 60 stars without bought Insights, every star from the 46th on shall take the regular player between four and eight days.
+- [x] **ECO-PACE-090**: When the balance simulator plays perks.2 through 60 stars without bought Insights, every star from the 46th on shall take the regular player between four and eight days.
 
 ## Engine selection
 
