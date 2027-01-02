@@ -1184,7 +1184,7 @@ Catalog infinite.1 uses rule 9 and state 9. It keeps everything in the Expansion
 
 ### Amounts of 4,096 digits
 
-Under rule 9 an amount can have 4,096 digits. Under every earlier rule its limit stays. **At the limit a machine stops growing instead of refusing to count:** Cycles, Operations, speed and every rate stay at the largest amount. That is a safety net. The ladder below fills the room in more than five years, and a later rule can widen it.
+Under rule 9 an amount can have 4,096 digits. Under every earlier rule its limit stays. **At the limit a machine stops growing instead of refusing to count:** Cycles, Operations, speed and every rate stay at the largest amount. **Lab time does the same** at 2^53 − 1 seconds, the largest whole number that every part of the system reads exactly. After the last project nothing uses it up, and a regular machine fills it at about the 93rd star. Every other whole number of a state is far from that limit by then. That is a safety net. The ladder below fills the room in more than five years, and a later rule can widen it.
 
 **Parts double without an end.** After the last number that the catalog lists, a part doubles again at every further so many zeros, as the catalog says, up to its limit.
 

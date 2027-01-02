@@ -13,6 +13,8 @@ type Part = NetworkPart
 type Ratio = [bigint, bigint]
 const big = BigInt, ONE = 10_000n, LIMITS = [10n ** 256n, 10n ** 1024n, 10n ** 4096n], limitOf = (c: C) => LIMITS[Math.min(2, Math.max(0, c.ruleVersion - 7))]!
 /** ECO-NUM-009: from rule 9 on a machine stops growing at the largest amount. */
+/** Lab time: full at the largest whole number from rule 9 on. */
+const lab = (c: C, n: bigint, fail: Fail) => { const most = big(Number.MAX_SAFE_INTEGER); if (n > most && c.ruleVersion < 9) fail('numericLimit'); return Number(n > most ? most : n) }
 const capped = (c: C, n: bigint) => c.ruleVersion > 8 && n >= limitOf(c) ? limitOf(c) - 1n : n
 const times = (a: Ratio, b: Ratio): Ratio => [a[0] * b[0], a[1] * b[1]], floor = ([n, d]: Ratio) => n / d, ceil = ([n, d]: Ratio) => (n + d - 1n) / d
 const SECONDS: NetworkRaises[] = ['awaySeconds', 'overclockSeconds'], OFF: NetworkRaises[] = ['partPrices', 'researchTime'], INTERVALS: NetworkRaises[] = ['orders', 'autoOverclock']
@@ -722,8 +724,8 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     s.boost = { startId, endTick: Math.max(s.tick + fresh.seconds, on?.endTick ?? 0), cyclesBps: Math.max(fresh.cyclesBps, on?.cyclesBps ?? 0), opsBps: Math.max(fresh.opsBps, on?.opsBps ?? 0), ...(c.ruleVersion > 9 ? { since: on?.since ?? s.tick } : {}) }
     s.cooldownUntil = s.tick + c.boost.cooldown
     // ECO-MATE-006: only what moves the end counts.
-    const [n, d] = factor(s, c, 'overclockLabs'), labSeconds = Number(big(s.boost.endTick - before) * (n - d) / d)
-    s.tasks.labSeconds += labSeconds
+    const [n, d] = factor(s, c, 'overclockLabs'), labSeconds = lab(c, big(s.boost.endTick - before) * (n - d) / d, fail)
+    s.tasks.labSeconds = lab(c, big(s.tasks.labSeconds) + big(labSeconds), fail)
     emit({ sourceId: startId, kind: 'boostStarted', targetId: 'overclock', level: 1, ...(labSeconds ? { labSeconds } : {}) })
   }
   const order = (sourceId: string) => {
@@ -796,10 +798,10 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       const pay = paid(s, c, kind, big(t.pay), t.chosen) * (every && !kind.by && number % every === 0 ? 2n : 1n), mine = s.tasks.finished.find(f => f.item === t.item)
       s.tasks.running.splice(s.tasks.running.indexOf(t), 1)
       if (kind.pays === 'cycles') balance('cycles', 'cyclesRemainder', big(s.cycles) * 1000n + big(s.cyclesRemainder) + pay)
-      else s.tasks.labSeconds += Number(pay / 1000n)
+      else s.tasks.labSeconds = lab(c, big(s.tasks.labSeconds) + big(lab(c, pay / 1000n, fail)), fail)
       const to = t.push === undefined ? undefined : pushTo(s, c, t.companion)
       if (to) to.worked += t.push!; else if (t.push !== undefined) s.spareSeconds! += t.push
-      emit({ sourceId: t.startId, kind: 'taskFinished', targetId: t.item, ...(kind.pays === 'cycles' ? { cyclesMilli: String(pay) } : { labSeconds: Number(pay / 1000n) }), ...(t.companion ? { companion: t.companion, ...(lessonsOf(s, c, t.item) === undefined ? {} : { lessons: lessonsOf(s, c, t.item)! }) } : {}), ...(t.push === undefined ? {} : { push: t.push }), ...(to ? { outpost: to.item } : {}) })
+      emit({ sourceId: t.startId, kind: 'taskFinished', targetId: t.item, ...(kind.pays === 'cycles' ? { cyclesMilli: String(pay) } : { labSeconds: lab(c, pay / 1000n, fail) }), ...(t.companion ? { companion: t.companion, ...(lessonsOf(s, c, t.item) === undefined ? {} : { lessons: lessonsOf(s, c, t.item)! }) } : {}), ...(t.push === undefined ? {} : { push: t.push }), ...(to ? { outpost: to.item } : {}) })
       const learner = s.companions?.find(o => o.item === t.companion), more = lessonsOf(s, c, t.item)
       if (learner && more) {
         teach(t.startId, learner.item, more)

@@ -46,6 +46,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-NUM-007**: When calculating a production rate under rule 1 or 2, the engine shall add bonuses within each category, multiply across categories and round down once to a whole milli-unit.
 - [x] **ECO-NUM-008**: When the same history is divided into intervals at any whole-second points, the engine shall produce the same balances and remainders as the undivided history.
 - [x] **ECO-NUM-009**: If the Cycles, the Operations, the speed or a rate of a rule 9 or later machine would exceed the amount limit in ECO-NUM-003, then the engine shall keep it at the largest amount and shall go on evaluating.
+- [ ] **ECO-NUM-010**: If lab time that a rule 9 or later machine is paid, or the lab time that it keeps, would exceed 2^53 − 1 seconds, then the engine shall keep it at that number and shall go on evaluating.
 
 ## Time and ordering
 

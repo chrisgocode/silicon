@@ -2026,8 +2026,7 @@ impl<'a> Networks<'a> {
                 effect.cycles_milli = Some(pay.to_string());
                 effect
             } else {
-                let seconds = small(pay / 1000u32)?;
-                self.s.tasks.lab_seconds = tick(&[self.s.tasks.lab_seconds, seconds])?;
+                let seconds = self.lab(pay / 1000u32)?;
                 let effect = self.note(&t.start_id, "taskFinished", &kind.item);
                 effect.lab_seconds = Some(seconds);
                 effect
@@ -2163,6 +2162,14 @@ impl<'a> Networks<'a> {
             return None;
         }
         self.rules.catalog.challenges.iter().position(|x| self.reached(&x.from) && !self.s.challenges_done.contains(&x.item))
+    }
+    /// Adds lab time and returns how much. From rule 9 on a full store stays full and the machine goes on.
+    // @spec ECO-NUM-004, ECO-NUM-010
+    fn lab(&mut self, paid: BigUint) -> Result<u64, Fault> {
+        let seconds = if self.rules.top.is_some() { u64::try_from(paid).unwrap_or(MAX_INTEGER).min(MAX_INTEGER) } else { small(paid)? };
+        let all = self.s.tasks.lab_seconds.saturating_add(seconds);
+        self.s.tasks.lab_seconds = if self.rules.top.is_some() { all.min(MAX_INTEGER) } else { tick(&[all])? };
+        Ok(seconds)
     }
     /// Lab time takes the project that ends first to its last second, then the next one.
     // @spec ECO-HOURS-001, ECO-HOURS-002, ECO-HOURS-003
@@ -2561,9 +2568,8 @@ impl<'a> Networks<'a> {
         self.emit(id, "boostStarted", "overclock", None, 1);
         // @spec ECO-MATE-006, ECO-MATE-007
         let Ratio(over, under) = self.factor(NetworkRaises::OverclockLabs);
-        let seconds = small((over - &under) * (end(self) - before) / under)?;
+        let seconds = self.lab((over - &under) * (end(self) - before) / under)?;
         if seconds > 0 {
-            self.s.tasks.lab_seconds = tick(&[self.s.tasks.lab_seconds, seconds])?;
             if let Some(effect) = self.books.effects.last_mut() {
                 effect.lab_seconds = Some(seconds);
             }

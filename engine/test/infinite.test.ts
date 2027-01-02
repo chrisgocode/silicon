@@ -13,6 +13,7 @@ import * as K from './skills-support'
 import * as M from './machines-support'
 import * as N from './networks-support'
 import { act, boost, done, gone, knows, learn, own, planOn, start, take, wait } from './networks-support'
+import { referenceEngine } from './reference'
 import { beyondOracle, bytes, canonical, engine, foundation, machine, parse, text } from './support'
 
 const file = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
@@ -65,6 +66,21 @@ describe('rule version 9', () => {
     const fast = entire([wait(3), start('weather'), wait(9000)], { state: { ...s, ...all, speed: nines(4096), universes: sky([], { begun: 1, stars: [{ star: 1, begun: 1, lit: [] }], running: [ending(1, [L1, L2])] }) }, catalog: CALM })
     expect(fast.state.speed).toBe(nines(4096)); expect(present(fast.state, CALM).rates.operationsMilli).toBe(nines(4096)); expect(fast.state.cycles).toBe(nines(4096)); expect(of(fast, 'universeFinished').length).toBeGreaterThan(0)
     expect(attempt([wait(1)], { state: { ...s, cycles: nines(4097) } })).toEqual(fault('malformed')); expect(E.attempt([wait(1)], { state: { ...E.at('interstellarNetwork.5'), cycles: nines(1025) } })).toEqual(fault('malformed'))
+  })
+  // @spec ECO-NUM-004, ECO-NUM-010
+  test('lab time stays at the largest number, and the machine goes on', () => {
+    const most = Number.MAX_SAFE_INTEGER, job = (pay: string, labSeconds: number) => ({ running: [{ item: 'search', startId: 'x', seconds: 3600, size: '3600000000', done: '3600000000', pay }], finished: [], labSeconds, auto: false })
+    const s = (pay: string, labSeconds: number) => still(LAST, { tasks: job(pay, labSeconds) }), paid = (r: ReturnType<typeof play>) => of(r, 'taskFinished')[0]!.labSeconds
+    // One more second than fits, then a job that alone pays more than fits.
+    const just = play([wait(1)], { state: s('5000', most - 5) }); expect([paid(just), just.state.tasks.labSeconds]).toEqual([5, most])
+    const over = play([wait(1)], { state: s('5000', most - 4) }); expect([paid(over), over.state.tasks.labSeconds]).toEqual([5, most])
+    const huge = play([wait(1)], { state: s('9'.repeat(40), 7) }); expect([paid(huge), huge.state.tasks.labSeconds]).toEqual([most, most])
+    // Overclock with Pulse, and the same machine a day later.
+    const pulse = play([boost(), wait(86_400)], { state: still(LAST, { companions: A.mates(['pulse', 0]), tasks: { ...job('5000', most), running: [] } }) }); expect(of(pulse, 'boostStarted')[0]!.labSeconds).toBeGreaterThan(0); expect(pulse.state.tasks.labSeconds).toBe(most)
+    // The separate calculator agrees.
+    for (const state of [s('5000', most - 5), s('5000', most - 4), s('9'.repeat(40), 7)]) { const input = bytes(N.inputOf([wait(1)], { catalog: vast, state })); expect({ ...parse<any>(referenceEngine.evaluate(input)), incomeIntervals: 1 }).toEqual({ ...parse<any>(engine.evaluate(input)), incomeIntervals: 1 }) }
+    // Under rule 8 a number that is too large is still refused.
+    expect(E.attempt([wait(1)], { state: E.at('interstellarNetwork.5', { tasks: job('5000', most - 4) }) })).toEqual(fault('numericLimit'))
   })
   // @spec ECO-VER-052
   test('parts go on doubling at regular numbers after the last listed one', () => {
