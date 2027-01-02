@@ -229,6 +229,7 @@ extension Game {
             }
             if c.ruleVersion > 9 { n.paidInsights = .init(steps: rungs.prefix(count).reduce(0) { $0 + $1.insights }, universes: 0) }
             if c.daily != nil { n.daily = .init() }
+            if c.pass != nil { n.pass = .init() }
             s.networks = n
             if c.universes != nil { try! Self.seedUniverses(&s, c, name, book) }
             if name == "hub.ending" { s.operations = Digits.subtract(rungs.last!.operations, "1") }
@@ -262,6 +263,12 @@ extension Game {
         d.done = late ? 27 : 11; d.next = late ? 0 : 5
         d.prizes = late ? [.init(at: 20, insights: 100), .init(at: 25, insights: 200)] : [.init(at: 10, cycles: made(rates.cyclesMilli, 10_800))]
         s.networks!.daily = d
+        // The same goals have brought the first season to level 22, with three rewards waiting, or past the last level of the second.
+        if let pass = book.catalog.networks?.pass, let worth = try book.present(s).extra?.pass {
+            var p = MachineState.Networks.Pass(); (p.number, p.goals, p.weeks, p.medals) = late ? (2, 145, 2, [1, 2]) : (1, 57, 4, [])
+            p.rewards = (late ? [49, 51] : [20, 21, 22]).map { $0 % pass.every == 0 ? .init(at: $0, insights: worth.insights) : .init(at: $0, cycles: worth.cycles) }
+            s.networks!.pass = p
+        }
     }
     /// The amounts follow from what this machine makes in a second, so that a page shows ages that come within the hour.
     private nonisolated static func seedUniverses(_ s: inout MachineState, _ c: NetworksCatalog, _ name: String, _ book: Rules) throws {

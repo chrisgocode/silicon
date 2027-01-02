@@ -554,6 +554,10 @@ private struct Console: View {
         // @spec CLI-DAILY-015
         if let goals = a.goals { returnKey("calendar", goals, .sea, "return.goals") { open(.daily); summaryClosed = a } }
         if let prizes = a.prizes { returnKey("calendar", prizes, .gold, "return.prizes") { open(.daily); summaryClosed = a } }
+        // @spec CLI-PASS-012
+        if let over = a.seasonOver { returnKey("medal", over, .violet, "return.season.over") { open(.season); summaryClosed = a } }
+        if let rewards = a.rewards { returnKey("season", rewards, .gold, "return.season.rewards") { open(.season); summaryClosed = a } }
+        if let season = a.season { returnKey("season", season, .violet, "return.season") { open(.season); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }
         ForEach(a.designs.prefix(3),id:\.self) { id in
             returnKey("bot", missing.contains(id) ? "No longer available" : "Built " + (game.rules?.catalog.name(id) ?? Words.name(id)), .sea, missing.contains(id) ? "target.changed" : "return."+id) {

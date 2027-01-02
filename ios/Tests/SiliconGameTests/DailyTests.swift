@@ -23,7 +23,7 @@ private func tile(_ h: Hub) throws -> HubTile { try #require(h.tiles.first { $0.
     @Test func theRowStandsLastWhateverItsState() throws {
         let early = try tile(hub(machine("processor", 1, goals: [], done: 0, shift: nil))), now = try hub(machine()), old = try tile(hub(networked("server", 1, bare), bare)), none = try tile(hub(machine(goals: [], done: 0, shift: nil)))
         #expect(early.closed && early.line == "Computer" && early.spoken == "Daily, closed. Opens with Computer." && early.goals.isEmpty)
-        #expect(now.tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation, .companions, .outposts, .universes, .daily])
+        #expect(now.tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation, .companions, .outposts, .universes, .daily, .season])
         #expect(try tile(now).line == "1 of 3 today" && tile(now).goals == [false, true, false] && !tile(now).ready && !tile(now).closed)
         #expect(old.closed && old.line == "After next sync"); #expect(none.line == "0 of 5 today" && none.goals == Array(repeating: false, count: 5))
     }

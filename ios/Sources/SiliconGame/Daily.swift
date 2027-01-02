@@ -94,7 +94,7 @@ extension Words {
         }
     }
     /// Why a goal or a prize that was on screen is not there any more.
-    static func gone(_ kind: String) -> String { kind == "openPrize" ? "A new week began. The prize was paid to you." : "The goals have changed." }
+    static func gone(_ kind: String) -> String { kind == "openPrize" ? "A new week began. The prize was paid to you." : kind == "collectPass" ? "A new week began. The rewards were paid to you." : "The goals have changed." }
 }
 /// Whole seconds from a moment to the next Monday at midnight where the device is. A week in which the clocks go back is longer, and the engine takes seven days at most.
 // @spec CLI-DAILY-001

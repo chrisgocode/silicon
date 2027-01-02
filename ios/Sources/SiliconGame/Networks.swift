@@ -81,6 +81,13 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
         public var from: String, goals: Int, pays: Int, kinds: [Kind], prizes: [Prize]
     }
     public var daily: Daily?
+    /// The levels of a season, from rule 12 on. `pays` is in seconds of income, and `extra` the goals for each reward after the last level.
+    public struct Pass: Codable, Sendable, Equatable {
+        public struct Levels: Codable, Sendable, Equatable { public var count: Int, goals: Int }
+        public struct Material: Codable, Sendable, Equatable { public var item: String, name: String }
+        public var weeks: Int, levels: [Levels], pays: Int, every: Int, steps: Int, extra: Int, materials: [Material]
+    }
+    public var pass: Pass?
     /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
     public struct Law: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, bonus: Int, heart: Int, from: String? }
     /// What a finished universe pays, and what a full star adds, from rule 10 on.
@@ -146,6 +153,12 @@ extension MachineState {
             public init() {}
         }
         public var daily: Daily?
+        /// The season that runs and the medals of those before, from version 12 on. `weeks` is there once Daily has started and counts the Mondays until the season ends.
+        public struct Pass: Codable, Sendable, Equatable {
+            public var goals = 0, medals: [Int] = [], number = 1, rewards: [Daily.Prize] = [], weeks: Int?
+            public init() {}
+        }
+        public var pass: Pass?
         public init() {}
     }
 }

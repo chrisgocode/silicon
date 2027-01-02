@@ -19,7 +19,7 @@ enum Art {
         "partPrices": "hammer", "researchTime": "flask", "levels": "plus"
     ]
     // @spec CLI-LAY-023, CLI-JOB-007, CLI-TREE-022
-    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop", .companions: "mates", .outposts: "orbit", .universes: "universe", .daily: "calendar"]
+    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop", .companions: "mates", .outposts: "orbit", .universes: "universe", .daily: "calendar", .season: "season"]
     private static let learned = [
         "dense": "chip", "wide": "grid", "planes": "ram", "masks": "up", "twin": "twin", "scaling": "wave", "longBurst": "clock", "hotBurst": "fire", "nightMode": "moon", "recovery": "battery", "deepSleep": "night", "redline": "bolt",
         "labs": "flask", "notes": "book", "refinement": "lab", "secondLab": "tune", "quick": "fast", "thorough": "crystal", "orders": "bot", "autoclock": "loop", "tuning": "link", "rhythm": "gear", "autopilot": "target", "teamwork": "star",

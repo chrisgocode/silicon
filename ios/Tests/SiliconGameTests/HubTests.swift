@@ -27,7 +27,7 @@ private func normally(_ s: MachineState) throws -> String { var calm = s; calm.b
     @Test(arguments: [("dataCenter", [true, true, true]), ("edgeNetwork", [false, true, true]), ("computeGrid", [false, true, true]), ("quantumComputer", [false, false, true])]) func everySystemKeepsItsPlaceAndSaysWhatOpensIt(_ stage: String, _ closed: [Bool]) async throws {
         let (_, g) = try await Phone.networker(networked(stage)), tiles = g.screen.hub.tiles
         #expect(tiles.map(\.system) == HubSystem.allCases)
-        #expect(tiles.map(\.name) == ["Jobs", "Challenge", "Breakthroughs", "Automation", "Companions", "Outposts", "Universes", "Daily"])
+        #expect(tiles.map(\.name) == ["Jobs", "Challenge", "Breakthroughs", "Automation", "Companions", "Outposts", "Universes", "Daily", "Season"])
         #expect(tiles.map(\.closed) == closed + [true, true, true, true, true], "no skill of automation is learned yet, and these rules have no companions, no outposts, no universes and no goals")
         for (tile, opens) in zip(tiles, ["Edge Network", "Quantum Computer", "First Challenge", "Skills", "sync", "sync", "sync", "sync"]) where tile.closed {
             #expect(says(tile.line, opens) && tile.share == nil && !tile.ready, "\(tile)")
