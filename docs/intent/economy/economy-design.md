@@ -1857,6 +1857,66 @@ A state of version 10 enters at zero time with no goals, nothing done, no prizes
 - **Prizes speed the game up a little.** A regular player who finishes every goal and opens every prize reaches the ending up to three days sooner than without, and no step later.
 - **Stars come sooner,** never later. With every goal finished thirty stars take about 123 days instead of 176. They are less even than without Daily, because the Insights of a week arrive at once: most take three to five days, and the longest of the thirty took 9.7.
 
+## Season pass
+
+Catalog season.1 uses rule 12 and state 12. It keeps everything of daily.1 and adds the free lane of the [season pass](../../high-level-design.md#season-pass). The measurements are in the [study](../../ideas/season-pass-study.md). In names of data the whole is called **pass**, because "season" alone already means the ranked competition there. The app says Season. The paid lane is not part of rule 12.
+
+### What the catalog says about a season
+
+The catalog's entry **pass** names the materials in their order, how many weeks a season lasts, the groups of levels with the goals that each level takes, what the rewards are, and how many goals bring one more reward after the last level. season.1 has these values:
+
+<!-- pass-values -->
+| Value | season.1 |
+|---|---|
+| Weeks | 5 |
+| Goals for each of levels 1 to 10 | 2 |
+| Goals for each of levels 11 to 50 | 3 |
+| Reward of most levels | 1 hour of income |
+| Reward of every 5th level | 1 step |
+| Reward of level 50 | The medal of the season |
+| Goals for one more reward after level 50 | 3 |
+| Materials | Copper, Cobalt, Jade, Gold, Ruby, Amethyst, Amber, Silver, Emerald, Coral, Opal, Titanium |
+
+Hours and steps are measured as for [Daily](#what-the-catalog-says). After the last material the first one returns.
+
+### What the state holds of a season
+
+**pass** exists exactly from state 12 on:
+
+- **number:** the number of the season, counted from 1. It gives the material.
+- **goals:** how many goals were finished in this season. The level follows from it.
+- **weeks:** how many beginnings of a week are left until the season ends. It is missing until Daily started.
+- **rewards:** those that wait, each with its level and the exact Cycles or Insights.
+- **medals:** the numbers of the seasons whose last level was reached.
+
+### How a season runs
+
+**The first season begins with Daily.** A season that begins at the first second of a week lasts five weeks. One that begins within a week lasts for the rest of it and five more, so the first can have up to 41 days. Every later one lasts exactly five.
+
+**Each finished goal counts one,** after it was paid and its prize was laid ready. If that completes a level, its reward joins the waiting ones with the amount of that moment. Level 50 waits for nothing: its medal is there at once. Then every third goal brings a reward of an hour of Cycles. Its level counts on from 50.
+
+**collectPass pays everything that waits** in the order of the levels. It is refused if nothing waits.
+
+**The first second of a week pays what still waits,** as it does for the prizes of Daily and right after them. So no more than one week's rewards ever wait, and the state stays small. If it is the last beginning of a week of this season, the season ends then: its number grows by one, its goals begin from zero, and the medals stay.
+
+A goal finished in the last second of a season counts for that season, because goals are paid before the week turns.
+
+### Effects and quotes of a season
+
+- **passLevel** names the material and the level reached. Rewards after the last level have none.
+- **passReward** names the level and the Cycles or Insights, both when collected and when the week paid it.
+- **passEnded** names the material of the season that ended and the level it reached.
+- The output for the present machine says what an hour and a step would pay now.
+
+### Entering rule 12
+
+A state of version 11 enters at zero time with season 1, no goals, no rewards and no medals. If Daily has started, the season begins at this moment. Goals that were finished before do not count. Earlier states take their former steps first.
+
+### How a season is measured
+
+- **Nobody is late.** The regular player with every reward collected reaches the ending up to a day and a half sooner than with Daily alone, and no step later.
+- **The last level is within reach.** This player reaches level 50 in four full weeks.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.

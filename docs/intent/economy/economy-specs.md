@@ -841,6 +841,27 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-DAY-022**: When a version 10 state is evaluated with a rule 11 catalog, the engine shall keep every field, pay nothing for passed steps again and add an entry daily without goals, prizes or a start.
 - [x] **ECO-DAY-023**: When a state of version 1 to 9 is evaluated with a rule 11 catalog, the engine shall meet ECO-MOVE-054 (moving to rule 10) and then ECO-DAY-022 in the same evaluation.
 
+### Season pass
+
+- [ ] **ECO-PASS-001**: The season.1 catalog shall contain the weeks, levels, goals, rewards and materials that the economy design gives under Season pass, and, for everything else except its ID, its rule version and its minimum build, the values of daily.1.
+- [ ] **ECO-PASS-002**: If a catalog of an earlier rule than 12 has an entry pass, one of rule 12 has none, or the entry has no week, no material, a material twice, no level, a level without a goal, a reward of nothing, no interval of steps or no goals after the last level, then the engine shall return a malformed fault.
+- [ ] **ECO-PASS-003**: When Daily starts under rule 12, the engine shall begin the first season, which ends with the catalog's number of weeks after the next beginning of a week, or after this moment if a week begins now.
+- [ ] **ECO-PASS-004**: When a goal is finished, the engine shall count it for the season, after paying the goal and laying its prize ready.
+- [ ] **ECO-PASS-005**: When the goals of the season complete a level below the last one, the engine shall keep its reward as waiting, with the Cycles that the machine makes alone in the catalog's seconds or, for every level that is a multiple of the catalog's interval, the Insights of one step, both fixed at that moment, and emit an effect of kind passLevel with the material and the level.
+- [ ] **ECO-PASS-006**: When the goals of the season complete the last level, the engine shall add the number of the season to the medals once and emit the effect of ECO-PASS-005 (level).
+- [ ] **ECO-PASS-007**: When as many goals as the catalog names were finished after the last level or after the last such reward, the engine shall keep a reward of Cycles as in ECO-PASS-005 (level) as waiting, numbered on from the last level, without an effect of kind passLevel.
+- [ ] **ECO-PASS-008**: When a player sends collectPass, the engine shall pay every waiting reward once in the order of the levels and emit for each an effect of kind passReward with its level and what it paid, and shall refuse collectPass with locked if none waits.
+- [ ] **ECO-PASS-009**: When a week begins, the engine shall pay every reward that still waits, with the effects of ECO-PASS-008 (collecting), after the prizes of Daily and before it deals new goals.
+- [ ] **ECO-PASS-010**: When the last week of a season has ended, the engine shall emit an effect of kind passEnded with the material and the level reached, and begin the next season in the same second with no goals and the catalog's number of weeks.
+- [ ] **ECO-PASS-011**: The engine shall give each season the material at its place in the catalog's list, and begin the list anew after its end.
+- [ ] **ECO-PASS-012**: The engine shall return the same state and effects for a span with a season however the span is divided.
+- [ ] **ECO-PASS-013**: The output for the present machine shall name the Cycles and the Insights that the two kinds of rewards would pay now, and a quote of collectPass the sum of what waits.
+- [ ] **ECO-PASS-014**: If a state of version 12 has no entry pass, an earlier state has one, or the entry has number 0, weeks while Daily has not started or none while it has, more weeks than a season can have, goals or rewards without weeks, a reward for a level that was not reached or brings none, rewards out of order, a reward with both Cycles and Insights or neither, or a medal of a later season or twice, then the engine shall return an invalidState fault.
+- [ ] **ECO-PASS-015**: The engine shall meet for rule 12 every requirement that names rule 9, rule 10 or rule 11, except where one that names rule 12 says otherwise.
+- [ ] **ECO-PASS-016**: When given any published case of a catalog before season.1, an engine that supports rule 12 shall return the same bytes as the engine before it.
+- [ ] **ECO-PASS-017**: When a version 11 state is evaluated with a rule 12 catalog, the engine shall keep every field, and add an entry pass with season 1, no goals, no rewards and no medals, which begins under ECO-PASS-003 (start) at this moment if Daily has started.
+- [ ] **ECO-PASS-018**: When a state of version 1 to 10 is evaluated with a rule 12 catalog, the engine shall meet ECO-DAY-022 and ECO-DAY-023 (entering rule 11) and then ECO-PASS-017 in the same evaluation.
+
 ## Pace
 
 - [x] **ECO-PACE-001**: The balance simulator shall play the published catalog bytes through the shipped engine.
@@ -940,6 +961,8 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-092**: When the balance simulator plays daily.1 with the light player, that player shall reach no stage later than without Daily.
 - [x] **ECO-PACE-093**: When the balance simulator plays daily.1 from the last step of Digital Singularity through 20 stars, a regular player who opens every prize shall fill every star sooner after that step than one who never starts Daily, shall fill the twentieth in at most four fifths of the time, and shall need at most ten days for any one star.
 - [x] **ECO-PACE-094**: When the balance simulator plays daily.1 with a regular player who never swaps a goal, that player shall finish at least 30 goals in every full week before the last step.
+- [ ] **ECO-PACE-095**: The regular player who finishes every goal and collects every reward under season.1 shall reach the ending at most one and a half days sooner than under daily.1 and no stage later.
+- [ ] **ECO-PACE-096**: The regular player under season.1 shall reach the last level of each season within its first 30 full days.
 
 ## Engine selection
 

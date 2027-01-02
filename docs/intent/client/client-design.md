@@ -710,6 +710,25 @@ For rules with [Daily](../economy/economy-design.md#daily). The [drawing](../../
 
 **A goal finished elsewhere** is one line on Machine: “Goal done · +3.1 Qa Cycles”. A new week that begins while the app is open says what its prizes paid in the same place. The return summary has one line for the goals of the absence and one for prizes that a new week paid.
 
+### Season
+
+For rules with a [season pass](../economy/economy-design.md#season-pass). The [drawing](../../ideas/season-pass.html) shows both lanes. Rule 12 has the free one, so the page has no column for the pass, no looks and no key to buy. Where drawing and text differ, the text counts.
+
+**A row of its own below Daily.** It holds the name, the material with the level, such as “Copper, level 22”, and the days left. Along its lower edge runs a bar with the share of the 50 levels. READY stands on it while a reward waits. Before Computer it is gray with the name of that stage. The page of tiles may scroll for it, and no tile gets smaller.
+
+**Two keys at the top, Daily and Season,** lead from one page to the other, as Tree and Perks do. While the other page has something to collect, its key has a mark. The key back leads to the tiles from both.
+
+**The page is one list from top to bottom.**
+
+- **The head stays in place:** the material in its own color, one square for each goal of the present level, the level, and “1 goal to level 23”. After the last level it says how many goals bring the next reward.
+- **Each level is a row:** its number on a line that is filled up to the present level, and its reward, such as “+2.5 Qid Cycles”. A reward ahead shows what it would pay now. One that waits stands out, has its fixed amount and the word Collect, and a tap collects everything that waits. A taken one has a check mark and no amount, because the save does not keep it.
+- **Level 50** shows the medal of the season. Rewards after it stand in rows below it, as far as they wait, and one more for the next.
+- **The list opens** at the first reward that waits, or else at the present level, with a part of the row before it in view. It keeps its place when something is collected.
+
+**When something happens elsewhere.** The line for a finished goal also names a level that it completed: “Goal done · +3.1 Qa Cycles · Season level 23”. A season that ends while the app is open says so in the same line. The return summary has one line for the levels of the absence and one for rewards that a new week paid.
+
+**Medals** stand on Profile, one for each season whose last level was reached, in the color of its material. Without one there is no empty place for them.
+
 ### What the new skills add elsewhere
 
 | Skill | Where | What the player sees |
