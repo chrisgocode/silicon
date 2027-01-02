@@ -1,6 +1,6 @@
 # Daily · Review
 
-**Status: live on staging for trying out since 2 January 2027, not merged yet.** TestFlight build 30000059 has it. The [idea](daily-phase-1-review.md) was approved on 2 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
+**Status: approved, merged and live on staging.** TestFlight build 30000059 has it. The [idea](daily-phase-1-review.md) was approved on 2 January 2027. Rules, requirements, tests and code were done in one go, as agreed.
 
 ![From left: the Hub with the new row, the page with a prize to take, the page late in the game, and the grey key Perks](images/daily.png)
 
