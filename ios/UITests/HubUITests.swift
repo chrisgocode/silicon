@@ -431,7 +431,7 @@ import XCTest
     func testMedalsAndTheRewardsAfterTheLastLevel() {
         let app = scenario("hub.daily.late"); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); app.says("hub.tile.season", "Cobalt, level 50 of 50"); app.go("hub.tile.season"); app.says("season.head", "1 goal to more Cycles"); app.says("season.49", "ready"); picture("late")
         _ = bring("season.52", in: app); app.says("season.50", "Cobalt medal, taken"); app.says("season.51", "Reward after level 50", "ready"); picture("late end")
-        app.go("hub.back", "tab.profile"); _ = bring("medal.2", in: app); app.says("medal.1", "Copper medal, season 1"); app.says("medal.2", "Cobalt medal, season 2"); picture("medals")
+        app.go("portrait"); _ = bring("medal.2", in: app); app.says("medal.1", "Copper medal, season 1"); app.says("medal.2", "Cobalt medal, season 2"); picture("medals")
     }
     // @spec CLI-PASS-002, CLI-PASS-003
     func testTheSeasonIsGrayBeforeDaily() {
