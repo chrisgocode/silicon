@@ -111,7 +111,7 @@ Requirements for the [content design](content-design.md). “The release service
 - [x] **CAT-PUB-105**: If a prize of a catalog pays Operations, comes with more goals than six full days have, pays both Cycles and Insights or neither, or is worth less than an earlier prize of the same sort, then the release service shall reject the catalog.
 - [x] **CAT-PUB-106**: If a catalog lacks a kind of goal of any catalog whose saves would move to it, or raises an amount, opens Daily later, lowers the pay of a goal, or takes away or lowers a prize of that catalog, then the release service shall refuse to activate it.
 - [ ] **CAT-PUB-107**: If a catalog has an entry pass without being of rule 12, one of rule 12 lacks it, its levels take more goals than four fifths of the days of its weeks deal, a material has no name of its own, or the entry is one that ECO-PASS-002 (malformed) names, then the release service shall reject the catalog.
-- [ ] **CAT-PUB-108**: If a catalog lacks the season of any catalog whose saves would move to it, or changes its weeks, makes a level take more goals, takes away a level, lowers a reward, makes them rarer, or changes the place of a material, then the release service shall refuse to activate it.
+- [ ] **CAT-PUB-108**: If a catalog lacks the season of any catalog whose saves would move to it, or changes its weeks or the goals of its levels, lowers a reward, makes one rarer, or changes the place of a material, then the release service shall refuse to activate it.
 
 ## Activation
 

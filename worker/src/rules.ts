@@ -121,7 +121,7 @@ export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) 
   if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
   if (isMachines(catalog)) checkMachines(catalog, names)
-  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog); checkDaily(catalog) } }
+  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog); checkDaily(catalog); checkPass(catalog) } }
   else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await env.DB.prepare('select digest from catalog where id = ?').bind(catalog.catalogId).first<{ digest: string }>()
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
@@ -363,6 +363,16 @@ function checkPerks(c: NetworksCatalog) {
   if (kinds.some(k => k.levelBps === undefined || k.levelBps <= 10_000 || !rising(Array.from({ length: 10 }, (_, i) => price(k, i))))) throw wrong('wrongLevels')
   if (kinds.some(k => k.effects.some(e => e.grows || e.bonus < 1 || !PERKED.includes(e.raises)))) throw wrong('wrongEffect')
 }
+/** The levels of a season. Whoever finishes four of five goals reaches the last one. */
+// @spec CAT-PUB-107
+function checkPass(c: NetworksCatalog) {
+  const p = c.pass
+  if (!p !== c.ruleVersion < 12) throw wrong('wrongShape')
+  if (!p) return
+  if (repeats(p.materials.map(m => m.item))) throw wrong('repeatedId')
+  if (p.materials.some(m => /\p{C}/u.test(m.name)) || repeats(p.materials.map(m => m.name))) throw wrong('badName')
+  if (5 * p.levels.reduce((sum, l) => sum + l.count * l.goals, 0) > 4 * 7 * p.weeks * c.daily!.goals) throw wrong('longSeason')
+}
 /** The goals of each day and the prizes of each week. */
 // @spec CAT-PUB-104, CAT-PUB-105
 function checkDaily(c: NetworksCatalog) {
@@ -421,6 +431,12 @@ function trims(from: Machines, to: NetworksCatalog) {
     return n.cost > k.cost || n.levelBps! > k.levelBps! || (n.most ?? Infinity) < (k.most ?? Infinity) || later(n.from!, k.from!) || k.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)
   })
 }
+/** Whether a season that runs in a save would change, or its rewards be worth less or come less often. The last level must stay where it is, or its medal could be given twice. */
+// @spec CAT-PUB-108
+function shortens(from: Machines, to: NetworksCatalog) {
+  const a = isNetworks(from) ? from.pass : undefined, b = to.pass, each = (p: NonNullable<NetworksCatalog['pass']>) => p.levels.flatMap(l => Array.from({ length: l.count }, () => l.goals)).join()
+  return !!a && (!b || b.weeks !== a.weeks || each(b) !== each(a) || b.pays < a.pays || b.steps < a.steps || b.every > a.every || b.extra > a.extra || a.materials.some((m, i) => b.materials[i]?.item !== m.item))
+}
 /** Whether goals would get longer, pay less or open later, or a prize of the week be gone or worth less. */
 // @spec CAT-PUB-106
 function stints(from: Machines, to: NetworksCatalog) {
@@ -437,7 +453,7 @@ const SHORTEST = 1800
 type Machines = MachinesCatalog | Built
 /** Whether a save that moves between two catalogs could lose something it owns or become slower. Rule 1 saves have nothing of the kind. */
 export function setsBack(from: Catalog, to: Machines): boolean {
-  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to) || stints(from, to)))
+  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to) || stints(from, to) || shortens(from, to)))
   return isMachines(from) && (slower(from, to) || to.cooler.seconds < from.cooler.seconds || missing([...from.upgrades.map(u => u.item), ...from.research.map(p => p.feature), ...from.stages.map(s => s.feature)], to))
 }
 /** Parts, the allowance and Overclock are not banked, so their numbers may not fall. */

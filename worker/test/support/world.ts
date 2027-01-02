@@ -205,6 +205,12 @@ export const dated = (original: NetworksCatalog, catalogId = 'daily.1'): Network
 }
 /** The quick list under rule 11. */
 export const quick11 = dated(quick10)
+/** The published list of rule 12. */
+export const season = shipped('season.1')
+/** Any list of rule 11 under rule 12, with the seasons of season.1. */
+export const seasonal = (original: NetworksCatalog, catalogId = 'season.1'): NetworksCatalog => ({ ...structuredClone(original), catalogId, ruleVersion: 12, stateVersion: 12, pass: structuredClone(season.pass!) })
+/** The quick list under rule 12. */
+export const quick12 = seasonal(quick11)
 export const begins = (laws: [string, string], number: number) => ({ kind: 'chooseUniverse' as const, laws, number })
 export const heart = (item: string) => ({ kind: 'chooseHeart' as const, item })
 export const camp = (item: string, companion: string, quotedInsights = 2) => ({ kind: 'openOutpost' as const, item, companion, quotedInsights })
