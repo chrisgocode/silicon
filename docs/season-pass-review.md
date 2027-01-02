@@ -41,3 +41,23 @@ With every reward collected, a player with seven visits a day reaches the ending
 ## Your save
 
 Everything stays as it is. **The move to the new rules is one-way,** as with Daily. The new rules are not switched on yet.
+
+## What was checked
+
+| Check | Result |
+|---|---|
+| Rules | 2,480 tests. In random games the engine and a separate calculator give the same answers |
+| Older rules | The new engine returns the same bytes for every pinned example of all older lists |
+| Pace | Simulated players up to the ending, with and without the season. Each season ends within its 30 full days |
+| Server | 1,625 tests |
+| The app's logic | 696 tests, 70 of them the same again with older rules. One of them plays a season that the app has never seen |
+| The app with the real server code | Two phones on a bad connection climbed levels, collected and ended a season in three games. Both phones and the server agree |
+| The screens | All 122 tests in Xcode Cloud, build 30000062 |
+| Requirements | 2,070 active, none without a test or other evidence |
+
+The checks found three mistakes, all corrected. The list opened one level too far down, so the first reward was half hidden. The coin on golden rows was a black dot. And the engine kept an old value for a moment after a lab project was removed, which no published list could show.
+
+## Not checked yet
+
+- **How it feels on a real iPhone.** That is your part.
+- **A real new week and the end of a real season.** Both were only played with a clock that jumps.

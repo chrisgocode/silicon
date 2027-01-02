@@ -118,8 +118,8 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-042**: If both branches learned the same skill or a level of the same skill with levels, then the player object shall not combine them automatically, as for any purchase that both made.
 - [x] **MCH-MERGE-043**: When comparing two histories, the player object shall not count as a difference which goals were finished, when they were, what they paid, which prizes they brought or what these paid, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-044**: If a start of Daily, a swap of a goal or the opening of a prize is not lawful in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
-- [ ] **MCH-MERGE-045**: When comparing two histories, the player object shall not count as a difference which levels of a season were reached, when they were, what their rewards paid or when a season ended, as long as every other decision of the player stays lawful.
-- [ ] **MCH-MERGE-046**: If collecting the rewards of a season is not lawful in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-045**: When comparing two histories, the player object shall not count as a difference which levels of a season were reached, when they were, what their rewards paid or when a season ended, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-046**: If collecting the rewards of a season is not lawful in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 
 ## Choosing a version
 
