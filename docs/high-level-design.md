@@ -346,6 +346,38 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **Alternatives.** A day by the phone's clock could be repeated by changing the clock. A day by the server's clock would start at a strange hour for most players and would need a connection. Amounts that follow the player's own pace, as in Orbivore, punish whoever played much the day before. A price for swapping would charge for a goal that somebody dislikes. Streaks turn a holiday into a loss. A reminder by notification is left out.
 
+### Season pass
+
+*Proposed on 2 January 2027, see the [review](season-pass-phase-1-review.md). Not approved yet.*
+
+**A season is a path of 30 levels, and every finished goal of [Daily](#daily) moves the player along it.** Four goals make a level. There are no points to learn and no second list of tasks. A player who finishes every goal walks the path in 24 days. Goals beyond level 30 count for the next season. In this document "ranked season" means the competition and "season" alone means this path.
+
+**A season ends when its player has finished it, not on a date.** The next one then begins by itself, with another material as its theme: Copper, then Cobalt and so on. So nobody has to hurry, a holiday costs nothing and no clock has to be trusted. Everything works offline, because levels follow from goals that the machine already counts. Two devices agree on the level for the same reason.
+
+**Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal at the end. The paid lane costs $4.99 for each season. It pays Insights of one step on 25 levels and five looks on the others.
+
+| Level | Look | What changes |
+|---:|---|---|
+| 1 | Portrait | The player's robot in the material of the season |
+| 8 | Title | Below the name |
+| 15 | Frame | Around the portrait, in the ranking too |
+| 22 | Overclock light | The glow of Overclock |
+| 30 | Room colors | The picture of every stage in that material |
+
+All five come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.
+
+**The paid lane never gives nothing and never closes.** Opening it pays every level already reached at once, and the key says beforehand exactly what that is. It is offered from level 3 on, so there is always something to pay. The lane of an earlier season can still be opened later. The amount of a level is set when the level is reached, for both lanes, so neither waiting to buy nor waiting to collect pays.
+
+**What was bought belongs to the player and not to the save.** The server notes that this player owns the lane of that season. Choosing another save, moving to another phone or starting over never takes it away. Each history pays its own levels once. A refund closes the lane and takes the looks back. Insights already paid stay, because taking them out would break the history that follows.
+
+**Buying needs a connection, and nothing else does.** The store's receipt is checked by RevenueCat, which tells our server. Our server alone decides what the purchase opens. The app never claims a purchase by itself. RevenueCat learns a random player number and the purchase, and no name or address. A guest may buy. Afterwards the app offers once to link Apple, because a guest who loses the phone loses the way to prove who they are.
+
+**A buyer stays in the ranking.** Bought Insights make a machine faster. The list pays nothing and mostly shows who began first, so splitting it would cost more than it gives. Ranked seasons keep their own equal machine, where nothing bought counts.
+
+**The page lies beside Daily and needs no scrolling.** Two keys at the top, Daily and Season, lead from one to the other. The Hub keeps its rows. The 30 levels stand as one line that winds through six rows of five, the free reward above and the paid one below. A tap on a level shows it, and on a waiting one collects everything that waits.
+
+**Alternatives.** A season by the calendar month, as in Orbivore, creates pressure to buy and play before it closes, and needs a trusted date offline. Points from every action would need a second count beside the goals and would let long play empty a season in days. A paid lane with looks only would keep money out of the pace, but five looks alone are a thin offer in a game that is mostly numbers. Checking Apple's receipts ourselves, as first designed for Commerce, saves the fee and costs the upkeep of refunds, family sharing and Apple's message formats.
+
 ### The living picture
 
 **Every stage has its own picture, and the whole earlier machine is one part of it.** A transistor becomes one of four in a logic gate, and the processor becomes one chip on the board of a computer. Reaching a stage zooms out from the old picture into the new one. The machine that once filled the screen is still there, too small to see. Later eras continue the same way, up to universes.
@@ -507,6 +539,7 @@ Each row names a future LID design owner. Access owns the public contract conven
 | **Content** | Versioned rules data, stable item IDs, compatibility policy, activation and rollback | D1 owns immutable publications. Bundles and optional caches distribute known versions |
 | **Seasons** | Eligibility, isolated competitive runs, scoring, closure, ranked rewards and published standings | Authoritative runs live in player objects. D1 owns season definitions, enrollment and finalized results |
 | **Ranking** | Public names, who is shown, and the order by confirmed Operations | Reads what Machine confirms and never changes a save. D1 owns the entries. Pays nothing |
+| **Season pass** | Levels, both lanes, what each level pays, and the looks of a season | Follows from finished goals in the save. Asks Commerce only whether a player owns a lane |
 | **Commerce** | Verified store transactions, reversals, account-bound benefits and fulfillment tracking | D1 enforces global purchase identity. Machine applies each verified grant once. Paid rights survive a choice of solo save |
 | **Operations** | Authorized support, audit, delivery retries, disaster recovery, observability and environment isolation | Admin actions go through the owning module. Recovery copies and telemetry cannot authorize a spend |
 
@@ -575,7 +608,7 @@ This binds **Ranking, Machine, Access and Client**. One list orders all players 
 
 **It never slows a save.** The entry is written together with the position that Machine already reports to D1. If that write fails, the save is still confirmed and the existing repair writes it later. Nobody counts all players to find one place. Every five minutes one pass over the list stores a thousand marks with their exact places. A look finds the nearest mark and counts only from there. An outage of the ranking leaves play and sync untouched.
 
-**What a store may sell.** A purchase that raises Operations would turn the ranking into a price list. Before any such product exists, decide whether its buyers take part.
+**What a store may sell.** A purchase that raises Operations would turn the ranking into a price list. The [season pass](#season-pass) is the first such product. Its buyers stay in, because the list pays nothing.
 
 ### The server verifies seasonal play independently
 
