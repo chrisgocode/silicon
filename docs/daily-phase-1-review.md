@@ -1,6 +1,8 @@
 # Daily · Phase 1 review
 
-**Status: proposed on 2 January 2027.** This phase changes the [high-level design](high-level-design.md#daily) only. No requirement, rule, server or app code has changed. The [drawing](ideas/daily-goals.html) can be tapped, and the [study](ideas/daily-study.md) has the measurements.
+**Status: proposed on 2 January 2027.** *Changed after the first look:* the first drawing left out Ranking and called its place free. That was a mistake of the drawing. Ranking stays.
+
+This phase changes the [high-level design](high-level-design.md#daily) only. No requirement, rule, server or app code has changed. The [drawing](ideas/daily-goals.html) can be tapped, and the [study](ideas/daily-study.md) has the measurements.
 
 ## The idea
 
@@ -39,7 +41,7 @@ The Insights cause this. The Cycles alone change nothing that can be measured an
 
 ## The page
 
-- **The eighth and last tile of the Hub,** with "2 of 5 today". Universes next to it becomes as wide as the others.
+- **A row of its own at the bottom of the Hub,** with today's five goals as squares. Universes and Ranking stay where they are, just above it. The six tiles become a little lower to make room, also on the smallest iPhone.
 - **Above, the five goals** with their progress. **Below, the week** as six rows of five squares. One row is one full day, with its prize at the end.
 - **The Hub shows a mark only when a prize waits.**
 

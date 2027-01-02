@@ -326,7 +326,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 *Proposed on 2 January 2027, see the [review](daily-phase-1-review.md).*
 
-**Daily gives five small goals a day and seven prizes a week.** It rewards what a player does anyway and gives a short visit a clear end. It has the eighth tile of the Hub, beside Universes, which is then no longer as wide as the page. It opens with Computer, so on the first day of play.
+**Daily gives five small goals a day and seven prizes a week.** It rewards what a player does anyway and gives a short visit a clear end. It has a row of its own at the bottom of the Hub, below Universes and Ranking, which shows the five goals of today as five squares. All other tiles and the key Ranking keep their order and place. It opens with Computer, so on the first day of play.
 
 **A goal asks for something from the usual game,** such as buying parts, using Overclock, finishing projects or jobs, or reaching a step. Work that the automation does counts too. The amount is fixed by the stage in which the day began, and is set so low that four visits of one minute are enough for all five.
 
