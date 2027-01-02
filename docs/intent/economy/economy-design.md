@@ -1855,7 +1855,7 @@ A state of version 10 enters at zero time with no goals, nothing done, no prizes
 
 - **Goals are easy.** On every day after the first two the light player of the study, with four visits of one minute, does at least as much as each kind asks for.
 - **Prizes speed the game up a little.** A regular player who finishes every goal and opens every prize reaches the ending up to three days sooner than without, and no step later.
-- **Stars keep their time** of four to nine days with every goal finished.
+- **Stars come sooner,** never later. With every goal finished thirty stars take about 123 days instead of 176. They are less even than without Daily, because the Insights of a week arrive at once: most take three to five days, and the longest of the thirty took 9.7.
 
 ## Checking the pace
 

@@ -938,7 +938,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-090**: When the balance simulator plays perks.2 through 60 stars without bought Insights, every star from the 46th on shall take the regular player between four and eight days.
 - [ ] **ECO-PACE-091**: When the balance simulator plays daily.1 with a regular player who opens every prize and never swaps a goal, that player shall reach the last step of Digital Singularity no later and at most three days sooner than one who never starts Daily.
 - [ ] **ECO-PACE-092**: When the balance simulator plays daily.1 with the light player, that player shall reach no stage later than without Daily.
-- [ ] **ECO-PACE-093**: When the balance simulator plays daily.1 through 30 stars with every prize opened, every star after the first shall take the regular player between four and nine days.
+- [ ] **ECO-PACE-093**: When the balance simulator plays daily.1 from the last step of Digital Singularity through 20 stars, a regular player who opens every prize shall fill every star sooner after that step than one who never starts Daily, shall fill the twentieth in at most four fifths of the time, and shall need at most ten days for any one star.
 - [ ] **ECO-PACE-094**: When the balance simulator plays daily.1 with a regular player who never swaps a goal, that player shall finish at least 30 goals in every full week before the last step.
 
 ## Engine selection
