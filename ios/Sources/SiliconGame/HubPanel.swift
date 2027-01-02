@@ -276,7 +276,7 @@ extension Hub {
         if last.count < 2 { outposts.closed = "Outposts are small copies of your machine that grow by themselves. They \(way)." }
         if last.count < 3 { universes.closed = "Universes are small worlds that grow with your Operations. They \(way)." }
         if last.count < 4 { daily.closed = "Daily has five goals for every day and prizes for the week. They \(way)." }
-        if last.count < 5 { season.closed = "Every goal of Daily fills a level of the season, and levels bring rewards. Seasons \(way)." }
+        if last.count < 5 { season.closed = "Playing earns XP. XP fills the levels of a season, and levels bring rewards. Seasons \(way)." }
         tiles += last + [HubSystem.companions, .outposts, .universes, .daily, .season].dropFirst(last.count).map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
         if let c = rules.catalog.networks { meet = companions.new.first.map { "Meet " + (c.companion($0.rawValue)?.name ?? "") }; join = companions.pair(c) }
         goal = HubGoal(s, rules.catalog, universes)

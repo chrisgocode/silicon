@@ -239,6 +239,8 @@ public struct Screen: Sendable, Equatable {
     public var posted: [String: Int] = [:]
     /// The place around the machine, how many completed universes this device has shown, whether the ending waits to be played here, and whether it can be played again.
     public var scene = Surroundings.room, lighted: Int? = nil, ending = false, ended = false
+    /// All XP of the season since the app was opened, so that the header can say what just came.
+    public var xp = 0
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.

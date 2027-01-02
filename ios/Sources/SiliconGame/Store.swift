@@ -84,7 +84,7 @@ actor Store {
     /// The step reached last while the app is open, with the Insights of all that were reached with it.
     private var step: String?, stepTick = 0
     /// Finished jobs and a Challenge that no message has told yet, and the message that stands now with the second it appeared.
-    private var paid = Paid(), finished = Finished(), gifts = Gifts(), dailies = Dailies(), seasonal = Seasonal(), thought: String?, short: (notice: Notice, tick: Int)?
+    private var paid = Paid(), finished = Finished(), gifts = Gifts(), dailies = Dailies(), seasonal = Seasonal(), thought: String?, earned = 0, short: (notice: Notice, tick: Int)?
 
     // MARK: Opening
 
@@ -350,6 +350,7 @@ actor Store {
     // @spec CLI-UI-100
     private func announce(from was: MachineState, _ done: [Rules.Effect]) {
         let now = record.state
+        earned += Seasonal.earned(was, now) // @spec CLI-XP-002
         for e in done {
             if e.kind == "taskFinished" { paid.add(e, rules); if now.tasks.labSeconds > 0, e.labSeconds != nil { paid.kept = true } } // @spec CLI-JOB-019
             if e.kind == "companionLevel" { paid.rise(e, rules) }
@@ -841,7 +842,7 @@ actor Store {
         if scene.worlds, let row = hub.universes.nearest { panel.spoken["picture"]? += " A universe with \(row.name.replacing(" +", with: " and"))." }
         let card = rules.catalog.stages.isEmpty ? nil : told(state).map { Card($0, rules.catalog, away: panel.longest) }
         return Screen(saveId: record.saveId, state: state, panel: panel, status: status, summary: summary, notices: shown, offers: offers, recovery: found, card: card, batch: batch, hub: hub,
-            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:], scene: scene, lighted: record.lighted, ending: ended && ending(state) == true, ended: ended)
+            zoomFrom: stage > pictured ? pictured : nil, messages: Message.reached(state, rules.catalog), posted: record.posted ?? [:], scene: scene, lighted: record.lighted, ending: ended && ending(state) == true, ended: ended, xp: earned)
     }
 }
 

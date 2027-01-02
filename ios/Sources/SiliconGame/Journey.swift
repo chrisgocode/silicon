@@ -191,16 +191,17 @@ extension Game {
     /// `hub.tree.mid` stands in Planetary Network with the first new skills, and `hub.tree.late` at the ending with two crowns.
     /// `hub.perks` has just reached Neural Network, where perks open, and `hub.perks.late` stands at the ending with every perk, two of them at their last level.
     /// `hub.daily` is in the middle of a week of Daily with a prize to open, and `hub.daily.late` near the end of one after the last step.
+    /// `hub.early` stands before Processor, where the season opens.
     /// `hub.at.<stage>` has just reached the stage and met everybody, `hub.mates` stands in General Intelligence with somebody to meet.
     /// `hub.outposts` stands in Lunar Grid with an outpost in Orbit and the Moon still to open, and `hub.leaders` in Dyson Swarm with two outposts and a free change. `hub.at.<stage>` has an outpost in every place that is open by then.
     /// `hub.universes` can start its first universe, `hub.worlds` has six complete lines and two universes under way, `hub.star` has to choose a law for its first full star, and `hub.ending` reaches the last step at once. From Galactic Intelligence on `hub.at.<stage>` has two complete lines and one universe under way.
     private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
         guard let book = rules else { return }
-        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.daily": "computeGrid", "hub.daily.late": "digitalSingularity", "hub.plan": "processor", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity", "hub.tree.mid": "planetaryNetwork", "hub.tree.late": "digitalSingularity", "hub.perks": "neuralNetwork", "hub.perks.late": "digitalSingularity"][name] ?? "edgeNetwork"
+        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.daily": "computeGrid", "hub.daily.late": "digitalSingularity", "hub.plan": "processor", "hub.early": "adder", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity", "hub.tree.mid": "planetaryNetwork", "hub.tree.late": "digitalSingularity", "hub.perks": "neuralNetwork", "hub.perks.late": "digitalSingularity"][name] ?? "edgeNetwork"
         let rungs = g.ladder, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)], late = i > c.stages.firstIndex { $0.feature == "neuralNetwork" }!
         let count = ["hub.tree.late", "hub.perks.late", "hub.daily.late"].contains(name) ? rungs.count : name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
         // About half of what the picture of the stage has places for.
-        let zeros = ["processor": 3, "dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53, "orbitalComputer": 57, "lunarGrid": 62, "dysonSwarm": 67, "matrioshkaBrain": 72, "interstellarNetwork": 78, "galacticIntelligence": 84, "blackHoleComputer": 92, "realitySimulator": 97, "universeEngine": 102, "digitalSingularity": 112][stage] ?? 12
+        let zeros = ["adder": 2, "processor": 3, "dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53, "orbitalComputer": 57, "lunarGrid": 62, "dysonSwarm": 67, "matrioshkaBrain": 72, "interstellarNetwork": 78, "galacticIntelligence": 84, "blackHoleComputer": 92, "realitySimulator": 97, "universeEngine": 102, "digitalSingularity": 112][stage] ?? 12
         let parts = "3" + String(repeating: "0", count: zeros)
         try await store.change { r in
             var s = r.state
@@ -229,7 +230,7 @@ extension Game {
             }
             if c.ruleVersion > 9 { n.paidInsights = .init(steps: rungs.prefix(count).reduce(0) { $0 + $1.insights }, universes: 0) }
             if c.daily != nil { n.daily = .init() }
-            if let first = c.pass?.seasons.first { n.pass = .init(first.item) }
+            if let first = c.pass?.seasons.first { n.pass = .init(first.item, earns: c.ruleVersion > 12) }
             s.networks = n
             if c.universes != nil { try! Self.seedUniverses(&s, c, name, book) }
             if name == "hub.ending" { s.operations = Digits.subtract(rungs.last!.operations, "1") }
@@ -265,7 +266,8 @@ extension Game {
         s.networks!.daily = d
         // The same goals have brought the first season to level 22, with three rewards waiting, or past the last level of the second.
         if let pass = book.catalog.networks?.pass, let worth = now.extra?.pass {
-            let met = pass.seasons.prefix(late ? 2 : 1).map(\.item); var p = MachineState.Networks.Pass(met.last!); (p.number, p.goals, p.weeks) = late ? (2, 145, 2) : (1, 57, 4)
+            let met = pass.seasons.prefix(late ? 2 : 1).map(\.item); var p = MachineState.Networks.Pass(met.last!); (p.number, p.weeks) = late ? (2, 2) : (1, 4)
+            if pass.gains == nil { p.goals = late ? 145 : 57 } else { (p.goals, p.xp, p.counts) = (nil, late ? 10_320 : 4520, [.init(item: "projects", done: 4)]) }
             if late { p.medals = met.enumerated().map { .init(item: $1, number: $0 + 1) }; p.played = [met[0]] }
             p.rewards = (late ? [49, 51] : [20, 21, 22]).map { let pay = worth.now(pass.track(p.item)!.reward($0)); return .init(at: $0, cycles: pay?.cycles, insights: pay?.insights) }
             s.networks!.pass = p

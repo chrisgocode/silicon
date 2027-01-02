@@ -308,9 +308,14 @@ private struct Console: View {
                 Sprite(portraitKey,40).frame(width: 44,height: 44).contentShape(Rectangle())
                     // The spinner covers the portrait, so the counters do not move.
                     .overlay { if s.held != nil { Color.shade.opacity(0.7); HeldRow().allowsHitTesting(false) } }
+                    .overlay(alignment: .bottomTrailing) { if earns { SeasonTag(total: s.xp, look: s.hub.season.look) } }
             }.accessibilityLabel("Player profile and settings").accessibilityIdentifier("portrait").accessibilityFocused($caller, equals: .profile)
         }.padding(.horizontal, 8).padding(.vertical, 4).background(Color.deck)
+            // It lies in the margin of the counters, so nothing below it moves when the season opens.
+            .overlay(alignment: .bottom) { if earns { SeasonEdge(page: s.hub.season) } }
     }
+    /// A season runs that fills with XP.
+    var earns: Bool { s.hub.season.earns && s.hub.season.closed == nil }
     /// All counters share one size, also when large text leaves no room for their symbols.
     func stat(_ art: String, _ label: String, _ value: Amount, _ id: String, _ hue: Color, spoken: String? = nil) -> some View {
         // Grows with the text size, but slower than the page, because three counters share one line.

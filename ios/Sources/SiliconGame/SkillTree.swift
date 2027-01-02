@@ -332,7 +332,7 @@ extension ReturnSummary {
         if let c = c.networks, let grown = Words.outposts(was, now, c) { outposts = grown.stages; complete = grown.complete }
         universes = Words.universes(was, now)
         var bought: [String: String] = [:], starts = 0, jobs = Paid(), gifts = Gifts(), dailies = Dailies(), seasonal = Seasonal(), thought: String?
-        guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil || was.daily?.shift != nil else { return }
+        guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil || was.daily?.shift != nil || was.networks?.pass?.xp != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in
             if e.sourceId.hasPrefix("auto.orders."), e.kind == "purchase" { bought[e.targetId] = Digits.plus(bought[e.targetId] ?? "0", e.bought ?? String(e.levels ?? 1)) }
             if e.sourceId.hasPrefix("auto.overclock."), e.kind == "boostStarted" { starts += 1 }
@@ -347,7 +347,9 @@ extension ReturnSummary {
         // @spec CLI-DAILY-015
         goals = dailies.done; prizes = dailies.week
         // @spec CLI-PASS-012
-        season = seasonal.reached; rewards = seasonal.week; seasonOver = seasonal.ended(rules.catalog.networks)
+        let open = c.networks?.pass?.from.flatMap { c.gate($0, now) }?.closed == false, xp = open ? Seasonal.earned(was, now) : 0, gained = [xp > 0 ? "+\(Words.grouped(String(xp))) XP" : nil, seasonal.reached].compactMap { $0 } // @spec CLI-XP-004
+        season = gained.isEmpty ? nil : gained.joined(separator: " · ")
+        rewards = seasonal.week; seasonOver = seasonal.ended(rules.catalog.networks)
         // The Insights of the prizes and rewards stand with them.
         let apart = dailies.insights + seasonal.insights
         if apart > 0 { let paid = now.insights - was.insights - apart; steps = paid <= 0 && now.steps == was.steps ? nil : now.steps > was.steps ? Words.reached(c.ladder[now.steps - 1], paid) : Words.insights(paid) }
@@ -415,7 +417,12 @@ extension Words {
     }
     /// The season, if a new list brings it to a machine that can have it.
     // @spec CLI-PASS-017
-    private static func season(_ a: Growth, _ b: Growth, _ s: MachineState) -> [String] { a.networks?.pass == nil && b.networks?.pass != nil && b.networks?.daily.flatMap { b.gate($0.from, s) }?.closed == false ? ["The Hub has a season now. Every goal of Daily fills its levels, and levels bring rewards."] : [] }
+    private static func season(_ a: Growth, _ b: Growth, _ s: MachineState) -> [String] {
+        guard let pass = b.networks?.pass, let from = pass.from ?? b.networks?.daily?.from, b.gate(from, s)?.closed == false else { return [] }
+        if a.networks?.pass == nil { return ["The Hub has a season now. \(pass.gains == nil ? "Every goal of Daily" : "Playing") fills its levels, and levels bring rewards."] }
+        // @spec CLI-XP-012
+        return a.networks?.pass?.gains == nil && pass.gains != nil ? ["Everything you do fills the season now, not only Daily. Your level and your rewards stayed the same."] : []
+    }
     /// Daily, if a new list brings it to a machine that can have it.
     // @spec CLI-DAILY-001
     private static func daily(_ a: Growth, _ b: Growth, _ s: MachineState) -> [String] { a.networks?.daily == nil && b.networks?.daily.flatMap { b.gate($0.from, s) }?.closed == false ? ["The Hub has Daily now, with five goals a day and prizes for the week."] : [] }

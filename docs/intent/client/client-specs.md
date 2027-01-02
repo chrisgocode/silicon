@@ -357,10 +357,10 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ### Season
 
 - [x] **CLI-PASS-001**: The page of tiles shall show in the row of Season its name, the name of the season, the level, the days left and a bar with the share of the levels that were reached.
-- [x] **CLI-PASS-002**: While no season runs, the row of Season shall be gray and name the stage that opens Daily.
-- [x] **CLI-PASS-003**: While a season runs, the pages Daily and Season shall both show the two keys Daily and Season at their top, and a tap on one shall show its page.
+- [x] **CLI-PASS-002**: While no season runs, the row of Season shall be gray and name the stage that opens the season.
+- [x] **CLI-PASS-003**: While a season runs and Daily is open, the pages Daily and Season shall both show the two keys Daily and Season at their top, and a tap on one shall show its page.
 - [x] **CLI-PASS-004**: While a prize of Daily or a reward of the season waits, the key of its page shall carry a mark in shape and text while the other page is shown.
-- [x] **CLI-PASS-005**: The head of the page Season shall show the name of the season in its color, one square for each goal of the present level, filled for each finished one, the level, how many goals are left to the next level or reward, and the days until the season ends, and shall stay in place while the list scrolls.
+- [x] **CLI-PASS-005**: The head of the page Season shall show the name of the season in its color, the level, how far the present level or reward is, and the days until the season ends, where rule 12 takes one square for each goal and the number of goals that are left, and shall stay in place while the list scrolls.
 - [x] **CLI-PASS-006**: The page shall show one row for each level in one direction from top to bottom, with its number, its reward and a line that is filled up to the present level.
 - [x] **CLI-PASS-007**: A reward that is not reached shall show what it would pay now, one that waits its fixed amount and the word Collect, and a taken one a check mark and its kind.
 - [x] **CLI-PASS-008**: When a player taps a waiting reward, the app shall submit collectPass once, say in one line what all rewards paid together and show them as taken.
@@ -372,7 +372,22 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PASS-014**: VoiceOver shall read the head as one element, and each row as one element with its level, its reward and whether it waits, was taken or comes later.
 - [x] **CLI-PASS-015**: The app shall take the name, the colors, the length, the levels and the rewards of a season only from the catalog, so that a season which the app has never seen looks and works like every other without a new app, and shall draw it in the colors of Insights if the catalog's cannot be read.
 - [x] **CLI-PASS-016**: The app shall send no notification about a season, and the page shall offer nothing to buy while the rules have no paid lane.
-- [x] **CLI-PASS-017**: When a new list brings seasons to a save that has reached the step that opens Daily, the explanation of the new rules shall say that the Hub has a season now.
+- [x] **CLI-PASS-017**: When a new list brings seasons to a save that has reached the step that opens them, the explanation of the new rules shall say that the Hub has a season now.
+
+### XP
+
+- [ ] **CLI-XP-001**: While a season runs that fills with XP, the app shall show a bar 4 points high at the lower edge of the counters on every tab, in the color of the season, with the share of the present level that is done.
+- [ ] **CLI-XP-002**: When XP comes while the app is open, the app shall show it as “+40 XP” over the portrait, and shall not do so for time away.
+- [ ] **CLI-XP-003**: While such a tag is shown, the app shall add further XP to its number, and shall remove the tag 1.2 seconds after the last of it came.
+- [ ] **CLI-XP-004**: When a return summary covers an absence that brought XP to an open season, the app shall say in one line how much, with the level if one was reached.
+- [ ] **CLI-XP-005**: The bar and the tag shall move nothing, take no taps and be silent for VoiceOver, which announces only a new level.
+- [ ] **CLI-XP-006**: The head of the page Season shall show a bar with the XP of the present level and the number that it takes, such as “120 / 200 XP”, with words that can be read on both parts of the bar.
+- [ ] **CLI-XP-007**: The page shall have below its head the key “Playing earns XP”. Its list shall be closed each time the page opens, open with a tap, and close with a second tap, a tap beside it or by leaving the page.
+- [ ] **CLI-XP-008**: The list shall name each deed that the catalog lists and that the player can do now, in the catalog's order, with its XP and the number of deeds it takes, and leave out those whose step is not reached, those that cannot happen any more, and Challenges once all are done.
+- [ ] **CLI-XP-009**: The open list shall lie over the levels, so that the head, the key and the levels keep their places, and shall scroll where it does not fit.
+- [ ] **CLI-XP-010**: While the save has not reached the step that opens the season, the app shall show neither the bar nor a tag, and the row and the page of Season shall name that step.
+- [ ] **CLI-XP-011**: While a season runs and Daily is not open, the page shall show the whole length of the season as the time that is left, and no keys to Daily.
+- [ ] **CLI-XP-012**: When a new list makes XP fill the seasons of a save that has one, the explanation of the new rules shall say that everything fills the season now and that the level and the rewards stayed the same.
 
 ### What the new skills show elsewhere
 

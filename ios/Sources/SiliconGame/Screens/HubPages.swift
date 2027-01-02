@@ -27,7 +27,7 @@ struct HubRoom: View {
                         Button { if asking != nil { asking = nil } else { self.system = nil } } label: { Sprite("arrow", 21).scaleEffect(x: -1).frame(width: 44, height: 44).contentShape(Rectangle()) }
                             .accessibilityLabel(asking == nil ? "Back to the Hub" : "Back to the map").accessibilityIdentifier("hub.back")
                         // @spec CLI-PASS-003
-                        if [.daily, .season].contains(system), hub.season.closed == nil, hub.tiles.contains(where: { $0.system == .season && !$0.closed }) { SeasonKeys(hub: hub, system: $system) }
+                        if [.daily, .season].contains(system), hub.season.closed == nil, hub.daily.closed == nil, hub.tiles.contains(where: { $0.system == .season && !$0.closed }) { SeasonKeys(hub: hub, system: $system) }
                         else { Text(system.name).font(.pixel(28)).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader) }
                         Spacer(minLength: 0)
                         // @spec CLI-UNI-022

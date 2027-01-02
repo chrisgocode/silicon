@@ -28,7 +28,7 @@ extension MachineState {
 }
 extension NetworksCatalog.Daily {
     /// The stage that opens it, by its name.
-    func opener(_ c: Growth, _ s: MachineState) -> String { from.hasSuffix(".1") ? Words.name(String(from.dropLast(2))) : c.gate(from, s)?.name ?? "" }
+    func opener(_ c: Growth, _ s: MachineState) -> String { Words.opener(from, c, s) }
 }
 extension Desk {
     // @spec CLI-DAILY-002, CLI-DAILY-003, CLI-DAILY-004, CLI-DAILY-005, CLI-DAILY-007, CLI-DAILY-008, CLI-DAILY-009, CLI-DAILY-011, CLI-DAILY-016
