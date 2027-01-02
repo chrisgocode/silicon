@@ -43,7 +43,7 @@ The real engine played perks.2 from the first second to five days after the endi
 | Finish jobs | Compute Grid | 10 | 30 | 29 |
 | Raise companions | General Intelligence, until the ending | 2 levels | 3 | 9 |
 | Climb with outposts | Lunar Grid | 10 stages | 13 | 17 |
-| Make Operations, earn Cycles | Computer | 4 hours' worth | not counted | not counted |
+| Make Operations, spend Cycles | Computer | 4 hours' worth | not counted | not counted |
 
 Purchases count with those of the automation. By hand alone the light player had days with only 6 parts or 3 upgrades. Buying several at once counts here as one, so the real numbers are higher. The four hours follow from the time away, which is at least two hours for each of four visits. They still have to be measured.
 

@@ -86,6 +86,9 @@ Replay each branch independently from the common checkpoint. Remove only a prove
 - **Gifts of skills**, such as the Cycles of Opening party, follow from the machine, so the union calculates them anew. So does the Overclock that starts when the player returns.
 - **An order by hand** from Shopping list is run again in the union with the money that is there. What it buys may differ, because the player left the choice to the machine. If a later purchase cannot be paid then, the ordinary rules apply.
 
+- **Goals and prizes of Daily** follow from what the machine does, so the union calculates them anew. With the work of both devices goals are finished sooner. Both devices count the same days, because the state holds where a week begins.
+- **A start of Daily, a swap and an opened prize** are left out if the union has no place for them. If both devices started Daily, the earlier start counts. None of them costs anything, and a prize that nobody opens is paid at the end of the week.
+
 **A skill stays a difference, and so does a level of a crown.** Both were paid with Insights. The same one on both devices was paid twice, and the owner chooses. Two different skills combine as before.
 
 What is left out stays in the record with the combination, and its receipt says leftOut. The device that made it still builds on it until it adopts the union. When its branch is [rebuilt](#replay-protocol) for a later upload, these decisions go back to their places. Otherwise a second start that was lawful there would look illegal, and the server would refuse everything after it.
