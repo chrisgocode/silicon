@@ -116,8 +116,8 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-040**: When comparing two histories, the player object shall not count as a difference a gift, the lessons of a second companion, an Overclock that started on the return of the player, or the Insights that universes and stars paid, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-041**: When a branch holds an order placed by hand, the player object shall place it again at its tick in the combined history, shall not count as a difference what it buys there, and shall leave it out if it is not lawful there.
 - [x] **MCH-MERGE-042**: If both branches learned the same skill or a level of the same skill with levels, then the player object shall not combine them automatically, as for any purchase that both made.
-- [ ] **MCH-MERGE-043**: When comparing two histories, the player object shall not count as a difference which goals were finished, when they were, what they paid, which prizes they brought or what these paid, as long as every other decision of the player stays lawful.
-- [ ] **MCH-MERGE-044**: If a start of Daily, a swap of a goal or the opening of a prize is not lawful in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
+- [x] **MCH-MERGE-043**: When comparing two histories, the player object shall not count as a difference which goals were finished, when they were, what they paid, which prizes they brought or what these paid, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-044**: If a start of Daily, a swap of a goal or the opening of a prize is not lawful in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 
 ## Choosing a version
 

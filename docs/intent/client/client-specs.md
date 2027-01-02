@@ -319,7 +319,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-TREE-052**: While a phone of 375 by 667 points is held upright at the default text size, Skills shall show the whole board of tree.1 with the whole card of every one of its skills below it.
 ### Perks
 
-- [ ] **CLI-PERK-001**: While the open save's rules have perks, Skills shall show the two keys Tree and Perks above the page, before the step that opens the first perk with the key Perks gray and the stage of that step below its name, and otherwise only the tree.
+- [x] **CLI-PERK-001**: While the open save's rules have perks, Skills shall show the two keys Tree and Perks above the page, before the step that opens the first perk with the key Perks gray and the stage of that step below its name, and otherwise only the tree.
 - [x] **CLI-PERK-002**: While the tree is shown beside perks, the key Perks shall show how many perks can be paid now, and nothing if none can.
 - [x] **CLI-PERK-003**: The page Perks shall show every perk of the catalog in its order, two in a row, each with its picture, name, level, highest level if it has one, and its effect now and with the next level.
 - [x] **CLI-PERK-004**: The card of a perk shall show the first of these that holds: the stage that opens the perk, that it has its last level, the stage that opens its next level, or the price of the next level, dim while it cannot be paid.
@@ -332,27 +332,27 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [x] **CLI-PERK-011**: While the open save is the same, Skills shall return to the page, Tree or Perks, that was shown last.
 - [x] **CLI-PERK-012**: If the catalog has a perk that the app has no picture for, then the page shall show it with a plain picture.
 - [x] **CLI-PERK-013**: When a stage opens perks or a new one, what the app says about that stage shall name them.
-- [ ] **CLI-PERK-014**: When the gray key Perks is tapped, Skills shall show the page of perks with the stage that opens each, and shall buy none.
+- [x] **CLI-PERK-014**: When the gray key Perks is tapped, Skills shall show the page of perks with the stage that opens each, and shall buy none.
 ### Daily
 
-- [ ] **CLI-DAILY-001**: While the open save uses rules of version 11 and has reached the step that opens Daily without having started it, the app shall submit startDaily once by itself, with the seconds from now to the next Monday, midnight, in the calendar day and time zone of the device.
-- [ ] **CLI-DAILY-002**: The page of tiles shall show in the row of Daily its name, one square for each goal of today, bright if it is finished, and how many are finished, such as 2 of 5 today.
-- [ ] **CLI-DAILY-003**: While Daily is closed, its row shall be gray and name the stage that opens it.
-- [ ] **CLI-DAILY-004**: The page Daily shall show every goal of today in the order of the save, with its picture, what to do in words, how much is done of how much, and what a goal pays now.
-- [ ] **CLI-DAILY-005**: While a goal is finished, its row shall show a check mark in place of the key, and VoiceOver shall say Done.
-- [ ] **CLI-DAILY-006**: When a player taps the key to swap a goal, the app shall submit swapGoal once without a question, and the new goal shall stand at the same place.
-- [ ] **CLI-DAILY-007**: While no other kind is on offer, the keys to swap shall be gone without moving anything.
-- [ ] **CLI-DAILY-008**: The page shall show the week as six rows of five squares, one filled for each goal finished this week, with each prize at the square that brings it.
-- [ ] **CLI-DAILY-009**: A prize shall show what it pays, before it is earned at its present worth and afterwards the fixed amount, and shall stand out while it waits.
-- [ ] **CLI-DAILY-010**: When a player taps a waiting prize, the app shall submit openPrize once, show what it paid and then show the prize as taken.
-- [ ] **CLI-DAILY-011**: The page shall say how long it is until new goals and until a new week.
-- [ ] **CLI-DAILY-012**: While a phone of 375 by 667 points or larger is held upright at the default text size, the page Daily shall show all goals and the whole week without scrolling, and at accessibility sizes it shall scroll.
-- [ ] **CLI-DAILY-013**: When a goal, a prize or the day changes, every row and square of the page shall keep its size and place.
-- [ ] **CLI-DAILY-014**: When a goal is finished while the app is open, the app shall say so once in the line for messages with what it paid, and likewise when a new week pays the prizes that were not opened.
-- [ ] **CLI-DAILY-015**: When a return summary covers an absence in which goals were finished or a week paid prizes, the app shall say in one line how many goals and what they paid, and in one line what the prizes of the week paid.
-- [ ] **CLI-DAILY-016**: VoiceOver shall read each goal as one element with what to do, how far it is and what it pays, and swap it as its action, and shall read the week as one element with the number of goals and one element for each prize.
-- [ ] **CLI-DAILY-017**: If the catalog has a kind of goal that the app has no words for, then the page shall show it with the name that the catalog gives it and a plain picture.
-- [ ] **CLI-DAILY-018**: The app shall send no notification about Daily.
+- [x] **CLI-DAILY-001**: While the open save uses rules of version 11 and has reached the step that opens Daily without having started it, the app shall submit startDaily once by itself, with the seconds from now to the next Monday, midnight, in the calendar day and time zone of the device.
+- [x] **CLI-DAILY-002**: The page of tiles shall show in the row of Daily its name, one square for each goal of today, bright if it is finished, and how many are finished, such as 2 of 5 today.
+- [x] **CLI-DAILY-003**: While Daily is closed, its row shall be gray and name the stage that opens it.
+- [x] **CLI-DAILY-004**: The page Daily shall show every goal of today in the order of the save, with its picture, what to do in words, how much is done of how much, and what a goal pays now.
+- [x] **CLI-DAILY-005**: While a goal is finished, its row shall show a check mark in place of the key, and VoiceOver shall say Done.
+- [x] **CLI-DAILY-006**: When a player taps the key to swap a goal, the app shall submit swapGoal once without a question, and the new goal shall stand at the same place.
+- [x] **CLI-DAILY-007**: While no other kind is on offer, the keys to swap shall be gone without moving anything.
+- [x] **CLI-DAILY-008**: The page shall show the week as six rows of five squares, one filled for each goal finished this week, with each prize at the square that brings it.
+- [x] **CLI-DAILY-009**: A prize shall show what it pays, before it is earned at its present worth and afterwards the fixed amount, and shall stand out while it waits.
+- [x] **CLI-DAILY-010**: When a player taps a waiting prize, the app shall submit openPrize once, show what it paid and then show the prize as taken.
+- [x] **CLI-DAILY-011**: The page shall say how long it is until new goals and until a new week.
+- [x] **CLI-DAILY-012**: While a phone of 375 by 667 points or larger is held upright at the default text size, the page Daily shall show all goals and the whole week without scrolling, and at accessibility sizes it shall scroll.
+- [x] **CLI-DAILY-013**: When a goal, a prize or the day changes, every row and square of the page shall keep its size and place.
+- [x] **CLI-DAILY-014**: When a goal is finished while the app is open, the app shall say so once in the line for messages with what it paid, and likewise when a new week pays the prizes that were not opened.
+- [x] **CLI-DAILY-015**: When a return summary covers an absence in which goals were finished or a week paid prizes, the app shall say in one line how many goals and what they paid, and in one line what the prizes of the week paid.
+- [x] **CLI-DAILY-016**: VoiceOver shall read each goal as one element with what to do, how far it is and what it pays, and swap it as its action, and shall read the week as one element with the number of goals and one element for each prize.
+- [x] **CLI-DAILY-017**: If the catalog has a kind of goal that the app has no words for, then the page shall show it with the name that the catalog gives it and a plain picture.
+- [x] **CLI-DAILY-018**: The app shall send no notification about Daily.
 
 ### What the new skills show elsewhere
 
@@ -394,13 +394,13 @@ Requirements for the [client design](client-design.md). “The app” means the 
 ## The Hub
 
 - [x] **CLI-HUB-001**: When the Hub tab is opened, the app shall show the page of tiles, also if a page of a system was open when the Hub was left.
-- [ ] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and Universes and the key of CLI-RANK-001 in a lower row below them, and Daily over the full width in the row below that, and shall leave each at its place whatever its state.
+- [x] **CLI-HUB-002**: The page of tiles shall show one tile each for Jobs, Challenge, Breakthroughs, Automation, Companions and Outposts, in this order and two in a row, and Universes and the key of CLI-RANK-001 in a lower row below them, and Daily over the full width in the row below that, and shall leave each at its place whatever its state.
 - [x] **CLI-HUB-003**: While a system is closed, its tile shall be gray and name the stage, step, Challenge or tab that opens it.
-- [ ] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, while it uses rules before rule 8 the tile for Outposts, while it uses rules before rule 9 the tile for Universes, and while it uses rules before rule 11 the one for Daily, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
+- [x] **CLI-HUB-004**: While the open save uses rules before rule 5, the tiles for Jobs, Challenge and Breakthroughs, while it uses rules before rule 7 the tile for Companions, while it uses rules before rule 8 the tile for Outposts, while it uses rules before rule 9 the tile for Universes, and while it uses rules before rule 11 the one for Daily, shall say that they come with the next sync, or with an app update if the app cannot use the active rules.
 - [x] **CLI-HUB-005**: While jobs run, the Jobs tile shall show the time left of the one that ends first and a bar with its share done.
 - [x] **CLI-HUB-006**: While a Challenge runs, its tile shall show the time left and a bar with its share done, and shall say Done once no Challenge is left.
 - [x] **CLI-HUB-007**: The Breakthroughs tile shall show how many are chosen of how many there are, the Companions tile the faces of those who are here with the outline of the next one and the steps until it comes, the Outposts tile the five places with the one that reaches its next stage first and the longest time until then, the Universes tile the age that is reached first with its time, and the Automation tile On while an order switch is on, automatic jobs are on with their skill learned, or a learned skill starts Overclock by itself, and otherwise Off.
-- [ ] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), a result of a pair can be chosen and paid, a place for an outpost can be opened and paid, the first universe can be started, a full star waits for a choice, or a prize of Daily waits, the tile of that system shall carry the word READY and no other tile shall.
+- [x] **CLI-HUB-008**: While a job slot is free and jobs are open, a Breakthrough can be chosen, a companion has not been met under CLI-MATE-004 (card opened), a result of a pair can be chosen and paid, a place for an outpost can be opened and paid, the first universe can be started, a full star waits for a choice, or a prize of Daily waits, the tile of that system shall carry the word READY and no other tile shall.
 - [x] **CLI-HUB-009**: When the state, line or mark of a tile changes, the page shall keep the size and place of every tile.
 - [x] **CLI-HUB-010**: When a tile is tapped, the app shall open the page of that system with a key back to the tiles, and shall say on the page of a closed system in one sentence what it does and what opens it.
 - [x] **CLI-HUB-011**: The card at the top of the page of tiles shall name the next stage, or an earlier step if one opens a branch, and show what it brings: the system, section or branch that it opens, otherwise the companion that comes with it, or otherwise its production factor. It shall show one mark for each stage, lead to the list of stages, and once none is left show the running star with its fifteen lines as marks and the next age of its universe, or under rules without universes say that every stage is reached.
