@@ -418,7 +418,7 @@ import XCTest
         let app = scenario("hub.daily"); app.go("tab.hub"); _ = bring("hub.tile.season", in: app); app.says("hub.tile.season", "a reward is ready", "Copper, level 22 of 50"); picture("hub")
         app.go("hub.tile.daily"); XCTAssertEqual(app.element("page.season").value as? String, "3 to collect"); picture("daily with keys"); app.go("page.season"); app.says("season.head", "Copper season", "Level 22 of 50", "2 goals to level 23"); picture("season")
         for id in ["season.head", "season.20", "season.21", "season.22", "season.23", "page.daily", "page.season"] { assertWhole(id, in: app) }
-        app.says("season.20", "Insights, ready"); app.says("season.21", "Cycles, ready"); XCTAssertLessThan(app.element("season.20").frame.maxY, app.element("season.21").frame.minY + 1); XCTAssertEqual(app.element("season.20").frame.minX, app.element("season.21").frame.minX, accuracy: 1)
+        XCTAssertGreaterThan(app.element("season.20").frame.minY, app.element("season.head").frame.maxY, "the first reward that waits is whole below the head"); app.says("season.20", "Insights, ready"); app.says("season.21", "Cycles, ready"); XCTAssertLessThan(app.element("season.20").frame.maxY, app.element("season.21").frame.minY + 1); XCTAssertEqual(app.element("season.20").frame.minX, app.element("season.21").frame.minX, accuracy: 1)
         XCTAssertEqual(app.element("page.daily").value as? String, "1 to collect"); app.go("page.daily"); app.show("goal.parts"); app.go("hub.back"); app.show("hub.tile.season")
     }
     // @spec CLI-PASS-008, CLI-PASS-010

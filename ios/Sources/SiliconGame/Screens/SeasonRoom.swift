@@ -42,12 +42,12 @@ struct SeasonRoom: View {
             GeometryReader { area in
                 ScrollViewReader { list in
                     ScrollView {
-                        VStack(spacing: 0) { ForEach(page.rows.indices, id: \.self) { i in row(page.rows[i], on: i + 1 < page.rows.count ? page.rows[i + 1].standing != .ahead : nil).id(page.rows[i].at) } }.padding(.horizontal, 8).padding(.vertical, 4).frame(maxWidth: 580).frame(maxWidth: .infinity)
+                        VStack(spacing: 0) { ForEach(page.rows.indices, id: \.self) { i in row(page.rows[i], on: i + 1 < page.rows.count ? page.rows[i + 1].standing != .ahead : nil).id("level \(page.rows[i].at)") } }.padding(.horizontal, 8).padding(.vertical, 4).frame(maxWidth: 580).frame(maxWidth: .infinity)
                     }.onAppear {
                         guard !placed else { return }
                         placed = true
-                        // A part of the row before it stays in view.
-                        list.scrollTo(page.opens, anchor: UnitPoint(x: 0.5, y: min(0.4, 34 / max(1, area.size.height - 52))))
+                        // A part of the row before it stays in view. The IDs are words, because a bare number would mean the position in the list.
+                        list.scrollTo("level \(page.opens)", anchor: UnitPoint(x: 0.5, y: min(0.4, 34 / max(1, area.size.height - 52))))
                     }
                 }
             }.accessibilityElement(children: .contain).accessibilityIdentifier("season.list")
@@ -97,7 +97,7 @@ struct SeasonRoom: View {
     private func face(_ l: SeasonLevel) -> some View {
         let waits = l.standing == .waits, taken = l.standing == .taken, medal = l.reward == .medal
         return HStack(spacing: 8) {
-            if medal { Sprite("medal", 48, tint: taken ? light : .dull) } else { Sprite(l.reward == .insights ? "gem" : "coin", 21, tint: waits ? .shade : nil).opacity(l.standing == .ahead || waits ? 1 : 0.6) }
+            if medal { Sprite("medal", 48, tint: taken ? light : .dull) } else { Sprite(l.reward == .insights ? "gem" : "coin", 21).opacity(l.standing == .ahead || waits ? 1 : 0.6) }
             Text(medal ? "\(page.name) medal" : l.text.isEmpty ? l.reward == .insights ? "Insights" : "Cycles" : "+\(l.text) \(l.reward == .insights ? l.text == "1" ? "Insight" : "Insights" : "Cycles")").font(.pixel(medal ? 24 : 22))
             Spacer(minLength: 0)
             if waits { Text("Collect").font(.pixel(22)) } else if taken { Sprite("check", 21, tint: .sea) }
