@@ -1863,7 +1863,12 @@ Catalog season.1 uses rule 12 and state 12. It keeps everything of daily.1 and a
 
 ### What the catalog says about a season
 
-The catalog's entry **pass** names the materials in their order, how many weeks a season lasts, the groups of levels with the goals that each level takes, what the rewards are, and how many goals bring one more reward after the last level. season.1 has these values:
+**A season is data, and nothing about it is written into the app.** The catalog's entry **pass** has two lists:
+
+- **tracks:** the length and the levels that several seasons can share. A track names its weeks, and for every level the goals that it takes and what it pays: seconds of income, steps, or the medal. At most one level gives the medal. **extra** says the same for the rewards that come again and again after the last level. What a level pays stands under **free**, so that a paid lane can stand beside it later.
+- **seasons:** each with its ID, its name, its color for surfaces, a lighter one for text, and its track. Their order is the order in which a player meets them.
+
+season.1 has one track, called standard, with these values:
 
 <!-- pass-values -->
 | Value | season.1 |
@@ -1875,46 +1880,51 @@ The catalog's entry **pass** names the materials in their order, how many weeks 
 | Reward of every 5th level | 1 step |
 | Reward of level 50 | The medal of the season |
 | Goals for one more reward after level 50 | 3 |
-| Materials | Copper, Cobalt, Jade, Gold, Ruby, Amethyst, Amber, Silver, Emerald, Coral, Opal, Titanium |
+| Reward after level 50 | 1 hour of income |
+| Seasons | Copper, Cobalt, Jade, Gold, Ruby, Amethyst, Amber, Silver, Emerald, Coral, Opal, Titanium |
 
-Hours and steps are measured as for [Daily](#what-the-catalog-says). After the last material the first one returns.
+Hours and steps are measured as for [Daily](#what-the-catalog-says). 
+
+**The next season of a player is the first one in the list that this player has not had.** Whoever had them all gets the one that is longest ago. So a new season can stand anywhere: at the top everybody meets it next, at the end after all others. A season that runs never changes, see the [release checks](../content/content-design.md).
 
 ### What the state holds of a season
 
 **pass** exists exactly from state 12 on:
 
-- **number:** the number of the season, counted from 1. It gives the material.
+- **item:** the season of the list that runs.
+- **number:** which of this player's seasons it is, counted from 1.
 - **goals:** how many goals were finished in this season. The level follows from it.
 - **weeks:** how many beginnings of a week are left until the season ends. It is missing until Daily started.
 - **rewards:** those that wait, each with its level and the exact Cycles or Insights.
-- **medals:** the numbers of the seasons whose last level was reached.
+- **medals:** each with its season and its number, the oldest first.
+- **played:** the other seasons that this player had, each once, the one longest ago first.
 
 ### How a season runs
 
-**The first season begins with Daily.** A season that begins at the first second of a week lasts five weeks. One that begins within a week lasts for the rest of it and five more, so the first can have up to 41 days. Every later one lasts exactly five.
+**The first season begins with Daily.** The list decides at that moment which one it is. A season that begins at the first second of a week lasts the weeks of its track, here five. One that begins within a week lasts for the rest of it and five more, so the first can have up to 41 days. Every later one lasts exactly its weeks.
 
-**Each finished goal counts one,** after it was paid and its prize was laid ready. If that completes a level, its reward joins the waiting ones with the amount of that moment. Level 50 waits for nothing: its medal is there at once. Then every third goal brings a reward of an hour of Cycles. Its level counts on from 50.
+**Each finished goal counts one,** after it was paid and its prize was laid ready. If that completes a level, its reward joins the waiting ones with the amount of that moment. A medal waits for nothing: it is there at once. After the last level the goals of extra bring one more reward each time. Its level counts on from the last one.
 
 **collectPass pays everything that waits** in the order of the levels. It is refused if nothing waits.
 
-**The first second of a week pays what still waits,** as it does for the prizes of Daily and right after them. So no more than one week's rewards ever wait, and the state stays small. If it is the last beginning of a week of this season, the season ends then: its number grows by one, its goals begin from zero, and the medals stay.
+**The first second of a week pays what still waits,** as it does for the prizes of Daily and right after them. So no more than one week's rewards ever wait, and the state stays small. If it is the last beginning of a week of this season, the season ends then: it joins those that were played, the next one begins with its own weeks and no goals, the number grows by one, and the medals stay.
 
 A goal finished in the last second of a season counts for that season, because goals are paid before the week turns.
 
 ### Effects and quotes of a season
 
-- **passLevel** names the material and the level reached. Rewards after the last level have none.
+- **passLevel** names the season and the level reached. Rewards after the last level have none.
 - **passReward** names the level and the Cycles or Insights, both when collected and when the week paid it.
-- **passEnded** names the material of the season that ended and the level it reached.
-- The output for the present machine says what an hour and a step would pay now.
+- **passEnded** names the season that ended and the level it reached.
+- The output for the present machine says for each kind of reward of the season that runs what it would pay now.
 
 ### Entering rule 12
 
-A state of version 11 enters at zero time with season 1, no goals, no rewards and no medals. If Daily has started, the season begins at this moment. Goals that were finished before do not count. Earlier states take their former steps first.
+A state of version 11 enters at zero time with the first season of the list, no goals, no rewards and no medals. If Daily has started, the season begins at this moment. Goals that were finished before do not count. Earlier states take their former steps first.
 
 ### How a season is measured
 
-- **Nobody is late.** The regular player with every reward collected reaches the ending up to a day and a half sooner than with Daily alone, and no step later.
+- **Nobody is late.** The regular player with every reward collected reaches the ending on day 16.6 instead of 17.4 with Daily alone, and no stage later.
 - **The last level is within reach.** This player reaches level 50 in four full weeks.
 
 ## Checking the pace
@@ -1947,6 +1957,7 @@ Stochastic drops require a new rule version and catalog validation. Outposts and
 | Upgrade prices | Level cubed, with a last level | A percentage more for each level, or no last level | Whole numbers stay exact, the first levels are cheap, and an upgrade stays worth comparing with one more part. |
 | Longer Overclock | A level adds a minute, also to a running Overclock and while away | A stronger Overclock, or a shorter wait for the next | Starting it before leaving becomes a habit worth having. The other two hardly change a day with short visits. |
 | Heat | Limits paid time away | A brake on production, or a limit on Overclock | It creates a choice between nights and speed instead of one more bar to fill. |
+| What a season is | An entry of the list with its name, colors and track. The save keeps its ID and the IDs of those before | One shape for all seasons with a list of names. A copy of the whole season in every save. A season by the calendar | A new season is one entry, may have its own levels, and can stand anywhere. With only a number in the save, a new entry in the middle would change what older numbers mean. A copy would grow every save and could never be corrected. |
 | Research plan | The player's order, waiting for the first project | Start whichever project is affordable, or let the engine choose | The player can predict what will happen while away. |
 | Rule versions | One engine for all | Freeze the old engine as a second library | Old histories need one build that is tested against the published cases of each version. |
 | Bonuses of the same kind | Each entry multiplies | Add the points within a kind | With a sum, a late upgrade makes an early one nearly worthless, and leaving one out hardly matters. |

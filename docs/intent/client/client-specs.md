@@ -356,22 +356,23 @@ Requirements for the [client design](client-design.md). “The app” means the 
 
 ### Season
 
-- [ ] **CLI-PASS-001**: The page of tiles shall show in the row of Season its name, the material, the level, the days left and a bar with the share of the levels that were reached.
+- [ ] **CLI-PASS-001**: The page of tiles shall show in the row of Season its name, the name of the season, the level, the days left and a bar with the share of the levels that were reached.
 - [ ] **CLI-PASS-002**: While no season runs, the row of Season shall be gray and name the stage that opens Daily.
-- [ ] **CLI-PASS-003**: While the open save has a season, the pages Daily and Season shall both show the two keys Daily and Season at their top, and a tap on one shall show its page.
+- [ ] **CLI-PASS-003**: While a season runs, the pages Daily and Season shall both show the two keys Daily and Season at their top, and a tap on one shall show its page.
 - [ ] **CLI-PASS-004**: While a prize of Daily or a reward of the season waits, the key of its page shall carry a mark in shape and text while the other page is shown.
-- [ ] **CLI-PASS-005**: The head of the page Season shall show the material in its color, one square for each goal of the present level, filled for each finished one, the level, how many goals are left to the next level or reward, and the days until the season ends, and shall stay in place while the list scrolls.
+- [ ] **CLI-PASS-005**: The head of the page Season shall show the name of the season in its color, one square for each goal of the present level, filled for each finished one, the level, how many goals are left to the next level or reward, and the days until the season ends, and shall stay in place while the list scrolls.
 - [ ] **CLI-PASS-006**: The page shall show one row for each level in one direction from top to bottom, with its number, its reward and a line that is filled up to the present level.
 - [ ] **CLI-PASS-007**: A reward that is not reached shall show what it would pay now, one that waits its fixed amount and the word Collect, and a taken one a check mark and its kind.
 - [ ] **CLI-PASS-008**: When a player taps a waiting reward, the app shall submit collectPass once, say in one line what all rewards paid together and show them as taken.
 - [ ] **CLI-PASS-009**: After the last level the page shall show below it a row for each further reward that waits and one for the next.
 - [ ] **CLI-PASS-010**: When the page opens, its list shall show the first reward that waits, or else the present level, and when something is collected or a goal is finished, the list shall keep its place.
-- [ ] **CLI-PASS-011**: When a goal that is finished while the app is open completes a level, the line of CLI-DAILY-014 (goal done) shall also name the level, and when a season ends while the app is open, the app shall say so once in the same place.
+- [ ] **CLI-PASS-011**: When a goal that is finished while the app is open completes a level, the line of CLI-DAILY-014 (goal done) shall also name the level, and when a new week pays rewards of the season or ends it while the app is open, the app shall say each once in the same place.
 - [ ] **CLI-PASS-012**: When a return summary covers an absence in which levels were reached, a week paid rewards or a season ended, the app shall say in one line which level was reached, in one line what the rewards paid, and in one line which season ended.
-- [ ] **CLI-PASS-013**: While the save has medals, Profile shall show one for each in the color of its material, with its name for VoiceOver, and otherwise no place for them.
+- [ ] **CLI-PASS-013**: While the save has medals, Profile shall show one for each in the color of its season, with its name for VoiceOver, and otherwise no place for them.
 - [ ] **CLI-PASS-014**: VoiceOver shall read the head as one element, and each row as one element with its level, its reward and whether it waits, was taken or comes later.
-- [ ] **CLI-PASS-015**: If the catalog has a material that the app has no color for, then the app shall show its name in the color of Insights.
+- [ ] **CLI-PASS-015**: The app shall take the name, the colors, the length, the levels and the rewards of a season only from the catalog, so that a season which the app has never seen looks and works like every other without a new app, and shall draw it in the colors of Insights if the catalog's cannot be read.
 - [ ] **CLI-PASS-016**: The app shall send no notification about a season, and the page shall offer nothing to buy while the rules have no paid lane.
+- [ ] **CLI-PASS-017**: When a new list brings seasons to a save that has reached the step that opens Daily, the explanation of the new rules shall say that the Hub has a season now.
 
 ### What the new skills show elsewhere
 

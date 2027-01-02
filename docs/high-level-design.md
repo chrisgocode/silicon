@@ -352,7 +352,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **A season has 50 levels and lasts five weeks. Every finished goal of [Daily](#daily) moves the player along it.** There are no points to learn and no second list of tasks. The first ten levels take two goals each and the others three, so a season needs 140 goals. That is four full weeks of Daily out of five. A player can miss a whole week or do four of five goals a day and still finish. In this document "ranked season" means the competition and "season" alone means this path.
 
-**Every player has their own five weeks.** The first season begins when Daily opens and ends with the fifth full week after it, on a Sunday evening where the player is. The next one begins at once, with another material as its theme: Copper, then Cobalt and so on. So nobody joins in the last days of a season, and a purchase on the first day always has all its time ahead. Days are counted as in Daily, in the machine's own time. Everything works offline, and changing the phone's clock gains nothing. Time also passes while the player is away.
+**Every player has their own five weeks.** The first season begins when Daily opens and ends with the fifth full week after it, on a Sunday evening where the player is. The next one begins at once, with another material as its theme: Copper, then Cobalt and so on. It is the first one in the published list that this player has not had. So nobody joins in the last days of a season, and a purchase on the first day always has all its time ahead. Days are counted as in Daily, in the machine's own time. Everything works offline, and changing the phone's clock gains nothing. Time also passes while the player is away.
 
 **Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal on level 50. The paid lane is the pass of that season, such as the Copper pass, and costs $4.99. It pays Insights of one step on 44 levels and six looks on the others.
 
@@ -366,6 +366,8 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 | 50 | Room | The picture of every stage in that material |
 
 All six come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.
+
+**A season is data, and there is one page for all of them.** The published list gives each season its name, its colors, its length, its levels and what they pay. So a new season, also one with other levels or another length, is an entry in that list and needs no new app. What a running season promises never changes.
 
 **After level 50 the goals still count.** Every three pay one more hour of Cycles, and two in the paid lane.
 
