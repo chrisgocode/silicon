@@ -106,7 +106,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1", "perks.2"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {

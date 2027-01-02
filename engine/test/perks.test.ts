@@ -103,4 +103,13 @@ describe('the list', () => {
     const { perks: _, ...rest } = structuredClone(perked), was = shipped('tree.2'); for (const c of [rest, was]) { delete (c.universes as Partial<typeof c.universes>)!.stars; delete (c.universes as Partial<typeof c.universes>)!.after }
     expect(rest).toEqual({ ...was, catalogId: 'perks.1', minimumBuild: rest.minimumBuild }); expect(rest.minimumBuild).toBeGreaterThan(was.minimumBuild)
   })
+  // @spec ECO-VER-067
+  test('perks.2 is perks.1 with lower amounts from the 46th star on', () => {
+    const next = shipped('perks.2'), section = file('docs/intent/economy/economy-design.md').split('\n## Even late stars\n')[1]!.split('\n## ')[0]!, size = ([m, e]: [number, number]) => Math.log10(m) + e
+    const amount = (t: string): [number, number] => { const [, whole, part = '', zeros] = t.match(/^(?:(\d)(?:\.(\d+))? × )?10\^(\d+)$/)!; return [Number(`${whole ?? 1}${part}`), Number(zeros) - part.length] }
+    const told = section.split('\n').filter(l => /^\| \d+ \|/.test(l)).flatMap(l => l.split('|').slice(2, -1).map(x => x.trim()).filter(Boolean).map(amount)), was = perked.universes!, now = next.universes!
+    expect(told).toHaveLength(56); expect(now.stars).toEqual([...was.stars.slice(0, 44), ...told]); expect(now.after).toEqual(amount(section.match(/each is (.+?) times the one before/)![1]!))
+    now.stars.forEach((a, i) => { expect(size(a), `star ${i + 2}`).toBeLessThanOrEqual(size(was.stars[i]!)); if (i) expect(size(a)).toBeGreaterThan(size(now.stars[i - 1]!)) }); expect(size(now.after)).toBeLessThanOrEqual(size(was.after))
+    expect(next).toEqual({ ...perked, catalogId: 'perks.2', universes: { ...was, stars: now.stars, after: now.after } }); expect(file('engine/catalogs/perks.2.json')).toBe(canonical(next))
+  })
 })

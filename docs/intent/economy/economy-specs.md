@@ -802,6 +802,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-VER-064**: If a catalog of an earlier rule than 10 has perks, a skill of the tree has a highest level, or a list of perks is empty, names a step that no stage has, opens no level for a stage or has a perk without a factor above one, without a step, with a growing effect, with a highest level of 0 or with the ID of a skill, then the engine shall return a malformed fault.
 - [x] **ECO-VER-065**: When given any published case of a catalog without perks, an engine that supports perks shall return the same bytes as the engine before it.
 - [x] **ECO-VER-066**: The perks.1 catalog shall contain the perks that the economy design gives under Perks, the amounts of universes given there and, for everything else except its ID and its minimum build, the values of tree.2.
+- [x] **ECO-VER-067**: The perks.2 catalog shall contain the amounts of universes that the economy design gives under Even late stars, none of them above that of perks.1, and, for everything else except its ID, the values of perks.1.
 - [x] **ECO-MOVE-053**: When a version 9 state is evaluated with a rule 10 catalog, the engine shall keep every field, take the steps of the list of earlier Insights as paid, pay what ECO-PAY-003 (the difference) states, and then reach the stages and steps that its Operations meet.
 - [x] **ECO-MOVE-054**: When a state of version 1 to 8 is evaluated with a rule 10 catalog, the engine shall meet ECO-MOVE-051 (moving to rule 9) with the stages of that catalog and then ECO-MOVE-053, in the same evaluation.
 - [x] **ECO-MOVE-055**: When a decision was made under rule 9 and is evaluated after the move to tree.1, the engine shall accept it in the same form and at the same price as without the move, unless the move itself changed what the machine has.
@@ -907,6 +908,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-087**: When the balance simulator plays perks.1, from day 11 to the last step of Digital Singularity the regular player shall never wait longer than 24 hours for a new skill or a level of a perk.
 - [x] **ECO-PACE-088**: When the balance simulator plays perks.1 through 30 stars without bought Insights, every star after the first shall take the regular player between four and nine days, and no star less than three quarters or more than four thirds of the time of the star before it.
 - [x] **ECO-PACE-089**: When the balance simulator moves a machine of tree.2 to perks.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
+- [ ] **ECO-PACE-090**: When the balance simulator plays perks.2 through 60 stars without bought Insights, every star from the 46th on shall take the regular player between four and eight days.
 
 ## Engine selection
 

@@ -21,6 +21,12 @@ describe('checking a list with perks', () => {
     const lists = (['infinite.3', 'tree.1', 'tree.2', 'perks.1'] as const).map(id => ({ ...shipped(id), minimumBuild: 1 })); for (const c of lists) await staff.publish(c)
     expect(await live()).toBe('perks.1'); expect(canonical(got(await api('GET', '/v1/catalogs/perks.1'), 200))).toBe(canonical(lists[3]))
   })
+  // @spec CAT-PUB-103
+  test('perks.2 follows perks.1 and needs no newer app', async () => {
+    const lists = (['perks.1', 'perks.2'] as const).map(id => shipped(id)); expect(lists[1]!.minimumBuild).toBe(lists[0]!.minimumBuild)
+    for (const c of lists) await staff.publish({ ...c, minimumBuild: 1 })
+    expect(await live()).toBe('perks.2'); expect(canonical(got(await api('GET', '/v1/catalogs/perks.2'), 200))).toBe(canonical({ ...lists[1]!, minimumBuild: 1 }))
+  })
   const refused = async (edit: Edit, reason?: string) => {
     clock.advance(10_000); const wrong = perked(edit, 'perks.9'), shape = problems('NetworksCatalog', wrong).length > 0, answer = got(await offer(wrong), shape ? 400 : 422, shape ? 'badInput' : 'illegalAction')
     if (reason) expect(answer).toMatchObject({ reason })

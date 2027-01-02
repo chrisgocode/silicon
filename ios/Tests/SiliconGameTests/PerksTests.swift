@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import SiliconGame
 
-/// The newest list, perks.1, as the app ships it, and the same without perks.
+/// The newest list, perks.2, as the app ships it, and the same without perks.
 private let list: NetworksCatalog = { var c = try! JSONDecoder().decode(NetworksCatalog.self, from: Catalog.bundled().last!); c.minimumBuild = rising.minimumBuild; return c }()
 private let bare: NetworksCatalog = { var c = list; c.perks = nil; c.catalogId = "tree.2"; return c }()
 private func edited(_ change: (inout NetworksCatalog) -> Void) -> NetworksCatalog { var c = list; change(&c); return c }

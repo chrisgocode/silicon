@@ -76,6 +76,10 @@ After Apple's check only the amounts of the stars from the 33rd on were set agai
 
 - **How it feels on a real iPhone.** That is your part.
 
-## Known gap
+## Even late stars, added on 2 January 2027
 
-- **Stars from the 46th on take 7 to 10.5 days,** measured up to the 52nd. Nobody gets there before about day 280. Their amounts can be lowered in a later list without touching a save.
+- **Stars 46 to 100 take about 6 days each,** like the ones before. Under perks.1 the stars from the 46th to the 52nd took 7 to 10.5 days. The list perks.2 lowers their amounts and changes nothing else.
+
+## Known bug
+
+- **The game would stop at about star 93,** after a year and a half, also for players with many visits. Saved lab time adds up for ever, and its counter reaches the largest number that the engine allows. From then on every finished job that pays lab time is refused. The bug is older than perks. It needs a change to the engine and a new app build.

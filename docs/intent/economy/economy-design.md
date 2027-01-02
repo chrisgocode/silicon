@@ -1738,6 +1738,23 @@ From then on each is 1.7 × 10^9 times the one before.
 
 Stars 2 to 44 were set one after the other so that each takes about 5.9 days. Later ones keep the distance to the amounts of tree.2 that the 44th has.
 
+## Even late stars
+
+Catalog perks.2 is perks.1 with lower amounts from the 46th star on. Under perks.1 the stars from the 46th to the 52nd took 7 to 10.5 days, because their amounts were not measured but kept a fixed distance to those of tree.2. Now every star up to the hundredth is set on its own, so that it takes about 5.9 days. No amount is higher than before. A star that already runs keeps its amount, as at every move.
+
+The first amount of each star:
+
+| | +0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 46 | 1.6 × 10^836 | 5.5 × 10^845 | 1.1 × 10^855 | 2.8 × 10^864 | 9.3 × 10^873 | 1.8 × 10^883 | 4.3 × 10^892 | 8.3 × 10^901 | 2.2 × 10^911 | 1 × 10^921 |
+| 56 | 2 × 10^930 | 4.4 × 10^939 | 4.3 × 10^948 | 4.1 × 10^958 | 7.5 × 10^967 | 1.2 × 10^977 | 1.6 × 10^986 | 7.2 × 10^995 | 5.3 × 10^1004 | 1.9 × 10^1014 |
+| 66 | 3.1 × 10^1023 | 6.6 × 10^1032 | 1.2 × 10^1042 | 3.2 × 10^1051 | 2.3 × 10^1060 | 8.4 × 10^1069 | 1.2 × 10^1079 | 3.6 × 10^1088 | 6.7 × 10^1097 | 9.5 × 10^1106 |
+| 76 | 3.9 × 10^1116 | 8.2 × 10^1125 | 8.8 × 10^1134 | 1.3 × 10^1144 | 2.1 × 10^1153 | 6.1 × 10^1162 | 5.7 × 10^1171 | 1.2 × 10^1181 | 1.5 × 10^1190 | 1.8 × 10^1199 |
+| 86 | 8.1 × 10^1208 | 5.5 × 10^1217 | 9.3 × 10^1226 | 2.1 × 10^1236 | 1.7 × 10^1245 | 4.6 × 10^1254 | 5.8 × 10^1263 | 3.6 × 10^1272 | 2.5 × 10^1282 | 2.7 × 10^1291 |
+| 96 | 2.5 × 10^1300 | 4.6 × 10^1309 | 1.9 × 10^1319 | 1.7 × 10^1328 | 3.1 × 10^1337 | 5 × 10^1346 |  |  |  |  |
+
+From then on each is 1.6 × 10^9 times the one before.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.

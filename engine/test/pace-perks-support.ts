@@ -8,7 +8,7 @@ import { engine } from './support'
 export const DAY = 86_400, LAST = 'digitalSingularity.5', START = 'neuralNetwork.1', players = everyone, perks = shipped('perks.1').perks!.kinds.map(k => k.item)
 type More = Partial<NetworksSetup>
 const kept = <T>(work: (key: string) => T) => { const all = new Map<string, T>(); return (key: string) => { if (!all.has(key)) all.set(key, work(key)); return all.get(key)! } }
-export const play = (more: More = {}, id: 'perks.1' | 'tree.2' = 'perks.1'): NetworksJourney => playNetworks({ engine, catalog: published(id), reaction: 180, until: LAST, days: 120, ...more })
+export const play = (more: More = {}, id: 'perks.1' | 'perks.2' | 'tree.2' = 'perks.1'): NetworksJourney => playNetworks({ engine, catalog: published(id), reaction: 180, until: LAST, days: 120, ...more })
 /** The moment at which perks open, for each kind of player. Everybody who differs only in perks shares the time before it. */
 export const early = kept(who => play({ ...players[who], until: START }))
 /** The regular player, who buys nothing with money, from there to the last step of the game. */
