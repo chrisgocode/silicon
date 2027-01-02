@@ -13,6 +13,7 @@ import * as M from './machines-support'
 import * as K from './skills-support'
 import * as F from './fixed-support'
 import * as N from './networks-support'
+import * as Z from './pass-support'
 import * as P from './perks-support'
 import * as T from './tree-support'
 import { active, away, beyondOracle, buy, bytes, canonical, engine, foundation, inputFor, machine, overclock, repeatOff, repeatOn, research, researcher, text } from './support'
@@ -433,7 +434,25 @@ collect('daily-1', put => {
   for (const at1 of [1, 20, 5]) quote(`the prize of ${at1}`, at('neuralNetwork.3', waiting), { kind: 'openPrize', number: at1 })
 })
 
-describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1', 'tree-1', 'perks-1', 'daily-1'])('pinned corpus %s', name => {
+collect('season-1', put => {
+  const { boost, gone, wait } = N, { ALL_GOALS, DAY, at, collect: take, edited, fresh, list, turning } = Z, { begin, goal, open } = Y
+  const history = (name: string, events: N.NetworksEvent[], state?: N.Options['state'], catalog = list) => put(name, 'evaluate', N.inputOf(events.map((e, i) => ({ ...e, eventId: `e${i + 1}` })), { catalog, ...(state ? { state } : {}) }))
+  const n = (lead: string, zeros: number) => lead + '0'.repeat(zeros), rich = (zeros: number) => ({ cycles: n('5', zeros * 3), cores: n('31', zeros), memory: n('48', zeros), supplies: n('27', zeros), links: n('35', zeros) })
+  history('new machine', []); history('Daily and the first season start', [begin(4000), wait(60), boost(), gone(5000)], fresh('computer.1', rich(3))); history('they start with a week', [begin(0), wait(5)], fresh('computer.1', rich(3)))
+  for (const [step, zeros] of [['computer.1', 3], ['neuralNetwork.3', 24], ['lunarGrid.4', 70], ['digitalSingularity.5', 125]] as const) for (const [level, goals] of [['a level', 1], ['a level with Insights', 9], ['the last level', ALL_GOALS - 1], ['a reward after it', ALL_GOALS + 2]] as const)
+    history(`${level} at ${step}`, [boost(), wait(3), ...(goals === ALL_GOALS - 1 ? [] : [take()]), wait(5)], at(step, { goals, number: 4, medals: goals > ALL_GOALS ? [2, 4] : [2] }, {}, rich(zeros)))
+  const waiting = { goals: 30, rewards: [{ at: 3, cycles: n('7', 20) }, { at: 5, insights: 20 }, { at: 11, cycles: n('11', 21) }] }, prizes = { done: 1, prizes: [{ at: 1, cycles: n('5', 20) }] }
+  history('everything that waits', [take(), open(1), wait(9)], at('neuralNetwork.3', waiting, prizes, rich(24))); history('only once', [take(), take()], at('neuralNetwork.3', waiting, prizes, rich(24)))
+  history('a week turns and pays what waits', [gone(900), wait(5)], turning(at('neuralNetwork.3', waiting, prizes, rich(24)), 500)); history('a season ends', [gone(900), boost(), wait(5)], turning(at('neuralNetwork.3', { ...waiting, number: 12, weeks: 1, medals: [3] }, prizes, rich(24)), 500))
+  history('a day turns', [gone(2 * DAY)], turning(at('computer.1', { goals: 2 }, { goals: [goal('parts', 100, 99)] }, rich(3)), 3 * DAY)); history('nothing waits', [take()], at('computer.1')); history('a reward too many', [wait(1)], at('computer.1', { goals: 1, rewards: [{ at: 1, cycles: '5' }] }))
+  history('entering from daily.1', [wait(1), boost(200), wait(9)], Y.at('neuralNetwork.3', { goals: [goal('overclocks', 5, 4)], done: 19 }, rich(24))); history('entering before Daily', [wait(1), begin(9), wait(20)], Y.fresh('computer.1', rich(3))); history('entering from perks.2', [wait(1), begin(9), wait(20)], T.at('neuralNetwork.3', rich(24)))
+  history('a later list has shorter seasons', [wait(1), boost(), gone(DAY)], turning(at('computer.1', { goals: 9, weeks: 4 }, {}, rich(3)), 600), edited(c => { c.catalogId = 'season.2'; c.pass!.weeks = 4; c.pass!.levels[0]!.count = 20 }))
+  const quote = (name: string, state: ReturnType<typeof at>, action: object) => put(`quote: ${name}`, 'quote', { catalog: list, state, action })
+  quote('everything that waits', at('neuralNetwork.3', waiting, {}, rich(24)), { kind: 'collectPass' }); quote('only Cycles', at('neuralNetwork.3', { goals: 2, rewards: [{ at: 1, cycles: '5000' }] }), { kind: 'collectPass' }); quote('nothing waits', at('computer.1'), { kind: 'collectPass' }); quote('before Daily', fresh('computer.1'), { kind: 'collectPass' })
+  quote('start', fresh('computer.1'), { kind: 'startDaily', number: 5 }); quote('an order that finishes a goal', at('digitalSingularity.5', { goals: 1 }, { goals: [goal('parts', 1)] }, { ...rich(125), skills: T.knows('shoppingList'), orders: { parts: true, upgrades: true, designs: true, reserveBps: 2500 } }), { kind: 'placeOrder' })
+})
+
+describe.each(['foundation-1', 'machines-1', 'machines-2', 'machines-3', 'machines-4', 'networks-1', 'networks-2', 'awakening-1', 'expansion-1', 'infinite-1', 'tree-1', 'perks-1', 'daily-1', 'season-1'])('pinned corpus %s', name => {
   const cases = JSON.parse(readFileSync(file(name), 'utf8')) as Case[]
   // @spec ECO-CON-017, ECO-COMP-006
   test.skipIf(beyondOracle).each(cases.map(c => [c.name, c] as const))('%s', (_name, c) => {

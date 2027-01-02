@@ -61,6 +61,8 @@ export interface NetworksJourney {
   perks: { at: number; item: string; cost: number }[]
   /** Rule 11: every finished goal with its number in the week, and every prize that was paid. */
   goals: { at: number; item: string; number: number }[]; prizes: { at: number; number: number; insights?: number }[]
+  /** Rule 12: every level of a season with its material, and every season that ended with the level it reached. */
+  levels: { at: number; item: string; level: number }[]; seasons: { at: number; item: string; level: number }[]
   /** Purchases of the player and of orders, and projects that started. */
   bought: Record<string, number[]>
   /** Every finished job, and those that the player started by hand. */
@@ -362,7 +364,7 @@ class Mind {
 export function playNetworks(setup: NetworksSetup): NetworksJourney {
   const { engine, catalog, shift = 0, reaction = 5, until, days, without, first = [], prefer = [], jobs, breakthrough, second, third, fourth, hearts, favorite, leaders = [], style = 'best' } = setup, player = setup.player ?? players.regular
   const visits = player.visits.map(([hour, seconds]) => [hour + shift, seconds] as [number, number]), look = (s: NetworksState) => new Mind(c, s, { ...player, visits })
-  const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, companions: {}, pairs: {}, outposts: {}, climbs: {}, universes: [], stars: {}, hearts: [], crowns: [], perks: [], goals: [], prizes: [], bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
+  const log: Omit<NetworksJourney, 'state'> = { reached: {}, steps: {}, learned: {}, breakthroughs: {}, companions: {}, pairs: {}, outposts: {}, climbs: {}, universes: [], stars: {}, hearts: [], crowns: [], perks: [], goals: [], prizes: [], levels: [], seasons: [], bought: {}, tasks: [], byHand: 0 }, whole = JSON.parse(new TextDecoder().decode(catalog)) as NetworksCatalog
   // Orders would buy what this player leaves out, and a skill opens the places below it. So a copy of the catalog lacks it.
   let { catalog: c, left } = without && without !== 'plan' ? lacking(whole, without) : { catalog: whole, left: [] as NetworkSkill[] }
   for (const item of setup.skip ?? []) { const less = lacking(c, item); c = less.catalog; left = [...left, ...less.left] }
@@ -407,6 +409,7 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
       else if (e.kind === 'starFilled') log.stars[e.level!] = e.tick
       else if (e.kind === 'goalFinished') log.goals.push({ at: e.tick, item: e.targetId, number: e.level! })
       else if (e.kind === 'prize') log.prizes.push({ at: e.tick, number: e.level!, ...(e.insights === undefined ? {} : { insights: e.insights }) })
+      else if (e.kind === 'passLevel' || e.kind === 'passEnded') log[e.kind === 'passLevel' ? 'levels' : 'seasons'].push({ at: e.tick, item: e.targetId, level: e.level! })
       else if (e.kind === 'heartChosen') log.hearts.push(e.targetId)
       else if (e.kind === 'taskFinished') log.tasks.push({ at: e.tick, item: e.targetId })
       else if (e.kind === 'jobStarted' || e.sourceId.startsWith('auto.orders.')) (log.bought[e.targetId] ??= []).push(e.tick)
@@ -479,6 +482,7 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
     if (daily && setup.daily !== 'none') {
       if (daily.shift === undefined && big(state!.operations) >= big(steps.get(c.daily!.from)!)) send([event({ kind: 'startDaily', number: 7 * DAY - ((now() - (setup.monday ?? 0) * DAY) % (7 * DAY) + 7 * DAY) % (7 * DAY) })])
       if (daily.prizes.length) send(daily.prizes.map(p => event({ kind: 'openPrize', number: p.at })))
+      if (state!.pass?.rewards.length) send([event({ kind: 'collectPass' })])
     }
     const skills = learn(state!), next = state!.challengesDone.length + (state!.universes?.full ?? 0) > state!.breakthroughs.length && choices[state!.breakthroughs.length] !== 'none' ? c.breakthroughs.filter(b => state!.challengesDone.includes(b.from) && !state!.breakthroughs.some(o => o.item === b.item)) : []
     if (next.length) skills.push(event({ kind: 'chooseBreakthrough', item: (next.find(b => b.item === choices[state!.breakthroughs.length]) ?? next.find(b => b.from === state!.challengesDone.at(-1)) ?? next[0]!).item }))

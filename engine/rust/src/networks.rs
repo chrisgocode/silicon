@@ -11,6 +11,7 @@
 //! Rule version 10, the big tree: skills with a step of their own, places that need two others, crowns with levels without an
 //! end, skills that pay gifts and change single rules, and Insights from universes. Everything else is as under rule 9.
 //! Rule version 11, Daily: goals for each day of the machine and prizes for each week. Everything else is as under rule 10.
+//! Rule version 12, the season pass: finished goals fill the levels of a season of several weeks.
 
 use std::cell::{Cell, RefCell};
 
@@ -131,6 +132,7 @@ enum Action {
     SwapGoal(usize),
     /// The number of goals that the prize came with.
     OpenPrize(u64),
+    CollectPass,
 }
 /// `quoted` is true for journal events, which must state the price the player saw. `None` only lets time pass.
 // @spec ECO-COUNT-003, ECO-NEXT-007, ECO-TASK-020, ECO-BREAK-006, ECO-MATE-004, ECO-LESSON-007
@@ -184,6 +186,7 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
         // @spec ECO-DAY-004
         "startDaily" if rules.daily.is_some() => Some(Action::StartDaily(rest.number.take().filter(|&n| n <= WEEK).ok_or(Fault::Malformed)?)),
         "swapGoal" if rules.daily.is_some() => Some(Action::SwapGoal(item(&|id| rules.wanted(id))?)),
+        "collectPass" if rules.pass.is_some() => Some(Action::CollectPass),
         "openPrize" if rules.daily.is_some() => Some(Action::OpenPrize(rest.number.take().filter(|&n| n > 0 && n <= MAX_INTEGER).ok_or(Fault::Malformed)?)),
         "chooseBreakthrough" => Some(Action::ChooseBreakthrough(item(&|id| rules.breakthrough(id))?)),
         "wait" if quoted => None,
@@ -202,6 +205,30 @@ fn parse(asked: &NetworksMove, rules: &Rules, quoted: bool) -> Result<Option<Act
     Ok(action)
 }
 
+/// The levels of a season with the goals that complete each, counted from its start.
+struct Path<'a> {
+    rule: &'a PassRules,
+    ends: Vec<u64>,
+}
+impl Path<'_> {
+    fn last(&self) -> u64 {
+        self.ends.len() as u64
+    }
+    /// The level that so many goals complete, and how many rewards after the last one.
+    fn level(&self, goals: u64) -> (u64, u64) {
+        let beyond = goals.saturating_sub(self.ends.last().copied().unwrap_or(0));
+        (self.ends.partition_point(|&n| n <= goals) as u64, beyond / self.rule.extra)
+    }
+    // @spec ECO-PASS-011
+    fn material(&self, number: u64) -> &str {
+        &self.rule.materials[((number - 1) % self.rule.materials.len() as u64) as usize].item
+    }
+    /// The beginnings of a week in a season that starts now.
+    // @spec ECO-PASS-003
+    fn weeks(&self, tick: u64, shift: u64) -> u64 {
+        self.rule.weeks + u64::from(!(tick + shift).is_multiple_of(WEEK))
+    }
+}
 /// The kinds of goals of a day with their steps as numbers.
 struct Calendar<'a> {
     rule: &'a DailyRules,
@@ -289,6 +316,8 @@ struct Rules<'a> {
     worlds: Vec<u64>,
     /// From rule 11 on.
     daily: Option<Calendar<'a>>,
+    /// From rule 12 on.
+    pass: Option<Path<'a>>,
     /// The largest amount, where a machine stops growing.
     top: Option<BigUint>,
     /// The most digits of an amount.
@@ -301,7 +330,7 @@ struct Rules<'a> {
 impl<'a> Rules<'a> {
     // @spec ECO-PATH-002, ECO-VER-025, ECO-COST-006, ECO-VER-032, ECO-VER-038
     fn new(c: &'a NetworksCatalog) -> Result<Self, Fault> {
-        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6) | (7, 7) | (8, 8) | (9, 9) | (10, 10) | (11, 11)) {
+        if !matches!((c.rule_version, c.state_version), (5, 5) | (6, 6) | (7, 7) | (8, 8) | (9, 9) | (10, 10) | (11, 11) | (12, 12)) {
             return Err(Fault::VersionMismatch);
         }
         let (expands, endless, tall) = (c.rule_version > 7, c.rule_version > 8, c.rule_version > 9);
@@ -448,6 +477,19 @@ impl<'a> Rules<'a> {
             }
             Ok(Calendar { from: steps(&d.from)?, kinds, rule: d })
         }).transpose()?;
+        // @spec ECO-PASS-002
+        if (c.rule_version > 11) != c.pass.is_some() {
+            return Err(Fault::Malformed);
+        }
+        let pass = c.pass.as_ref().map(|p| {
+            let small = |n: u64| n > 0 && n <= 1000;
+            let odd = p.levels.is_empty() || p.materials.is_empty() || p.levels.iter().any(|l| !small(l.count) || !small(l.goals)) || p.materials.iter().enumerate().any(|(i, m)| p.materials[..i].iter().any(|o| o.item == m.item));
+            if odd || !small(p.weeks) || !small(p.every) || !small(p.steps) || !small(p.extra) || p.pays == 0 || p.pays > MAX_INTEGER {
+                return Err(Fault::Malformed);
+            }
+            let ends = p.levels.iter().flat_map(|l| std::iter::repeat_n(l.goals, l.count as usize)).scan(0, |sum, n| { *sum += n; Some(*sum) }).collect();
+            Ok(Path { rule: p, ends })
+        }).transpose()?;
         let arrivals = c.companions.iter().flat_map(|m| &m.kinds).map(|k| steps(&k.from)).collect::<Result<Vec<_>, _>>()?;
         let openings = c.outposts.iter().flat_map(|o| &o.places).map(|p| steps(&p.from)).collect::<Result<Vec<_>, _>>()?;
         let laws = c.universes.iter().flat_map(|u| &u.laws).map(|l| l.from.as_ref().map_or(Ok(0), steps)).collect::<Result<Vec<_>, _>>()?;
@@ -480,7 +522,7 @@ impl<'a> Rules<'a> {
         Ok(Rules {
             catalog: c,
             parts: amounts(c.parts.iter().map(|p| &p.base_cost).collect())?,
-            limits, laws, worlds, daily, universes: c.universes.as_ref(), top: endless.then(|| BigUint::from(10u32).pow(digits as u32) - 1u32),
+            limits, laws, worlds, daily, pass, universes: c.universes.as_ref(), top: endless.then(|| BigUint::from(10u32).pow(digits as u32) - 1u32),
             upgrades: amounts(c.upgrades.iter().map(|u| &u.base_cost).collect())?,
             designs: amounts(c.designs.iter().map(|d| &d.base_cost).collect())?,
             needs: c.designs.iter().map(|d| Ok(d.needs.iter().map(|n| n.item).zip(numbers(d.needs.iter().map(|n| &n.count).collect())?).collect())).collect::<Result<_, _>>()?,
@@ -590,7 +632,7 @@ impl<'a> Rules<'a> {
     fn genesis(&self) -> NetworksState {
         let (awake, expands) = (self.companions.is_some(), self.outposts.is_some());
         NetworksState {
-            daily: self.daily.as_ref().map(|_| no_goals()), universes: self.universes.map(|_| nothing_yet()), paid_insights: self.tall.then_some(PaidInsights { steps: 0, universes: 0 }),
+            daily: self.daily.as_ref().map(|_| no_goals()), pass: self.pass.as_ref().map(|_| first_season()), universes: self.universes.map(|_| nothing_yet()), paid_insights: self.tall.then_some(PaidInsights { steps: 0, universes: 0 }),
             outposts: expands.then(Vec::new), leader_change: expands.then_some(false), spare_seconds: expands.then_some(0),
             companions: awake.then(Vec::new), pairs: awake.then(Vec::new), exchange: awake.then_some(false),
             away: None, boost: None, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: 0, cores: "1".into(), cycles: self.catalog.start_cycles.clone(), cycles_remainder: 0, designs: vec![],
@@ -614,6 +656,9 @@ fn counted(kind: DailyKind) -> &'static str {
         DailyKind::Climbs => "climbs",
     }
 }
+fn first_season() -> Pass {
+    Pass { goals: 0, medals: vec![], number: 1, rewards: vec![], weeks: None }
+}
 fn no_goals() -> Daily {
     Daily { done: 0, goals: vec![], next: 0, prizes: vec![], shift: None }
 }
@@ -630,7 +675,7 @@ fn convert(old: SkillsState) -> Result<NetworksState, Fault> {
         return Err(Fault::VersionMismatch);
     }
     Ok(NetworksState {
-        companions: None, pairs: None, exchange: None, outposts: None, leader_change: None, spare_seconds: None, universes: None, paid_insights: None, daily: None,
+        companions: None, pairs: None, exchange: None, outposts: None, leader_change: None, spare_seconds: None, universes: None, paid_insights: None, daily: None, pass: None,
         away: old.away, boost: old.boost, breakthroughs: vec![], challenge: None, challenges_done: vec![], cooldown_until: old.cooldown_until, cores: old.cores.to_string(), cycles: old.cycles, cycles_remainder: old.cycles_remainder,
         designs: old.designs.into_iter().map(|d| Banked { bonuses: vec![d.bonus], item: d.item }).collect(), goal: old.goal, insights: old.insights, jobs: old.jobs, links: "0".into(), memory: old.memory.to_string(),
         operations: old.operations, ops_remainder: old.ops_remainder, orders: old.orders, plan: old.plan, price_level: old.price_level, rebuild: old.rebuild, research: old.research, skills: old.skills, speed: old.speed,
@@ -808,6 +853,11 @@ impl<'a> Networks<'a> {
             (Some(d), Some(c)) => Some(settled_days(rules, c, d)?),
             _ => return Err(Fault::InvalidState),
         };
+        match (&s.pass, &rules.pass) {
+            (None, None) => (),
+            (Some(p), Some(path)) => settled_season(rules, path, p, daily.as_ref().is_some_and(|d| d.shift.is_some()))?,
+            _ => return Err(Fault::InvalidState),
+        }
         let mut books = Books::with(rules.digits, (&s.cycles, s.cycles_remainder), (&s.operations, s.ops_remainder), counted)?;
         books.stops = rules.top.is_some();
         let (speed, price_level) = (rules.amount(&s.speed)?, rules.amount(&s.price_level)?);
@@ -1512,7 +1562,7 @@ impl<'a> Networks<'a> {
             Ok(OutpostOutput { climbed: o.climbed, factor: small(self.grown_by(o))?, item: o.item.clone(), points: leads.iter().copied().flatten().map(|e| small(led(e, o))).collect::<Result<_, _>>()?, seconds: self.soonest(i, &work) })
         }).collect::<Result<Vec<_>, Fault>>()).transpose()?;
         Ok(NetworksOutput {
-            companions, outposts, universes: self.rules.universes.map(|u| self.sky(u, &base)), daily: self.today()?,
+            companions, outposts, universes: self.rules.universes.map(|u| self.sky(u, &base)), daily: self.today()?, pass: self.levels()?,
             burn: self.teaches(NetworkRaises::Burn).map(|_| burnt),
             away: AwayOutput { rates: rates(&self.away_base(&base), (ONE, ONE)), seconds: self.allowance()? },
             growing: designs.collect::<Result<_, _>>()?,
@@ -1617,10 +1667,14 @@ impl<'a> Networks<'a> {
         }
         Ok(())
     }
+    /// So many times the Insights of the last step.
+    fn stepped(&self, times: u64) -> u64 {
+        (self.s.steps as usize).checked_sub(1).map_or(0, |i| self.rules.ladder[i].insights.saturating_mul(times))
+    }
     /// What a prize of the catalog is worth now.
     // @spec ECO-DAY-013
     fn prize(&self, rule: &DailyPrize) -> Result<Prize, Fault> {
-        let insights = rule.steps.map(|n| (self.s.steps as usize).checked_sub(1).map_or(0, |i| self.rules.ladder[i].insights.saturating_mul(n)));
+        let insights = rule.steps.map(|n| self.stepped(n));
         let cycles = rule.seconds.map(|n| self.worth_of(n)).transpose()?.map(|n| n.to_string());
         Ok(Prize { at: rule.at, cycles, insights })
     }
@@ -1645,16 +1699,71 @@ impl<'a> Networks<'a> {
                     d.prizes.push(prize);
                 }
             }
+            self.level_up()?;
         }
         Ok(())
     }
-    fn pay_out(&mut self, prize: Prize, id: &str) -> Result<(), Fault> {
+    /// Counts a finished goal for the season and lays the reward of a completed level ready.
+    // @spec ECO-PASS-004, ECO-PASS-005, ECO-PASS-006, ECO-PASS-007
+    fn level_up(&mut self) -> Result<(), Fault> {
+        let rules = self.rules;
+        let (Some(path), Some(p)) = (&rules.pass, &mut self.s.pass) else { return Ok(()) };
+        let before = path.level(p.goals);
+        p.goals = tick(&[p.goals, 1])?;
+        let ((level, extra), number) = (path.level(p.goals), p.number);
+        if (level, extra) == before {
+            return Ok(());
+        }
+        let (at, risen) = (level + extra, level > before.0);
+        if risen && level == path.last() {
+            p.medals.push(number);
+        } else {
+            let reward = if risen && level.is_multiple_of(path.rule.every) { Prize { at, cycles: None, insights: Some(self.stepped(path.rule.steps)) } } else { Prize { at, cycles: Some(self.worth_of(path.rule.pays)?.to_string()), insights: None } };
+            if let Some(p) = &mut self.s.pass {
+                p.rewards.push(reward);
+            }
+        }
+        if risen {
+            self.note(&format!("daily.{}", self.s.tick), "passLevel", path.material(number)).level = Some(level);
+        }
+        Ok(())
+    }
+    /// Pays every reward of the season that waits.
+    // @spec ECO-PASS-008, ECO-PASS-009
+    fn collect(&mut self, id: &str) -> Result<(), Fault> {
+        let rules = self.rules;
+        let (Some(path), Some(p)) = (&rules.pass, &mut self.s.pass) else { return Ok(()) };
+        let (rewards, material) = (std::mem::take(&mut p.rewards), path.material(p.number));
+        rewards.into_iter().try_for_each(|r| self.pay_out(r, id, "passReward", material))
+    }
+    /// Ends a week of the season, and the season if it was its last.
+    // @spec ECO-PASS-009, ECO-PASS-010
+    fn conclude(&mut self) -> Result<(), Fault> {
+        let id = format!("daily.{}", self.s.tick);
+        self.collect(&id)?;
+        let rules = self.rules;
+        let (Some(path), Some(p)) = (&rules.pass, &mut self.s.pass) else { return Ok(()) };
+        let left = p.weeks.unwrap_or(1).saturating_sub(1);
+        if left > 0 {
+            p.weeks = Some(left);
+            return Ok(());
+        }
+        let (number, level) = (p.number, path.level(p.goals).0);
+        (p.number, p.goals, p.weeks) = (tick(&[number, 1])?, 0, Some(path.rule.weeks));
+        self.note(&id, "passEnded", path.material(number)).level = Some(level);
+        Ok(())
+    }
+    // @spec ECO-PASS-013
+    fn levels(&self) -> Result<Option<PassOutput>, Fault> {
+        self.rules.pass.as_ref().map(|p| Ok(PassOutput { cycles: self.worth_of(p.rule.pays)?.to_string(), insights: self.stepped(p.rule.steps) })).transpose()
+    }
+    fn pay_out(&mut self, prize: Prize, id: &str, kind: &str, target: &str) -> Result<(), Fault> {
         if let Some(cycles) = &prize.cycles {
             self.books.cycles += self.rules.amount(cycles)?;
             self.books.check()?;
         }
         self.s.insights = tick(&[self.s.insights, prize.insights.unwrap_or(0)])?;
-        let effect = self.note(id, "prize", "daily");
+        let effect = self.note(id, kind, target);
         (effect.cycles_milli, effect.insights, effect.level) = (prize.cycles, prize.insights, Some(prize.at));
         Ok(())
     }
@@ -1664,8 +1773,9 @@ impl<'a> Networks<'a> {
         if let Some(d) = self.daily.as_mut().filter(|d| d.shift.is_some_and(|shift| (self.s.tick + shift) % WEEK == 0)) {
             d.done = 0;
             for prize in std::mem::take(&mut d.prizes) {
-                self.pay_out(prize, &format!("daily.{}", self.s.tick))?;
+                self.pay_out(prize, &format!("daily.{}", self.s.tick), "prize", "daily")?;
             }
+            self.conclude()?;
         }
         self.deal()
     }
@@ -3046,6 +3156,22 @@ fn settled_universes(rules: &Rules, u: &mut Universes) -> Result<Vec<World>, Fau
     }
     Ok(worlds)
 }
+/// Checks the season of a state.
+// @spec ECO-PASS-014
+fn settled_season(rules: &Rules, path: &Path, p: &Pass, started: bool) -> Result<(), Fault> {
+    let (level, extra) = path.level(p.goals);
+    let rising = |all: &[u64]| all.windows(2).all(|w| w[0] < w[1]);
+    for r in &p.rewards {
+        r.cycles.as_ref().map(|n| rules.amount(n)).transpose()?;
+    }
+    let odd = p.rewards.iter().any(|r| r.at == 0 || r.at == path.last() || r.at > level + extra || r.cycles.is_some() == r.insights.is_some() || r.insights.is_some_and(|n| n > MAX_INTEGER));
+    let medals = p.medals.first() == Some(&0) || p.medals.last().is_some_and(|&n| n > p.number) || !rising(&p.medals);
+    let weeks = p.weeks.is_some() != started || p.weeks.is_some_and(|n| n == 0 || n > path.rule.weeks + 1) || !started && (p.goals > 0 || !p.rewards.is_empty());
+    if odd || medals || weeks || !rising(&p.rewards.iter().map(|r| r.at).collect::<Vec<_>>()) || p.number == 0 || p.number > MAX_INTEGER || p.goals > MAX_INTEGER {
+        return Err(Fault::InvalidState);
+    }
+    Ok(())
+}
 /// Checks the goals and prizes of a state.
 // @spec ECO-DAY-019
 fn settled_days(rules: &Rules, c: &Calendar, d: Daily) -> Result<Days, Fault> {
@@ -3107,6 +3233,8 @@ impl Machine for Networks<'_> {
                 let left = self.daily.as_ref().is_some_and(|d| d.goals.iter().any(|g| g.kind == *kind && g.done < g.need));
                 return if left && self.turned().is_some() { None } else { Some("locked") };
             }
+            // @spec ECO-PASS-008
+            Action::CollectPass => return if self.s.pass.as_ref().is_some_and(|p| !p.rewards.is_empty()) { None } else { Some("locked") },
             Action::OpenPrize(at) => return if self.daily.as_ref().is_some_and(|d| d.prizes.iter().any(|p| p.at == *at)) { None } else { Some("locked") },
             Action::SetOrders(_) => return if self.taught(NetworkRaises::Orders).is_empty() { Some("locked") } else { None },
             Action::SetAutoTasks(_) => return if self.taught(NetworkRaises::AutoTasks).is_empty() { Some("locked") } else { None },
@@ -3479,6 +3607,9 @@ impl Machine for Networks<'_> {
                 if let Some(d) = &mut self.daily {
                     d.shift = Some(shift);
                 }
+                if let (Some(path), Some(p)) = (&self.rules.pass, &mut self.s.pass) {
+                    p.weeks = Some(path.weeks(self.s.tick, shift));
+                }
                 self.deal()?;
             }
             // @spec ECO-DAY-016
@@ -3490,11 +3621,13 @@ impl Machine for Networks<'_> {
                     }
                 }
             }
+            // @spec ECO-PASS-008
+            Action::CollectPass => self.collect(id)?,
             // @spec ECO-DAY-014
             Action::OpenPrize(at) => {
                 let prize = self.daily.as_mut().and_then(|d| d.prizes.iter().position(|p| p.at == at).map(|i| d.prizes.remove(i)));
                 if let Some(prize) = prize {
-                    self.pay_out(prize, id)?;
+                    self.pay_out(prize, id, "prize", "daily")?;
                 }
             }
         }
@@ -3607,8 +3740,16 @@ pub fn evaluate<S: Start>(input: EvaluateNetworks<S>, digest: String) -> Result<
                 start.universes = Some(nothing_yet());
             }
             // @spec ECO-DAY-022, ECO-DAY-023
-            if wakes && rules.daily.is_some() {
+            if wakes && start.state_version < 11 && rules.daily.is_some() {
                 start.daily = Some(no_goals());
+            }
+            // @spec ECO-PASS-017, ECO-PASS-018
+            if wakes && let Some(path) = &rules.pass {
+                if start.pass.is_some() {
+                    return Err(Fault::InvalidState);
+                }
+                let weeks = start.daily.as_ref().and_then(|d| d.shift).map(|shift| path.weeks(start.tick, shift));
+                start.pass = Some(Pass { weeks, ..first_season() });
             }
             // @spec ECO-MOVE-053, ECO-MOVE-054
             if wakes && start.state_version < 10 && let Some(earlier) = &catalog.earlier_insights {
@@ -3741,12 +3882,19 @@ pub fn priced(catalog: &NetworksCatalog, state: NetworksState, asked: &NetworksM
                 (gift, insights) = (prize.cycles.clone(), prize.insights);
             }
         }
+        Action::CollectPass => {
+            price = None;
+            let waiting = machine.s.pass.as_ref().map_or(&[][..], |p| &p.rewards);
+            let cycles = waiting.iter().filter_map(|r| r.cycles.as_ref()).map(|n| rules.amount(n)).collect::<Result<Vec<_>, _>>()?;
+            gift = (!cycles.is_empty()).then(|| cycles.iter().sum::<BigUint>().to_string());
+            insights = waiting.iter().filter_map(|r| r.insights).reduce(u64::saturating_add);
+        }
         Action::StartDaily(_) | Action::SwapGoal(_) => price = None,
         _ => {
             let fresh = machine.overclock()?;
             machine.boost(fresh, "")?;
         }
     }
-    let NetworksOutput { away, burn, companions, growing, growing_skills, labs, outposts, overclock, part_prices, rates, research_time, shares, tasks, universes, daily: _ } = machine.output()?;
+    let NetworksOutput { away, burn, companions, growing, growing_skills, labs, outposts, overclock, part_prices, rates, research_time, shares, tasks, universes, daily: _, pass: _ } = machine.output()?;
     Ok(NetworksQuoted::Allowed { allowed: true, away, back, burn, buys, companions, free, gift, growing, growing_skills, insights, labs, most, outposts, overclock, part_prices, present: Box::new(present), price, rates, research_time, seconds, shares, tasks, universes })
 }

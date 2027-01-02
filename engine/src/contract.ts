@@ -278,6 +278,10 @@ export interface DailyRules {
 export interface DailyPrize { at: number; cycles?: Amount; insights?: number }
 /** Amounts are in thousandths. `shift` is added to the tick so that weeks begin at whole multiples of seven days. */
 export interface Daily { done: number; goals: { item: DailyKind; need: Amount; done: Amount }[]; next: number; prizes: DailyPrize[]; shift?: number }
+/** From rule 12 on: the levels of a season, which finished goals fill. `pays` is in seconds of income, `extra` the goals for each reward after the last level. */
+export interface PassRules { weeks: number; levels: { count: number; goals: number }[]; pays: number; every: number; steps: number; extra: number; materials: { item: string; name: string }[] }
+/** `weeks` are the beginnings of a week until the season ends, and missing until Daily started. */
+export interface Pass { number: number; goals: number; weeks?: number; rewards: DailyPrize[]; medals: number[] }
 export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'milestones' | 'upgrades' | 'designs' | 'stages' | 'tree'> {
   parts: { item: NetworkPart; baseCost: Amount; rate: number; limit: Amount; from?: string }[]
   milestones: Amount[]
@@ -289,6 +293,7 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
   /** From rule 10 on, if the list has any. */
   perks?: Perks
   daily?: DailyRules
+  pass?: PassRules
   tasks: {
     from: string; overclock: number
     lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number; lessons?: number }[]
@@ -358,6 +363,7 @@ export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 's
   /** What steps, and what universes and stars have paid so far. From state 10 on. */
   paidInsights?: { steps: number; universes: number }
   daily?: Daily
+  pass?: Pass
   cores: Amount; memory: Amount; supplies: Amount; links: Amount
   designs: { item: string; bonuses: number[] }[]
   tasks: {
@@ -399,7 +405,7 @@ export type NetworksAction =
   | { kind: 'chooseHeart'; item: string }
   /** From rule 10 on. */
   | { kind: 'placeOrder' }
-  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number }
+  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number } | { kind: 'collectPass' }
 export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
 export type NetworksProposal =
   | Exclude<SkillsProposal, { kind: 'buy' }>
@@ -412,10 +418,10 @@ export type NetworksProposal =
   | { kind: 'chooseUniverse'; laws: [string, string]; number: number }
   | { kind: 'chooseHeart'; item: string }
   | { kind: 'placeOrder' }
-  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number }
+  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number } | { kind: 'collectPass' }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
   kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged' | 'outpostOpened' | 'outpostStage' | 'leaderChanged'
-    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen' | 'gift' | 'lessons' | 'goalFinished' | 'prize'
+    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen' | 'gift' | 'lessons' | 'goalFinished' | 'prize' | 'passLevel' | 'passReward' | 'passEnded'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */
@@ -437,6 +443,8 @@ export type NetworksResult =
 export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'> {
   /** What a goal would pay now, and each prize of the list. Only in `present` of a quote. */
   daily?: { pays: Amount; prizes: DailyPrize[] }
+  /** What the two kinds of rewards of a season would pay now. Only in `present` of a quote. */
+  pass?: { cycles: Amount; insights: number }
   shares: { item: NetworkPart; bps: number }[]
   /** Every design of the catalog that grows, owned or not, with the bonus of each of its effects. */
   growing: { item: string; bonuses: number[] }[]
