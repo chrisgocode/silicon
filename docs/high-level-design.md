@@ -346,6 +346,49 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **Alternatives.** A day by the phone's clock could be repeated by changing the clock. A day by the server's clock would start at a strange hour for most players and would need a connection. Amounts that follow the player's own pace, as in Orbivore, punish whoever played much the day before. A price for swapping would charge for a goal that somebody dislikes. Streaks turn a holiday into a loss. A reminder by notification is left out.
 
+### Season pass
+
+*Approved on 2 January 2027, see the [review](season-pass-phase-1-review.md). The free lane comes first. The pass has its own review before it is built. XP from everything was approved later on the same day and replaced the count of finished goals, see the [study](ideas/season-xp-study.md).*
+
+**A season has 50 levels and lasts five weeks. Everything a player does gives XP, and 200 XP fill a level.** A new stage gives 100, a new step 40, a finished goal of [Daily](#daily) 30, a new design 20, and research, jobs, companions, outposts and universes give XP too. Nothing has to be learned for it: playing as always fills the season, and a season can be finished without a single goal of Daily. Early and late play bring about as much, because early on stages and steps come quickly, and later jobs, projects and universes take their place. Purchases with money give no XP. In this document "ranked season" means the competition and "season" alone means this path.
+
+**Every player has their own five weeks.** The first season opens at Processor, in the first session, and everything done before counts. Its five weeks start with the calendar of Daily, so it ends with the fifth full week after that, on a Sunday evening where the player is. The next one begins at once, with another material as its theme: Copper, then Cobalt and so on. It is the first one in the published list that this player has not had. So nobody joins in the last days of a season, and a purchase on the first day always has all its time ahead. Days are counted as in Daily, in the machine's own time. Everything works offline, and changing the phone's clock gains nothing. Time also passes while the player is away.
+
+**Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal on level 50. The paid lane is the pass of that season, such as the Copper pass, and costs $4.99. It pays Insights of one step on 44 levels and six looks on the others.
+
+| Level | Look | What changes |
+|---:|---|---|
+| 1 | Portrait | The player's robot in the material of the season |
+| 10 | Title | Below the name |
+| 20 | Frame | Around the portrait, in the ranking too |
+| 30 | Glow | The glow of Overclock |
+| 40 | Name | The name in the color of the season, in the ranking too |
+| 50 | Room | The picture of every stage in that material |
+
+All six come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.
+
+**A season is data, and there is one page for all of them.** The published list gives each season its name, its colors, its length, its levels and what they pay. So a new season, also one with other levels or another length, is an entry in that list and needs no new app. What a running season promises never changes.
+
+**After level 50 the XP still counts.** Every 200 pay one more hour of Cycles, and two in the paid lane.
+
+**The paid lane never gives nothing.** Opening it pays every level already reached at once, and the key says beforehand exactly what that is. It is offered from level 3 on, so there is always something to pay. The page always shows the days that are left. The amount of a level is set when the level is reached, for both lanes, so neither waiting to buy nor waiting to collect pays.
+
+**When a season ends, nothing earned is lost.** What waits in an open lane is paid by itself. Looks stay for good. Levels that were not reached are gone, and a lane that was not opened can no longer be bought.
+
+**What was bought belongs to the player and not to the save.** The server notes that this player owns the lane of that season. Choosing another save or moving to another phone never takes it away. Each history pays its own levels once. A refund closes the lane and takes the looks back. Insights already paid stay, because taking them out would break the history that follows.
+
+**Buying needs a connection, and nothing else does.** The store's receipt is checked by RevenueCat, which tells our server. Our server alone decides what the purchase opens. The app never claims a purchase by itself. RevenueCat learns a random player number and the purchase, and no name or address. A guest may buy. Afterwards the app offers once to link Apple, because a guest who loses the phone loses the way to prove who they are.
+
+**A buyer stays in the ranking.** Bought Insights make a machine faster. The list pays nothing and mostly shows who began first, so splitting it would cost more than it gives. Ranked seasons keep their own equal machine, where nothing bought counts.
+
+**XP shows where the player already looks.** A thin bar below the counters shows the present level, and “+40 XP” appears over the portrait for a moment. What gives XP stands in a list on the page that is closed on every visit.
+
+**The page lies beside Daily.** Season has its own row at the bottom of the Hub, below Daily, with the level and the days left. Two keys at the top of the page, Daily and Season, lead from one to the other.
+
+**The levels run in one direction, from top to bottom.** Each is a row: the free reward on the left, the number in the middle, the reward of the pass on the right. Both sides have a heading that stays in place, and the line between the numbers is filled up to the present level. The list scrolls and opens at the first reward that waits, or else at the present level. Every reward says what it is and how much. One that waits carries the word Collect, and a tap collects everything that waits. A mark shows what was taken. Above the list stand pictures of the six looks with their levels, and a tap jumps there. Below it the key to buy stays in reach. The Hub may scroll too, so no row has to shrink for the new one. A path that winds from left to right and back was drawn first and dropped, because the eye has to find out the direction anew in each row.
+
+**Alternatives.** A season by the calendar, the same for everyone, would allow a common event. It would also sell a few remaining days to whoever arrives late, and would need a new theme on a fixed date. Thirty levels were proposed first because they fit one page without scrolling, which is no good reason. They give fewer rewards than the usual 50. A hundred levels would give one for less than every second goal, with half the reward each. Finished goals of Daily alone filled the first version of the season. That made Daily a duty, gave nothing in the first days, and hid the reward of everything else. XP for the same deed again and again would let long play empty a season in days, so cheap deeds count only in groups or give little. A paid lane with looks only would keep money out of the pace, but is a thin offer in a game that is mostly numbers. Checking Apple's receipts ourselves, as first designed for Commerce, saves the fee and costs the upkeep of refunds, family sharing and Apple's message formats.
+
 ### The living picture
 
 **Every stage has its own picture, and the whole earlier machine is one part of it.** A transistor becomes one of four in a logic gate, and the processor becomes one chip on the board of a computer. Reaching a stage zooms out from the old picture into the new one. The machine that once filled the screen is still there, too small to see. Later eras continue the same way, up to universes.
@@ -509,6 +552,7 @@ Each row names a future LID design owner. Access owns the public contract conven
 | **Content** | Versioned rules data, stable item IDs, compatibility policy, activation and rollback | D1 owns immutable publications. Bundles and optional caches distribute known versions |
 | **Seasons** | Eligibility, isolated competitive runs, scoring, closure, ranked rewards and published standings | Authoritative runs live in player objects. D1 owns season definitions, enrollment and finalized results |
 | **Ranking** | Public names, who is shown, and the order by confirmed Operations | Reads what Machine confirms and never changes a save. D1 owns the entries. Pays nothing |
+| **Season pass** | Levels, both lanes, what each level pays, and the looks of a season | Follows from finished goals in the save. Asks Commerce only whether a player owns a lane |
 | **Commerce** | Verified store transactions, reversals, account-bound benefits and fulfillment tracking | D1 enforces global purchase identity. Machine applies each verified grant once. Paid rights survive a choice of solo save |
 | **Operations** | Authorized support, audit, delivery retries, disaster recovery, observability and environment isolation | Admin actions go through the owning module. Recovery copies and telemetry cannot authorize a spend |
 
@@ -577,7 +621,7 @@ This binds **Ranking, Machine, Access and Client**. One list orders all players 
 
 **It never slows a save.** The entry is written together with the position that Machine already reports to D1. If that write fails, the save is still confirmed and the existing repair writes it later. Nobody counts all players to find one place. Every five minutes one pass over the list stores a thousand marks with their exact places. A look finds the nearest mark and counts only from there. An outage of the ranking leaves play and sync untouched.
 
-**What a store may sell.** A purchase that raises Operations would turn the ranking into a price list. Before any such product exists, decide whether its buyers take part.
+**What a store may sell.** A purchase that raises Operations would turn the ranking into a price list. The [season pass](#season-pass) is the first such product. Its buyers stay in, because the list pays nothing.
 
 ### The server verifies seasonal play independently
 

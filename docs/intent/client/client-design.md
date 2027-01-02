@@ -710,6 +710,28 @@ For rules with [Daily](../economy/economy-design.md#daily). The [drawing](../../
 
 **A goal finished elsewhere** is one line on Machine: “Goal done · +3.1 Qa Cycles”. A new week that begins while the app is open says what its prizes paid in the same place. The return summary has one line for the goals of the absence and one for prizes that a new week paid.
 
+### Season
+
+For rules with a [season pass](../economy/economy-design.md#season-pass). The [drawing](../../ideas/season-pass.html) shows both lanes. Rule 12 has the free one, so the page has no column for the pass, no looks and no key to buy. Where drawing and text differ, the text counts.
+
+**A row of its own below Daily.** It holds the name, the season with the level, such as “Copper, level 22”, and the days left. Along its lower edge runs a bar with the share of the present level. READY stands on it while a reward waits. Before Processor it is gray with the name of that stage. The page of tiles may scroll for it, and no tile gets smaller.
+
+**Two keys at the top, Daily and Season,** lead from one page to the other, as Tree and Perks do. They come with Daily. Until then the page has its name at the top, and the season shows all its weeks as left, because its calendar begins with Daily. While the other page has something to collect, its key has a mark. The key back leads to the tiles from both.
+
+**The page is one list from top to bottom.**
+
+- **The head stays in place:** the name of the season in its own color, the level, and a bar with “120 / 200 XP”. After the last level the bar counts toward the next reward. An app on rule 12 shows one square for each goal instead, and “1 goal to level 23”.
+- **Below the head stands the key “Playing earns XP”.** It opens a list of what gives XP over the levels, so nothing moves. The list holds only what this player can do now. It is closed on every visit, and a second tap, a tap beside it or leaving closes it. Whoever knows it never sees it again.
+- **Each level is a row:** its number on a line that is filled up to the present level, and its reward, such as “+2.5 Qid Cycles”. A reward ahead shows what it would pay now. One that waits stands out, has its fixed amount and the word Collect, and a tap collects everything that waits. A taken one has a check mark and no amount, because the save does not keep it.
+- **Level 50** shows the medal of the season. Rewards after it stand in rows below it, as far as they wait, and one more for the next.
+- **The list opens** at the first reward that waits, or else at the present level, with a part of the row before it in view. It keeps its place when something is collected. At the largest text a row that waits shows only its picture, the amount and Collect, because the kind no longer fits beside them.
+
+**When something happens elsewhere.** The line for a finished goal also names a level that it completed: “Goal done · +3.1 Qa Cycles · Season level 23”. While the app is open, the same place says once what a new week paid and that a season ended. The return summary has one line for the levels of the absence and one for rewards that a new week paid.
+
+**XP shows while playing.** A bar 4 points high runs along the lower edge of the counters on every tab and shows the present level of the season. When something gives XP, “+40 XP” stands over the portrait for 1.2 seconds, and what comes meanwhile is added to it. Both lie in places that exist, so nothing moves. Time away brings no tag: the return summary says it in one line, such as “+480 XP · Season level 23”. VoiceOver announces only a new level, because a tag for every Overclock would talk over everything else.
+
+**Medals** stand on Profile, one for each season whose last level was reached, in the color of its season. Without one there is no empty place for them.
+
 ### What the new skills add elsewhere
 
 | Skill | Where | What the player sees |

@@ -274,6 +274,7 @@ import Observation
         case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
         case .swapGoal(let kind): Move(kind: "swapGoal", item: kind.rawValue) // @spec CLI-DAILY-006
         case .openPrize(let at): Move(kind: "openPrize", number: at) // @spec CLI-DAILY-010
+        case .collectPass: Move(kind: "collectPass") // @spec CLI-PASS-008
         case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
         case .orders: Move(kind: "setOrders")
         }

@@ -743,6 +743,64 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub steps: Option<u64>,
     }
+    /// What a level pays: so many seconds of income, so many times the Insights of the last step, or the medal of the season.
+    pub struct PassReward {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub medal: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub seconds: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub steps: Option<u64>,
+    }
+    /// What completes a level: under rule 12 so many goals, and from rule 13 on so much XP. The goals may stay beside the XP for saves that move.
+    pub struct PassLevel {
+        pub free: PassReward,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub goals: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub xp: Option<u64>,
+    }
+    /// How often a deed must happen for its XP, from a step on.
+    pub struct PassBatch {
+        pub count: u64,
+        pub from: String,
+    }
+    /// A deed that gives XP. Its name is for the player.
+    pub struct PassGain {
+        pub amounts: Vec<PassBatch>,
+        pub item: PassKind,
+        pub name: String,
+        /// The step from which on it cannot happen any more.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub until: Option<String>,
+        pub xp: u64,
+    }
+    /// The length and the levels that several seasons can share. `extra` comes again and again after the last level.
+    pub struct PassTrack {
+        pub extra: PassLevel,
+        pub item: String,
+        pub levels: Vec<PassLevel>,
+        pub weeks: u64,
+    }
+    /// One season. The engine only reads its ID and its track.
+    pub struct PassSeason {
+        pub color: String,
+        pub item: String,
+        pub light: String,
+        pub name: String,
+        pub track: String,
+    }
+    /// The seasons in the order in which a player meets them.
+    pub struct PassRules {
+        /// From rule 13 on: the step from which on XP fills levels.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        /// From rule 13 on: what gives XP, in the order in which a player reads it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub gains: Option<Vec<PassGain>>,
+        pub seasons: Vec<PassSeason>,
+        pub tracks: Vec<PassTrack>,
+    }
     /// Goals for each day and prizes for each week.
     pub struct DailyRules {
         pub from: String,
@@ -777,6 +835,9 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub outposts: Option<OutpostRules>,
         pub parts: Vec<NetworkPartRule>,
+        /// From rule 12 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub pass: Option<PassRules>,
         /// From rule 10 on, if the list has any.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub perks: Option<PerkRules>,
@@ -865,6 +926,35 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub insights: Option<u64>,
     }
+    /// The medal of a season and which one of this player's seasons it was.
+    pub struct Medal {
+        pub item: String,
+        pub number: u64,
+    }
+    /// The season that runs. Rewards wait in the order of their levels. `played` holds the other seasons this player had, the one longest ago first.
+    pub struct Pass {
+        /// From state 13 on: what was done toward the next XP of a deed that counts several at once, in the order of the kinds.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub counts: Option<Vec<PassCount>>,
+        /// The finished goals of this season, in state 12 only.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub goals: Option<u64>,
+        pub item: String,
+        pub medals: Vec<Medal>,
+        pub number: u64,
+        pub played: Vec<String>,
+        pub rewards: Vec<Prize>,
+        /// The beginnings of a week until the season ends. Missing until Daily started.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub weeks: Option<u64>,
+        /// The XP of this season, from state 13 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub xp: Option<u64>,
+    }
+    pub struct PassCount {
+        pub done: u64,
+        pub item: PassKind,
+    }
     pub struct Daily {
         pub done: u64,
         pub goals: Vec<Goal>,
@@ -914,6 +1004,9 @@ model! {
         pub paid_insights: Option<PaidInsights>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub pairs: Option<Vec<Learned>>,
+        /// From state 12 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub pass: Option<Pass>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub plan: Option<Plan>,
         pub price_level: String,
@@ -1181,6 +1274,26 @@ pub enum DailyKind {
     Operations,
     Companions,
     Climbs,
+}
+/// What gives XP.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PassKind {
+    Stages,
+    Steps,
+    Goals,
+    Designs,
+    Skills,
+    Projects,
+    Tasks,
+    Doublings,
+    Overclocks,
+    Challenges,
+    Companions,
+    Outposts,
+    Climbs,
+    Universes,
+    Stars,
 }
 /// What a skill grows with.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
@@ -1518,6 +1631,23 @@ pub struct DailyOutput {
     pub pays: String,
     pub prizes: Vec<Prize>,
 }
+/// What the two kinds of rewards of a season would pay now.
+#[derive(Serialize)]
+pub struct PassOutput {
+    pub pays: Vec<PassPay>,
+}
+/// What one kind of reward of the season that runs would pay now.
+#[derive(Serialize)]
+pub struct PassPay {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cycles: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub insights: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u64>,
+}
 /// Everything a rule 5 machine does, as numbers a screen can show.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1538,6 +1668,8 @@ pub struct NetworksOutput {
     pub outposts: Option<Vec<OutpostOutput>>,
     pub overclock: Strength,
     pub part_prices: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pass: Option<PassOutput>,
     pub rates: Rates,
     pub research_time: u64,
     pub shares: Vec<NetworkShare>,

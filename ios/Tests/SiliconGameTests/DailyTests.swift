@@ -23,7 +23,7 @@ private func tile(_ h: Hub) throws -> HubTile { try #require(h.tiles.first { $0.
     @Test func theRowStandsLastWhateverItsState() throws {
         let early = try tile(hub(machine("processor", 1, goals: [], done: 0, shift: nil))), now = try hub(machine()), old = try tile(hub(networked("server", 1, bare), bare)), none = try tile(hub(machine(goals: [], done: 0, shift: nil)))
         #expect(early.closed && early.line == "Computer" && early.spoken == "Daily, closed. Opens with Computer." && early.goals.isEmpty)
-        #expect(now.tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation, .companions, .outposts, .universes, .daily])
+        #expect(now.tiles.map(\.system) == [.jobs, .challenge, .breakthroughs, .automation, .companions, .outposts, .universes, .daily, .season])
         #expect(try tile(now).line == "1 of 3 today" && tile(now).goals == [false, true, false] && !tile(now).ready && !tile(now).closed)
         #expect(old.closed && old.line == "After next sync"); #expect(none.line == "0 of 5 today" && none.goals == Array(repeating: false, count: 5))
     }
@@ -68,8 +68,8 @@ private func tile(_ h: Hub) throws -> HubTile { try #require(h.tiles.first { $0.
         // The clocks go back on 7 November, so that week has an hour more than the engine takes.
         #expect(untilMonday(at("2027-11-01T04:00:00Z"), york) == 604_800 && untilMonday(at("2027-03-08T05:00:01Z"), york) == 7 * 86_400 - 3601)
     }
-    // Pins: the app asks for no notifications at all, so Daily cannot send one.
-    // @spec CLI-DAILY-018
+    // Pins: the app asks for no notifications at all, so neither Daily nor a season can send one.
+    // @spec CLI-DAILY-018, CLI-PASS-016
     @Test func nothingInTheAppCanNotify() throws {
         for folder in ["ios/Sources", "ios/App"] {
             let files = try #require(FileManager.default.enumerator(at: repository.appendingPathComponent(folder), includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { ["swift", "plist", "entitlements", "pbxproj"].contains($0.pathExtension) }

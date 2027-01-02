@@ -309,8 +309,14 @@ private struct Console: View {
                     // The spinner covers the portrait, so the counters do not move.
                     .overlay { if s.held != nil { Color.shade.opacity(0.7); HeldRow().allowsHitTesting(false) } }
             }.accessibilityLabel("Player profile and settings").accessibilityIdentifier("portrait").accessibilityFocused($caller, equals: .profile)
-        }.padding(.horizontal, 8).padding(.vertical, 4).background(Color.deck)
+                // Beside the key and not in it, so that the key keeps its size under the tag.
+                .overlay(alignment: .bottomTrailing) { if earns { SeasonTag(total: s.xp, look: s.hub.season.look) } }
+        }.padding(.horizontal, 8).padding(.vertical, 4)
+            // The bar is part of the background, in the margin below the counters. So nothing moves when the season opens, and nothing takes it for a control.
+            .background { if earns { ZStack { SeasonEdge(share: 1).fill(Color.closed); SeasonEdge(share: s.hub.season.share).fill(s.hub.season.look.hue) } } }.background(Color.deck)
     }
+    /// A season runs that fills with XP.
+    var earns: Bool { s.hub.season.earns && s.hub.season.closed == nil }
     /// All counters share one size, also when large text leaves no room for their symbols.
     func stat(_ art: String, _ label: String, _ value: Amount, _ id: String, _ hue: Color, spoken: String? = nil) -> some View {
         // Grows with the text size, but slower than the page, because three counters share one line.
@@ -554,6 +560,10 @@ private struct Console: View {
         // @spec CLI-DAILY-015
         if let goals = a.goals { returnKey("calendar", goals, .sea, "return.goals") { open(.daily); summaryClosed = a } }
         if let prizes = a.prizes { returnKey("calendar", prizes, .gold, "return.prizes") { open(.daily); summaryClosed = a } }
+        // @spec CLI-PASS-012
+        if let over = a.seasonOver { returnKey("medal", over, .violet, "return.season.over") { open(.season); summaryClosed = a } }
+        if let rewards = a.rewards { returnKey("season", rewards, .gold, "return.season.rewards") { open(.season); summaryClosed = a } }
+        if let season = a.season { returnKey("season", season, .violet, "return.season") { open(.season); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }
         ForEach(a.designs.prefix(3),id:\.self) { id in
             returnKey("bot", missing.contains(id) ? "No longer available" : "Built " + (game.rules?.catalog.name(id) ?? Words.name(id)), .sea, missing.contains(id) ? "target.changed" : "return."+id) {

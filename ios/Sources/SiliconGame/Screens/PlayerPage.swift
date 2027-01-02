@@ -161,6 +161,7 @@ struct PlayerPage: View {
             }.buttonStyle(ArcadeKey(color:.sky,filled:false)).accessibilityLabel("Edit profile").accessibilityIdentifier("profile.edit")
                 .disabled(game.profile?.choices.isEmpty != true)
         }
+        if !game.screen.hub.season.medals.isEmpty { Medals(all: game.screen.hub.season.medals) }
         if game.profile?.choices.isEmpty == false { route("Choose profile","bot","profile.choose",.choose) }
         // @spec CLI-PROF-013, CLI-PROF-014, CLI-PROF-015, CLI-SET-002, CLI-SET-016
         VStack(alignment: .leading, spacing: 4) {

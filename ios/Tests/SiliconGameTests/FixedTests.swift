@@ -9,12 +9,12 @@ private let rich = String(repeating: "9", count: 60)
     // Pins: every catalog with fixed prices in the app is the published one (content, distribution).
     // @spec CAT-DIST-007
     @Test func theAppShipsTheRulesWithFixedPricesAsPublished() throws {
-        for (id, shipped) in zip(["networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1", "perks.2", "daily.1"], try Catalog.bundled().suffix(11)) {
+        for (id, shipped) in zip(["networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1", "perks.2", "daily.1", "season.1", "season.2"], try Catalog.bundled().suffix(13)) {
             let published = try Data(contentsOf: repository.appendingPathComponent("engine/catalogs/\(id).json"))
             #expect(try digest(shipped) == digest(published), "\(id)")
             #expect(try digest(canonical(JSONDecoder().decode(NetworksCatalog.self, from: published))) == digest(published), "reading and writing \(id) changes nothing")
         }
-        var newest = try JSONDecoder().decode(NetworksCatalog.self, from: #require(try Catalog.bundled().dropLast(5).last)); newest.minimumBuild = closer.minimumBuild
+        var newest = try JSONDecoder().decode(NetworksCatalog.self, from: #require(try Catalog.bundled().dropLast(7).last)); newest.minimumBuild = closer.minimumBuild
         #expect(newest == closer)
     }
     // Pins: a first Core costs 40 and a player starts with 100 Cycles (economy, Fixed prices).

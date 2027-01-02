@@ -1857,6 +1857,144 @@ A state of version 10 enters at zero time with no goals, nothing done, no prizes
 - **Prizes speed the game up a little.** A regular player who finishes every goal and opens every prize reaches the ending up to three days sooner than without, and no step later.
 - **Stars come sooner,** never later. With every goal finished thirty stars take about 123 days instead of 176. They are less even than without Daily, because the Insights of a week arrive at once: most take three to five days, and the longest of the thirty took 9.7.
 
+## Season pass
+
+Catalog season.1 uses rule 12 and state 12. It keeps everything of daily.1 and adds the free lane of the [season pass](../../high-level-design.md#season-pass). The measurements are in the [study](../../ideas/season-pass-study.md). In names of data the whole is called **pass**, because "season" alone already means the ranked competition there. The app says Season. The paid lane is not part of rule 12.
+
+### What the catalog says about a season
+
+**A season is data, and nothing about it is written into the app.** The catalog's entry **pass** has two lists:
+
+- **tracks:** the length and the levels that several seasons can share. A track names its weeks, and for every level the goals that it takes and what it pays: seconds of income, steps, or the medal. At most one level gives the medal. **extra** says the same for the rewards that come again and again after the last level. What a level pays stands under **free**, so that a paid lane can stand beside it later.
+- **seasons:** each with its ID, its name, its color for surfaces, a lighter one for text, and its track. Their order is the order in which a player meets them.
+
+season.1 has one track, called standard, with these values:
+
+<!-- pass-values -->
+| Value | season.1 |
+|---|---|
+| Weeks | 5 |
+| Goals for each of levels 1 to 10 | 2 |
+| Goals for each of levels 11 to 50 | 3 |
+| Reward of most levels | 1 hour of income |
+| Reward of every 5th level | 1 step |
+| Reward of level 50 | The medal of the season |
+| Goals for one more reward after level 50 | 3 |
+| Reward after level 50 | 1 hour of income |
+| Seasons | Copper, Cobalt, Jade, Gold, Ruby, Amethyst, Amber, Silver, Emerald, Coral, Opal, Titanium |
+
+Hours and steps are measured as for [Daily](#what-the-catalog-says). 
+
+**The next season of a player is the first one in the list that this player has not had.** Whoever had them all gets the one that is longest ago. So a new season can stand anywhere: at the top everybody meets it next, at the end after all others. A season that runs never changes, see the [release checks](../content/content-design.md).
+
+### What the state holds of a season
+
+**pass** exists exactly from state 12 on:
+
+- **item:** the season of the list that runs.
+- **number:** which of this player's seasons it is, counted from 1.
+- **goals:** how many goals were finished in this season. The level follows from it.
+- **weeks:** how many beginnings of a week are left until the season ends. It is missing until Daily started.
+- **rewards:** those that wait, each with its level and the exact Cycles or Insights.
+- **medals:** each with its season and its number, the oldest first.
+- **played:** the other seasons that this player had, each once, the one longest ago first.
+
+### How a season runs
+
+**The first season begins with Daily.** The list decides at that moment which one it is. A season that begins at the first second of a week lasts the weeks of its track, here five. One that begins within a week lasts for the rest of it and five more, so the first can have up to 41 days. Every later one lasts exactly its weeks.
+
+**Each finished goal counts one,** after it was paid and its prize was laid ready. If that completes a level, its reward joins the waiting ones with the amount of that moment. A medal waits for nothing: it is there at once. After the last level the goals of extra bring one more reward each time. Its level counts on from the last one.
+
+**collectPass pays everything that waits** in the order of the levels. It is refused if nothing waits.
+
+**The first second of a week pays what still waits,** as it does for the prizes of Daily and right after them. So no more than one week's rewards ever wait, and the state stays small. If it is the last beginning of a week of this season, the season ends then: it joins those that were played, the next one begins with its own weeks and no goals, the number grows by one, and the medals stay.
+
+A goal finished in the last second of a season counts for that season, because goals are paid before the week turns.
+
+### Effects and quotes of a season
+
+- **passLevel** names the season and the level reached. Rewards after the last level have none.
+- **passReward** names the level and the Cycles or Insights, both when collected and when the week paid it.
+- **passEnded** names the season that ended and the level it reached.
+- The output for the present machine says for each kind of reward of the season that runs what it would pay now.
+
+### Entering rule 12
+
+A state of version 11 enters at zero time with the first season of the list, no goals, no rewards and no medals. If Daily has started, the season begins at this moment. Goals that were finished before do not count. Earlier states take their former steps first.
+
+### How a season is measured
+
+- **Nobody is late.** The regular player with every reward collected reaches the ending on day 16.6 instead of 17.4 with Daily alone, and no stage later.
+- **The last level is within reach.** This player reaches level 50 in four full weeks.
+
+
+## XP from everything
+
+Catalog season.2 uses rule 13 and state 13. Only the way in which a season fills is new: instead of finished goals it counts **XP**, and nearly everything that a player does gives some. So a season can be finished without Daily, and the first days are worth as much as the late ones. Levels, rewards, medals, weeks and the order of the seasons stay as the [season pass](#season-pass) describes them. The research and the measurements are in the [study](../../ideas/season-xp-study.md).
+
+### What gives XP
+
+<!-- xp-values -->
+| Deed | XP | Counts from |
+|---|---:|---|
+| New stage | 100 | The start |
+| New step | 40 | The start |
+| Daily goal | 30 | Computer |
+| New design | 20 | The start |
+| New skill | 10 | The start |
+| 10 lab projects | 10 | The start |
+| 50 lab projects | 10 | Orbital Computer |
+| 5 jobs | 10 | Edge Network |
+| 50 jobs | 10 | Orbital Computer |
+| Doubled part | 5 | The start |
+| Overclock | 3 | The start |
+| Challenge | 100 | Quantum Computer |
+| New companion | 30 | Artificial Intelligence |
+| New outpost | 50 | Orbital Computer |
+| 10 outpost stages | 10 | Orbital Computer |
+| Universe | 40 | Galactic Intelligence |
+| Full star | 100 | Galactic Intelligence |
+
+Every level takes **200 XP**, and so does every reward after level 50. Levels fill from the step **Processor 1** on, which the first session reaches.
+
+The catalog holds all of it. **gains** lists the deeds in the order in which the page shows them, each with its name, its XP, its amounts with the step from which each counts, and the step from which on it cannot happen any more. **from** is the step that opens the levels. A deed with an amount of several, such as ten projects, gives its XP when the tenth is finished.
+
+**Why some deeds count in amounts.** A machine that runs by itself finishes 20 to 40 projects a day in the first week and several hundred after the ending. A fixed value for each one would make the late game worth many times the early one. The amounts grow at Orbital Computer, where those of Daily grow too.
+
+**A skill gives its XP when it is learned.** Exchanging it for the other side of its choice gives none. No rule since tree.1 takes a skill back, so none can be learned twice.
+
+**Buying gives no XP,** because somebody could buy the cheapest part all day. Doubling a part does. **Only an Overclock that the player starts counts,** and its rest of two minutes limits it. There is no limit per day.
+
+### What the state holds of XP
+
+- **xp** takes the place of goals: the XP of this season. The level follows from it.
+- **counts:** what was done toward the next XP of a deed that counts several at once. Only what is not zero is there, in the order of the kinds. It goes on into the next season.
+
+### When XP arrives
+
+**The XP of a moment arrives at its end,** after finished goals were paid and their prizes laid ready. Each level that it fills lays its reward ready with the amount of that moment, in their order.
+
+**Before Processor XP only adds up.** At that step every level that it fills is complete at once, so a new player opens the page with two or three rewards waiting. The five weeks still begin with Daily at Computer, because Daily brings the calendar. What was reached until then stays.
+
+**Rewards after the last level add up.** While one waits, the next joins it under its own number. So never more than 51 wait, however long nobody collects.
+
+### Entering rule 13
+
+A state of version 12 keeps its level. Its goals become the XP of the levels that they completed and the same share of the next one, rounded down. That is why the levels of season.2 still say how many goals they took. Waiting rewards, medals, weeks and the seasons played stay. Earlier states begin their first season with no XP. What was done before the entry gives none in either case, because the save does not know in which season it was done.
+
+### How XP is measured
+
+| | Under season.1 | Under season.2 | Without any goal |
+|---|---:|---:|---:|
+| Regular player reaches Computer after | 10.0 hours | 8.1 hours | 8.1 hours |
+| Regular player reaches the ending on day | 16.6 | 16.3 | 17.3 |
+| Regular player reaches level 50 on day | not before the ending | 11.8 | 13.5 |
+| Light player reaches Computer after | 18.0 hours | 14.3 hours | |
+| Light player reaches the ending on day | 19.0 | 18.0 | |
+| Light player reaches level 50 on day | not before the ending | 13.0 | |
+
+So the earlier and more frequent rewards make the beginning a little faster and change nothing else. No value had to be lowered for them.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.
@@ -1887,6 +2025,7 @@ Stochastic drops require a new rule version and catalog validation. Outposts and
 | Upgrade prices | Level cubed, with a last level | A percentage more for each level, or no last level | Whole numbers stay exact, the first levels are cheap, and an upgrade stays worth comparing with one more part. |
 | Longer Overclock | A level adds a minute, also to a running Overclock and while away | A stronger Overclock, or a shorter wait for the next | Starting it before leaving becomes a habit worth having. The other two hardly change a day with short visits. |
 | Heat | Limits paid time away | A brake on production, or a limit on Overclock | It creates a choice between nights and speed instead of one more bar to fill. |
+| What a season is | An entry of the list with its name, colors and track. The save keeps its ID and the IDs of those before | One shape for all seasons with a list of names. A copy of the whole season in every save. A season by the calendar | A new season is one entry, may have its own levels, and can stand anywhere. With only a number in the save, a new entry in the middle would change what older numbers mean. A copy would grow every save and could never be corrected. |
 | Research plan | The player's order, waiting for the first project | Start whichever project is affordable, or let the engine choose | The player can predict what will happen while away. |
 | Rule versions | One engine for all | Freeze the old engine as a second library | Old histories need one build that is tested against the published cases of each version. |
 | Bonuses of the same kind | Each entry multiplies | Add the points within a kind | With a sum, a late upgrade makes an early one nearly worthless, and leaving one out hardly matters. |

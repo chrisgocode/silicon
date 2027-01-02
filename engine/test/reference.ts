@@ -25,7 +25,7 @@ function decode<T>(input: Uint8Array, valid: (v: any) => void): T {
 }
 function check(catalog: Catalog, state?: State, moves = false) {
   if (!catalog || typeof catalog !== 'object') throw new Fault('malformed')
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(catalog.ruleVersion) || catalog.stateVersion !== catalog.ruleVersion) throw new Fault('versionMismatch')
   if (!state) return
   // Only `evaluate` moves an older state to newer rules.
   if (state.stateVersion !== catalog.stateVersion && !(moves && state.stateVersion < catalog.stateVersion)) throw new Fault('versionMismatch')
@@ -133,7 +133,7 @@ function answer(work: () => unknown): Uint8Array {
   try { return bytes(work()) } catch (e) { if (e instanceof Fault) return bytes({ result: 'fault', cause: e.why }); throw e }
 }
 export const referenceEngine: Engine = {
-  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], ruleVersions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
+  describe: () => bytes({ abiMajor: 1, engineBuild: 'reference', stateVersions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], ruleVersions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], features: [], limits: { inputBytes: 1 << 20, outputBytes: 1 << 20 } }),
   evaluate: raw => answer(() => {
     const input = decode<EvaluateInput & { continuation?: { at: number; digest: string } }>(raw, v => {
       check(v.catalog, v.state, true)

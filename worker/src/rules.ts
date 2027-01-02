@@ -1,5 +1,5 @@
 /** What a catalog has to meet before saves can use it. The shape of each rule version is checked before, by the API contract. */
-import type { DesignsCatalog, MachinesCatalog, NetworksCatalog, SkillsCatalog, Zeros } from '../../engine/src/index'
+import type { DesignsCatalog, MachinesCatalog, NetworksCatalog, PassReward, PassRules, SkillsCatalog, Zeros } from '../../engine/src/index'
 import { digest } from './crypto'
 import type { Env } from './env'
 import { Problem, canonical } from './http'
@@ -121,7 +121,7 @@ export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) 
   if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
   if (isMachines(catalog)) checkMachines(catalog, names)
-  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog); checkDaily(catalog) } }
+  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog); checkDaily(catalog); checkPass(catalog) } }
   else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await env.DB.prepare('select digest from catalog where id = ?').bind(catalog.catalogId).first<{ digest: string }>()
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
@@ -363,6 +363,40 @@ function checkPerks(c: NetworksCatalog) {
   if (kinds.some(k => k.levelBps === undefined || k.levelBps <= 10_000 || !rising(Array.from({ length: 10 }, (_, i) => price(k, i))))) throw wrong('wrongLevels')
   if (kinds.some(k => k.effects.some(e => e.grows || e.bonus < 1 || !PERKED.includes(e.raises)))) throw wrong('wrongEffect')
 }
+/** The most XP that the levels of a season may take for each of its days. Even without Daily, and after the ending, every kind of player earns more. */
+const DAILY_XP = 300
+/** The levels of a season. Under rule 12 whoever finishes four of five goals reaches the last one. */
+// @spec CAT-PUB-107, CAT-PUB-110
+function checkPass(c: NetworksCatalog) {
+  const p = c.pass
+  if (!p !== c.ruleVersion < 12) throw wrong('wrongShape')
+  if (!p) return
+  if (repeats(p.seasons.map(x => x.item)) || repeats(p.tracks.map(t => t.item))) throw wrong('repeatedId')
+  if (p.seasons.some(x => /\p{C}/u.test(x.name)) || repeats(p.seasons.map(x => x.name))) throw wrong('badName')
+  if (p.seasons.some(x => !p.tracks.some(t => t.item === x.track))) throw wrong('unknownTrack')
+  if (p.tracks.some(t => t.extra.free.medal || t.levels.filter(l => l.free.medal).length > 1)) throw wrong('wrongMedal')
+  if (p.seasons.some(x => contrast(x.color, SHADE) < 4.5 || contrast(x.light, PANEL) < 7)) throw wrong('dimColor')
+  const levels = p.tracks.flatMap(t => [...t.levels, t.extra]), earns = c.ruleVersion > 12
+  if (earns !== (p.from !== undefined) || earns !== (p.gains !== undefined) || levels.some(l => earns !== (l.xp !== undefined) || !earns && l.goals === undefined) || p.tracks.some(t => t.levels.some(l => (l.goals === undefined) !== (t.extra.goals === undefined)))) throw wrong('wrongShape')
+  const total = (of: 'goals' | 'xp', t: typeof p.tracks[number]) => t.levels.reduce((sum, l) => sum + l[of]!, 0)
+  if (p.tracks.some(t => earns ? total('xp', t) > DAILY_XP * 7 * t.weeks : 5 * total('goals', t) > 4 * 7 * t.weeks * c.daily!.goals)) throw wrong('longSeason')
+  if (!p.gains) return
+  const steps = stepsOf(c).map(s => s.id), at = (id: string) => steps.indexOf(id), { gains } = p
+  if (repeats(gains.map(g => g.item))) throw wrong('repeatedId')
+  if (gains.some(g => /\p{C}/u.test(g.name)) || repeats(gains.map(g => g.name))) throw wrong('badName')
+  if (![p.from!, ...gains.flatMap(g => [...g.amounts.map(a => a.from), g.until ?? p.from!])].every(id => steps.includes(id))) throw wrong('unknownStep')
+  if (gains.some(g => !g.amounts.length || g.amounts.some((a, i) => i > 0 && at(a.from) <= at(g.amounts[i - 1]!.from)) || g.until !== undefined && at(g.until) <= at(g.amounts[0]!.from))) throw wrong('wrongGain')
+  // The levels open before the calendar of the season does.
+  if (at(p.from!) > at(c.daily!.from)) throw wrong('lateSeason')
+}
+/** The dark text on a season's color and the panel below its light text, as the app draws them. */
+const SHADE = '090818', PANEL = '211d36'
+/** How well two colors can be told apart, from 1 to 21, as WCAG measures it. */
+function contrast(a: string, b: string) {
+  const light = (hex: string) => [0.2126, 0.7152, 0.0722].reduce((sum, share, i) => { const v = parseInt(hex.slice(2 * i, 2 * i + 2), 16) / 255; return sum + share * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) }, 0)
+  const [x, y] = [light(a), light(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
 /** The goals of each day and the prizes of each week. */
 // @spec CAT-PUB-104, CAT-PUB-105
 function checkDaily(c: NetworksCatalog) {
@@ -421,6 +455,24 @@ function trims(from: Machines, to: NetworksCatalog) {
     return n.cost > k.cost || n.levelBps! > k.levelBps! || (n.most ?? Infinity) < (k.most ?? Infinity) || later(n.from!, k.from!) || k.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)
   })
 }
+/** Whether a season is gone or changed, or a reward of it is worth less. Somebody may be in the middle of any of them. New ones, their order, names and colors are free. */
+// @spec CAT-PUB-108
+function shortens(from: Machines, to: NetworksCatalog) {
+  const a = isNetworks(from) ? from.pass : undefined, b = to.pass
+  if (!a) return false
+  const less = (now: PassReward, was: PassReward) => now.medal !== was.medal || (now.seconds === undefined) !== (was.seconds === undefined) || (now.seconds ?? now.steps ?? 0) < (was.seconds ?? was.steps ?? 0)
+  const trackOf = (p: PassRules, item: string) => p.tracks.find(t => t.item === p.seasons.find(x => x.item === item)?.track)
+  // What gives XP may come sooner and give more. A kind may also be new. What a level takes stays, also the goals, which say how a save of rule 12 moves.
+  const steps = stepsOf(to).map(s => s.id), later = (now: string, was: string) => steps.indexOf(now) > steps.indexOf(was)
+  const slower = b?.from !== undefined && a.from !== undefined && (later(b.from, a.from) || a.gains!.some(g => {
+    const now = b.gains!.find(x => x.item === g.item), asked = (x: typeof g, step: number) => x.amounts.filter(m => steps.indexOf(m.from) <= step).at(-1)?.count
+    return !now || now.xp < g.xp || now.until !== undefined && (g.until === undefined || later(g.until, now.until)) || steps.some((_, i) => { const old = asked(g, i); return old !== undefined && !(asked(now, i)! <= old) })
+  }))
+  return !b || slower || a.seasons.some(({ item }) => {
+    const was = trackOf(a, item)!, now = trackOf(b, item)
+    return !now || now.weeks !== was.weeks || now.levels.length !== was.levels.length || was.levels.some((l, i) => now.levels[i]!.goals !== l.goals || less(now.levels[i]!.free, l.free)) || now.extra.goals !== was.extra.goals || [...was.levels, was.extra].some((l, i) => l.xp !== undefined && [...now.levels, now.extra][i]!.xp !== l.xp) || less(now.extra.free, was.extra.free)
+  })
+}
 /** Whether goals would get longer, pay less or open later, or a prize of the week be gone or worth less. */
 // @spec CAT-PUB-106
 function stints(from: Machines, to: NetworksCatalog) {
@@ -437,7 +489,7 @@ const SHORTEST = 1800
 type Machines = MachinesCatalog | Built
 /** Whether a save that moves between two catalogs could lose something it owns or become slower. Rule 1 saves have nothing of the kind. */
 export function setsBack(from: Catalog, to: Machines): boolean {
-  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to) || stints(from, to)))
+  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to) || stints(from, to) || shortens(from, to)))
   return isMachines(from) && (slower(from, to) || to.cooler.seconds < from.cooler.seconds || missing([...from.upgrades.map(u => u.item), ...from.research.map(p => p.feature), ...from.stages.map(s => s.feature)], to))
 }
 /** Parts, the allowance and Overclock are not banked, so their numbers may not fall. */

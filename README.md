@@ -8,6 +8,8 @@
 
 **The big skill tree is built:** 90 skills on one page that can be moved and enlarged, crowns with levels without an end, and Insights that never stop. See the [review](docs/big-tree-review.md).
 
+**The free half of the season pass is live on staging:** 50 levels in five weeks, and a new season is only data. See the [review](docs/season-pass-review.md).
+
 **Daily is live on staging:** five goals a day and seven prizes a week. See the [review](docs/daily-review.md).
 
 **Perks stand beside the tree:** see the [review](docs/perks-review.md).

@@ -205,6 +205,22 @@ export const dated = (original: NetworksCatalog, catalogId = 'daily.1'): Network
 }
 /** The quick list under rule 11. */
 export const quick11 = dated(quick10)
+/** The published list of rule 12. */
+export const season = shipped('season.1')
+/** Any list of rule 11 under rule 12, with the seasons of season.1. */
+export const seasonal = (original: NetworksCatalog, catalogId = 'season.1'): NetworksCatalog => ({ ...structuredClone(original), catalogId, ruleVersion: 12, stateVersion: 12, pass: structuredClone(season.pass!) })
+/** The quick list under rule 12. */
+export const quick12 = seasonal(quick11)
+/** The published list of rule 13. */
+export const earning = shipped('season.2')
+/** Any list of rule 12 under rule 13, with the XP of season.2 as far as this list has the steps. */
+export const earned = (original: NetworksCatalog, catalogId = 'season.2'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 13, stateVersion: 13 }, rules = structuredClone(earning.pass!), known = (id?: string) => c.stages.some(s => s.feature === id?.split('.')[0] && Number(id.split('.')[1]) <= s.steps.length + 1)
+  c.pass = { ...rules, gains: rules.gains!.map(({ until, ...g }) => ({ ...g, ...(known(until) ? { until } : {}), amounts: known(g.amounts[0]!.from) ? g.amounts.filter(a => known(a.from)) : [{ ...g.amounts[0]!, from: 'edgeNetwork.2' }] })) }
+  return c
+}
+/** The quick list under rule 13. */
+export const quick13 = earned(quick12)
 export const begins = (laws: [string, string], number: number) => ({ kind: 'chooseUniverse' as const, laws, number })
 export const heart = (item: string) => ({ kind: 'chooseHeart' as const, item })
 export const camp = (item: string, companion: string, quotedInsights = 2) => ({ kind: 'openOutpost' as const, item, companion, quotedInsights })

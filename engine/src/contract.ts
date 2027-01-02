@@ -278,6 +278,22 @@ export interface DailyRules {
 export interface DailyPrize { at: number; cycles?: Amount; insights?: number }
 /** Amounts are in thousandths. `shift` is added to the tick so that weeks begin at whole multiples of seven days. */
 export interface Daily { done: number; goals: { item: DailyKind; need: Amount; done: Amount }[]; next: number; prizes: DailyPrize[]; shift?: number }
+/** What a level of a season pays: so many seconds of income, so many times the Insights of the last step, or the medal. */
+export interface PassReward { seconds?: number; steps?: number; medal?: true }
+/** What completes a level: under rule 12 so many goals, and from rule 13 on so much XP. The goals may stay beside the XP for saves that move. */
+export interface PassLevel { goals?: number; xp?: number; free: PassReward }
+/** The length and the levels that several seasons can share. `extra` comes again and again after the last level. */
+export interface PassTrack { item: string; weeks: number; levels: PassLevel[]; extra: PassLevel }
+/** One season: its name, its color for surfaces, a lighter one for text, and its track. */
+export interface PassSeason { item: string; name: string; color: string; light: string; track: string }
+/** What gives XP. */
+export type PassKind = 'stages' | 'steps' | 'goals' | 'designs' | 'skills' | 'projects' | 'tasks' | 'doublings' | 'overclocks' | 'challenges' | 'companions' | 'outposts' | 'climbs' | 'universes' | 'stars'
+/** A deed that gives XP each time it happened so often, by the last amount whose step is reached. From `until` on it cannot happen any more. */
+export interface PassGain { item: PassKind; name: string; xp: number; amounts: { count: number; from: string }[]; until?: string }
+/** From rule 12 on: the seasons in the order in which a player meets them. Rule 13 adds what gives XP, and the step from which on it fills levels. */
+export interface PassRules { from?: string; gains?: PassGain[]; seasons: PassSeason[]; tracks: PassTrack[] }
+/** `weeks` are the beginnings of a week until the season ends, and missing until Daily started. `played` holds the other seasons this player had, the one longest ago first. State 12 counts `goals`. State 13 counts `xp`, with what was done toward the next XP in `counts`. */
+export interface Pass { item: string; number: number; goals?: number; xp?: number; counts?: { item: PassKind; done: number }[]; weeks?: number; rewards: DailyPrize[]; medals: { item: string; number: number }[]; played: string[] }
 export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'milestones' | 'upgrades' | 'designs' | 'stages' | 'tree'> {
   parts: { item: NetworkPart; baseCost: Amount; rate: number; limit: Amount; from?: string }[]
   milestones: Amount[]
@@ -289,6 +305,7 @@ export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'mileston
   /** From rule 10 on, if the list has any. */
   perks?: Perks
   daily?: DailyRules
+  pass?: PassRules
   tasks: {
     from: string; overclock: number
     lengths: { length: TaskLength; seconds: number; cyclesBps: number; labBps: number; lessons?: number }[]
@@ -358,6 +375,7 @@ export interface NetworksState extends Omit<SkillsState, 'cores' | 'memory' | 's
   /** What steps, and what universes and stars have paid so far. From state 10 on. */
   paidInsights?: { steps: number; universes: number }
   daily?: Daily
+  pass?: Pass
   cores: Amount; memory: Amount; supplies: Amount; links: Amount
   designs: { item: string; bonuses: number[] }[]
   tasks: {
@@ -399,7 +417,7 @@ export type NetworksAction =
   | { kind: 'chooseHeart'; item: string }
   /** From rule 10 on. */
   | { kind: 'placeOrder' }
-  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number }
+  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number } | { kind: 'collectPass' }
 export interface NetworksEvent { eventId: string; deltaSeconds: number; activity: 'active' | 'away'; action: NetworksAction | { kind: 'wait' } }
 export type NetworksProposal =
   | Exclude<SkillsProposal, { kind: 'buy' }>
@@ -412,10 +430,10 @@ export type NetworksProposal =
   | { kind: 'chooseUniverse'; laws: [string, string]; number: number }
   | { kind: 'chooseHeart'; item: string }
   | { kind: 'placeOrder' }
-  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number }
+  | { kind: 'startDaily'; number: number } | { kind: 'swapGoal'; item: DailyKind } | { kind: 'openPrize'; number: number } | { kind: 'collectPass' }
 export interface NetworksEffect extends Omit<SkillsEffect, 'kind' | 'levels'> {
   kind: SkillsEffect['kind'] | 'taskStarted' | 'taskFinished' | 'insights' | 'challengeStarted' | 'challengeFinished' | 'breakthroughChosen' | 'fixedPrices' | 'companionArrived' | 'companionLevel' | 'pairChosen' | 'pairExchanged' | 'outpostOpened' | 'outpostStage' | 'leaderChanged'
-    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen' | 'gift' | 'lessons' | 'goalFinished' | 'prize'
+    | 'universeStarted' | 'universeFinished' | 'lawFilled' | 'starFilled' | 'heartChosen' | 'gift' | 'lessons' | 'goalFinished' | 'prize' | 'passLevel' | 'passReward' | 'passEnded'
   /** A purchase or grant says how many the machine owns now, and a purchase by orders how many it bought. They replace `level` and `levels` there. */
   owned?: Amount; bought?: Amount
   /** What a job paid: thousandths of a Cycle, or whole seconds. */
@@ -437,6 +455,8 @@ export type NetworksResult =
 export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'> {
   /** What a goal would pay now, and each prize of the list. Only in `present` of a quote. */
   daily?: { pays: Amount; prizes: DailyPrize[] }
+  /** What each kind of reward of the present season would pay now. Only in `present` of a quote. */
+  pass?: { pays: { seconds?: number; steps?: number; cycles?: Amount; insights?: number }[] }
   shares: { item: NetworkPart; bps: number }[]
   /** Every design of the catalog that grows, owned or not, with the bonus of each of its effects. */
   growing: { item: string; bonuses: number[] }[]

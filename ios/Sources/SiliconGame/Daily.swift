@@ -28,7 +28,7 @@ extension MachineState {
 }
 extension NetworksCatalog.Daily {
     /// The stage that opens it, by its name.
-    func opener(_ c: Growth, _ s: MachineState) -> String { from.hasSuffix(".1") ? Words.name(String(from.dropLast(2))) : c.gate(from, s)?.name ?? "" }
+    func opener(_ c: Growth, _ s: MachineState) -> String { Words.opener(from, c, s) }
 }
 extension Desk {
     // @spec CLI-DAILY-002, CLI-DAILY-003, CLI-DAILY-004, CLI-DAILY-005, CLI-DAILY-007, CLI-DAILY-008, CLI-DAILY-009, CLI-DAILY-011, CLI-DAILY-016
@@ -94,7 +94,7 @@ extension Words {
         }
     }
     /// Why a goal or a prize that was on screen is not there any more.
-    static func gone(_ kind: String) -> String { kind == "openPrize" ? "A new week began. The prize was paid to you." : "The goals have changed." }
+    static func gone(_ kind: String) -> String { kind == "openPrize" ? "A new week began. The prize was paid to you." : kind == "collectPass" ? "A new week began. The rewards were paid to you." : "The goals have changed." }
 }
 /// Whole seconds from a moment to the next Monday at midnight where the device is. A week in which the clocks go back is longer, and the engine takes seven days at most.
 // @spec CLI-DAILY-001

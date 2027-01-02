@@ -81,6 +81,26 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
         public var from: String, goals: Int, pays: Int, kinds: [Kind], prizes: [Prize]
     }
     public var daily: Daily?
+    /// The seasons in the order in which a player meets them, from rule 12 on. Everything that their page shows comes from here.
+    public struct Pass: Codable, Sendable, Equatable {
+        /// So many seconds of income, so many times the Insights of a step, or the medal.
+        public struct Reward: Codable, Sendable, Equatable { public var seconds: Int?, steps: Int?, medal: Bool? }
+        /// Under rule 12 a level takes goals, and from rule 13 on XP.
+        public struct Level: Codable, Sendable, Equatable { public var goals: Int?, xp: Int?; public var free: Reward; var takes: Int { xp ?? goals ?? 1 } }
+        /// The length and the levels that several seasons can share. `extra` comes again and again after the last level.
+        public struct Track: Codable, Sendable, Equatable { public var item: String, weeks: Int, levels: [Level], extra: Level }
+        /// The colors are six hexadecimal digits: one for surfaces and a lighter one for text.
+        public struct Season: Codable, Sendable, Equatable { public var item: String, name: String, color: String, light: String, track: String }
+        /// Something that gives XP, from rule 13 on. The last amount whose step is reached counts. From `until` on it cannot happen any more.
+        public struct Gain: Codable, Sendable, Equatable {
+            public struct Batch: Codable, Sendable, Equatable { public var count: Int, from: String }
+            public var item: String, name: String, xp: Int, amounts: [Batch], until: String?
+        }
+        /// The step from which on XP fills levels.
+        public var from: String?, gains: [Gain]?
+        public var seasons: [Season], tracks: [Track]
+    }
+    public var pass: Pass?
     /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
     public struct Law: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, bonus: Int, heart: Int, from: String? }
     /// What a finished universe pays, and what a full star adds, from rule 10 on.
@@ -146,6 +166,17 @@ extension MachineState {
             public init() {}
         }
         public var daily: Daily?
+        /// The season that runs and the medals of those before, from version 12 on. `weeks` is there once Daily has started and counts the Mondays until the season ends.
+        public struct Pass: Codable, Sendable, Equatable {
+            public struct Medal: Codable, Sendable, Equatable { public var item: String, number: Int; public init(item: String, number: Int) { self.item = item; self.number = number } }
+            /// `played` names the other seasons that this player had, the one longest ago first.
+            /// What was done toward the next XP of something that counts several at once.
+            public struct Count: Codable, Sendable, Equatable { public var item: String, done: Int; public init(item: String, done: Int) { self.item = item; self.done = done } }
+            /// Version 12 counts goals, and version 13 XP.
+            public var item: String, goals: Int?, xp: Int?, counts: [Count]?, medals: [Medal] = [], number = 1, played: [String] = [], rewards: [Daily.Prize] = [], weeks: Int?
+            public init(_ item: String, earns: Bool = false) { self.item = item; if earns { xp = 0; counts = [] } else { goals = 0 } }
+        }
+        public var pass: Pass?
         public init() {}
     }
 }

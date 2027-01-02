@@ -31,6 +31,8 @@ public enum Tap: Sendable, Equatable {
     case order
     /// From rule 11 on: another goal instead of this one, and the prize that so many goals brought.
     case swapGoal(Item), openPrize(Int)
+    /// From rule 12 on: every reward of the season that waits.
+    case collectPass
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -70,6 +72,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var gifts: String? = nil
     /// From rule 11 on: the goals that were finished, and what a new week paid.
     public var goals: String? = nil, prizes: String? = nil
+    /// From rule 12 on: the level of the season, what a new week paid for it, and that it ended.
+    public var season: String? = nil, rewards: String? = nil, seasonOver: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.
@@ -235,6 +239,8 @@ public struct Screen: Sendable, Equatable {
     public var posted: [String: Int] = [:]
     /// The place around the machine, how many completed universes this device has shown, whether the ending waits to be played here, and whether it can be played again.
     public var scene = Surroundings.room, lighted: Int? = nil, ending = false, ended = false
+    /// All XP of the season since the app was opened, so that the header can say what just came.
+    public var xp = 0
 }
 extension Screen {
     /// Before the first save is read. The app never draws it.
