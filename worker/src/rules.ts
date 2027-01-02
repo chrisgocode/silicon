@@ -1,5 +1,5 @@
 /** What a catalog has to meet before saves can use it. The shape of each rule version is checked before, by the API contract. */
-import type { DesignsCatalog, MachinesCatalog, NetworksCatalog, SkillsCatalog, Zeros } from '../../engine/src/index'
+import type { DesignsCatalog, MachinesCatalog, NetworksCatalog, PassReward, PassRules, SkillsCatalog, Zeros } from '../../engine/src/index'
 import { digest } from './crypto'
 import type { Env } from './env'
 import { Problem, canonical } from './http'
@@ -369,9 +369,20 @@ function checkPass(c: NetworksCatalog) {
   const p = c.pass
   if (!p !== c.ruleVersion < 12) throw wrong('wrongShape')
   if (!p) return
-  if (repeats(p.materials.map(m => m.item))) throw wrong('repeatedId')
-  if (p.materials.some(m => /\p{C}/u.test(m.name)) || repeats(p.materials.map(m => m.name))) throw wrong('badName')
-  if (5 * p.levels.reduce((sum, l) => sum + l.count * l.goals, 0) > 4 * 7 * p.weeks * c.daily!.goals) throw wrong('longSeason')
+  if (repeats(p.seasons.map(x => x.item)) || repeats(p.tracks.map(t => t.item))) throw wrong('repeatedId')
+  if (p.seasons.some(x => /\p{C}/u.test(x.name)) || repeats(p.seasons.map(x => x.name))) throw wrong('badName')
+  if (p.seasons.some(x => !p.tracks.some(t => t.item === x.track))) throw wrong('unknownTrack')
+  if (p.tracks.some(t => t.extra.free.medal || t.levels.filter(l => l.free.medal).length > 1)) throw wrong('wrongMedal')
+  if (p.seasons.some(x => contrast(x.color, SHADE) < 4.5 || contrast(x.light, PANEL) < 7)) throw wrong('dimColor')
+  if (p.tracks.some(t => 5 * t.levels.reduce((sum, l) => sum + l.goals, 0) > 4 * 7 * t.weeks * c.daily!.goals)) throw wrong('longSeason')
+}
+/** The dark text on a season's color and the panel below its light text, as the app draws them. */
+const SHADE = '090818', PANEL = '211d36'
+/** How well two colors can be told apart, from 1 to 21, as WCAG measures it. */
+function contrast(a: string, b: string) {
+  const light = (hex: string) => [0.2126, 0.7152, 0.0722].reduce((sum, share, i) => { const v = parseInt(hex.slice(2 * i, 2 * i + 2), 16) / 255; return sum + share * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) }, 0)
+  const [x, y] = [light(a), light(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 /** The goals of each day and the prizes of each week. */
 // @spec CAT-PUB-104, CAT-PUB-105
@@ -431,11 +442,17 @@ function trims(from: Machines, to: NetworksCatalog) {
     return n.cost > k.cost || n.levelBps! > k.levelBps! || (n.most ?? Infinity) < (k.most ?? Infinity) || later(n.from!, k.from!) || k.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)
   })
 }
-/** Whether a season that runs in a save would change, or its rewards be worth less or come less often. The last level must stay where it is, or its medal could be given twice. */
+/** Whether a season is gone or changed, or a reward of it is worth less. Somebody may be in the middle of any of them. New ones, their order, names and colors are free. */
 // @spec CAT-PUB-108
 function shortens(from: Machines, to: NetworksCatalog) {
-  const a = isNetworks(from) ? from.pass : undefined, b = to.pass, each = (p: NonNullable<NetworksCatalog['pass']>) => p.levels.flatMap(l => Array.from({ length: l.count }, () => l.goals)).join()
-  return !!a && (!b || b.weeks !== a.weeks || each(b) !== each(a) || b.pays < a.pays || b.steps < a.steps || b.every > a.every || b.extra > a.extra || a.materials.some((m, i) => b.materials[i]?.item !== m.item))
+  const a = isNetworks(from) ? from.pass : undefined, b = to.pass
+  if (!a) return false
+  const less = (now: PassReward, was: PassReward) => now.medal !== was.medal || (now.seconds === undefined) !== (was.seconds === undefined) || (now.seconds ?? now.steps ?? 0) < (was.seconds ?? was.steps ?? 0)
+  const trackOf = (p: PassRules, item: string) => p.tracks.find(t => t.item === p.seasons.find(x => x.item === item)?.track)
+  return !b || a.seasons.some(({ item }) => {
+    const was = trackOf(a, item)!, now = trackOf(b, item)
+    return !now || now.weeks !== was.weeks || now.levels.length !== was.levels.length || was.levels.some((l, i) => now.levels[i]!.goals !== l.goals || less(now.levels[i]!.free, l.free)) || now.extra.goals !== was.extra.goals || less(now.extra.free, was.extra.free)
+  })
 }
 /** Whether goals would get longer, pay less or open later, or a prize of the week be gone or worth less. */
 // @spec CAT-PUB-106
