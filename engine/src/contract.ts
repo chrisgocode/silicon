@@ -278,10 +278,17 @@ export interface DailyRules {
 export interface DailyPrize { at: number; cycles?: Amount; insights?: number }
 /** Amounts are in thousandths. `shift` is added to the tick so that weeks begin at whole multiples of seven days. */
 export interface Daily { done: number; goals: { item: DailyKind; need: Amount; done: Amount }[]; next: number; prizes: DailyPrize[]; shift?: number }
-/** From rule 12 on: the levels of a season, which finished goals fill. `pays` is in seconds of income, `extra` the goals for each reward after the last level. */
-export interface PassRules { weeks: number; levels: { count: number; goals: number }[]; pays: number; every: number; steps: number; extra: number; materials: { item: string; name: string }[] }
-/** `weeks` are the beginnings of a week until the season ends, and missing until Daily started. */
-export interface Pass { number: number; goals: number; weeks?: number; rewards: DailyPrize[]; medals: number[] }
+/** What a level of a season pays: so many seconds of income, so many times the Insights of the last step, or the medal. */
+export interface PassReward { seconds?: number; steps?: number; medal?: true }
+export interface PassLevel { goals: number; free: PassReward }
+/** The length and the levels that several seasons can share. `extra` comes again and again after the last level. */
+export interface PassTrack { item: string; weeks: number; levels: PassLevel[]; extra: PassLevel }
+/** One season: its name, its color for surfaces, a lighter one for text, and its track. */
+export interface PassSeason { item: string; name: string; color: string; light: string; track: string }
+/** From rule 12 on: the seasons in the order in which a player meets them. */
+export interface PassRules { seasons: PassSeason[]; tracks: PassTrack[] }
+/** `weeks` are the beginnings of a week until the season ends, and missing until Daily started. `played` holds the other seasons this player had, the one longest ago first. */
+export interface Pass { item: string; number: number; goals: number; weeks?: number; rewards: DailyPrize[]; medals: { item: string; number: number }[]; played: string[] }
 export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'milestones' | 'upgrades' | 'designs' | 'stages' | 'tree'> {
   parts: { item: NetworkPart; baseCost: Amount; rate: number; limit: Amount; from?: string }[]
   milestones: Amount[]
@@ -443,8 +450,8 @@ export type NetworksResult =
 export interface NetworksOutput extends Omit<SkillsOutput, 'shares' | 'growing'> {
   /** What a goal would pay now, and each prize of the list. Only in `present` of a quote. */
   daily?: { pays: Amount; prizes: DailyPrize[] }
-  /** What the two kinds of rewards of a season would pay now. Only in `present` of a quote. */
-  pass?: { cycles: Amount; insights: number }
+  /** What each kind of reward of the present season would pay now. Only in `present` of a quote. */
+  pass?: { pays: { seconds?: number; steps?: number; cycles?: Amount; insights?: number }[] }
   shares: { item: NetworkPart; bps: number }[]
   /** Every design of the catalog that grows, owned or not, with the bonus of each of its effects. */
   growing: { item: string; bonuses: number[] }[]

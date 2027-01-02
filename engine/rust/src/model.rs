@@ -743,24 +743,38 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub steps: Option<u64>,
     }
-    /// So many levels of a season that take so many goals each.
-    pub struct PassLevels {
-        pub count: u64,
+    /// What a level pays: so many seconds of income, so many times the Insights of the last step, or the medal of the season.
+    pub struct PassReward {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub medal: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub seconds: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub steps: Option<u64>,
+    }
+    pub struct PassLevel {
+        pub free: PassReward,
         pub goals: u64,
     }
-    pub struct Material {
+    /// The length and the levels that several seasons can share. `extra` comes again and again after the last level.
+    pub struct PassTrack {
+        pub extra: PassLevel,
         pub item: String,
-        pub name: String,
-    }
-    /// The levels of a season, which finished goals fill.
-    pub struct PassRules {
-        pub every: u64,
-        pub extra: u64,
-        pub levels: Vec<PassLevels>,
-        pub materials: Vec<Material>,
-        pub pays: u64,
-        pub steps: u64,
+        pub levels: Vec<PassLevel>,
         pub weeks: u64,
+    }
+    /// One season. The engine only reads its ID and its track.
+    pub struct PassSeason {
+        pub color: String,
+        pub item: String,
+        pub light: String,
+        pub name: String,
+        pub track: String,
+    }
+    /// The seasons in the order in which a player meets them.
+    pub struct PassRules {
+        pub seasons: Vec<PassSeason>,
+        pub tracks: Vec<PassTrack>,
     }
     /// Goals for each day and prizes for each week.
     pub struct DailyRules {
@@ -887,11 +901,18 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub insights: Option<u64>,
     }
-    /// The season that runs. Rewards wait in the order of their levels.
+    /// The medal of a season and which one of this player's seasons it was.
+    pub struct Medal {
+        pub item: String,
+        pub number: u64,
+    }
+    /// The season that runs. Rewards wait in the order of their levels. `played` holds the other seasons this player had, the one longest ago first.
     pub struct Pass {
         pub goals: u64,
-        pub medals: Vec<u64>,
+        pub item: String,
+        pub medals: Vec<Medal>,
         pub number: u64,
+        pub played: Vec<String>,
         pub rewards: Vec<Prize>,
         /// The beginnings of a week until the season ends. Missing until Daily started.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1556,8 +1577,19 @@ pub struct DailyOutput {
 /// What the two kinds of rewards of a season would pay now.
 #[derive(Serialize)]
 pub struct PassOutput {
-    pub cycles: String,
-    pub insights: u64,
+    pub pays: Vec<PassPay>,
+}
+/// What one kind of reward of the season that runs would pay now.
+#[derive(Serialize)]
+pub struct PassPay {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cycles: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub insights: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u64>,
 }
 /// Everything a rule 5 machine does, as numbers a screen can show.
 #[derive(Serialize)]

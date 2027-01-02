@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import type { DailyKind, DesignsState, MachinesState, NetworkEffect, NetworkPart, NetworkRaises, NetworkSkill, NetworksCatalog, NetworksEvent, NetworksProposal, NetworksState, SkillsState, State } from '../src/index'
+import type { DailyKind, DesignsState, MachinesState, NetworkEffect, NetworkPart, NetworkRaises, NetworkSkill, NetworksCatalog, NetworksEvent, NetworksProposal, NetworksState, PassLevel, PassReward, SkillsState, State } from '../src/index'
 import { act, inputOf, networks } from './networks-support'
 import type { Options } from './networks-support'
 import { bytes, canonical, engine, parse, random } from './support'
@@ -121,8 +121,10 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
         })
       }
     }
-    if (rule > 11) catalog.pass = {
-      weeks: up(2), levels: Array.from({ length: up(2) }, () => ({ count: up(3), goals: up(2) })), pays: up(9000), every: up(4), steps: up(3), extra: up(2), materials: ['copper', 'cobalt', 'jade'].slice(0, up(3)).map(item => ({ item, name: item }))
+    if (rule > 11) {
+      const pays = (): PassReward => p(3) ? { seconds: up(9000) } : { steps: up(3) }
+      const tracks = Array.from({ length: up(2) }, (_, i) => { const levels: PassLevel[] = Array.from({ length: up(6) }, () => ({ goals: up(2), free: pays() })); if (p(4)) levels[p(4) ? levels.length - 1 : p(levels.length)]!.free = { medal: true }; return { item: `t${i}`, weeks: up(2), levels, extra: { goals: up(2), free: pays() } } })
+      catalog.pass = { tracks, seasons: ['copper', 'cobalt', 'jade'].slice(0, up(3)).map(item => ({ item, name: item, color: '808080', light: 'ffffff', track: pick(tracks).item })) }
     }
     const every = catalog.tree.flatMap(b => b.places.flat()); if (seed % 2) catalog.planSkill = every[seed % every.length]!.item
     const o: Options = { catalog, mode: p(8) ? 'solo' : 'season' }, tick = p(50) + (rule > 9 ? 4000 : 0), age = p(rule > 11 ? 40 : rule > 10 ? 30 : rule > 9 ? 20 : rule > 8 ? 14 : rule > 6 ? 11 : 8), fixed = rule > 5 && age > 5, awake = rule > 6 && age > 6, spread = rule > 7 && age > 7, endless = rule > 8 && age > 9, tall = rule > 9 && age > 11, reached = age < 4 ? p(4) : p(6), unlocks = stages.slice(0, reached).map(f => ({ feature: f, source: f, catalogId: 'foundation.1', tick: 0 })), known = catalog.tree.flatMap(b => b.places.slice(0, p(5)).map(pl => pick(pl))).filter(k => !(rule > 9 && age < 12 && 'levelBps' in k))
@@ -185,10 +187,14 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
                 goals: kinds.filter(() => p(3)).slice(0, goals).map(k => { const need = k.item === 'spend' || k.item === 'operations' ? up(900_000) : up(3) * 1000; return { item: k.item, need: String(need), done: String(p(4) ? 0 : need) } })
               }
               if (s.stateVersion > 11) {
-                const { levels, every: interval, weeks } = catalog.pass!, each = levels.flatMap(l => Array.from({ length: l.count }, () => l.goals)), finished = started ? p(each.reduce((a, b) => a + b, 0) + 3) : 0
-                let reached = 0; for (let left = finished; reached < each.length && left >= each[reached]!; reached++) left -= each[reached]!
-                const number = up(5), held = Array.from({ length: Math.min(reached, each.length - 1) }, (_, i) => i + 1).filter(() => !p(3))
-                s.pass = { number, goals: finished, ...(started ? { weeks: up(weeks) } : {}), rewards: held.map(at => ({ at, ...(at % interval ? { cycles: String(up(900_000)) } : { insights: up(9) }) })), medals: Array.from({ length: number - 1 }, (_, i) => i + 1).filter(() => p(2)).concat(reached === each.length ? [number] : []) }
+                const { seasons, tracks } = catalog.pass!, now = pick(seasons), { levels, weeks } = tracks.find(t => t.item === now.track)!, finished = started ? p(levels.reduce((a, b) => a + b.goals, 0) + 3) : 0
+                let reached = 0; for (let left = finished; reached < levels.length && left >= levels[reached]!.goals; reached++) left -= levels[reached]!.goals
+                const number = seasons.length + p(3), badge = levels.findIndex(l => l.free.medal) + 1, held = Array.from({ length: reached }, (_, i) => i + 1).filter(at => at !== badge && !p(3))
+                s.pass = {
+                  item: now.item, number, goals: finished, ...(started ? { weeks: up(weeks) } : {}), rewards: held.map(at => ({ at, ...(levels[at - 1]!.free.seconds ? { cycles: String(up(900_000)) } : { insights: up(9) }) })),
+                  medals: Array.from({ length: number - 1 }, (_, i) => i + 1).filter(() => p(2)).map(n => ({ item: pick(seasons).item, number: n })).concat(badge && reached >= badge ? [{ item: now.item, number }] : []),
+                  played: seasons.map(x => x.item).filter(x => x !== now.item && p(2)).sort(() => p(3) - 1)
+                }
               }
             }
           }
@@ -268,7 +274,8 @@ export function randomGames(part: number, rule: 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
       events.push(act(action, gap, activity))
     }
     const input = inputOf(events, o), mine = whole(input), theirs = parse<any>(referenceEngine.evaluate(bytes(input)))
-    count(mine.result); for (const e of mine.effects ?? []) { count(e.kind); if (e.kind === 'goalFinished') count(`goal ${e.targetId}`); if (e.kind === 'prize' && e.sourceId.startsWith('daily.')) count('a prize of the week'); if (e.kind === 'passReward') { if (e.sourceId.startsWith('daily.')) count('a reward of the week'); if (e.insights) count('Insights of a level'); if (e.level > catalog.pass!.levels.reduce((n, l) => n + l.count, 0)) count('a reward after the last level') } if (e.kind === 'passLevel' && e.level === catalog.pass!.levels.reduce((n, l) => n + l.count, 0)) count('a medal'); if (/^(auto|own)\./.test(e.sourceId)) count(e.sourceId.split('.', 2).join('.')); if (e.kind === 'boostStarted' && e.labSeconds) count('lab time from Overclock'); if (e.push) count(e.outpost ? 'a push' : 'a push that is kept'); if (e.kind === 'outpostStage' && e.level > (catalog.outposts?.climbs.length ?? 0) + 1) count('a later layer'); if (e.kind === 'universeStarted' && e.level > 15) count('a second star'); if (e.kind === 'universeFinished' && e.level < 15 && mine.effects.filter((x: any) => x.kind === 'universeFinished' && String(x.laws) === String(e.laws)).length > 1) count('a line more than once'); if (e.free) count('free parts'); if (e.kind === 'learned' && e.level > 1) count('another level'); if (e.targetId === 'star' && e.kind === 'insights') count('Insights of a star'); if (e.targetId === 'steps' && e.kind === 'insights') count('what a list pays more'); if (e.cyclesBack) count(e.bought ? 'orders with Cycles back' : 'Cycles back') }
+    const wayOf = (season: string) => catalog.pass!.tracks.find(t => t.item === catalog.pass!.seasons.find(x => x.item === season)!.track)!
+    count(mine.result); for (const e of mine.effects ?? []) { count(e.kind); if (e.kind === 'goalFinished') count(`goal ${e.targetId}`); if (e.kind === 'prize' && e.sourceId.startsWith('daily.')) count('a prize of the week'); if (e.kind === 'passReward') { if (e.sourceId.startsWith('daily.')) count('a reward of the week'); if (e.insights) count('Insights of a level'); if (e.level > wayOf(e.targetId).levels.length) count('a reward after the last level') } if (e.kind === 'passLevel' && wayOf(e.targetId).levels[e.level - 1]!.free.medal) count('a medal'); if (/^(auto|own)\./.test(e.sourceId)) count(e.sourceId.split('.', 2).join('.')); if (e.kind === 'boostStarted' && e.labSeconds) count('lab time from Overclock'); if (e.push) count(e.outpost ? 'a push' : 'a push that is kept'); if (e.kind === 'outpostStage' && e.level > (catalog.outposts?.climbs.length ?? 0) + 1) count('a later layer'); if (e.kind === 'universeStarted' && e.level > 15) count('a second star'); if (e.kind === 'universeFinished' && e.level < 15 && mine.effects.filter((x: any) => x.kind === 'universeFinished' && String(x.laws) === String(e.laws)).length > 1) count('a line more than once'); if (e.free) count('free parts'); if (e.kind === 'learned' && e.level > 1) count('another level'); if (e.targetId === 'star' && e.kind === 'insights') count('Insights of a star'); if (e.targetId === 'steps' && e.kind === 'insights') count('what a list pays more'); if (e.cyclesBack) count(e.bought ? 'orders with Cycles back' : 'Cycles back') }
     if (o.state && mine.result === 'complete') count(`from version ${o.state.stateVersion}`)
     delete mine.incomeIntervals; delete theirs.incomeIntervals
     expect(canonical(mine), `seed ${seed}`).toBe(canonical(theirs))
