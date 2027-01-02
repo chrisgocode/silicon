@@ -392,6 +392,8 @@ The bar has room for no sixth tab. The page has room for eight tiles and a row o
 
 **The skills are a tree that grows out of a processor.** Every line runs from a skill to one that it opens, so the player sees at a glance what leads where. Four branches grow into the corners, Networking grows up and a sixth grows down in the last era. No branch ever moves. Give each branch a label, a color and a path. Distinguish learned, available, selected and locked nodes with marks and line styles. Keep the selected skill's name, effect and cost in place while comparing branches. Tap to inspect, use a separate action to learn, and confirm an exclusive choice. Learning Second lab makes the new slot visible in Lab. The board and the accessible branch list use the same prerequisites, quotes and decisions.
 
+**The app icon is the machine with a living world in its head.** It says on the home screen what the whole game leads to, in the same pixel art and with the face that the player meets inside. No circuit mark, because the nearest rivals all show one. The [study](ideas/app-icon-study.md) has the other designs and how the icon is built.
+
 The previous section selector for Skills is easier to read at large sizes but hides the relation between branches. Use the full board where it fits comfortably and the branch list where labels or touch targets would suffer. The pixel grid applies to artwork. Text and interaction targets can grow independently. Respect reduced motion in all destinations.
 
 ### Player profile and private settings

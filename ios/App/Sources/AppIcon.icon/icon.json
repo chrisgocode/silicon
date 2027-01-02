@@ -1,0 +1,85 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:1.00000,0.76078,0.30196,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.16471,0.11373,0.36863,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "name": "face",
+          "image-name-specializations": [
+            {
+              "value": "4-face.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "4-face-mono.svg"
+            }
+          ]
+        },
+        {
+          "glass": false,
+          "name": "body",
+          "image-name-specializations": [
+            {
+              "value": "3-body.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "3-body-mono.svg"
+            }
+          ]
+        },
+        {
+          "glass": false,
+          "name": "world",
+          "image-name-specializations": [
+            {
+              "value": "2-world.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "2-world-mono.svg"
+            }
+          ]
+        },
+        {
+          "glass": false,
+          "name": "outline",
+          "image-name": "1-outline.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}
