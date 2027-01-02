@@ -6,12 +6,12 @@
 
 **Your daily goals fill a path of 50 levels, and a season lasts five weeks.** The first ten levels take two goals each and the others three, so 140 goals in all. That is four of five goals a day, or one whole week missed.
 
-| | Free | Copper lane, $4.99 |
+| | Free | Copper pass, $4.99 |
 |---|---|---|
 | Most levels | 1 hour of Cycles | Insights of 1 step |
 | Every fifth level | Insights of 1 step | the same |
-| 1, 10, 20, 30, 40 and 50 | as above | a look: portrait, title, frame, Overclock light, app icon, room colors |
-| Level 50 | a medal | room colors |
+| 1, 10, 20, 30, 40 and 50 | as above | a look: portrait, title, frame, glow, app icon, room |
+| Level 50 | a medal | the room look |
 | After level 50, every 3 goals | 1 hour of Cycles | 2 hours of Cycles |
 
 One step is 20 Insights at Neural Network and 100 after the ending. A whole season pays 9 steps for free and 44 more in the paid lane.
@@ -37,6 +37,25 @@ What you earned is paid by itself, and looks stay for good. Levels you did not r
 | Today | day 17.4 |
 | Free lane | about day 16.6 |
 | With the paid lane from the first day | day 14.8 to 15.4 |
+
+## The page after its audit
+
+The owner found the winding path confusing and asked for an audit of the page. These were the findings. All are changed in the drawing.
+
+| Finding | Now |
+|---|---|
+| The direction changed in every row | One list from top to bottom |
+| Nothing said which half was free and which was paid | Two columns with headings that stay in place |
+| "1 h" did not say an hour of what | The real amount, such as +2.5 Qid |
+| A level had to be tapped to learn what it gives | Every row says it, and the panel for it is gone |
+| The looks were abstract signs | Pictures of them, with their levels |
+| A waiting reward was only yellow | It also says Collect |
+| A taken reward was only green | It also has a mark |
+| The squares did not say what they count | "1 goal to level 23" beside them |
+| "Open the Copper lane" is a strange phrase | "Get the Copper pass" |
+| Nothing showed that the paid side is closed | A lock beside its heading |
+
+The drawing was checked at widths of 320, 375 and 402 points, in both heights and in all four states: no text is cut off, and every text reaches the contrast of 4.5 to 1.
 
 ## Decisions
 

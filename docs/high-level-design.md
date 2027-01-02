@@ -354,16 +354,16 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **Every player has their own five weeks.** The first season begins when Daily opens and ends with the fifth full week after it, on a Sunday evening where the player is. The next one begins at once, with another material as its theme: Copper, then Cobalt and so on. So nobody joins in the last days of a season, and a purchase on the first day always has all its time ahead. Days are counted as in Daily, in the machine's own time. Everything works offline, and changing the phone's clock gains nothing. Time also passes while the player is away.
 
-**Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal on level 50. The paid lane costs $4.99 for each season. It pays Insights of one step on 44 levels and six looks on the others.
+**Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal on level 50. The paid lane is the pass of that season, such as the Copper pass, and costs $4.99. It pays Insights of one step on 44 levels and six looks on the others.
 
 | Level | Look | What changes |
 |---:|---|---|
 | 1 | Portrait | The player's robot in the material of the season |
 | 10 | Title | Below the name |
 | 20 | Frame | Around the portrait, in the ranking too |
-| 30 | Overclock light | The glow of Overclock |
+| 30 | Glow | The glow of Overclock |
 | 40 | App icon | The icon on the Home Screen |
-| 50 | Room colors | The picture of every stage in that material |
+| 50 | Room | The picture of every stage in that material |
 
 All six come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.
 
@@ -379,7 +379,9 @@ All six come from recoloring pictures that exist, so a new season needs a palett
 
 **A buyer stays in the ranking.** Bought Insights make a machine faster. The list pays nothing and mostly shows who began first, so splitting it would cost more than it gives. Ranked seasons keep their own equal machine, where nothing bought counts.
 
-**The page lies beside Daily.** Season has its own row at the bottom of the Hub, below Daily, with the level and the days left. Two keys at the top of the page, Daily and Season, lead from one to the other. The path of 50 levels scrolls and opens at the present level. Five tiles stay above it. They show all levels as small lights with the look that waits at the end of each ten, and a tap jumps there. The free reward stands above and the paid one below. A tap on a level shows it, and on a waiting one collects everything that waits. The key to buy stays in reach below. The Hub may scroll too, so no row has to shrink for the new one.
+**The page lies beside Daily.** Season has its own row at the bottom of the Hub, below Daily, with the level and the days left. Two keys at the top of the page, Daily and Season, lead from one to the other.
+
+**The levels run in one direction, from top to bottom.** Each is a row: the free reward on the left, the number in the middle, the reward of the pass on the right. Both sides have a heading that stays in place, and the line between the numbers is filled up to the present level. The list scrolls and opens at the first reward that waits, or else at the present level. Every reward says what it is and how much. One that waits carries the word Collect, and a tap collects everything that waits. A mark shows what was taken. Above the list stand pictures of the six looks with their levels, and a tap jumps there. Below it the key to buy stays in reach. The Hub may scroll too, so no row has to shrink for the new one. A path that winds from left to right and back was drawn first and dropped, because the eye has to find out the direction anew in each row.
 
 **Alternatives.** A season by the calendar, the same for everyone, would allow a common event. It would also sell a few remaining days to whoever arrives late, and would need a new theme on a fixed date. Thirty levels were proposed first because they fit one page without scrolling, which is no good reason. They give fewer rewards than the usual 50. A hundred levels would give one for less than every second goal, with half the reward each. Points from every action would need a second count beside the goals and would let long play empty a season in days. A paid lane with looks only would keep money out of the pace, but is a thin offer in a game that is mostly numbers. Checking Apple's receipts ourselves, as first designed for Commerce, saves the fee and costs the upkeep of refunds, family sharing and Apple's message formats.
 
