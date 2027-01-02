@@ -37,14 +37,14 @@ export function combine(start: number, confirmed: Item[], pending: Item[]): Item
 /** `lab` marks an Overclock that paid lab time. */
 export interface Trace { key: string; source: string; kind: string; lab?: true }
 export const trace = (e: { kind: string; sourceId: string; targetId: string; level?: number; owned?: string; cyclesDelta?: string; labSeconds?: number }): Trace => ({ key: [e.kind, e.sourceId, e.targetId, e.kind === 'grant' ? 0 : e.level ?? e.owned ?? '', e.cyclesDelta ?? ''].join(' '), source: e.sourceId, kind: e.kind, ...(e.kind === 'boostStarted' && e.labSeconds ? { lab: true as const } : {}) })
-const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel', 'outpostStage', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled', 'gift', 'lessons'])
+const FREE = new Set(['taskStarted', 'taskFinished', 'insights', 'challengeStarted', 'challengeFinished', 'companionArrived', 'companionLevel', 'outpostStage', 'universeStarted', 'universeFinished', 'lawFilled', 'starFilled', 'gift', 'lessons', 'goalFinished', 'prize'])
 /** An Overclock that starts by itself when the player comes back belongs to that return and not to a decision. */
 const freely = (t: Trace) => FREE.has(t.kind) || (t.kind === 'boostStarted' || t.kind === 'boostEnded') && t.source.startsWith('auto.return.')
-/** Without what jobs, Challenges, companions, outposts and universes do by themselves. A job or an Overclock that paid lab time can also move the end of a project. */
-// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031, MCH-MERGE-034, MCH-MERGE-037, MCH-MERGE-040
+/** Without what jobs, Challenges, companions, outposts, universes and the goals of the day do by themselves. A job or an Overclock that paid lab time can also move the end of a project. */
+// @spec MCH-MERGE-019, MCH-MERGE-021, MCH-MERGE-031, MCH-MERGE-034, MCH-MERGE-037, MCH-MERGE-040, MCH-MERGE-043
 export const plain = (all: Trace[]) => { const lab = all.some(t => t.kind === 'taskFinished' || t.lab); return all.filter(t => !freely(t) && !(lab && t.kind === 'jobFinished')) }
 /** Whether a decision may be left out of a combined history for this reason. `pair` names the pair to which a result belongs. */
-// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033, MCH-MERGE-035, MCH-MERGE-036, MCH-MERGE-038, MCH-MERGE-039, MCH-MERGE-041
+// @spec MCH-MERGE-020, MCH-MERGE-022, MCH-MERGE-027, MCH-MERGE-028, MCH-MERGE-032, MCH-MERGE-033, MCH-MERGE-035, MCH-MERGE-036, MCH-MERGE-038, MCH-MERGE-039, MCH-MERGE-041, MCH-MERGE-044
 export const spare = (all: Item[], at: number, reason: string, pair: (result: string) => string | undefined = () => undefined): boolean => {
   const { kind, item } = all[at]!.action as { kind: string; item?: string }, before = (same: (id: string) => boolean) => all.slice(0, at).some(i => i.action.kind === kind && same(i.action.item as string))
   if (kind === 'placeOrder') return true
@@ -55,7 +55,8 @@ export const spare = (all: Item[], at: number, reason: string, pair: (result: st
   if (kind === 'openOutpost' || kind === 'leadOutpost') return reason === 'locked' || reason === 'maxLevel'
   // The choice of a pair is for one universe and the union may have begun it. A heart that found no star is not lost, the star already has one.
   if (kind === 'chooseUniverse') return reason === 'locked' || reason === 'maxLevel'
-  if (kind === 'chooseHeart') return reason === 'locked'
+  // The union may have started Daily, finished or swapped the goal, or opened the prize already.
+  if (kind === 'startDaily' || kind === 'swapGoal' || kind === 'openPrize' || kind === 'chooseHeart') return reason === 'locked'
   return kind === 'chooseBreakthrough' && reason === 'maxLevel' && before(id => id === item)
 }
 /** The source of the first effect that differs, or undefined when both histories had the same outcomes in the same order. */

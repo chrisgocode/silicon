@@ -42,7 +42,7 @@ public struct MachineState: Codable, Sendable, Equatable {
     public var networks: Networks?
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case paidInsights, stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, universes, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
+    private enum CodingKeys: String, CodingKey { case daily, paidInsights, stateVersion, tick, cycles, operations, cyclesRemainder, opsRemainder, cores, memory, away, cooldownUntil, boost, job, unlocks, researchLevel, researchBonusBps, repeatCeiling, speed, priceLevel, supplies, coolers, upgrades, research, plan, designs, jobs, steps, insights, skills, rebuild, orders, goal, links, tasks, challenge, universes, challengesDone, breakthroughs, companions, pairs, exchange, outposts, spareSeconds, leaderChange }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stateVersion = try c.decode(Int.self, forKey: .stateVersion); tick = try c.decode(Int.self, forKey: .tick)
@@ -57,6 +57,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             if stateVersion > 7 { n.outposts = try c.decode([Networks.Outpost].self, forKey: .outposts); n.spareSeconds = try c.decode(Int.self, forKey: .spareSeconds); n.leaderChange = try c.decode(Bool.self, forKey: .leaderChange) }
             if stateVersion > 8 { n.universes = try c.decode(Networks.Universes.self, forKey: .universes) }
             if stateVersion > 9 { n.paidInsights = try c.decode(Networks.PaidInsights.self, forKey: .paidInsights) }
+            if stateVersion > 10 { n.daily = try c.decode(Networks.Daily.self, forKey: .daily) }
             networks = n
         }
         away = try c.decodeIfPresent(Absence.self, forKey: .away); cooldownUntil = try c.decode(Int.self, forKey: .cooldownUntil)
@@ -83,7 +84,7 @@ public struct MachineState: Codable, Sendable, Equatable {
             try c.encode(n.challengesDone, forKey: .challengesDone); try c.encode(n.breakthroughs, forKey: .breakthroughs)
             try c.encodeIfPresent(n.companions, forKey: .companions); try c.encodeIfPresent(n.pairs, forKey: .pairs); try c.encodeIfPresent(n.exchange, forKey: .exchange)
             try c.encodeIfPresent(n.outposts, forKey: .outposts); try c.encodeIfPresent(n.spareSeconds, forKey: .spareSeconds); try c.encodeIfPresent(n.leaderChange, forKey: .leaderChange)
-            try c.encodeIfPresent(n.universes, forKey: .universes); try c.encodeIfPresent(n.paidInsights, forKey: .paidInsights)
+            try c.encodeIfPresent(n.universes, forKey: .universes); try c.encodeIfPresent(n.paidInsights, forKey: .paidInsights); try c.encodeIfPresent(n.daily, forKey: .daily)
         } else { try c.encode(cores, forKey: .cores); try c.encode(memory, forKey: .memory) }
         try c.encodeIfPresent(away, forKey: .away); try c.encode(cooldownUntil, forKey: .cooldownUntil); try c.encodeIfPresent(boost, forKey: .boost); try c.encodeIfPresent(job, forKey: .job); try c.encode(unlocks, forKey: .unlocks)
         if stateVersion < 2 {
@@ -106,7 +107,7 @@ public struct Catalog: Codable, Sendable, Equatable {
     public var coreBase: String, memoryBase: String, maxLevel: Int, awaySeconds: Int, boost: Boost, research: Research, milestones: [Milestone]
     /// The catalog files shipped inside the app, byte for byte. The newest is last.
     // @spec CAT-DIST-007
-    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1", "perks.2"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
+    public static func bundled() throws -> [Data] { try ["foundation.1", "machines.1", "machines.2", "machines.3", "machines.4", "networks.1", "networks.2", "awakening.1", "expansion.1", "infinite.1", "infinite.2", "infinite.3", "tree.1", "tree.2", "perks.1", "perks.2", "daily.1"].map { try Data(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")!) } }
 }
 /// The rules of the Machines era, rule version 2.
 public struct MachinesCatalog: Codable, Sendable, Equatable {

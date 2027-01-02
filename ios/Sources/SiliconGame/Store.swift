@@ -84,7 +84,7 @@ actor Store {
     /// The step reached last while the app is open, with the Insights of all that were reached with it.
     private var step: String?, stepTick = 0
     /// Finished jobs and a Challenge that no message has told yet, and the message that stands now with the second it appeared.
-    private var paid = Paid(), finished = Finished(), gifts = Gifts(), thought: String?, short: (notice: Notice, tick: Int)?
+    private var paid = Paid(), finished = Finished(), gifts = Gifts(), dailies = Dailies(), thought: String?, short: (notice: Notice, tick: Int)?
 
     // MARK: Opening
 
@@ -189,7 +189,7 @@ actor Store {
     func enterForeground() {
         visible = true
         guard !active else { return }
-        notices.removeAll(); step = nil; paid = Paid(); finished = Finished(); thought = nil; short = nil
+        notices.removeAll(); step = nil; paid = Paid(); finished = Finished(); dailies = Dailies(); thought = nil; short = nil
         do {
             try settle()
             let left = record.left
@@ -215,7 +215,10 @@ actor Store {
     // @spec CLI-TIME-002
     func refresh() {
         if visible && !active { enterForeground() } else if measured >= 5 { _ = try? settle() }
+        startDaily()
     }
+    /// Whether Daily is open and this save is the one that is being played.
+    var waitsForDaily: Bool { active && !record.awaiting && !record.closed && rules.catalog.networks?.daily.flatMap { rules.catalog.growth?.gate($0.from, record.state) }?.closed == false }
     /// Puts measured time into the history, so the coming sync includes it.
     func refreshForSync() { _ = try? settle() }
     // @spec CLI-TIME-011, CLI-TIME-018, CLI-TIME-019, CLI-TIME-020
@@ -298,7 +301,7 @@ actor Store {
         if !active { enterForeground() }
         // A setting shows its saved value again, so nothing waits to be saved later.
         // @spec CLI-AUTO-007
-        let editor = ["planOn","planOff","setOrders","setAutoTasks"].contains(move.kind)
+        let editor = ["planOn","planOff","setOrders","setAutoTasks","startDaily"].contains(move.kind)
         guard active else { if !editor { unsaved = move }; return .notSaved }
         let n = measured, was = record.state, e = Entry(eventId: newId(), deltaSeconds: n, activity: "active", action: move)
         var done: [Rules.Effect] = []
@@ -307,6 +310,7 @@ actor Store {
             let now = project(), asked = Move(kind: move.kind, item: move.item, levels: move.levels, skills: move.skills)
             if move.quotedInsights != nil { return try rules.quote(now, asked).insights.map { .priceChanged(to: String($0)) } ?? .refused(Words.refusal("insufficientInsights")) } // @spec CLI-UI-108
             return .priceChanged(to: try rules.offer(now, asked).price ?? "0")
+        case .refused("locked") where ["swapGoal", "openPrize"].contains(move.kind): return .refused(Words.gone(move.kind))
         case .refused(let reason): return .refused(move.kind == "learn" && reason == "maxLevel" ? "You have already learned this skill." : move.kind == "learn" && reason == "locked" ? "This skill cannot be learned now." : Words.refusal(reason))
         case .complete(let next):
             do { try commit(settling: n) { r in r.told = told(next); r.ending = ending(next); r.state = next; r.since = .init(tick: next.tick, operations: next.operations); try append(e) } } catch { if !editor { unsaved = move }; return .notSaved }
@@ -352,6 +356,7 @@ actor Store {
             // @spec CLI-NEW-015
             if e.kind == "insights" { if ["universe", "star"].contains(e.targetId) { finished.insights += e.insights ?? 0 } else { paid.insights += e.insights ?? 0 } }
             if e.kind == "gift" { gifts.add(e, among: done, rules) } // @spec CLI-NEW-003
+            dailies.add(e) // @spec CLI-DAILY-014
             if e.kind == "challengeFinished" { thought = "\(rules.catalog.name(e.targetId)): Breakthrough ready" }
             if e.kind == "universeFinished" || e.kind == "starFilled", let c = rules.catalog.networks { finished.add(e, c, star: was.universes.full) }
         }
@@ -362,9 +367,11 @@ actor Store {
     // @spec CLI-JOB-008, CLI-JOB-016, CLI-JOB-017
     private func tell(_ state: MachineState) {
         if let (_, tick) = short, state.tick >= tick + 30 { short = nil }
-        guard thought != nil || paid.count > 0 || gifts.count > 0 || finished.message != nil, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
+        guard thought != nil || paid.count > 0 || gifts.count > 0 || dailies != Dailies() || finished.message != nil, active, told(state) == nil, MachineStage(of: state) <= pictured, step == nil || state.tick >= stepTick + 6, short.map({ state.tick >= $0.tick + 6 }) ?? true else { return }
         if let thought { short = (.challengeFinished(thought), state.tick); self.thought = nil } else if let done = finished.message { short = (.universesFinished(done), state.tick); finished = Finished() }
-        else if paid.count > 0 { short = (.jobsFinished(paid.message), state.tick); paid = Paid() } else { short = (.extras(gifts.message), state.tick); gifts = Gifts() }
+        else if paid.count > 0 { short = (.jobsFinished(paid.message), state.tick); paid = Paid() } else if let text = dailies.week ?? dailies.done {
+            short = (.extras(text), state.tick); if dailies.week != nil { dailies.prizes = 0; dailies.paid = "0"; dailies.insights = 0 } else { dailies = Dailies() }
+        } else { short = (.extras(gifts.message), state.tick); gifts = Gifts() }
     }
     /// The player looked at the open choice, so it no longer comes before other things.
     // @spec CLI-HUB-014
@@ -855,6 +862,8 @@ extension MachineState {
             if n.outposts?.map(\.companion) == to.outposts?.map(\.companion) { n.outposts = to.outposts; n.spareSeconds = to.spareSeconds }
             // So do universes. One that was completed raises production.
             if n.universes?.done == to.universes?.done, n.universes?.laws == to.universes?.laws { n.universes = to.universes }
+            // Goals count what was bought, and no price follows them.
+            n.daily = to.daily
             s.networks = n
         }
         return s == later

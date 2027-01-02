@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SILICON · Worker API
-  version: 1.0.0-draft.26
+  version: 1.0.0-draft.27
   description: Draft for review. Operation tags name domain owners. Use TLS and UTF-8 JSON. Monetary values are
     unsigned decimal strings. Persist request bytes and key before mutations. Retry ambiguous delivery with the
     same identity. An upload with the review status carries conflictId. A choice must name the displayed comparisonId,
@@ -13,7 +13,7 @@ info:
     rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
     and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
     Rule 5 adds startTask, setAutoTasks and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
-    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256. Rule 9 adds chooseUniverse and chooseHeart, and amounts of up to 4,096 digits. Rule 10 adds placeOrder and skills with levels. This draft describes rule 10 for review, and no server supports it yet.
+    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256. Rule 9 adds chooseUniverse and chooseHeart, and amounts of up to 4,096 digits. Rule 10 adds placeOrder and skills with levels. Rule 11 adds startDaily, swapGoal and openPrize. This draft describes rule 11 for review, and no server supports it yet.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:
@@ -5593,6 +5593,136 @@ components:
       - name
       - effects
       - from
+    DailyKind:
+      description: What a goal counts. A project is what the app calls a project of Lab, and a task a job.
+      type: string
+      enum:
+      - parts
+      - overclocks
+      - projects
+      - steps
+      - spend
+      - tasks
+      - upgrades
+      - operations
+      - companions
+      - climbs
+    DailyRules:
+      description: Goals for each day and prizes for each week. Only from rule 11 on, and required there.
+      type: object
+      additionalProperties: false
+      properties:
+        from:
+          description: The step that opens Daily.
+          $ref: '#/components/schemas/Id'
+        goals:
+          description: How many goals a day has.
+          type: integer
+          minimum: 1
+          maximum: 10
+        pays:
+          description: The seconds of income that a finished goal pays.
+          type: integer
+          minimum: 1
+          maximum: 604800
+        kinds:
+          description: In the order in which they take turns.
+          type: array
+          minItems: 1
+          maxItems: 24
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              item:
+                $ref: '#/components/schemas/DailyKind'
+              name:
+                type: string
+                minLength: 1
+                maxLength: 40
+              until:
+                description: The step from which on it is no longer offered.
+                $ref: '#/components/schemas/Id'
+              amounts:
+                description: The last one whose step is reached counts. The first one opens the kind.
+                type: array
+                minItems: 1
+                maxItems: 24
+                items:
+                  oneOf:
+                  - type: object
+                    additionalProperties: false
+                    properties:
+                      from:
+                        $ref: '#/components/schemas/Id'
+                      count:
+                        type: integer
+                        minimum: 1
+                        maximum: 1000000
+                    required:
+                    - from
+                    - count
+                  - type: object
+                    additionalProperties: false
+                    properties:
+                      from:
+                        $ref: '#/components/schemas/Id'
+                      seconds:
+                        description: So much as the machine makes alone in this time. Only for spend and operations, and always there.
+                        type: integer
+                        minimum: 1
+                        maximum: 604800
+                    required:
+                    - from
+                    - seconds
+            required:
+            - item
+            - name
+            - amounts
+        prizes:
+          description: In the order of the goals that they come with.
+          type: array
+          minItems: 1
+          maxItems: 24
+          items:
+            oneOf:
+            - type: object
+              additionalProperties: false
+              properties:
+                at:
+                  description: The number of goals finished in the week.
+                  type: integer
+                  minimum: 1
+                  maximum: 70
+                seconds:
+                  description: So many seconds of income in Cycles.
+                  type: integer
+                  minimum: 1
+                  maximum: 604800
+              required:
+              - at
+              - seconds
+            - type: object
+              additionalProperties: false
+              properties:
+                at:
+                  type: integer
+                  minimum: 1
+                  maximum: 70
+                steps:
+                  description: So many times the Insights of the last step reached.
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+              required:
+              - at
+              - steps
+      required:
+      - from
+      - goals
+      - pays
+      - kinds
+      - prizes
     NetworksCatalog:
       type: object
       additionalProperties: false
@@ -5601,6 +5731,8 @@ components:
           $ref: '#/components/schemas/Id'
         perks:
           $ref: '#/components/schemas/Perks'
+        daily:
+          $ref: '#/components/schemas/DailyRules'
         ruleVersion:
           type: integer
           minimum: 5
@@ -6737,6 +6869,73 @@ components:
       - item
       - goal
       - done
+    Daily:
+      description: The goals of today and the prizes of the week. Only from state 11 on, and required there.
+      type: object
+      additionalProperties: false
+      properties:
+        done:
+          description: How many goals were finished this week.
+          $ref: '#/components/schemas/Count'
+        goals:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              item:
+                $ref: '#/components/schemas/DailyKind'
+              need:
+                description: The amount in thousandths, fixed when the goal was dealt.
+                $ref: '#/components/schemas/Amount'
+              done:
+                description: In the same unit and never more than the amount. A goal with the full amount is finished.
+                $ref: '#/components/schemas/Amount'
+            required:
+            - item
+            - need
+            - done
+        next:
+          description: The place in the list of kinds where the next turn begins.
+          $ref: '#/components/schemas/Count'
+        prizes:
+          description: Those that wait to be opened, in the order of their goals.
+          type: array
+          maxItems: 24
+          items:
+            oneOf:
+            - type: object
+              additionalProperties: false
+              properties:
+                at:
+                  $ref: '#/components/schemas/Count'
+                cycles:
+                  description: In thousandths of a Cycle.
+                  $ref: '#/components/schemas/Amount'
+              required:
+              - at
+              - cycles
+            - type: object
+              additionalProperties: false
+              properties:
+                at:
+                  $ref: '#/components/schemas/Count'
+                insights:
+                  $ref: '#/components/schemas/Count'
+              required:
+              - at
+              - insights
+        shift:
+          description: What is added to the tick so that weeks begin at whole multiples of seven days. Missing until Daily started.
+          type: integer
+          minimum: 0
+          maximum: 604799
+      required:
+      - done
+      - goals
+      - next
+      - prizes
     NetworksState:
       type: object
       additionalProperties: false
@@ -6881,6 +7080,8 @@ components:
         universes:
           description: Only from state 9 on, and required there.
           $ref: '#/components/schemas/Universes'
+        daily:
+          $ref: '#/components/schemas/Daily'
         paidInsights:
           description: What steps, universes and stars have paid so far. Only from state 10 on, and required there.
           type: object
@@ -7348,6 +7549,54 @@ components:
           - placeOrder
       required:
       - kind
+    StartDaily:
+      description: Tells once when a week begins where the player is. Only from rule 11 on.
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - startDaily
+        number:
+          description: The seconds until the next Monday, midnight.
+          type: integer
+          minimum: 0
+          maximum: 604800
+      required:
+      - kind
+      - number
+    SwapGoal:
+      description: Puts the next kind in turn in the place of an unfinished goal of today. Only from rule 11 on.
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - swapGoal
+        item:
+          $ref: '#/components/schemas/DailyKind'
+      required:
+      - kind
+      - item
+    OpenPrize:
+      description: Pays a prize that waits. Only from rule 11 on.
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - openPrize
+        number:
+          description: The number of goals that it came with.
+          type: integer
+          minimum: 1
+          maximum: 70
+      required:
+      - kind
+      - number
     Action:
       oneOf:
       - $ref: '#/components/schemas/Buy'
@@ -7370,6 +7619,9 @@ components:
       - $ref: '#/components/schemas/ChooseUniverse'
       - $ref: '#/components/schemas/ChooseHeart'
       - $ref: '#/components/schemas/PlaceOrder'
+      - $ref: '#/components/schemas/StartDaily'
+      - $ref: '#/components/schemas/SwapGoal'
+      - $ref: '#/components/schemas/OpenPrize'
     LocalEvent:
       type: object
       additionalProperties: false

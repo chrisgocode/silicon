@@ -366,6 +366,48 @@ import XCTest
     }
 }
 
+// `hub.daily` stands in Compute Grid with eleven goals done this week, two of today's five finished and the prize for ten waiting.
+@MainActor final class DailyJourneyTests: XCTestCase {
+    private let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    /// Kept with the results, so the pages can be looked at without a Mac.
+    private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+    private func goals(_ app: XCUIApplication) -> [XCUIElement] { app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'goal.'")).allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY } }
+    private func prizes(_ app: XCUIApplication) -> [CGRect] { [1, 5, 10, 15, 20, 25, 30].map { app.element("prize.\($0)").frame } }
+    // @spec CLI-DAILY-002, CLI-DAILY-004, CLI-DAILY-008, CLI-DAILY-012, CLI-HUB-002, CLI-HUB-008
+    func testDailyFitsTheScreen() {
+        let app = scenario("hub.daily"); app.go("tab.hub"); app.says("hub.tile.daily", "a prize is ready", "2 of 5 today"); picture("hub")
+        for id in ["hub.goal", "hub.tile.universes", "hub.ranking", "hub.tile.daily"] { assertWhole(id, in: app) }
+        XCTAssertGreaterThan(app.element("hub.tile.daily").frame.minY, app.element("hub.ranking").frame.maxY - 1); XCTAssertEqual(app.element("hub.tile.daily").frame.maxX, app.element("hub.ranking").frame.maxX, accuracy: 1)
+        app.go("hub.tile.daily"); let all = goals(app); XCTAssertEqual(all.count, 5); app.says("goal.parts", "Buy 100 parts", "62 of 100", "Pays"); app.says("goal.overclocks", "Done"); app.says("daily.left", "New goals in", "New week in"); picture("daily")
+        for one in all.map(\.identifier) + [1, 5, 10, 15, 20, 25, 30].map({ "prize.\($0)" }) { assertWhole(one, in: app) }
+    }
+    // @spec CLI-DAILY-006, CLI-DAILY-010, CLI-DAILY-013
+    func testASwapAndAPrizeMoveNothing() {
+        let app = scenario("hub.daily"); app.go("tab.hub", "hub.tile.daily"); app.says("prize.10", "ready"); let rows = goals(app).map(\.frame), squares = prizes(app)
+        app.go("prize.10"); app.says("prize.10", "Taken"); picture("prize"); app.element("goal.parts").coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap(); app.absent("goal.parts"); picture("swapped")
+        for (new, old) in zip(goals(app).map(\.frame) + prizes(app), rows + squares) { XCTAssertEqual(new.minY, old.minY, accuracy: 1); XCTAssertEqual(new.height, old.height, accuracy: 1) }
+        app.go("hub.back"); app.says("hub.tile.daily", "2 of 5 today"); XCTAssertFalse(app.element("hub.tile.daily").label.contains("ready"))
+    }
+    // @spec CLI-DAILY-012
+    func testTheLargestNumbersFit() {
+        let app = scenario("hub.daily.late"); app.go("tab.hub"); picture("hub late"); assertWhole("hub.tile.daily", in: app); app.go("hub.tile.daily"); app.says("goal.climbs", "Climb 10 outpost stages"); app.says("prize.25", "ready"); picture("daily late"); for one in goals(app).map(\.identifier) + ["prize.1", "prize.30"] { assertWhole(one, in: app) }
+    }
+    // @spec CLI-DAILY-001, CLI-DAILY-003
+    func testDailyStartsByItselfAndIsGrayBefore() {
+        let app = scenario("hub.at.server"); app.go("tab.hub"); app.says("hub.tile.daily", "0 of 5 today"); app.go("hub.tile.daily"); app.show("goal.parts"); XCTAssertEqual(goals(app).count, 5); picture("first day")
+        let early = scenario("hub.plan"); early.go("tab.hub"); early.says("hub.tile.daily", "Opens with Computer"); picture("closed"); early.go("hub.tile.daily"); early.show("hub.closed")
+    }
+    // @spec CLI-DAILY-012, CLI-DAILY-016
+    func testLargestTextScrolls() {
+        let app = scenario("hub.daily", largest); app.go("tab.hub"); _ = bring("hub.tile.daily", in: app); app.go("hub.tile.daily"); app.show("goal.parts"); picture("large"); _ = bring("prize.30", in: app); picture("large week")
+    }
+    // @spec CLI-PERK-001, CLI-PERK-014
+    func testPerksAreNamedBeforeTheyOpen() {
+        let app = scenario("hub.at.quantumComputer"); app.go("tab.skills"); app.says("page.perks", "Opens with Neural Network"); picture("perks closed key"); app.go("page.perks"); app.says("perk.perkOperations", "Opens with Neural Network"); picture("perks closed")
+        XCTAssertFalse(app.element("perk.perkOperations").isSelected); app.go("page.tree"); app.show("tree.board")
+    }
+}
+
 // `hub.ranking` is `hub.jobs` with a server that answers only about the ranking. The player is in place 1,204 of 9,870.
 @MainActor final class RankingJourneyTests: XCTestCase {
     /// Kept with the results, so the pages can be looked at without a Mac.

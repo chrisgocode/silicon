@@ -1755,6 +1755,108 @@ The first amount of each star:
 
 From then on each is 1.6 × 10^9 times the one before.
 
+## Daily
+
+Catalog daily.1 uses rule 11 and state 11. It keeps everything of perks.2 and adds goals for each day and prizes for each week. The reasons are in the [high-level design](../../high-level-design.md#daily), the measurements in the [study](../../ideas/daily-study.md).
+
+### What the catalog says
+
+The catalog's entry **daily** names the step that opens Daily, how many goals a day has, how many seconds of income a goal pays, the kinds of goals and the prizes. daily.1 opens with Computer I, has five goals a day, and a goal pays 10 minutes of income.
+
+The kinds, in the order in which they take turns:
+
+<!-- daily-kinds -->
+| Kind | Counts | Amount | Offered |
+|---|---|---|---|
+| Parts | Paid levels of parts | 100 | From Computer I |
+| Overclock | Starts of Overclock | 5 | From Computer I |
+| Projects | Finished projects | 10, from Orbital Computer I 50 | From Computer I |
+| Steps | Steps reached | 1 | From Computer I until the last step |
+| Spend | Cycles paid for parts, upgrades, designs and projects | 4 hours of income | From Computer I |
+| Jobs | Finished jobs | 10 | From Compute Grid I |
+| Upgrades | Paid levels of upgrades, and designs | 50 | From Computer I |
+| Operations | Operations made | 4 hours of them | From Computer I |
+| Companions | Levels that companions gain | 2 | From General Intelligence I until the last step |
+| Outposts | Stages that outposts climb | 10 | From Lunar Grid I |
+
+The prizes:
+
+| Goals finished in the week | 1 | 5 | 10 | 15 | 20 | 25 | 30 |
+|---|---|---|---|---|---|---|---|
+| Prize | 1 hour | 2 hours | 3 hours | 4 hours | 1 step | 2 steps | 3 steps |
+
+Hours are hours of income. A step is the Insights that the last step reached has paid.
+
+**Income** is always Cycles for each second under normal production, without a running Overclock, as gifts measure it, and Operations likewise. Under rule 11 an amount in hours is fixed when the goal is dealt, and a pay or prize when it is earned.
+
+### The machine's days
+
+**startDaily tells the engine once when a week begins.** Its number is the seconds from now to the next Monday, midnight, where the player is. The state keeps from it the distance between its own seconds and the weeks. Days start every 86,400 machine seconds and weeks every seventh day. A second startDaily is refused, and no decision changes the distance later.
+
+Machine seconds are [credited time](../machine/machine-design.md#position-and-clock). A phone whose clock jumps gains no day, and a time zone changes nothing.
+
+### What the state holds
+
+**daily** exists exactly from state 11 on:
+
+- **goals:** up to five, each with its kind, its amount and how much is done. What is done never exceeds the amount, and a goal with the full amount is finished.
+- **done:** how many goals were finished this week.
+- **next:** the place in the list of kinds where the next turn begins.
+- **prizes:** those that wait to be opened, each with its number of goals and the exact Cycles or Insights.
+- **shift:** the distance of the weeks. It is missing until Daily started.
+
+### Taking turns
+
+A kind is **on offer** if its step is reached, its last step is not, today has no goal of this kind, and the machine can fulfill it now:
+
+- **Steps**, **Projects** and **Upgrades** need as many of them left as the goal asks for. An upgrade counts with every level that is left and a design that is on sale as one.
+- **Companions** needs a companion, and **Outposts** outposts with enough stages ahead.
+
+The next goal is the first kind on offer from the place **next** on, going round the list once. **next** then stands behind it. A day that finds fewer than five kinds has fewer goals. Computer has seven kinds, and the ending has eight.
+
+**swapGoal** names a goal of today that is unfinished. The next kind takes its place with nothing done, and the kind that left can return in a later turn. Without another kind on offer a swap is refused. A swap costs nothing and can be repeated.
+
+### Counting
+
+Every goal counts from the moment it is dealt. Work of the automation counts like work by hand, and an Overclock that begins on the player's return like one that they start. Free levels of parts and upgrades do not count, because skills would otherwise finish a goal with one purchase. The step that a universe or a stage brings counts as any other step.
+
+Within one machine second the engine first does everything that is due in that second as before. Then it pays finished goals in the order in which they stand:
+
+1. The goal pays its Cycles, and **done** grows by one.
+2. If a prize belongs to this number, it joins the waiting ones with its amount.
+
+After that, if the second is the first of a day, the day turns:
+
+1. On the first second of a week every waiting prize is paid, and **done** becomes zero.
+2. The goals of the old day go, and five new ones are dealt.
+
+After a decision finished goals are paid the same way. So a goal finished in the last second of a day still counts for that day, and a goal finished in the last second of a week still brings its prize.
+
+Income grows with the pay of a goal only through purchases, so pay never finishes a goal by itself.
+
+### Prizes
+
+**openPrize** names a waiting prize by its number of goals and pays it. Prizes that are not opened lose nothing and gain nothing. The first second of the next week pays them.
+
+Insights of prizes are like those of steps: free to spend, and never counted as steps.
+
+### Effects and quotes
+
+- **goalFinished** names the kind, its number in the week and the Cycles.
+- **prize** names its number of goals and the Cycles or Insights, both when opened and when the week paid it.
+- Dealing, swapping and starting have no effect of their own. The state shows them.
+- The output for the present machine says what a goal would pay now and what each prize would be worth now.
+
+### Entering rule 11
+
+A state of version 10 enters at zero time with no goals, nothing done, no prizes and no shift. Nothing else changes. The app then sends startDaily. Earlier states take their former steps first. Insights that earlier moves paid for passed steps are not paid again.
+
+### How Daily is measured
+
+- **Goals are easy.** On every day after the first two the light player of the study, with four visits of one minute, does at least as much as each kind asks for.
+- **Prizes speed the game up a little.** A regular player who finishes every goal and opens every prize reaches the ending up to three days sooner than without, and no step later.
+- **Stars come sooner,** never later. With every goal finished thirty stars take about 123 days instead of 176. They are less even than without Daily, because the Insights of a week arrive at once: most take three to five days, and the longest of the thirty took 9.7.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.

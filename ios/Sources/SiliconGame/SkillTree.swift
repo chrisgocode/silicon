@@ -80,8 +80,10 @@ public struct SkillTree: Sendable, Equatable {
     public var splits = false
     /// Whether the rules have places that need more than one other, so that the whole tree stands on one board.
     public var whole = false
-    /// The page beside the tree. Empty until the first perk opens.
+    /// The page beside the tree. Empty under rules without perks.
     public var perks: [PerkCard] = []
+    /// The stage that opens the first perk, while it is still to come.
+    public var perksWait: String? = nil
     /// How many skills are learned. A crown counts once, and a perk not at all.
     // @spec CLI-PERK-010
     public var learned: Int { branches.reduce(0) { $0 + $1.learned } }
@@ -242,7 +244,7 @@ struct Skills {
         }
         return SkillTree(insights: s.spendable, next: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) at \(Words.goal($0.operations)) Operations pays \(Words.insights($0.insights))" }, branches: branches,
             open: branches.first { $0.id == view.branch }?.id ?? branches.first?.id ?? "", message: view.message,
-            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0, splits: c.tree.contains(where: \.splits), whole: whole, perks: try perks())
+            nextBrief: next.map { "\($0.number > 1 ? $0.name : Words.name($0.stage)) · \(Words.goal($0.operations))" } ?? "", nextInsights: next?.insights ?? 0, splits: c.tree.contains(where: \.splits), whole: whole, perks: try perks(), perksWait: waiting)
     }
     /// The interval in force for orders or for Overclock, which is the shortest of the learned ones.
     func interval(_ raises: String) -> Int? {
@@ -329,18 +331,23 @@ extension ReturnSummary {
         }
         if let c = c.networks, let grown = Words.outposts(was, now, c) { outposts = grown.stages; complete = grown.complete }
         universes = Words.universes(was, now)
-        var bought: [String: String] = [:], starts = 0, jobs = Paid(), gifts = Gifts(), thought: String?
-        guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil else { return }
+        var bought: [String: String] = [:], starts = 0, jobs = Paid(), gifts = Gifts(), dailies = Dailies(), thought: String?
+        guard was.stateVersion > 3, !was.skills.isEmpty || !was.tasks.running.isEmpty || was.networks?.challenge != nil || was.daily?.shift != nil else { return }
         let run = try rules.run(was, [Entry(eventId: "away", deltaSeconds: seconds, activity: "away", action: .wait)]) { e in
             if e.sourceId.hasPrefix("auto.orders."), e.kind == "purchase" { bought[e.targetId] = Digits.plus(bought[e.targetId] ?? "0", e.bought ?? String(e.levels ?? 1)) }
             if e.sourceId.hasPrefix("auto.overclock."), e.kind == "boostStarted" { starts += 1 }
             if e.kind == "taskFinished" { jobs.add(e, rules) }
             if e.kind == "gift" { gifts.add(e, among: [], rules) }
+            dailies.add(e)
             if e.kind == "challengeFinished" { thought = e.targetId }
         }
         guard case .complete(let end) = run, end == now else { return } // Another device played on, so this is not what happened.
         // @spec CLI-TIME-024, CLI-TIME-025
         self.jobs = jobs.count == 0 ? nil : jobs.text
+        // @spec CLI-DAILY-015
+        goals = dailies.done; prizes = dailies.week
+        // The Insights of the prizes stand with the prizes.
+        if dailies.insights > 0 { let paid = now.insights - was.insights - dailies.insights; steps = paid <= 0 && now.steps == was.steps ? nil : now.steps > was.steps ? Words.reached(c.ladder[now.steps - 1], paid) : Words.insights(paid) }
         self.gifts = gifts.count == 0 ? nil : gifts.text // @spec CLI-NEW-003
         challenge = thought.map { "\(rules.catalog.name($0)) is done. You can choose a Breakthrough." }
         self.designs = c.goods.designs.filter { bought[$0.item] != nil }.map(\.item)
@@ -401,8 +408,11 @@ extension Words {
         let closer = near.isEmpty ? [] : ["\(list(near.map(name))) \(near.count == 1 ? "needs" : "need") fewer Operations now."]
         let paid = b.ladder.prefix(was.steps).reduce(0) { $0 + $1.insights } - was.insights
         let arrived = s.companions.filter { one in !was.companions.contains { $0.item == one.item } }.compactMap { b.networks?.companion($0.item)?.name } // @spec CAT-MIG-037
-        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: perks(a, b, s) + (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + closer + several + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
+        return news(a.goods, was, b.goods, s, further: nil, new: new, stronger: stronger(a, was, b, s), more: daily(a, b, s) + perks(a, b, s) + (arrived.isEmpty ? [] : ["\(list(arrived)) arrived."]) + (factor.map { ["Your numbers are \(grouped(String($0))) times larger, because a later goal is higher now. Your progress stayed the same."] } ?? []) + (paid > 0 ? ["You received \(insights(paid))."] : []) + closer + several + (learn.map { [$0] } ?? []), lost: learn != nil && s.plan == nil)
     }
+    /// Daily, if a new list brings it to a machine that can have it.
+    // @spec CLI-DAILY-001
+    private static func daily(_ a: Growth, _ b: Growth, _ s: MachineState) -> [String] { a.networks?.daily == nil && b.networks?.daily.flatMap { b.gate($0.from, s) }?.closed == false ? ["The Hub has Daily now, with five goals a day and prizes for the week."] : [] }
     /// Perks that a new list brings, if the machine can buy them.
     // @spec CLI-PERK-013
     private static func perks(_ a: Growth, _ b: Growth, _ s: MachineState) -> [String] {

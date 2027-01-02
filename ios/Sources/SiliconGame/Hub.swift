@@ -2,13 +2,15 @@ import Foundation
 
 // What the Hub shows, as plain data. The engine gives every number, and the catalog the names.
 
-public enum HubSystem: String, Sendable, CaseIterable { case jobs, challenge, breakthroughs, automation, companions, outposts, universes }
+public enum HubSystem: String, Sendable, CaseIterable { case jobs, challenge, breakthroughs, automation, companions, outposts, universes, daily }
 /// One tile. `share` is there while something runs. A closed tile says in `line` what opens it.
 public struct HubTile: Sendable, Equatable { public var system: HubSystem, name: String, line: String, share: Double? = nil, ready = false, closed = false, spoken: String
     /// Only for companions: who is here, and the next one to come.
     public var faces: [Item] = [], next: Item? = nil
     /// Only for outposts: the five places, and those with an outpost.
     public var places: [Item] = [], opened: [Item] = []
+    /// Only for Daily: the goals of today, and which of them are finished.
+    public var goals: [Bool] = []
 }
 /// The card above the tiles. `marks` has one entry for each stage of the rules and says whether it is reached.
 public struct HubGoal: Sendable, Equatable { public var name: String, threshold: Amount?, share: Double, brings: String, marks: [Bool], spoken: String }
@@ -81,7 +83,7 @@ public struct AutomationPage: Sendable, Equatable {
     public var idle: String? = nil
 }
 public struct Hub: Sendable, Equatable {
-    public var goal: HubGoal?, tiles: [HubTile] = [], jobs = JobsPage(), challenge = ChallengePage(), breakthroughs = BreakthroughsPage(), automation = AutomationPage(), companions = CompanionsPage(), outposts = OutpostsPage(), universes = UniversesPage()
+    public var goal: HubGoal?, tiles: [HubTile] = [], jobs = JobsPage(), challenge = ChallengePage(), breakthroughs = BreakthroughsPage(), automation = AutomationPage(), companions = CompanionsPage(), outposts = OutpostsPage(), universes = UniversesPage(), daily = DailyPage()
     /// The companion to meet, such as "Meet Frost", and the pair with a result to choose.
     var meet: String? = nil, join: String? = nil
     /// How many tiles wait for the player.

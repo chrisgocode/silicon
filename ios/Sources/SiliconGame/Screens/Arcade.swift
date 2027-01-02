@@ -95,14 +95,16 @@ struct Chip: ButtonStyle {
     var color = Color.gold
     /// Something behind it can be bought.
     var mark = false
+    /// Nothing behind it is open yet. It looks like a closed tile of the Hub.
+    var closed = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.pixel(20)).lineLimit(1).minimumScaleFactor(0.24).padding(.horizontal, 4)
             .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             .foregroundStyle(on ? Color.ink : Color.faint)
-            .background(on || configuration.isPressed ? Color.raised : Color.deck)
+            .background(on || configuration.isPressed ? Color.raised : closed ? Color.closed : Color.deck)
             .overlay(alignment: .bottom) { if on { Rectangle().fill(color).frame(height: 4) } }
             .overlay(alignment: .bottomTrailing) { if mark { Color.sea.frame(width: 6, height: 6).padding(.trailing, 6).padding(.bottom, 9) } }
-            .border(on ? Color.edge : Color.shade, width: 2)
+            .border(on ? Color.edge : closed ? Color.dim : Color.shade, width: 2)
             .animation(nil, value: configuration.isPressed)
     }
 }

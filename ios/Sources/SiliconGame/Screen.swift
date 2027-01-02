@@ -29,6 +29,8 @@ public enum Tap: Sendable, Equatable {
     case universe([Item], number: Int), heart(Item, star: Int)
     /// From rule 10 on: an order at once.
     case order
+    /// From rule 11 on: another goal instead of this one, and the prize that so many goals brought.
+    case swapGoal(Item), openPrize(Int)
 }
 public enum TapOutcome: Sendable, Equatable { case saved, priceChanged(to: String), refused(String), notSaved }
 public enum SaveStatus: String, Sendable { case onDevice = "Saved on this device", synced = "Synced", review = "Comparing two saves", recovering = "Cloud recovery in progress" }
@@ -66,6 +68,8 @@ public struct ReturnSummary: Sendable, Equatable {
     public var universes: String? = nil
     /// From rule 10 on: the gifts of skills.
     public var gifts: String? = nil
+    /// From rule 11 on: the goals that were finished, and what a new week paid.
+    public var goals: String? = nil, prizes: String? = nil
 }
 public struct Amount: Sendable, Equatable { public var short: String, exact: String }
 /// What one tap on an upgrade changes.

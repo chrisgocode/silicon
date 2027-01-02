@@ -77,7 +77,7 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-001**: When two solo branches share a base, generation and catalog, the player object shall test whether every decision from both remains lawful in one history ordered by validated time.
 - [x] **MCH-MERGE-002**: When a combined history preserves every decision's preconditions, cost, target, granted level, unlock cause and dependent choices, the player object shall commit it without asking the player.
 - [x] **MCH-MERGE-003**: When only a milestone's tick, the number of power supplies granted with it or a later end of an Overclock that the other branch's purchase made longer differs in a combined history and its source matches, the player object shall treat the branches as compatible.
-- [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002 or one of its exceptions (MCH-MERGE-019 to MCH-MERGE-041), then the player object shall retain both complete histories and create a conflict.
+- [x] **MCH-MERGE-004**: If two solo branches cannot be combined under MCH-MERGE-002 or one of its exceptions (MCH-MERGE-019 to MCH-MERGE-044), then the player object shall retain both complete histories and create a conflict.
 - [x] **MCH-MERGE-005**: If branches differ in generation or catalog, or their elapsed time is disputed, then the player object shall not combine them automatically.
 - [x] **MCH-MERGE-006**: The player object shall never add two solo branches' balances together.
 - [x] **MCH-MERGE-007**: When confirmed and pending decisions fall on the same validated tick in a combined history, the player object shall apply the confirmed decisions first and keep each stream's order.
@@ -116,6 +116,8 @@ Requirements for the [machine design](machine-design.md). â€œThe player objectâ€
 - [x] **MCH-MERGE-040**: When comparing two histories, the player object shall not count as a difference a gift, the lessons of a second companion, an Overclock that started on the return of the player, or the Insights that universes and stars paid, as long as every other decision of the player stays lawful.
 - [x] **MCH-MERGE-041**: When a branch holds an order placed by hand, the player object shall place it again at its tick in the combined history, shall not count as a difference what it buys there, and shall leave it out if it is not lawful there.
 - [x] **MCH-MERGE-042**: If both branches learned the same skill or a level of the same skill with levels, then the player object shall not combine them automatically, as for any purchase that both made.
+- [x] **MCH-MERGE-043**: When comparing two histories, the player object shall not count as a difference which goals were finished, when they were, what they paid, which prizes they brought or what these paid, as long as every other decision of the player stays lawful.
+- [x] **MCH-MERGE-044**: If a start of Daily, a swap of a goal or the opening of a prize is not lawful in the combined history, then the player object shall leave it out and combine the branches if every other decision stays lawful.
 
 ## Choosing a version
 

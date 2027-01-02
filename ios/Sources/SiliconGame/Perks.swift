@@ -25,12 +25,11 @@ extension SkillTree {
     public var payable: Int { perks.filter { $0.standing == .open }.count }
 }
 extension Skills {
-    /// Every perk in the order of the catalog, or none before the first one opens.
+    /// Every perk in the order of the catalog, also while all of them are still to come.
     // @spec CLI-PERK-001, CLI-PERK-003
-    func perks() throws -> [PerkCard] {
-        guard c.perks.contains(where: { !closed($0) }) else { return [] }
-        return try c.perks.map(perk)
-    }
+    func perks() throws -> [PerkCard] { try c.perks.map(perk) }
+    // @spec CLI-PERK-001
+    var waiting: String? { c.perks.contains { !closed($0) } ? nil : c.perks.first?.from.map(opener) }
     /// A step by the name of its stage, and with its number unless it is the first.
     private func opener(_ step: String) -> String { step.hasSuffix(".1") ? Words.name(String(step.dropLast(2))) : c.gate(step, s)?.name ?? "" }
     private func closed(_ perk: Skill) -> Bool { perk.from.flatMap { c.gate($0, s) }?.closed == true }

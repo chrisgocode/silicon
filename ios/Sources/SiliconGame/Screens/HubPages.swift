@@ -2,7 +2,7 @@
 import SwiftUI
 
 extension HubSystem {
-    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember; case .outposts: .pink; case .universes: .lime } }
+    var color: Color { switch self { case .jobs: .sea; case .challenge: .gold; case .breakthroughs: .violet; case .automation: .sky; case .companions: .ember; case .outposts: .pink; case .universes: .lime; case .daily: .sea } }
 }
 /// The page of tiles, or the page of one system.
 // @spec CLI-HUB-001, CLI-HUB-010, CLI-HUB-012
@@ -29,8 +29,14 @@ struct HubRoom: View {
                         // @spec CLI-UNI-022
                         if system == .jobs, let stamps = hub.jobs.stamps { StampCard(stamps: stamps).padding(.trailing, 8) }
                         if system == .universes, hub.universes.closed == nil { Text(hub.universes.title).font(.pixel(21)).foregroundStyle(Color.faint).lineLimit(1).padding(.trailing, 8).accessibilityIdentifier("universes.title") }
+                        // @spec CLI-DAILY-011
+                        if system == .daily, hub.daily.closed == nil {
+                            VStack(alignment: .trailing, spacing: 0) { Text("New goals in \(span(hub.daily.day))"); Text("New week in \(span(hub.daily.week))") }.font(.pixel(17)).foregroundStyle(Color.faint).multilineTextAlignment(.trailing).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.4).padding(.trailing, 8)
+                                .accessibilityElement(children: .ignore).accessibilityLabel("New goals in \(Words.span(hub.daily.day)). New week in \(Words.span(hub.daily.week)).").accessibilityIdentifier("daily.left")
+                        }
                     }.padding(.horizontal, 4)
-                    if system == .outposts {
+                    if system == .daily, hub.daily.closed == nil { DailyRoom(page: hub.daily) { await tap($0) } }
+                    else if system == .outposts {
                         OutpostsView(page: hub.outposts, shown: game.screen.posted, saw: game.posted, asking: $asking) { await tap($0) }
                     } else if system == .universes {
                         UniversesView(page: hub.universes, lighted: game.screen.lighted, saw: game.lighted) { await tap($0) }
@@ -51,6 +57,7 @@ struct HubRoom: View {
         case .breakthroughs: BreakthroughsView(page: hub.breakthroughs) { await tap($0) }
         case .automation: AutomationView(page: hub.automation, openSkill: openSkill) { await tap($0) }
         case .companions: CompanionsView(page: hub.companions, low: low, last: game.lastCompanion, met: game.met) { await tap($0) }
+        case .daily: Closed(text: hub.daily.closed ?? "")
         case .outposts, .universes: EmptyView()
         }
     }
@@ -75,13 +82,15 @@ struct HubRoom: View {
             ScrollView {
                 VStack(spacing: 8) {
                     if let goal = hub.goal { card(goal) }
-                    if size.isAccessibilitySize { ForEach(hub.tiles, id: \.system) { tile($0) }; places } else {
-                        let six = hub.tiles.filter { $0.system != .universes }, short = area.size.height < 700 && six.count < hub.tiles.count || area.size.height < 620
+                    if size.isAccessibilitySize { ForEach(hub.tiles.filter { $0.system != .daily }, id: \.system) { tile($0) }; places; if let daily = hub.tiles.first(where: { $0.system == .daily }) { tile(daily) } } else {
+                        let six = hub.tiles.filter { ![.universes, .daily].contains($0.system) }, short = area.size.height < 700 && six.count < hub.tiles.count || area.size.height < 620
                         ForEach(Array(stride(from: 0, to: six.count, by: 2)), id: \.self) { i in
                             HStack(spacing: 8) { ForEach(six[i..<min(i + 2, six.count)], id: \.system) { tile($0, low: short) } }
                         }
                         let last = hub.tiles.first { $0.system == .universes }
-                        HStack(spacing: 8) { if let last { wide(last) }; places }
+                        HStack(spacing: 8) { if let last { wide(last, short: short) }; places(short: short) }
+                        // @spec CLI-DAILY-002, CLI-DAILY-003
+                        if let daily = hub.tiles.first(where: { $0.system == .daily }) { wide(daily, short: short) }
                     }
                 }.padding(8).frame(maxWidth: 580).frame(maxWidth: .infinity, minHeight: area.size.height)
             }.scrollBounceBehavior(.basedOnSize)
@@ -107,23 +116,24 @@ struct HubRoom: View {
     }
     /// The last row is lower than the others, with the symbol beside two lines.
     // @spec CLI-HUB-002, CLI-HUB-008
-    private func wide(_ t: HubTile) -> some View {
+    private func wide(_ t: HubTile, short: Bool) -> some View {
         let hue = t.system.color
         return Button { system = t.system } label: {
-            low(Art.system(t.system), t.closed ? .dull : hue, t.name, t.line, closed: t.closed)
+            low(Art.system(t.system), t.closed ? .dull : hue, t.name, t.line, closed: t.closed, short: short, goals: t.closed ? [] : t.goals, room: t.ready)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
                 .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
                 .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, 4) } }.contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(t.spoken).accessibilityIdentifier("hub.tile." + t.system.rawValue)
     }
     // @spec CLI-RANK-001
-    private var places: some View {
+    private var places: some View { places(short: false) }
+    private func places(short: Bool) -> some View {
         Button { ranking = .all } label: {
-            low("trophy", .gold, "Ranking", game.ranking.line, closed: false).background(Color.raised).border(Color.edge, width: 2)
+            low("trophy", .gold, "Ranking", game.ranking.line, closed: false, short: short).background(Color.raised).border(Color.edge, width: 2)
                 .overlay(alignment: .top) { Color.gold.frame(height: 4) }.contentShape(Rectangle())
         }.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel("Ranking. " + game.ranking.spoken).accessibilityIdentifier("hub.ranking")
     }
-    private func low(_ art: String, _ hue: Color, _ name: String, _ line: String, closed: Bool) -> some View {
+    private func low(_ art: String, _ hue: Color, _ name: String, _ line: String, closed: Bool, short: Bool, goals: [Bool] = [], room: Bool = false) -> some View {
         HStack(spacing: 8) {
             Sprite(art, 26, tint: hue)
             VStack(alignment: .leading, spacing: 0) {
@@ -131,14 +141,15 @@ struct HubRoom: View {
                 HStack(spacing: 4) { if closed { Sprite("lock", 16, tint: .faint) }; Text(line).font(.pixel(19)).foregroundStyle(Color.faint) }
             }.lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5)
             Spacer(minLength: 0)
-        }.padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 64)
+            HStack(spacing: 5) { ForEach(goals.indices, id: \.self) { i in (goals[i] ? hue : Color.closed).frame(width: 22, height: 22).border(goals[i] ? hue : .edge, width: 2) } }.padding(.trailing, room ? 52 : 4)
+        }.padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: short ? 56 : 64)
     }
     // @spec CLI-HUB-003, CLI-HUB-005, CLI-HUB-006, CLI-HUB-008, CLI-HUB-009
     /// Where the height is short, the symbol stands beside the name.
     private func tile(_ t: HubTile, low: Bool = false) -> some View {
         let hue = t.system.color, title = low ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 6))
         return Button { system = t.system } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: low ? 4 : 6) {
                 title {
                     if t.faces.isEmpty, t.places.isEmpty { Sprite(Art.system(t.system), low ? 26 : 34, tint: t.closed ? Color.dull : hue) }
                     Text(t.name).font(.pixel(low ? 21 : 24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(t.closed ? Color.faint : .ink)
@@ -167,7 +178,7 @@ struct HubRoom: View {
                 }
                 // Its place stays, so a tile looks the same with a job and without.
                 if t.system != .companions, t.system != .universes, t.places.isEmpty { Meter(share: t.share ?? 0, color: hue).frame(maxWidth: 150).opacity(t.share == nil ? 0 : 1) }
-            }.padding(low ? 8 : 10).frame(maxWidth: .infinity, minHeight: low ? 92 : 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
+            }.padding(low ? 6 : 10).frame(maxWidth: .infinity, minHeight: low ? 82 : 118, maxHeight: size.isAccessibilitySize ? nil : .infinity)
                 .background(t.closed ? Color.closed : .raised).border(t.closed ? Color.dim : .edge, width: 2)
                 .overlay(alignment: .top) { if !t.closed { hue.frame(height: 4) } }
                 .overlay(alignment: .topTrailing) { if t.ready { Text("READY").tag().padding(.top, low ? 4 : 9).padding(.trailing, low ? 0 : 6) } }

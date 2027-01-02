@@ -190,14 +190,15 @@ extension Game {
     /// A machine on the rules with jobs. `hub.jobs` has two job slots and no job, `hub.closed` stands one step after Data Center, `hub.choice` can choose its first Breakthrough, `hub.stage` reaches Compute Grid at once, and `hub.skills` has every branch open and nothing learned.
     /// `hub.tree.mid` stands in Planetary Network with the first new skills, and `hub.tree.late` at the ending with two crowns.
     /// `hub.perks` has just reached Neural Network, where perks open, and `hub.perks.late` stands at the ending with every perk, two of them at their last level.
+    /// `hub.daily` is in the middle of a week of Daily with a prize to open, and `hub.daily.late` near the end of one after the last step.
     /// `hub.at.<stage>` has just reached the stage and met everybody, `hub.mates` stands in General Intelligence with somebody to meet.
     /// `hub.outposts` stands in Lunar Grid with an outpost in Orbit and the Moon still to open, and `hub.leaders` in Dyson Swarm with two outposts and a free change. `hub.at.<stage>` has an outpost in every place that is open by then.
     /// `hub.universes` can start its first universe, `hub.worlds` has six complete lines and two universes under way, `hub.star` has to choose a law for its first full star, and `hub.ending` reaches the last step at once. From Galactic Intelligence on `hub.at.<stage>` has two complete lines and one universe under way.
     private func seedHub(_ c: NetworksCatalog, _ name: String) async throws {
         guard let book = rules else { return }
-        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.plan": "processor", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity", "hub.tree.mid": "planetaryNetwork", "hub.tree.late": "digitalSingularity", "hub.perks": "neuralNetwork", "hub.perks.late": "digitalSingularity"][name] ?? "edgeNetwork"
+        let g = Growth(c), stage = name.hasPrefix("hub.at.") ? String(name.dropFirst(7)) : ["hub.daily": "computeGrid", "hub.daily.late": "digitalSingularity", "hub.plan": "processor", "hub.closed": "dataCenter", "hub.choice": "quantumComputer", "hub.mates": "generalIntelligence", "hub.outposts": "lunarGrid", "hub.leaders": "dysonSwarm", "hub.universes": "galacticIntelligence", "hub.worlds": "universeEngine", "hub.star": "digitalSingularity", "hub.ending": "digitalSingularity", "hub.tree.mid": "planetaryNetwork", "hub.tree.late": "digitalSingularity", "hub.perks": "neuralNetwork", "hub.perks.late": "digitalSingularity"][name] ?? "edgeNetwork"
         let rungs = g.ladder, i = c.stages.firstIndex { $0.feature == stage }!, passed = c.stages[...i], next = c.stages[min(i + 1, c.stages.count - 1)], late = i > c.stages.firstIndex { $0.feature == "neuralNetwork" }!
-        let count = name == "hub.tree.late" || name == "hub.perks.late" ? rungs.count : name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
+        let count = ["hub.tree.late", "hub.perks.late", "hub.daily.late"].contains(name) ? rungs.count : name == "hub.ending" ? rungs.count - 1 : name == "hub.stage" ? rungs.lastIndex { $0.stage == stage }! + 1 : rungs.firstIndex { $0.stage == stage && $0.number == (late ? 2 : 1) }! + 1
         // About half of what the picture of the stage has places for.
         let zeros = ["processor": 3, "dataCenter": 20, "edgeNetwork": 22, "computeGrid": 24, "quantumComputer": 27, "neuralNetwork": 32, "artificialIntelligence": 36, "generalIntelligence": 40, "superintelligence": 43, "autonomousFactory": 46, "planetaryNetwork": 50, "planetaryComputer": 53, "orbitalComputer": 57, "lunarGrid": 62, "dysonSwarm": 67, "matrioshkaBrain": 72, "interstellarNetwork": 78, "galacticIntelligence": 84, "blackHoleComputer": 92, "realitySimulator": 97, "universeEngine": 102, "digitalSingularity": 112][stage] ?? 12
         let parts = "3" + String(repeating: "0", count: zeros)
@@ -227,6 +228,7 @@ extension Game {
                 n.outposts = zip(here, zip(["echo", "dynamo", "atlas", "frost", "hunch"], [9, 4, 7, 2, 0])).map { p, who in .init(item: p.item, companion: who.0, climbed: name == "hub.leaders" && who.0 == "echo" ? 19 : who.1, worked: 0, cost: p.cost, bonus: p.bonus) }
             }
             if c.ruleVersion > 9 { n.paidInsights = .init(steps: rungs.prefix(count).reduce(0) { $0 + $1.insights }, universes: 0) }
+            if c.daily != nil { n.daily = .init() }
             s.networks = n
             if c.universes != nil { try! Self.seedUniverses(&s, c, name, book) }
             if name == "hub.ending" { s.operations = Digits.subtract(rungs.last!.operations, "1") }
@@ -239,6 +241,7 @@ extension Game {
                 s.skills = g.skills.filter { some.contains($0.item) }.map { k in .init(item: k.item, cost: k.cost, bonuses: k.effects.map(\.bonus), level: k.levelBps == nil ? nil : k.item == "deepThought" ? 3 : 1) }
                 s.insights = max(s.insights, s.skills.reduce(0) { $0 + $1.cost } + s.outposts.reduce(0) { $0 + $1.cost } + (end ? 1600 : 130))
             }
+            if name.hasPrefix("hub.daily"), c.daily != nil { try! Self.seedDaily(&s, late: name == "hub.daily.late", book) }
             if name.hasPrefix("hub.perks") { s.research = [.init(feature: "parallelism", level: 9, bonusBps: 4500)] }
             if name == "hub.perks.late", let perks = c.perks?.kinds {
                 let levels = ["perkOperations": 14, "perkCycles": 13, "perkParts": 10, "perkOverclock": 6, "perkAway": 9, "perkResearch": 7, "perkJobs": 15, "perkCompanions": 5, "perkOutposts": 3]
@@ -249,6 +252,17 @@ extension Game {
         }
     }
 
+    /// Two goals of today are finished, and the last prize that they brought waits. New ones come in nineteen hours.
+    private nonisolated static func seedDaily(_ s: inout MachineState, late: Bool, _ book: Rules) throws {
+        let rates = try book.present(s).output.rates, made = { (rate: String, seconds: Int) in Digits.times(rate, seconds) }
+        var d = MachineState.Networks.Daily(); d.shift = (late ? 5 : 2) * 86_400 + 18_000
+        func goal(_ item: String, _ need: Int, _ done: Int) -> MachineState.Networks.Daily.Goal { .init(item: item, need: "\(need)000", done: done == 0 ? "0" : "\(done)000") }
+        let spend = MachineState.Networks.Daily.Goal(item: "spend", need: made(rates.cyclesMilli, 14_400), done: made(rates.cyclesMilli, 6300)), operations = MachineState.Networks.Daily.Goal(item: "operations", need: made(rates.operationsMilli, 14_400), done: made(rates.operationsMilli, 3600))
+        d.goals = late ? [goal("climbs", 10, 7), goal("overclocks", 5, 5), goal("tasks", 10, 10), goal("projects", 50, 38), operations] : [goal("parts", 100, 62), goal("overclocks", 5, 5), goal("projects", 10, 10), goal("steps", 1, 0), spend]
+        d.done = late ? 27 : 11; d.next = late ? 0 : 5
+        d.prizes = late ? [.init(at: 20, insights: 100), .init(at: 25, insights: 200)] : [.init(at: 10, cycles: made(rates.cyclesMilli, 10_800))]
+        s.networks!.daily = d
+    }
     /// The amounts follow from what this machine makes in a second, so that a page shows ages that come within the hour.
     private nonisolated static func seedUniverses(_ s: inout MachineState, _ c: NetworksCatalog, _ name: String, _ book: Rules) throws {
         var u = MachineState.Networks.Universes(); defer { s.networks!.universes = u }

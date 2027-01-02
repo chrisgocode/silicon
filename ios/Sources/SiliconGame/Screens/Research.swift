@@ -207,13 +207,17 @@ struct Board: View {
              (fork.map { chosen in [Answer(chosen.swap == nil ? "Learn" : "Swap", "fork.confirm") { learn(chosen) }] } ?? []) + [Answer("Cancel", "cancel", .other)])
     }
     /// The keys to the tree and to the perks beside it.
-    // @spec CLI-PERK-001, CLI-PERK-002
+    // @spec CLI-PERK-001, CLI-PERK-002, CLI-PERK-014
     private var pages: some View {
         HStack(spacing: 2) {
             Button("Tree") { game.show(perks: false) }.buttonStyle(Chip(on: !game.perksShown, color: .violet)).accessibilityAddTraits(game.perksShown ? [] : .isSelected).accessibilityIdentifier("page.tree")
             Button { fork = nil; game.show(perks: true) } label: {
-                HStack(spacing: 6) { Text("Perks"); if !game.perksShown, tree.payable > 0 { Text("\(tree.payable)").foregroundStyle(Color.shade).padding(.horizontal, 5).background(Color.sea) } }
-            }.buttonStyle(Chip(on: game.perksShown, color: .violet)).accessibilityLabel("Perks").accessibilityValue(tree.payable == 0 ? "" : "\(tree.payable) can be paid").accessibilityAddTraits(game.perksShown ? .isSelected : []).accessibilityIdentifier("page.perks")
+                let closed = tree.perksWait != nil
+                VStack(spacing: -2) {
+                    HStack(spacing: 6) { Text("Perks").font(.pixel(closed ? 18 : 20)); if !game.perksShown, tree.payable > 0 { Text("\(tree.payable)").foregroundStyle(Color.shade).padding(.horizontal, 5).background(Color.sea) } }
+                    if let stage = tree.perksWait { HStack(spacing: 4) { Sprite("lock", 10, tint: .faint); Text(stage).font(.pixel(15)) } }
+                }.foregroundStyle(game.perksShown ? Color.ink : .faint)
+            }.buttonStyle(Chip(on: game.perksShown, color: .violet, closed: tree.perksWait != nil)).accessibilityLabel(tree.perksWait.map { "Perks, closed. Opens with \($0)." } ?? "Perks").accessibilityValue(tree.payable == 0 ? "" : "\(tree.payable) can be paid").accessibilityAddTraits(game.perksShown ? .isSelected : []).accessibilityIdentifier("page.perks")
         }.padding(.horizontal, 8).padding(.top, 4)
     }
     /// The next step that pays.

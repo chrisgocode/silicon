@@ -125,7 +125,7 @@ A purchase works out its own row and not the screen, and writes the machine down
 
 [Pictures](../../ideas/networks-pages.html) of the pages, [of the tiles](../../ideas/hub.html) and of [Machine, Jobs and Skills on the smallest phone](../../ideas/networks-small.html), 375 by 667 points. Where they differ in Jobs, the last one counts.
 
-**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage of rules with universes it shows the star that runs, and without them it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, Companions, Outposts. Universes and Ranking share the row below them, lower than the others. Ranking is a key to a page of its own and not one of the systems of the machine, so it is never closed, never READY and never counted on the tab. While there is no tile for Universes, it takes the whole row. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line:
+**The page of tiles.** The top card names the next stage and what it brings: the system, section or branch that it opens, or its production factor if it opens nothing. A step before it takes its place only if it opens a branch. The card has one mark for each stage and leads to all stages. After the last stage of rules with universes it shows the star that runs, and without them it says that every stage is reached. Below it stand the tiles, two in a row, in this order: Jobs, Challenge, Breakthroughs, Automation, Companions, Outposts. Universes and Ranking share the row below them, lower than the others. Ranking is a key to a page of its own and not one of the systems of the machine, so it is never closed, never READY and never counted on the tab. While there is no tile for Universes, it takes the whole row. They fill the page without scrolling on every phone at default text size. Where the height is short, a tile puts its symbol beside its name. With large text they become one column. A tile has a symbol, a name and one line: Daily has the last row for itself.
 
 | Tile | Closed | Open | Something to do |
 |---|---|---|---|
@@ -136,8 +136,9 @@ A purchase works out its own row and not the screen, and writes the machine down
 | Companions | Artificial Intelligence | The faces of those who are here in rows of five and four, the outline of the next one, and in how many steps it comes | Meet Frost, or the two of a pair that can be chosen |
 | Outposts | Orbital Computer | The five places, those with an outpost in color, and which one reaches its next stage first and when | Open the Moon |
 | Universes | Galactic Intelligence | The next age that is reached first, and when | Start one, or Choose one after a full star |
+| Daily | Computer | Five squares and how many goals are finished today | Open a prize |
 
-A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, Companions says so under rules before version 7, Outposts under rules before version 8, and Universes under rules before version 9. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
+A closed tile opens its page as well, which says what it will do in one sentence and what opens it. Under rules before version 5 the first three say After next sync, Companions says so under rules before version 7, Outposts under rules before version 8, Universes under rules before version 9, and Daily under rules before version 11. A tile that waits carries a mark in words, READY. The number on the tab counts these tiles. The line and the mark have fixed places, so a tile never changes its size.
 
 **Jobs.** The top holds one tile for every slot, like the slots of Lab: name, time left and pay, or Free. Below stand the three offers, short, medium and long. Each shows its name, its time, what it pays and, the first time, its Insight. A pay in time says “2 hr of lab time”, because “−2 hr” reads as a loss. One tap on Start begins it. After that the keys take no touch for half a second and none that began before the new offers stood there, so a double tap cannot fill the second slot for eight hours. The key says Busy without a free slot. The time comes from the engine's quote: the length of the job, or less once a skill makes jobs faster. The job never exceeds it while the machine runs. The time left is worked out without Overclock. A press whose kind is no longer on offer, or whose pay fell, asks for a fresh tap. A pay that rose since the finger went down does not. The nine kinds stand at the end as a row of symbols, with a check on each that was done. A job that finishes while the app is open is named once with its pay, in the place of other short messages.
 
@@ -663,7 +664,7 @@ The header reads “34 skills”, without a total. Six skills are closed by choi
 
 For rules with [perks](../economy/economy-design.md#perks). The [drawing](../../ideas/perks.html) can be tapped. Where it differs from this text, the text counts.
 
-**Two keys at the top of Skills, Tree and Perks.** They arrive with the step that opens the first perk. Before it Skills looks as it always did. While the tree is shown, the key Perks has a number: how many perks can be paid now. The app remembers the page for each save until it is closed. The mark on the tab Skills stands for both pages.
+**Two keys at the top of Skills, Tree and Perks.** Before the step that opens the first perk the key Perks is gray and carries the name of that stage, such as “Neural Network”. It can be tapped, as a closed tile of the Hub can: the page then shows all perks faint, each with the stage that opens it. While the tree is shown, the key Perks has a number: how many perks can be paid now. The app remembers the page for each save until it is closed. The mark on the tab Skills stands for both pages.
 
 **All perks are on one page,** two in a row, in the cards of Build. Every card keeps one height in every state, so nothing jumps.
 
@@ -680,6 +681,34 @@ For rules with [perks](../economy/economy-design.md#perks). The [drawing](../../
 - **The level stands at the right of the name,** with the last one if there is one: “Lv 5/15”.
 - On an iPhone of 375 × 667 points the cards are flatter, so that all ten fit there too. At accessibility sizes they stand in one column and the page scrolls.
 - A perk that the app has no picture for shows the plain one of Insights and its effect in words. So a later list can add one without a new app.
+
+### Daily
+
+For rules with [Daily](../economy/economy-design.md#daily). The [drawing](../../ideas/daily-goals.html) can be tapped. Where it differs from this text, the text counts.
+
+**A row of its own at the bottom of the Hub,** below Universes and Ranking. It holds the name, five squares for today's goals and “2 of 5 today”. READY stands on it only while a prize waits. Unfinished goals make no mark anywhere, because they are an offer and not a duty. Before Computer it is gray with the name of that stage.
+
+**The app starts Daily by itself** as soon as the save can. It asks nothing and shows nothing of it. The seconds to Monday come from the calendar of the device at that moment, and the engine keeps them for good.
+
+**The page has two halves and no scrolling.**
+
+- **Above, today's goals.** Each is one row: picture, a short sentence such as “Buy 100 parts”, “62 / 100”, what it pays now, a bar along its lower edge, and a small key with two arrows that swaps it. A finished goal has a check mark where the key was and the color of finished things. The head of the page says when new goals come and when a new week begins.
+- **Below, the week.** Six rows of five squares, filled from the top left. At the end of each row stands the prize that its last square brings, and the first square holds the first prize. A prize that waits shines and is a key. A taken one has a check mark. Goals beyond the thirtieth still pay and fill no square.
+
+| Kind | Sentence |
+|---|---|
+| Parts | Buy 100 parts |
+| Overclock | Overclock 5 times |
+| Projects | Finish 10 projects |
+| Steps | Reach a new step |
+| Spend | Spend 4.1 Qa Cycles |
+| Jobs | Finish 10 jobs |
+| Upgrades | Buy 50 upgrades |
+| Operations | Make 8.2 Qa Operations |
+| Companions | Gain 2 companion levels |
+| Outposts | Climb 10 outpost stages |
+
+**A goal finished elsewhere** is one line on Machine: “Goal done · +3.1 Qa Cycles”. A new week that begins while the app is open says what its prizes paid in the same place. The return summary has one line for the goals of the absence and one for prizes that a new week paid.
 
 ### What the new skills add elsewhere
 
