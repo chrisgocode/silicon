@@ -13,7 +13,7 @@ info:
     rule version. Rule 1 uses repeatOn and repeatOff. Rules 2 and later use planOn, planOff
     and purchases with levels, and rules 3 and later buy designs with the same action. Rule 4 adds learn, rebuild and setOrders.
     Rule 5 adds startTask, setAutoTasks and chooseBreakthrough, and counts parts in Amounts. A task is what the app calls a
-    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256. Rule 9 adds chooseUniverse and chooseHeart, and amounts of up to 4,096 digits. Rule 10 adds placeOrder and skills with levels. Rule 11 adds startDaily, swapGoal and openPrize. Rule 12 adds collectPass. This draft describes rule 12 for review, and no server supports it yet.
+    job. The name job already belongs to a running research project. Rule 7 adds nextTask, choosePair and the companion that a task trains. Rule 8 adds openOutpost and leadOutpost, and amounts of up to 1,024 digits. Under earlier rules an amount has at most 256. Rule 9 adds chooseUniverse and chooseHeart, and amounts of up to 4,096 digits. Rule 10 adds placeOrder and skills with levels. Rule 11 adds startDaily, swapGoal and openPrize. Rule 12 adds collectPass.
     A 422 replay rejection identifies the failed event. Poll the matching upload or job after 202. Only the Apple
     callback authenticates via signed body. Example hosts are reserved.
 servers:

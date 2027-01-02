@@ -1,6 +1,6 @@
 # Season pass, free half · Review
 
-**Status: built, waiting for your review.** The [idea](season-pass-phase-1-review.md) was approved on 2 January 2027. The paid half with RevenueCat follows with its own review.
+**Status: built and live on staging, waiting for your review.** TestFlight build 30000065 has it. The [idea](season-pass-phase-1-review.md) was approved on 2 January 2027. The paid half with RevenueCat follows with its own review.
 
 ![From left: the Hub with the new row, the list with three rewards to collect, a finished season with its medal, and the medals on Profile](images/season.png)
 
@@ -40,7 +40,7 @@ With every reward collected, a player with seven visits a day reaches the ending
 
 ## Your save
 
-Everything stays as it is. **The move to the new rules is one-way,** as with Daily. The new rules are not switched on yet.
+Everything stays as it is. **The move to the new rules is one-way,** as with Daily. You agreed to it on 2 January 2027. Should something feel wrong, a newer list corrects it.
 
 ## What was checked
 
@@ -52,10 +52,11 @@ Everything stays as it is. **The move to the new rules is one-way,** as with Dai
 | Server | 1,625 tests |
 | The app's logic | 696 tests, 70 of them the same again with older rules. One of them plays a season that the app has never seen |
 | The app with the real server code | Two phones on a bad connection climbed levels, collected and ended a season in three games. Both phones and the server agree |
-| The screens | All 122 tests in Xcode Cloud, build 30000062 |
+| The screens | All 122 tests in Xcode Cloud, build 30000064. The Season page also on a small iPhone, 375 by 667 points |
 | Requirements | 2,070 active, none without a test or other evidence |
+| Staging | Backed up, 43 of 43 objects. The new list is served as in the repository. A trial player moved over, a new one started and played, and both asked for their deletion |
 
-The checks found three mistakes, all corrected. The list opened one level too far down, so the first reward was half hidden. The coin on golden rows was a black dot. And the engine kept an old value for a moment after a lab project was removed, which no published list could show.
+The checks found four mistakes, all corrected. The list opened one level too far down, so the first reward was half hidden. The coin on golden rows was a black dot. At the largest text a small iPhone cut off the word Cycles. And the engine kept an old value for a moment after a lab project was removed, which no published list could show.
 
 ## Not checked yet
 
