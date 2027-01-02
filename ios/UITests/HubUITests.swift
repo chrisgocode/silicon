@@ -448,7 +448,7 @@ import XCTest
     }
     // @spec CLI-XP-001, CLI-XP-002, CLI-XP-005
     func testXPShowsWhilePlayingAndMovesNothing() {
-        let app = scenario("hub.daily"); app.show("portrait"); let ids = ["cycles", "rate", "portrait"], were = ids.map { app.element($0).frame }; picture("edge"); app.go("overclock"); picture("tag"); for (id, old) in zip(ids, were) { XCTAssertEqual(app.element(id).frame.minY, old.minY, accuracy: 1, id); XCTAssertEqual(app.element(id).frame.maxX, old.maxX, accuracy: 1, id) }
+        let app = scenario("hub.daily"); app.show("portrait"); let ids = ["cycles", "rate", "portrait"], were = ids.map { app.element($0).frame }; picture("edge"); app.go("overclock"); picture("tag"); for (id, old) in zip(ids, were) { XCTAssertEqual(app.element(id).frame.minY, old.minY, accuracy: 1, id); XCTAssertEqual(app.element(id).frame.minX, old.minX, accuracy: 1, id) }
     }
     // @spec CLI-PASS-014, CLI-HUB-012
     func testLargestTextScrolls() {

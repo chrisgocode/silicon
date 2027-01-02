@@ -310,9 +310,9 @@ private struct Console: View {
                     .overlay { if s.held != nil { Color.shade.opacity(0.7); HeldRow().allowsHitTesting(false) } }
                     .overlay(alignment: .bottomTrailing) { if earns { SeasonTag(total: s.xp, look: s.hub.season.look) } }
             }.accessibilityLabel("Player profile and settings").accessibilityIdentifier("portrait").accessibilityFocused($caller, equals: .profile)
-        }.padding(.horizontal, 8).padding(.vertical, 4).background(Color.deck)
-            // It lies in the margin of the counters, so nothing below it moves when the season opens.
-            .overlay(alignment: .bottom) { if earns { SeasonEdge(page: s.hub.season) } }
+        }.padding(.horizontal, 8).padding(.vertical, 4)
+            // The bar is part of the background, in the margin below the counters. So nothing moves when the season opens, and nothing takes it for a control.
+            .background { if earns { ZStack { SeasonEdge(share: 1).fill(Color.closed); SeasonEdge(share: s.hub.season.share).fill(s.hub.season.look.hue) } } }.background(Color.deck)
     }
     /// A season runs that fills with XP.
     var earns: Bool { s.hub.season.earns && s.hub.season.closed == nil }

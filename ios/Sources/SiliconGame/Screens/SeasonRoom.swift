@@ -26,12 +26,13 @@ struct SeasonKeys: View {
 /// The levels of the season in one list from top to bottom, below a head that stays.
 // @spec CLI-PASS-005, CLI-PASS-006, CLI-PASS-007, CLI-PASS-008, CLI-PASS-009, CLI-PASS-010, CLI-PASS-014, CLI-PASS-016, CLI-XP-006, CLI-XP-007, CLI-XP-008, CLI-XP-009
 struct SeasonRoom: View {
-    let page: SeasonPage, collect: () async -> Bool
+    let page: SeasonPage
+    /// The list of what earns XP is open. The Hub closes it with the page, so every visit begins without it.
+    @Binding var ways: Bool
+    let collect: () async -> Bool
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
     @State private var busy = false
     @State private var placed = false
-    /// The list of what earns XP. Every visit begins with it closed.
-    @State private var ways = false
     /// How often each row was collected, for its sparks.
     @State private var opened: [Int: Int] = [:]
     private var large: Bool { size.isAccessibilitySize }
@@ -77,7 +78,7 @@ struct SeasonRoom: View {
     /// Opens the list over the levels, so nothing moves.
     private var key: some View {
         Button { ways.toggle() } label: {
-            HStack(spacing: 8) { Text("Playing earns XP").font(.pixel(21)); Spacer(minLength: 0); Sprite("arrow", 16).rotationEffect(.degrees(ways ? -90 : 90)) }
+            HStack(spacing: 8) { Text("Playing earns XP").font(.pixel(21)); Spacer(minLength: 0); Sprite("arrow", 16).rotationEffect(.degrees(ways ? -90 : 90)).fixedSize().layoutPriority(1) }
                 .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(ways ? Color.ink : .faint).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44).background(ways ? Color.raised : .deck)
                 .overlay(alignment: .top) { Color.dim.frame(height: 2) }.overlay(alignment: .bottom) { hue.frame(height: 2) }.contentShape(Rectangle())
         }.accessibilityLabel("Playing earns XP").accessibilityValue(ways ? "Open" : "Closed").accessibilityHint(ways ? "Closes the list" : "Shows what earns XP").accessibilityIdentifier("season.ways")
@@ -158,11 +159,9 @@ struct SeasonRoom: View {
 }
 /// The thin bar at the lower edge of the counters: how far the present level of the season is.
 // @spec CLI-XP-001, CLI-XP-005
-struct SeasonEdge: View {
-    let page: SeasonPage
-    var body: some View {
-        GeometryReader { area in page.look.hue.frame(width: area.size.width * page.share) }.frame(height: 4).background(Color.closed).allowsHitTesting(false).accessibilityHidden(true)
-    }
+struct SeasonEdge: Shape {
+    let share: Double
+    func path(in rect: CGRect) -> Path { Path(CGRect(x: rect.minX, y: rect.maxY - 4, width: rect.width * share, height: 4)) }
 }
 /// The XP that just came, over the portrait for a moment. Gains close together add up in one tag.
 // @spec CLI-XP-002, CLI-XP-003, CLI-XP-005

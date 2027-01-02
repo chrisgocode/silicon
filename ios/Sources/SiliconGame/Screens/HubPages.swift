@@ -15,6 +15,8 @@ struct HubRoom: View {
     @State private var collected: String?
     /// The place whose leader is being chosen on the page Outposts.
     @State private var asking: Item?
+    /// The list of what earns XP on the page Season.
+    @State private var ways = false
     /// The page of the ranking that is open. Opening the Hub again shows the tiles.
     @State private var ranking: RankingPage?
     @SwiftUI.Environment(\.dynamicTypeSize) private var size
@@ -43,7 +45,7 @@ struct HubRoom: View {
                             Text(hub.season.days).font(.pixel(19)).foregroundStyle(Color.faint).lineLimit(1).minimumScaleFactor(0.5).padding(.trailing, 8).accessibilityHidden(true)
                         }
                     }.padding(.horizontal, 4)
-                    if system == .season, hub.season.closed == nil { SeasonRoom(page: hub.season) { await collect() } }
+                    if system == .season, hub.season.closed == nil { SeasonRoom(page: hub.season, ways: $ways) { await collect() } }
                     else if system == .daily, hub.daily.closed == nil { DailyRoom(page: hub.daily) { await tap($0) } }
                     else if system == .outposts {
                         OutpostsView(page: hub.outposts, shown: game.screen.posted, saw: game.posted, asking: $asking) { await tap($0) }
@@ -57,7 +59,7 @@ struct HubRoom: View {
             } else if ranking != nil { RankingRoom(game: game, page: $ranking) } else { tiles }
         }.feedback(problem, id: "offer.changed") { problem = nil }
         .feedback(collected, id: "season.collected") { collected = nil }
-        .onChange(of: system) { problem = nil; collected = nil; asking = nil; ranking = nil }
+        .onChange(of: system) { problem = nil; collected = nil; asking = nil; ranking = nil; ways = false }
         .task { await game.lookAtRanking(after: 300, quietly: true) } // @spec CLI-RANK-002
     }
     @ViewBuilder private func page(_ system: HubSystem, low: Bool) -> some View {
