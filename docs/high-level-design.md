@@ -322,6 +322,30 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 **Alternatives.** More skills in the tree would break its limit of 90. Perks for faster projects, a longer Overclock and free parts were tried and dropped. The first slowed the game down, because projects took the Cycles that parts need, and the other two brought nothing. A currency of their own would be one more thing to learn and would make Insights worth less. Perks with a reset, as in other games, contradict the promise that the game never starts over. Putting the crowns here would leave the directions of the tree without an end.
 
+### Daily
+
+*Proposed on 2 January 2027, see the [review](daily-phase-1-review.md).*
+
+**Daily gives five small goals a day and seven prizes a week.** It rewards what a player does anyway and gives a short visit a clear end. It has the eighth tile of the Hub, beside Universes, which is then no longer as wide as the page. It opens with Computer, so on the first day of play.
+
+**A goal asks for something from the usual game,** such as buying parts, using Overclock, finishing projects or jobs, or reaching a step. Work that the automation does counts too. The amount is fixed by the stage in which the day began, and is set so low that four visits of one minute are enough for all five.
+
+**Nothing is random.** The kinds of goals that the player's stage offers take turns. A goal can be swapped for the next kind in turn for free, as long as it is unfinished. A goal that the machine cannot fulfill at the moment is never offered.
+
+**A finished goal pays Cycles at once and fills one square of the week.** The prizes come with squares 1, 5, 10, 15, 20, 25 and 30. The first four are Cycles and the last three Insights. Five goals a day make 35 a week, so one day can be missed without losing any prize.
+
+**Nothing earned is ever lost.** A prize's amount is set when its square fills, so waiting never pays. The player opens it with a tap, and what is unopened at the end of the week is paid then by itself. There are no streaks, no penalties and no prize that exists only once.
+
+**Cycles are measured in the machine's own income without Overclock, Insights in steps of the present stage.** So prizes stay worth something in every era. They are sized so that a player who finishes every goal reaches the ending one to two days sooner. Operations are never a prize, because they decide the [ranking](#the-ranking-shows-what-the-server-has-confirmed).
+
+**Days belong to the machine and not to the phone.** When Daily opens, the app tells the engine once how long it is until midnight and until Monday where the player is. From then on the engine counts days and weeks in the machine's own time. That has three results. Everything works offline. Changing the phone's clock or time zone brings no second day, because the [limits on time](#time-as-input) already apply to the machine. And two devices always agree on the day, because it follows from the history and not from either of them. A change to summer time moves the new day by an hour.
+
+**Goals decide nothing between two devices.** They are worked out again from the joined history. A swap or an opened prize costs nothing and so never decides whether two histories fit.
+
+**The page needs no scrolling.** The five goals stand above, the week below as six rows of five squares with each row's prize at its end. One row is one full day. The Hub's mark appears when a prize waits, not for unfinished goals.
+
+**Alternatives.** A day by the phone's clock could be repeated by changing the clock. A day by the server's clock would start at a strange hour for most players and would need a connection. Amounts that follow the player's own pace, as in Orbivore, punish whoever played much the day before. A price for swapping would charge for a goal that somebody dislikes. Streaks turn a holiday into a loss. A reminder by notification is left out.
+
 ### The living picture
 
 **Every stage has its own picture, and the whole earlier machine is one part of it.** A transistor becomes one of four in a logic gate, and the processor becomes one chip on the board of a computer. Reaching a stage zooms out from the old picture into the new one. The machine that once filled the screen is still there, too small to see. Later eras continue the same way, up to universes.
