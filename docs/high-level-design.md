@@ -348,35 +348,40 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 ### Season pass
 
-*Proposed on 2 January 2027, see the [review](season-pass-phase-1-review.md). Not approved yet.*
+*Proposed on 2 January 2027 and revised the same day, see the [review](season-pass-phase-1-review.md). The owner decided on an end date, at least 50 levels and $4.99. Length, number of goals and the sixth look wait for approval.*
 
-**A season is a path of 30 levels, and every finished goal of [Daily](#daily) moves the player along it.** Four goals make a level. There are no points to learn and no second list of tasks. A player who finishes every goal walks the path in 24 days. Goals beyond level 30 count for the next season. In this document "ranked season" means the competition and "season" alone means this path.
+**A season has 50 levels and lasts five weeks. Every finished goal of [Daily](#daily) moves the player along it.** There are no points to learn and no second list of tasks. The first ten levels take two goals each and the others three, so a season needs 140 goals. That is four full weeks of Daily out of five. A player can miss a whole week or do four of five goals a day and still finish. In this document "ranked season" means the competition and "season" alone means this path.
 
-**A season ends when its player has finished it, not on a date.** The next one then begins by itself, with another material as its theme: Copper, then Cobalt and so on. So nobody has to hurry, a holiday costs nothing and no clock has to be trusted. Everything works offline, because levels follow from goals that the machine already counts. Two devices agree on the level for the same reason.
+**Every player has their own five weeks.** The first season begins when Daily opens and ends with the fifth full week after it, on a Sunday evening where the player is. The next one begins at once, with another material as its theme: Copper, then Cobalt and so on. So nobody joins in the last days of a season, and a purchase on the first day always has all its time ahead. Days are counted as in Daily, in the machine's own time. Everything works offline, and changing the phone's clock gains nothing. Time also passes while the player is away.
 
-**Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal at the end. The paid lane costs $4.99 for each season. It pays Insights of one step on 25 levels and five looks on the others.
+**Every level has two rewards.** The free lane is for everybody: an hour of Cycles, Insights of one step on every fifth level, and a medal on level 50. The paid lane costs $4.99 for each season. It pays Insights of one step on 44 levels and six looks on the others.
 
 | Level | Look | What changes |
 |---:|---|---|
 | 1 | Portrait | The player's robot in the material of the season |
-| 8 | Title | Below the name |
-| 15 | Frame | Around the portrait, in the ranking too |
-| 22 | Overclock light | The glow of Overclock |
-| 30 | Room colors | The picture of every stage in that material |
+| 10 | Title | Below the name |
+| 20 | Frame | Around the portrait, in the ranking too |
+| 30 | Overclock light | The glow of Overclock |
+| 40 | App icon | The icon on the Home Screen |
+| 50 | Room colors | The picture of every stage in that material |
 
-All five come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.
+All six come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.
 
-**The paid lane never gives nothing and never closes.** Opening it pays every level already reached at once, and the key says beforehand exactly what that is. It is offered from level 3 on, so there is always something to pay. The lane of an earlier season can still be opened later. The amount of a level is set when the level is reached, for both lanes, so neither waiting to buy nor waiting to collect pays.
+**After level 50 the goals still count.** Every three pay one more hour of Cycles, and two in the paid lane.
 
-**What was bought belongs to the player and not to the save.** The server notes that this player owns the lane of that season. Choosing another save, moving to another phone or starting over never takes it away. Each history pays its own levels once. A refund closes the lane and takes the looks back. Insights already paid stay, because taking them out would break the history that follows.
+**The paid lane never gives nothing.** Opening it pays every level already reached at once, and the key says beforehand exactly what that is. It is offered from level 3 on, so there is always something to pay. The page always shows the days that are left. The amount of a level is set when the level is reached, for both lanes, so neither waiting to buy nor waiting to collect pays.
+
+**When a season ends, nothing earned is lost.** What waits in an open lane is paid by itself. Looks stay for good. Levels that were not reached are gone, and a lane that was not opened can no longer be bought.
+
+**What was bought belongs to the player and not to the save.** The server notes that this player owns the lane of that season. Choosing another save or moving to another phone never takes it away. Each history pays its own levels once. A refund closes the lane and takes the looks back. Insights already paid stay, because taking them out would break the history that follows.
 
 **Buying needs a connection, and nothing else does.** The store's receipt is checked by RevenueCat, which tells our server. Our server alone decides what the purchase opens. The app never claims a purchase by itself. RevenueCat learns a random player number and the purchase, and no name or address. A guest may buy. Afterwards the app offers once to link Apple, because a guest who loses the phone loses the way to prove who they are.
 
 **A buyer stays in the ranking.** Bought Insights make a machine faster. The list pays nothing and mostly shows who began first, so splitting it would cost more than it gives. Ranked seasons keep their own equal machine, where nothing bought counts.
 
-**The page lies beside Daily and needs no scrolling.** Two keys at the top, Daily and Season, lead from one to the other. The Hub keeps its rows. The 30 levels stand as one line that winds through six rows of five, the free reward above and the paid one below. A tap on a level shows it, and on a waiting one collects everything that waits.
+**The page lies beside Daily.** Season has its own row at the bottom of the Hub, below Daily, with the level and the days left. Two keys at the top of the page, Daily and Season, lead from one to the other. The path of 50 levels scrolls and opens at the present level. Five tiles stay above it. They show all levels as small lights with the look that waits at the end of each ten, and a tap jumps there. The free reward stands above and the paid one below. A tap on a level shows it, and on a waiting one collects everything that waits. The key to buy stays in reach below. The Hub may scroll too, so no row has to shrink for the new one.
 
-**Alternatives.** A season by the calendar month, as in Orbivore, creates pressure to buy and play before it closes, and needs a trusted date offline. Points from every action would need a second count beside the goals and would let long play empty a season in days. A paid lane with looks only would keep money out of the pace, but five looks alone are a thin offer in a game that is mostly numbers. Checking Apple's receipts ourselves, as first designed for Commerce, saves the fee and costs the upkeep of refunds, family sharing and Apple's message formats.
+**Alternatives.** A season by the calendar, the same for everyone, would allow a common event. It would also sell a few remaining days to whoever arrives late, and would need a new theme on a fixed date. Thirty levels were proposed first because they fit one page without scrolling, which is no good reason. They give fewer rewards than the usual 50. A hundred levels would give one for less than every second goal, with half the reward each. Points from every action would need a second count beside the goals and would let long play empty a season in days. A paid lane with looks only would keep money out of the pace, but is a thin offer in a game that is mostly numbers. Checking Apple's receipts ourselves, as first designed for Commerce, saves the fee and costs the upkeep of refunds, family sharing and Apple's message formats.
 
 ### The living picture
 
