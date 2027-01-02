@@ -1787,7 +1787,7 @@ The prizes:
 
 Hours are hours of income. A step is the Insights that the last step reached has paid.
 
-**Income** is always Cycles for each second under normal production, without a running Overclock, as gifts measure it. Under rule 11 an amount in hours is fixed when the goal is dealt, and a pay or prize when it is earned.
+**Income** is always Cycles for each second under normal production, without a running Overclock, as gifts measure it, and Operations likewise. Under rule 11 an amount in hours is fixed when the goal is dealt, and a pay or prize when it is earned.
 
 ### The machine's days
 
@@ -1809,9 +1809,8 @@ Machine seconds are [credited time](../machine/machine-design.md#position-and-cl
 
 A kind is **on offer** if its step is reached, its last step is not, today has no goal of this kind, and the machine can fulfill it now:
 
-- **Steps** needs a step that is left.
-- **Projects** needs a project with a level left, **Upgrades** an upgrade with a level left or a design not bought.
-- **Companions** needs a companion, and **Outposts** an outpost that still grows.
+- **Steps**, **Projects** and **Upgrades** need as many of them left as the goal asks for. An upgrade counts with every level that is left and a design that is on sale as one.
+- **Companions** needs a companion, and **Outposts** outposts with enough stages ahead.
 
 The next goal is the first kind on offer from the place **next** on, going round the list once. **next** then stands behind it. A day that finds fewer than five kinds has fewer goals. Computer has seven kinds, and the ending has eight.
 
@@ -1819,7 +1818,7 @@ The next goal is the first kind on offer from the place **next** on, going round
 
 ### Counting
 
-Every goal counts from the moment it is dealt. Work of the automation counts like work by hand. Free levels of parts and upgrades do not count, because skills would otherwise finish a goal with one purchase. The step that a universe or a stage brings counts as any other step.
+Every goal counts from the moment it is dealt. Work of the automation counts like work by hand, and an Overclock that begins on the player's return like one that they start. Free levels of parts and upgrades do not count, because skills would otherwise finish a goal with one purchase. The step that a universe or a stage brings counts as any other step.
 
 Within one machine second the engine first does everything that is due in that second as before. Then it pays finished goals in the order in which they stand:
 

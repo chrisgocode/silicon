@@ -11,7 +11,7 @@ import { ending, laws, lines, none, sky } from './infinite-support'
 import * as N from './networks-support'
 import { act, boost, done, gone, own, start, take, wait } from './networks-support'
 import { beyondOracle, bytes, engine, machine, parse, text } from './support'
-import { added, after, ask, at, attempt, below, bonus, edited, knows, learn, list, normal, order, pays, place, play, present, price, rung, skill, still, sum, tall } from './tree-support'
+import { added, after, alone, ask, at, attempt, below, bonus, edited, entire, knows, learn, list, normal, order, pays, place, play, present, price, rung, skill, still, sum, tall } from './tree-support'
 
 const file = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url)), big = BigInt, LAST = 'digitalSingularity.5', rich = `9${'0'.repeat(200)}`
 const fault = (cause: string) => ({ result: 'fault', cause }), refused = (reason: string, index = 0) => ({ result: 'reject', index, reason })
@@ -25,7 +25,6 @@ const pair = (item: string, step: string, changes: Partial<NetworksState> = {}) 
 const rates = (s: NetworksState) => present(s).rates, makes = (s: NetworksState) => big(rates(s).operationsMilli)
 /** A list under which no universe begins by itself and no Challenge starts while a test looks at something else. */
 const CALM = edited(c => { c.universes!.places = [LAST] })
-const entire = (events: NetworksEvent[], state: NetworksState) => { const input = N.inputOf(events, { catalog: tall, state }); let r = parse<any>(engine.evaluate(bytes(input))); while (r.result === 'yield') r = parse<any>(engine.evaluate(bytes({ ...input, continuation: r.continuation }))); return r }
 const offer = (s: NetworksState, item: string, levels = '1', c = tall) => N.offered({ ...s, cycles: rich }, { kind: 'buy', item, levels }, c)
 const need = (climb: number) => tall.outposts!.climbs[climb]!, every = tall.companions!.every, ids = tall.companions!.kinds.map(k => k.item)
 
@@ -432,8 +431,6 @@ describe('moving a save to rule 10', () => {
 
 // @spec ECO-PERF-012
 test.skipIf(beyondOracle)('twenty-four hours alone with every skill are evaluated within 200 milliseconds', () => {
-  const n = `9${'0'.repeat(330)}`, learned = tall.tree.flatMap(b => b.places.map(p => p.at(-1)!)), skills = knows(...learned.map((k): string | [string, number] => k.levelBps ? [k.item, 4] : k.item))
-  const s = at(LAST, { cycles: `9${'0'.repeat(990)}`, operations: `9${'0'.repeat(1000)}`, cores: n, memory: n, supplies: n, links: n, upgrades: [own('cooler', 24)], skills, insights: 200_000, orders: { parts: true, upgrades: true, designs: true, reserveBps: 0 }, pairs: tall.companions!.pairs.map(p => A.result(p.results[0]!.item)),
-    outposts: tall.outposts!.places.map((p, i) => E.post(p.item, ids[i]!, 60 + 5 * i)), universes: { ...none(), full: 50, begun: 750, done: 750, laws: I.owned(Object.fromEntries(laws.map((l, i) => [l, [500, i < 2 ? 9 : 8]]))) } })
-  const took = Array.from({ length: 5 }, () => { const t = performance.now(); const r = entire([gone(86_400)], { ...s, tasks: { ...s.tasks, auto: true } }); return { ms: performance.now() - t, r } }); expect(took[0]!.r.result).toBe('complete'); expect(Math.min(...took.map(t => t.ms))).toBeLessThan(200)
+  const s = alone()
+  const took = Array.from({ length: 5 }, () => { const t = performance.now(); const r = entire([gone(86_400)], s); return { ms: performance.now() - t, r } }); expect(took[0]!.r.result).toBe('complete'); expect(Math.min(...took.map(t => t.ms))).toBeLessThan(200)
 })

@@ -1,7 +1,10 @@
 import type { NetworkSkill, NetworksCatalog, NetworksEvent, NetworksProposal, NetworksState } from '../src/index'
+import * as A from './awakening-support'
+import * as E from './expansion-support'
 import { shipped } from './fixed-support'
 import * as I from './infinite-support'
 import * as N from './networks-support'
+import { bytes, engine, parse } from './support'
 
 /** The published list with 90 skills. A test compares it with the tables of the design. */
 export const tall = shipped('tree.1')
@@ -40,3 +43,12 @@ export const normal = (s: NetworksState, c = tall) => N.normal(s, c)
 export const ask = (s: NetworksState, a: NetworksProposal, c = tall) => N.ask(s, a, c)
 export const learn = (item: string, quotedInsights = skill(item).cost, after = 0) => N.act({ kind: 'learn', item, quotedInsights }, after)
 export const order = (after = 0) => N.act({ kind: 'placeOrder' }, after)
+/** A machine after 50 full stars that does all it can by itself. */
+export function alone(): NetworksState {
+  const n = `9${'0'.repeat(330)}`, learned = tall.tree.flatMap(b => b.places.map(p => p.at(-1)!)), skills = knows(...learned.map((k): string | [string, number] => k.levelBps ? [k.item, 4] : k.item))
+  const s = at('digitalSingularity.5', { cycles: `9${'0'.repeat(990)}`, operations: `9${'0'.repeat(1000)}`, cores: n, memory: n, supplies: n, links: n, upgrades: [N.own('cooler', 24)], skills, insights: 200_000, orders: { parts: true, upgrades: true, designs: true, reserveBps: 0 }, pairs: tall.companions!.pairs.map(p => A.result(p.results[0]!.item)),
+    outposts: tall.outposts!.places.map((p, i) => E.post(p.item, tall.companions!.kinds[i]!.item, 60 + 5 * i)), universes: { ...I.none(), full: 50, begun: 750, done: 750, laws: I.owned(Object.fromEntries(I.laws.map((l, i) => [l, [500, i < 2 ? 9 : 8]]))) } })
+  return { ...s, tasks: { ...s.tasks, auto: true } }
+}
+/** A history to its end, however many pieces the engine needs. */
+export const entire = (events: NetworksEvent[], state: NetworksState, catalog = tall) => { const input = N.inputOf(events, { catalog, state }); let r = parse<any>(engine.evaluate(bytes(input))); while (r.result === 'yield') r = parse<any>(engine.evaluate(bytes({ ...input, continuation: r.continuation }))); return r }

@@ -824,7 +824,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-DAY-005**: While Daily has started, the engine shall begin a day every 86,400 machine seconds and a week every seventh day, counted from the distance kept by ECO-DAY-003 (start), whatever the activity, the allowance or the rate of the machine.
 - [ ] **ECO-DAY-006**: When a day begins, the engine shall replace the goals of the day before by new ones, as many as the catalog names or as many as are on offer.
 - [ ] **ECO-DAY-007**: When the engine deals a goal, it shall take the first kind on offer from the kept place on, going round the list of kinds once, and shall keep the place behind it.
-- [ ] **ECO-DAY-008**: The engine shall offer a kind only while its step is reached, its last step is not, no goal of today has it, and the machine has a step, a project, an upgrade or design, a companion or a growing outpost left that the kind needs.
+- [ ] **ECO-DAY-008**: The engine shall offer a kind only while its step is reached, its last step is not, no goal of today has it, and the machine has as many steps, projects, upgrades and designs or stages of outposts left as the goal asks for, and for companions at least one of them.
 - [ ] **ECO-DAY-009**: When the engine deals a goal, it shall fix its amount from the last entry of its kind whose step is reached, and an amount in seconds as the Cycles or Operations that the machine makes alone in that time at that moment.
 - [ ] **ECO-DAY-010**: While a goal is unfinished, the engine shall add to it what its kind counts under the economy design, whether the player or the automation did it, up to its amount.
 - [ ] **ECO-DAY-011**: The engine shall not count free levels of parts and upgrades toward a goal.
@@ -835,7 +835,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [ ] **ECO-DAY-016**: When a player swaps an unfinished goal of today, the engine shall put the next kind under ECO-DAY-007 (turns) in its place with nothing done, and shall refuse swapGoal with locked if today has no such goal, it is finished or no other kind is on offer.
 - [ ] **ECO-DAY-017**: The engine shall return the same state and effects for a span with Daily however the span is divided.
 - [ ] **ECO-DAY-018**: The output for the present machine shall name the Cycles that a goal would pay now and what each prize would be worth now.
-- [ ] **ECO-DAY-019**: If a state of version 11 has no entry daily, an earlier state has one, or the entry names an unknown kind or a kind twice, more done than its amount, an amount of 0, a place outside the list, a distance outside the week or a prize that the catalog's week cannot hold, then the engine shall return a malformed fault.
+- [ ] **ECO-DAY-019**: If a state of version 11 has no entry daily, an earlier state has one, or the entry names an unknown kind or a kind twice, more done than its amount, an amount of 0, a place outside the list, a distance outside the week or a prize for more goals than the week has, then the engine shall return an invalidState fault.
 - [ ] **ECO-DAY-020**: The engine shall meet for rule 11 every requirement that names rule 9 or rule 10, except where one that names rule 11 says otherwise.
 - [ ] **ECO-DAY-021**: When given any published case of a catalog before daily.1, an engine that supports rule 11 shall return the same bytes as the engine before it.
 - [ ] **ECO-DAY-022**: When a version 10 state is evaluated with a rule 11 catalog, the engine shall keep every field, pay nothing for passed steps again and add an entry daily without goals, prizes or a start.
@@ -936,9 +936,9 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-088**: When the balance simulator plays perks.1 through 30 stars without bought Insights, every star after the first shall take the regular player between four and nine days, and no star less than three quarters or more than four thirds of the time of the star before it.
 - [x] **ECO-PACE-089**: When the balance simulator moves a machine of tree.2 to perks.1 at each of twelve moments spread over the game, that machine shall reach every later step no later than without the move.
 - [x] **ECO-PACE-090**: When the balance simulator plays perks.2 through 60 stars without bought Insights, every star from the 46th on shall take the regular player between four and eight days.
-- [ ] **ECO-PACE-091**: When the balance simulator plays daily.1 with a regular player who finishes every goal and opens every prize, that player shall reach the last step of Digital Singularity no later and at most three days sooner than one who never starts Daily.
-- [ ] **ECO-PACE-092**: When the balance simulator plays daily.1 with the light player, whoever finishes the goals shall reach no stage later than without Daily.
-- [ ] **ECO-PACE-093**: When the balance simulator plays daily.1 through 30 stars with every goal finished, every star after the first shall take the regular player between four and nine days.
+- [ ] **ECO-PACE-091**: When the balance simulator plays daily.1 with a regular player who opens every prize and never swaps a goal, that player shall reach the last step of Digital Singularity no later and at most three days sooner than one who never starts Daily.
+- [ ] **ECO-PACE-092**: When the balance simulator plays daily.1 with the light player, that player shall reach no stage later than without Daily.
+- [ ] **ECO-PACE-093**: When the balance simulator plays daily.1 through 30 stars with every prize opened, every star after the first shall take the regular player between four and nine days.
 - [ ] **ECO-PACE-094**: When the balance simulator plays daily.1 with a regular player who never swaps a goal, that player shall finish at least 30 goals in every full week before the last step.
 
 ## Engine selection

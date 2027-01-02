@@ -719,6 +719,38 @@ model! {
         pub free: String,
         pub kinds: Vec<NetworkSkill>,
     }
+    /// So many of what a kind of goal counts from a step on, or what the machine makes in so many seconds.
+    pub struct DailyAmount {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub count: Option<u64>,
+        pub from: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub seconds: Option<u64>,
+    }
+    pub struct DailyKindRule {
+        pub amounts: Vec<DailyAmount>,
+        pub item: DailyKind,
+        pub name: String,
+        /// The step from which on it is not offered any more.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub until: Option<String>,
+    }
+    /// So many seconds of income, or so many times the Insights of the last step.
+    pub struct DailyPrize {
+        pub at: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub seconds: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub steps: Option<u64>,
+    }
+    /// Goals for each day and prizes for each week.
+    pub struct DailyRules {
+        pub from: String,
+        pub goals: u64,
+        pub kinds: Vec<DailyKindRule>,
+        pub pays: u64,
+        pub prizes: Vec<DailyPrize>,
+    }
     pub struct NetworksCatalog {
         pub away_seconds: u64,
         pub boost: BoostRule,
@@ -728,6 +760,9 @@ model! {
         /// From rule 7 on.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub companions: Option<CompanionRules>,
+        /// From rule 11 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub daily: Option<DailyRules>,
         pub designs: Vec<NetworkDesign>,
         pub earlier_goals: Vec<Milestone>,
         /// What each step paid under rule 9, from rule 10 on.
@@ -816,6 +851,29 @@ model! {
         pub steps: u64,
         pub universes: u64,
     }
+    /// A goal of today. Amount and what is done are in thousandths.
+    pub struct Goal {
+        pub done: String,
+        pub item: DailyKind,
+        pub need: String,
+    }
+    /// A prize that waits, with thousandths of a Cycle or with Insights.
+    pub struct Prize {
+        pub at: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub cycles: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub insights: Option<u64>,
+    }
+    pub struct Daily {
+        pub done: u64,
+        pub goals: Vec<Goal>,
+        pub next: u64,
+        pub prizes: Vec<Prize>,
+        /// What is added to the tick so that weeks begin at whole multiples of seven days.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub shift: Option<u64>,
+    }
     pub struct NetworksState {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub away: Option<Absence>,
@@ -832,6 +890,9 @@ model! {
         pub cores: String,
         pub cycles: String,
         pub cycles_remainder: u64,
+        /// From state 11 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub daily: Option<Daily>,
         pub designs: Vec<Banked>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub exchange: Option<bool>,
@@ -1105,6 +1166,21 @@ impl From<Effects> for SkillRaises {
             Effects::Levels => Self::Levels,
         }
     }
+}
+/// What a goal of a day counts.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DailyKind {
+    Parts,
+    Overclocks,
+    Projects,
+    Steps,
+    Spend,
+    Tasks,
+    Upgrades,
+    Operations,
+    Companions,
+    Climbs,
 }
 /// What a skill grows with.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
@@ -1436,6 +1512,12 @@ pub struct UniversesOutput {
     pub places: u64,
     pub running: Vec<UniverseNow>,
 }
+/// What a goal would pay now, and each prize of the catalog, in the forms of the state.
+#[derive(Serialize)]
+pub struct DailyOutput {
+    pub pays: String,
+    pub prizes: Vec<Prize>,
+}
 /// Everything a rule 5 machine does, as numbers a screen can show.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1447,6 +1529,8 @@ pub struct NetworksOutput {
     /// The points that each companion of the catalog gives now, or would give on arrival.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub companions: Option<Vec<Banked>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub daily: Option<DailyOutput>,
     pub growing: Vec<Banked>,
     pub growing_skills: Vec<Banked>,
     pub labs: u64,
