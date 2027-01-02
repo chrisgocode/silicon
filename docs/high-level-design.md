@@ -324,7 +324,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 ### Daily
 
-*Proposed on 2 January 2027, see the [review](daily-phase-1-review.md).*
+*Approved on 2 January 2027, see the [review](daily-phase-1-review.md).*
 
 **Daily gives five small goals a day and seven prizes a week.** It rewards what a player does anyway and gives a short visit a clear end. It has a row of its own at the bottom of the Hub, below Universes and Ranking, which shows the five goals of today as five squares. All other tiles and the key Ranking keep their order and place. It opens with Computer, so on the first day of play.
 

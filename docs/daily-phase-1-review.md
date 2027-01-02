@@ -1,6 +1,6 @@
 # Daily · Phase 1 review
 
-**Status: proposed on 2 January 2027.** *Changed after the first look:* the first drawing left out Ranking and called its place free. That was a mistake of the drawing. Ranking stays.
+**Status: approved on 2 January 2027, with the remaining phases in one go and one review at the end.** The approval includes a grey key Perks that names Neural Network until it opens. *Changed after the first look:* the first drawing left out Ranking and called its place free. That was a mistake of the drawing. Ranking stays.
 
 This phase changes the [high-level design](high-level-design.md#daily) only. No requirement, rule, server or app code has changed. The [drawing](ideas/daily-goals.html) can be tapped, and the [study](ideas/daily-study.md) has the measurements.
 
