@@ -215,9 +215,9 @@ struct Board: View {
                 let closed = tree.perksWait != nil
                 VStack(spacing: -2) {
                     HStack(spacing: 6) { Text("Perks").font(.pixel(closed ? 18 : 20)); if !game.perksShown, tree.payable > 0 { Text("\(tree.payable)").foregroundStyle(Color.shade).padding(.horizontal, 5).background(Color.sea) } }
-                    if let stage = tree.perksWait { HStack(spacing: 4) { Sprite("lock", 10, tint: .dull); Text(stage).font(.pixel(15)) } }
-                }.foregroundStyle(closed && !game.perksShown ? Color.dull : game.perksShown ? .ink : .faint)
-            }.buttonStyle(Chip(on: game.perksShown, color: .violet)).accessibilityLabel(tree.perksWait.map { "Perks, closed. Opens with \($0)." } ?? "Perks").accessibilityValue(tree.payable == 0 ? "" : "\(tree.payable) can be paid").accessibilityAddTraits(game.perksShown ? .isSelected : []).accessibilityIdentifier("page.perks")
+                    if let stage = tree.perksWait { HStack(spacing: 4) { Sprite("lock", 10, tint: .faint); Text(stage).font(.pixel(15)) } }
+                }.foregroundStyle(game.perksShown ? Color.ink : .faint)
+            }.buttonStyle(Chip(on: game.perksShown, color: .violet, closed: tree.perksWait != nil)).accessibilityLabel(tree.perksWait.map { "Perks, closed. Opens with \($0)." } ?? "Perks").accessibilityValue(tree.payable == 0 ? "" : "\(tree.payable) can be paid").accessibilityAddTraits(game.perksShown ? .isSelected : []).accessibilityIdentifier("page.perks")
         }.padding(.horizontal, 8).padding(.top, 4)
     }
     /// The next step that pays.
