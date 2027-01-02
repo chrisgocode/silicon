@@ -2,6 +2,8 @@
 
 **Status: built, waiting for your review.** The [idea](season-pass-phase-1-review.md) was approved on 2 January 2027. The paid half with RevenueCat follows with its own review.
 
+![From left: the Hub with the new row, the list with three rewards to collect, a finished season with its medal, and the medals on Profile](images/season.png)
+
 ## What you get
 
 1. **Season, a row of its own at the bottom of the Hub,** below Daily. It shows the season, your level and the days left.
