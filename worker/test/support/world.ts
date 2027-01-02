@@ -195,6 +195,16 @@ export const tall = (original: NetworksCatalog, catalogId = 'tree.1'): NetworksC
 }
 /** The quick list under rule 10. */
 export const quick10 = tall(quick9)
+/** The published list of rule 11. */
+export const daily = shipped('daily.1')
+/** Any list of rule 10 under rule 11, with the goals and prizes of daily.1 as far as this list has their steps. */
+export const dated = (original: NetworksCatalog, catalogId = 'daily.1'): NetworksCatalog => {
+  const c = { ...structuredClone(original), catalogId, ruleVersion: 11, stateVersion: 11 }, rules = structuredClone(daily.daily!), known = (id?: string) => c.stages.some(s => s.feature === id?.split('.')[0])
+  c.daily = { ...rules, kinds: rules.kinds.map(({ until, ...k }) => ({ ...k, ...(known(until) ? { until } : {}), amounts: known(k.amounts[0]!.from) ? k.amounts.filter(a => known(a.from)) : [{ ...k.amounts[0]!, from: 'edgeNetwork.2' }] })) }
+  return c
+}
+/** The quick list under rule 11. */
+export const quick11 = dated(quick10)
 export const begins = (laws: [string, string], number: number) => ({ kind: 'chooseUniverse' as const, laws, number })
 export const heart = (item: string) => ({ kind: 'chooseHeart' as const, item })
 export const camp = (item: string, companion: string, quotedInsights = 2) => ({ kind: 'openOutpost' as const, item, companion, quotedInsights })

@@ -121,7 +121,7 @@ export async function checkCatalog(env: Env, catalog: Catalog, claimed: string) 
   if (!rising(stages.map(s => BigInt(s.operations)))) throw wrong('unorderedThresholds')
   if (catalog.boost.cooldown < catalog.boost.duration) throw wrong('shortCooldown')
   if (isMachines(catalog)) checkMachines(catalog, names)
-  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog) } }
+  else if (isDesigns(catalog)) { checkDesigns(catalog, names); if (isSkills(catalog)) checkSkills(catalog, names); if (isNetworks(catalog)) { checkNetworks(catalog, names); checkCompanions(catalog); checkOutposts(catalog); checkUniverses(catalog); checkTree(catalog); checkPerks(catalog); checkDaily(catalog) } }
   else if (catalog.research.feature !== 'parallelism') throw wrong('reusedId') // The only project that rule 1 knows.
   const stored = await env.DB.prepare('select digest from catalog where id = ?').bind(catalog.catalogId).first<{ digest: string }>()
   if (stored && stored.digest !== claimed) throw new Problem('conflict', { reason: 'catalogExists' })
@@ -363,6 +363,23 @@ function checkPerks(c: NetworksCatalog) {
   if (kinds.some(k => k.levelBps === undefined || k.levelBps <= 10_000 || !rising(Array.from({ length: 10 }, (_, i) => price(k, i))))) throw wrong('wrongLevels')
   if (kinds.some(k => k.effects.some(e => e.grows || e.bonus < 1 || !PERKED.includes(e.raises)))) throw wrong('wrongEffect')
 }
+/** The goals of each day and the prizes of each week. */
+// @spec CAT-PUB-104, CAT-PUB-105
+function checkDaily(c: NetworksCatalog) {
+  const d = c.daily
+  if (!d !== c.ruleVersion < 11) throw wrong('wrongShape')
+  if (!d) return
+  const steps = stepsOf(c).map(s => s.id), at = (id: string) => steps.indexOf(id), climbs = (all: number[]) => all.every((n, i) => i === 0 || n > all[i - 1]!)
+  if (repeats(d.kinds.map(k => k.item))) throw wrong('repeatedId')
+  if (d.kinds.some(k => /\p{C}/u.test(k.name)) || repeats(d.kinds.map(k => k.name))) throw wrong('badName')
+  if (![d.from, ...d.kinds.flatMap(k => [...k.amounts.map(a => a.from), k.until ?? d.from])].every(id => steps.includes(id))) throw wrong('unknownStep')
+  if (d.kinds.some(k => { const timed = k.item === 'spend' || k.item === 'operations'; return k.amounts.some(a => (a.seconds !== undefined) !== timed) || !climbs(k.amounts.map(a => at(a.from))) || k.until !== undefined && at(k.until) <= at(k.amounts[0]!.from) })) throw wrong('wrongGoal')
+  // A swap needs a sixth kind beside the five of the day, whatever the machine has reached.
+  const offered = (step: number) => d.kinds.filter(k => at(k.amounts[0]!.from) <= step && (k.until === undefined || step < at(k.until))).length
+  if (d.goals !== 5 || steps.some((_, i) => i >= at(d.from) && offered(i) <= d.goals)) throw wrong('fewGoals')
+  const falls = (all: (number | undefined)[]) => { const worth = all.filter(n => n !== undefined); return worth.some((n, i) => i > 0 && n < worth[i - 1]!) }
+  if (!climbs(d.prizes.map(p => p.at)) || d.prizes.some(p => p.at > 6 * d.goals || (p.seconds === undefined) === (p.steps === undefined)) || falls(d.prizes.map(p => p.seconds)) || falls(d.prizes.map(p => p.steps))) throw wrong('wrongPrize')
+}
 const zeros = ([n, z]: Zeros) => BigInt(n) * 10n ** BigInt(z)
 /** Whether a line, a mark or a heart that a save holds would mean something else or be worth less, or a law, a place or a doubling come later. */
 // @spec CAT-PUB-089
@@ -404,13 +421,23 @@ function trims(from: Machines, to: NetworksCatalog) {
     return n.cost > k.cost || n.levelBps! > k.levelBps! || (n.most ?? Infinity) < (k.most ?? Infinity) || later(n.from!, k.from!) || k.effects.some((e, i) => n.effects[i]!.bonus < e.bonus)
   })
 }
+/** Whether goals would get longer, pay less or open later, or a prize of the week be gone or worth less. */
+// @spec CAT-PUB-106
+function stints(from: Machines, to: NetworksCatalog) {
+  const a = isNetworks(from) ? from.daily : undefined, b = to.daily, steps = stepsOf(to).map(s => s.id), at = (id: string) => steps.indexOf(id)
+  if (!a) return false
+  type Kind = typeof a.kinds[number]
+  const asked = (k: Kind, step: number) => { const now = k.amounts.filter(x => at(x.from) <= step).at(-1); return now?.count ?? now?.seconds }
+  return !b || at(b.from) > at(a.from) || b.pays < a.pays || a.prizes.some(p => { const now = b.prizes.find(x => x.at === p.at); return !now || (now.seconds ?? 0) < (p.seconds ?? 0) || (now.steps ?? 0) < (p.steps ?? 0) })
+    || a.kinds.some(k => { const now = b.kinds.find(x => x.item === k.item); return !now || steps.some((_, i) => { const was = asked(k, i); return was !== undefined && (asked(now, i) ?? Infinity) > was }) })
+}
 /** The shortest time away, in seconds, after which a machine acts by itself again. It bounds the work for one absence. */
 const SHORTEST = 1800
 
 type Machines = MachinesCatalog | Built
 /** Whether a save that moves between two catalogs could lose something it owns or become slower. Rule 1 saves have nothing of the kind. */
 export function setsBack(from: Catalog, to: Machines): boolean {
-  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to)))
+  if (isDesigns(to)) return !(isMachines(from) || isDesigns(from)) ? false : slower(from, to) || lacks(from, to) || (isDesigns(from) && weaker(from, to)) || (isSkills(to) && misplaces(from, to)) || (isNetworks(to) && (shrinks(from, to) || estranges(from, to) || abandons(from, to) || darkens(from, to) || prunes(from, to) || trims(from, to) || stints(from, to)))
   return isMachines(from) && (slower(from, to) || to.cooler.seconds < from.cooler.seconds || missing([...from.upgrades.map(u => u.item), ...from.research.map(p => p.feature), ...from.stages.map(s => s.feature)], to))
 }
 /** Parts, the allowance and Overclock are not banked, so their numbers may not fall. */
