@@ -18,6 +18,7 @@ export function withSeason(list, { place, track, ...season }, catalogId) {
   return { ...c, catalogId }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!process.argv[2]) { console.error('Name the file with the season: node scripts/add-season.mjs frost.json'); process.exit(1) }
   const folder = 'engine/catalogs', newest = Math.max(...readdirSync(folder).map(f => Number(f.match(/^season\.(\d+)\.json$/)?.[1] ?? 0))), id = `season.${newest + 1}`
   const list = withSeason(JSON.parse(readFileSync(`${folder}/season.${newest}.json`, 'utf8')), JSON.parse(readFileSync(process.argv[2], 'utf8')), id)
   writeFileSync(`${folder}/${id}.json`, JSON.stringify(sort(list)))
