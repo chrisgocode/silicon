@@ -280,15 +280,20 @@ export interface DailyPrize { at: number; cycles?: Amount; insights?: number }
 export interface Daily { done: number; goals: { item: DailyKind; need: Amount; done: Amount }[]; next: number; prizes: DailyPrize[]; shift?: number }
 /** What a level of a season pays: so many seconds of income, so many times the Insights of the last step, or the medal. */
 export interface PassReward { seconds?: number; steps?: number; medal?: true }
-export interface PassLevel { goals: number; free: PassReward }
+/** What completes a level: under rule 12 so many goals, and from rule 13 on so much XP. The goals may stay beside the XP for saves that move. */
+export interface PassLevel { goals?: number; xp?: number; free: PassReward }
 /** The length and the levels that several seasons can share. `extra` comes again and again after the last level. */
 export interface PassTrack { item: string; weeks: number; levels: PassLevel[]; extra: PassLevel }
 /** One season: its name, its color for surfaces, a lighter one for text, and its track. */
 export interface PassSeason { item: string; name: string; color: string; light: string; track: string }
-/** From rule 12 on: the seasons in the order in which a player meets them. */
-export interface PassRules { seasons: PassSeason[]; tracks: PassTrack[] }
-/** `weeks` are the beginnings of a week until the season ends, and missing until Daily started. `played` holds the other seasons this player had, the one longest ago first. */
-export interface Pass { item: string; number: number; goals: number; weeks?: number; rewards: DailyPrize[]; medals: { item: string; number: number }[]; played: string[] }
+/** What gives XP. */
+export type PassKind = 'stages' | 'steps' | 'goals' | 'designs' | 'skills' | 'projects' | 'tasks' | 'doublings' | 'overclocks' | 'challenges' | 'companions' | 'outposts' | 'climbs' | 'universes' | 'stars'
+/** A deed that gives XP each time it happened so often, by the last amount whose step is reached. From `until` on it cannot happen any more. */
+export interface PassGain { item: PassKind; name: string; xp: number; amounts: { count: number; from: string }[]; until?: string }
+/** From rule 12 on: the seasons in the order in which a player meets them. Rule 13 adds what gives XP, and the step from which on it fills levels. */
+export interface PassRules { from?: string; gains?: PassGain[]; seasons: PassSeason[]; tracks: PassTrack[] }
+/** `weeks` are the beginnings of a week until the season ends, and missing until Daily started. `played` holds the other seasons this player had, the one longest ago first. State 12 counts `goals`. State 13 counts `xp`, with what was done toward the next XP in `counts`. */
+export interface Pass { item: string; number: number; goals?: number; xp?: number; counts?: { item: PassKind; done: number }[]; weeks?: number; rewards: DailyPrize[]; medals: { item: string; number: number }[]; played: string[] }
 export interface NetworksCatalog extends Omit<SkillsCatalog, 'parts' | 'milestones' | 'upgrades' | 'designs' | 'stages' | 'tree'> {
   parts: { item: NetworkPart; baseCost: Amount; rate: number; limit: Amount; from?: string }[]
   milestones: Amount[]

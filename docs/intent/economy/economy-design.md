@@ -1927,6 +1927,74 @@ A state of version 11 enters at zero time with the first season of the list, no 
 - **Nobody is late.** The regular player with every reward collected reaches the ending on day 16.6 instead of 17.4 with Daily alone, and no stage later.
 - **The last level is within reach.** This player reaches level 50 in four full weeks.
 
+
+## XP from everything
+
+Catalog season.2 uses rule 13 and state 13. Only the way in which a season fills is new: instead of finished goals it counts **XP**, and nearly everything that a player does gives some. So a season can be finished without Daily, and the first days are worth as much as the late ones. Levels, rewards, medals, weeks and the order of the seasons stay as the [season pass](#season-pass) describes them. The research and the measurements are in the [study](../../ideas/season-xp-study.md).
+
+### What gives XP
+
+<!-- xp-values -->
+| Deed | XP | Counts from |
+|---|---:|---|
+| New stage | 100 | The start |
+| New step | 40 | The start |
+| Daily goal | 30 | Computer |
+| New design | 20 | The start |
+| New skill | 10 | The start |
+| 10 lab projects | 10 | The start |
+| 50 lab projects | 10 | Orbital Computer |
+| 5 jobs | 10 | Edge Network |
+| 50 jobs | 10 | Orbital Computer |
+| Doubled part | 5 | The start |
+| Overclock | 3 | The start |
+| Challenge | 100 | Quantum Computer |
+| New companion | 30 | Artificial Intelligence |
+| New outpost | 50 | Orbital Computer |
+| 10 outpost stages | 10 | Orbital Computer |
+| Universe | 40 | Galactic Intelligence |
+| Full star | 100 | Galactic Intelligence |
+
+Every level takes **200 XP**, and so does every reward after level 50. Levels fill from the step **Processor 1** on, which the first session reaches.
+
+The catalog holds all of it. **gains** lists the deeds in the order in which the page shows them, each with its name, its XP, its amounts with the step from which each counts, and the step from which on it cannot happen any more. **from** is the step that opens the levels. A deed with an amount of several, such as ten projects, gives its XP when the tenth is finished.
+
+**Why some deeds count in amounts.** A machine that runs by itself finishes 20 to 40 projects a day in the first week and several hundred after the ending. A fixed value for each one would make the late game worth many times the early one. The amounts grow at Orbital Computer, where those of Daily grow too.
+
+**A skill gives its XP when it is learned.** Exchanging it for the other side of its choice gives none. No rule since tree.1 takes a skill back, so none can be learned twice.
+
+**Buying gives no XP,** because somebody could buy the cheapest part all day. Doubling a part does. **Only an Overclock that the player starts counts,** and its rest of two minutes limits it. There is no limit per day.
+
+### What the state holds of XP
+
+- **xp** takes the place of goals: the XP of this season. The level follows from it.
+- **counts:** what was done toward the next XP of a deed that counts several at once. Only what is not zero is there, in the order of the kinds. It goes on into the next season.
+
+### When XP arrives
+
+**The XP of a moment arrives at its end,** after finished goals were paid and their prizes laid ready. Each level that it fills lays its reward ready with the amount of that moment, in their order.
+
+**Before Processor XP only adds up.** At that step every level that it fills is complete at once, so a new player opens the page with two or three rewards waiting. The five weeks still begin with Daily at Computer, because Daily brings the calendar. What was reached until then stays.
+
+**Rewards after the last level add up.** While one waits, the next joins it under its own number. So never more than 51 wait, however long nobody collects.
+
+### Entering rule 13
+
+A state of version 12 keeps its level. Its goals become the XP of the levels that they completed and the same share of the next one, rounded down. That is why the levels of season.2 still say how many goals they took. Waiting rewards, medals, weeks and the seasons played stay. Earlier states begin their first season with no XP. What was done before the entry gives none in either case, because the save does not know in which season it was done.
+
+### How XP is measured
+
+| | Under season.1 | Under season.2 | Without any goal |
+|---|---:|---:|---:|
+| Regular player reaches Computer after | 10.0 hours | 8.1 hours | 8.1 hours |
+| Regular player reaches the ending on day | 16.6 | 16.3 | 17.3 |
+| Regular player reaches level 50 on day | not before the ending | 11.8 | 13.5 |
+| Light player reaches Computer after | 18.0 hours | 14.3 hours | |
+| Light player reaches the ending on day | 19.0 | 18.0 | |
+| Light player reaches level 50 on day | not before the ending | 13.0 | |
+
+So the earlier and more frequent rewards make the beginning a little faster and change nothing else. No value had to be lowered for them.
+
 ## Checking the pace
 
 A balance simulator plays the published catalog through the engine with a scripted player who buys what adds the most production for its price. Under rule 3 this player also saves for the next milestone and for the parts that a closed design needs, when that is worth more. It counts the different parts, upgrades and designs bought on each day, and the longest time between two that were never bought before. A day is 24 hours from the start, the last one ends with the last stage, and the time from the last new purchase to the last stage counts as a wait. It confirms the high-level design's pace targets before a catalog is published. The regular player starts with 20 minutes and then opens the game seven times a day for three minutes, at 8:00, 10:00, 12:30, 15:00, 18:00, 20:00 and 22:00. The light player starts with 10 minutes and visits four times for one minute, the keen one with an hour and 11 visits of seven minutes. The targets apply to the regular player, and the others show the spread. Under rule 4 a player learns the next skill as soon as the Insights suffice: the lowest place first, then in catalog order, and the first of two. The pace targets hold for this player. **No branch is a trap:** a player who completes one branch first and then goes on as above needs at most a quarter longer for the last stage of the era. Where research plans need a skill, this player learns that skill first. Few people would play for days without automatic research once they see that two Insights bring it, and without it the measurement would show the missing plan instead of the branch. Whether a skill matters is measured with the same player, and its Insights stay unspent. The places below it stay open for this measurement. A later skill that only shortens an interval, such as Faster rhythm, is left out together with the skill that started it, because the game never offers it alone. Leaving out the research plan, or the skill that opens it, means that the player starts every project by hand during a visit. A plan with several projects is no faster than repeating one project and switching in time: it spares the player that attention. The [simulator](../../../engine/balance/simulator.ts) replaced an earlier estimate and agreed with it.

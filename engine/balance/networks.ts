@@ -482,8 +482,8 @@ export function playNetworks(setup: NetworksSetup): NetworksJourney {
     if (daily && setup.daily !== 'none') {
       if (daily.shift === undefined && big(state!.operations) >= big(steps.get(c.daily!.from)!)) send([event({ kind: 'startDaily', number: 7 * DAY - ((now() - (setup.monday ?? 0) * DAY) % (7 * DAY) + 7 * DAY) % (7 * DAY) })])
       if (daily.prizes.length) send(daily.prizes.map(p => event({ kind: 'openPrize', number: p.at })))
-      if (state!.pass?.rewards.length) send([event({ kind: 'collectPass' })])
     }
+    if (state!.pass?.rewards.length) send([event({ kind: 'collectPass' })])
     const skills = learn(state!), next = state!.challengesDone.length + (state!.universes?.full ?? 0) > state!.breakthroughs.length && choices[state!.breakthroughs.length] !== 'none' ? c.breakthroughs.filter(b => state!.challengesDone.includes(b.from) && !state!.breakthroughs.some(o => o.item === b.item)) : []
     if (next.length) skills.push(event({ kind: 'chooseBreakthrough', item: (next.find(b => b.item === choices[state!.breakthroughs.length]) ?? next.find(b => b.from === state!.challengesDone.at(-1)) ?? next[0]!).item }))
     const sky = state!.universes, laws = c.universes?.laws ?? []

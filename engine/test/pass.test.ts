@@ -168,7 +168,7 @@ describe('the list', () => {
     const hours = (name: string) => ({ seconds: 3600 * Number(value[name]!.match(/^(\d+) hour of income$/)![1]) }), steps = { steps: Number(value['Reward of every 5th level']!.match(/^(\d+) step$/)![1]) }, goals = (level: number) => Number(rows.find(r => { const m = r[0]!.match(/^Goals for each of levels (\d+) to (\d+)$/); return m && level >= Number(m[1]) && level <= Number(m[2]) })![1])
     expect(track).toEqual({ item: 'standard', weeks: Number(value.Weeks), levels: Array.from({ length: LAST_LEVEL }, (_, i) => i + 1).map(n => ({ goals: goals(n), free: n === LAST_LEVEL ? { medal: true } : n % 5 ? hours('Reward of most levels') : steps })), extra: { goals: Number(value['Goals for one more reward after level 50']), free: hours('Reward after level 50') } }); expect(rules.tracks).toHaveLength(1)
     expect(rules.seasons.map(({ color: _, light: __, ...x }) => x)).toEqual(value.Seasons!.split(', ').map(name => ({ item: name.toLowerCase(), name, track: 'standard' }))); expect(new Set(rules.seasons.map(x => x.color)).size).toBe(12)
-    expect(track.levels.reduce((n, l) => n + l.goals, 0)).toBe(ALL_GOALS)
+    expect(track.levels.reduce((n, l) => n + l.goals!, 0)).toBe(ALL_GOALS)
     const { pass: _, ...rest } = structuredClone(list), was = shipped('daily.1'); expect(rest.minimumBuild).toBeGreaterThan(was.minimumBuild); expect(rest).toEqual({ ...was, catalogId: 'season.1', ruleVersion: 12, stateVersion: 12, minimumBuild: rest.minimumBuild })
     expect(file('engine/catalogs/season.1.json')).toBe(canonical(list)); expect(DAY * 7).toBe(WEEK)
   })

@@ -752,9 +752,28 @@ model! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub steps: Option<u64>,
     }
+    /// What completes a level: under rule 12 so many goals, and from rule 13 on so much XP. The goals may stay beside the XP for saves that move.
     pub struct PassLevel {
         pub free: PassReward,
-        pub goals: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub goals: Option<u64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub xp: Option<u64>,
+    }
+    /// How often a deed must happen for its XP, from a step on.
+    pub struct PassBatch {
+        pub count: u64,
+        pub from: String,
+    }
+    /// A deed that gives XP. Its name is for the player.
+    pub struct PassGain {
+        pub amounts: Vec<PassBatch>,
+        pub item: PassKind,
+        pub name: String,
+        /// The step from which on it cannot happen any more.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub until: Option<String>,
+        pub xp: u64,
     }
     /// The length and the levels that several seasons can share. `extra` comes again and again after the last level.
     pub struct PassTrack {
@@ -773,6 +792,12 @@ model! {
     }
     /// The seasons in the order in which a player meets them.
     pub struct PassRules {
+        /// From rule 13 on: the step from which on XP fills levels.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub from: Option<String>,
+        /// From rule 13 on: what gives XP, in the order in which a player reads it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub gains: Option<Vec<PassGain>>,
         pub seasons: Vec<PassSeason>,
         pub tracks: Vec<PassTrack>,
     }
@@ -908,7 +933,12 @@ model! {
     }
     /// The season that runs. Rewards wait in the order of their levels. `played` holds the other seasons this player had, the one longest ago first.
     pub struct Pass {
-        pub goals: u64,
+        /// From state 13 on: what was done toward the next XP of a deed that counts several at once, in the order of the kinds.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub counts: Option<Vec<PassCount>>,
+        /// The finished goals of this season, in state 12 only.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub goals: Option<u64>,
         pub item: String,
         pub medals: Vec<Medal>,
         pub number: u64,
@@ -917,6 +947,13 @@ model! {
         /// The beginnings of a week until the season ends. Missing until Daily started.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub weeks: Option<u64>,
+        /// The XP of this season, from state 13 on.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub xp: Option<u64>,
+    }
+    pub struct PassCount {
+        pub done: u64,
+        pub item: PassKind,
     }
     pub struct Daily {
         pub done: u64,
@@ -1237,6 +1274,26 @@ pub enum DailyKind {
     Operations,
     Companions,
     Climbs,
+}
+/// What gives XP.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PassKind {
+    Stages,
+    Steps,
+    Goals,
+    Designs,
+    Skills,
+    Projects,
+    Tasks,
+    Doublings,
+    Overclocks,
+    Challenges,
+    Companions,
+    Outposts,
+    Climbs,
+    Universes,
+    Stars,
 }
 /// What a skill grows with.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]

@@ -1,8 +1,8 @@
 /**
- * The independent oracle for rule versions 5 to 12. Like the others it advances one second at a time, straight from the economy
+ * The independent oracle for rule versions 5 to 13. Like the others it advances one second at a time, straight from the economy
  * requirements, and shares no code with the engine. Numbers of parts are big integers here.
  */
-import type { Amount, Cause, DailyKind, DailyPrize, NetworkEffect, NetworkPart, NetworkRaises, NetworksAction, NetworkSkill, NetworksCatalog, NetworksEffect, NetworksEvent, NetworksOutput, NetworksProposal, NetworksQuote, NetworksState, PassTrack, Reason, SkillsCatalog, SkillsReason, SkillsState } from '../src/contract'
+import type { Amount, Cause, DailyKind, DailyPrize, NetworkEffect, NetworkPart, NetworkRaises, NetworksAction, NetworkSkill, NetworksCatalog, NetworksEffect, NetworksEvent, NetworksOutput, NetworksProposal, NetworksQuote, NetworksState, PassKind, PassTrack, Reason, SkillsCatalog, SkillsReason, SkillsState } from '../src/contract'
 import type { Fail } from './machines-reference'
 import { enter } from './skills-reference'
 
@@ -361,11 +361,21 @@ function deal(s: S, c: C) {
 const worth = (s: S, c: C, { at, seconds, steps }: NonNullable<C['daily']>['prizes'][number]): DailyPrize => ({ at, ...(seconds ? { cycles: String(income(s, c, seconds)) } : { insights: steps! * (ladder(c)[s.steps - 1]?.insights ?? 0) }) })
 /** The track of a season. */
 const trackOf = (c: C, item: string) => { const season = c.pass!.seasons.find(x => x.item === item); return season && c.pass!.tracks.find(t => t.item === season.track) }
-/** The levels of a season that so many goals complete, and the rewards after the last one. */
-function climbedTo({ levels, extra }: PassTrack, goals: number) {
-  let left = goals
-  for (const [level, { goals: each }] of levels.entries()) { if (left < each) return { level, more: 0 }; left -= each }
-  return { level: levels.length, more: Math.floor(left / extra.goals) }
+/** The levels of a season that so many goals or so much XP completes, and the rewards after the last one. */
+function climbedTo({ levels, extra }: PassTrack, points: number) {
+  const takes = (l: PassTrack['extra']) => l.xp ?? l.goals!
+  let left = points
+  for (const [level, l] of levels.entries()) { if (left < takes(l)) return { level, more: 0 }; left -= takes(l) }
+  return { level: levels.length, more: Math.floor(left / takes(extra)) }
+}
+/** ECO-XP-004: whether a step is reached. */
+const climbedPast = (s: S, c: C, step: string) => ladder(c).slice(0, s.steps).some(x => `${x.stage}.${x.number}` === step)
+/** What the goals or the XP of a season complete by now. */
+const standing = (s: S, c: C) => c.pass!.from && !climbedPast(s, c, c.pass!.from) ? { level: 0, more: 0 } : climbedTo(trackOf(c, s.pass!.item)!, s.pass!.xp ?? s.pass!.goals!)
+/** ECO-XP-014: goal after goal, each worth its share of the level that it filled. */
+function inXp({ levels, extra }: PassTrack, goals: number) {
+  let xp = 0, left = goals
+  for (let i = 0; ; i++) { const l = levels[i] ?? extra; if (left < l.goals!) return xp + Math.floor(left * l.xp! / l.goals!); left -= l.goals!; xp += l.xp! }
 }
 /** ECO-PASS-011. */
 const upcoming = (c: C, had: string[]) => c.pass!.seasons.map(x => x.item).find(x => !had.includes(x)) ?? had[0]!
@@ -378,11 +388,18 @@ function kindsOf(s: S, c: C) {
 function seasons(c: C, fail: Fail) {
   if ((c.ruleVersion > 11) !== (c.pass !== undefined)) fail('malformed')
   if (!c.pass) return
-  const { seasons: all, tracks } = c.pass, fair = (n: number) => n > 0 && n <= 1000, twice = (l: string[]) => new Set(l).size < l.length
+  const { seasons: all, tracks, from, gains } = c.pass, fair = (n = 0) => n > 0 && n <= 1000, wide = (n = 0) => n > 0 && n <= 100_000, twice = (l: string[]) => new Set(l).size < l.length
+  // ECO-XP-002.
+  const earns = c.ruleVersion > 12, known = ladder(c).map(x => `${x.stage}.${x.number}`), rung = (id: string) => known.indexOf(id)
+  if (earns !== (from !== undefined) || earns !== (gains !== undefined) || earns && rung(from!) < 0 || twice((gains ?? []).map(g => g.item))) fail('malformed')
+  for (const { xp, amounts, until } of gains ?? []) {
+    const at = amounts.map(a => rung(a.from)), end = until === undefined ? Infinity : rung(until)
+    if (!wide(xp) || !amounts.length || amounts.some(a => !wide(a.count)) || at.some((n, i) => n < 0 || i > 0 && n <= at[i - 1]!) || at[0]! >= end) fail('malformed')
+  }
   if (!all.length || twice(all.map(x => x.item)) || twice(tracks.map(x => x.item)) || all.some(x => !trackOf(c, x.item))) fail('malformed')
   for (const { weeks, levels, extra } of tracks) {
     const given = [...levels, extra].map(l => Object.entries(l.free))
-    if (!fair(weeks) || !fair(levels.length) || [...levels, extra].some(l => !fair(l.goals)) || given.some(g => g.length !== 1 || g[0]![1] === false || g[0]![1] === 0 || g[0]![0] === 'steps' && !fair(g[0]![1] as number))) fail('malformed')
+    if (!fair(weeks) || !fair(levels.length) || [...levels, extra].some(l => earns ? !wide(l.xp) || (l.goals === undefined) !== (extra.goals === undefined) || l.goals !== undefined && !fair(l.goals) : !fair(l.goals) || l.xp !== undefined) || given.some(g => g.length !== 1 || g[0]![1] === false || g[0]![1] === 0 || g[0]![0] === 'steps' && !fair(g[0]![1] as number))) fail('malformed')
     if (extra.free.medal || levels.filter(l => l.free.medal).length > 1) fail('malformed')
   }
 }
@@ -684,7 +701,11 @@ function convert({ cores, memory, supplies, designs, ...kept }: SkillsState): S 
   return { ...kept, stateVersion: 5, cores: String(cores), memory: String(memory), supplies: String(supplies), links: '0', designs: designs.map(d => ({ item: d.item, bonuses: [d.bonus] })), tasks: { running: [], finished: [], labSeconds: 0, auto: true }, challengesDone: [], breakthroughs: [] }
 }
 const UNBEGUN = (): NonNullable<S['universes']> => ({ begun: 0, done: 0, full: 0, laws: [], running: [], stars: [] })
-const NONE = () => ({ done: 0, goals: [], next: 0, prizes: [] }), FIRST_SEASON = (c: C) => ({ item: c.pass!.seasons[0]!.item, number: 1, goals: 0, rewards: [], medals: [], played: [] })
+/** What gives XP, in the order in which a state keeps it. */
+export const DEEDS: PassKind[] = ['stages', 'steps', 'goals', 'designs', 'skills', 'projects', 'tasks', 'doublings', 'overclocks', 'challenges', 'companions', 'outposts', 'climbs', 'universes', 'stars']
+/** What the last runs did for XP. The random games ask whether everything happened. */
+export const earned: Record<string, number> = {}, seen = (what: string) => { earned[what] = 1 }
+const NONE = () => ({ done: 0, goals: [], next: 0, prizes: [] }), FIRST_SEASON = (c: C) => ({ item: c.pass!.seasons[0]!.item, number: 1, ...(c.pass!.gains ? { xp: 0, counts: [] } : { goals: 0 }), rewards: [], medals: [], played: [] })
 const genesis = (c: C): S => ({
   stateVersion: c.stateVersion, tick: 0, cycles: c.startCycles, operations: '0', cyclesRemainder: 0, opsRemainder: 0, speed: '1', priceLevel: '1', cores: '1', memory: '1', supplies: '0', links: '0', upgrades: [], designs: [], cooldownUntil: 0, research: [], unlocks: [],
   jobs: [], steps: 0, insights: 0, skills: [], rebuild: false, ...(c.ruleVersion > 6 ? { companions: [], pairs: [], exchange: false } : {}), ...(c.ruleVersion > 7 ? { outposts: [], spareSeconds: 0, leaderChange: false } : {}), ...(c.universes ? { universes: UNBEGUN() } : {}), ...(c.ruleVersion > 9 ? { paidInsights: { steps: 0, universes: 0 } } : {}), ...(c.daily ? { daily: NONE() } : {}), ...(c.pass ? { pass: FIRST_SEASON(c) } : {}), orders: FIRST(), goal: { feature: c.stages[0]!.feature, operations: c.stages[0]!.operations },
@@ -728,7 +749,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     s[whole] = String(milli / 1000n); s[rest] = Number(milli % 1000n)
   }
   const supply = c.parts.find(p => p.item === 'supply')!.from
-  let fresh = false, steps = 0
+  let fresh = false, steps = 0, stood = { level: 0, more: 0 }, gained = 0
   const place = (companion: string) => c.companions!.kinds.findIndex(k => k.item === companion)
   /** `later` is true on every tick on which no Challenge ended. */
   const reach = (moving = false, later = false) => {
@@ -754,14 +775,14 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     const banked = s.insights, all = ladder(c), last = all.findLastIndex(x => x.number === 1 && has(s, x.stage)), met = all.findLastIndex(x => big(s.operations) >= big(x.operations)), to = Math.max(s.steps, last + 1, met + 1), from = s.steps
     for (const step of all.slice(from, to)) {
       s.steps++; s.insights += step.insights; if (s.paidInsights) s.paidInsights.steps += step.insights
-      if (!moving) { emit({ sourceId: `${step.stage}.${step.number}`, kind: 'step', targetId: step.stage, level: step.number, insights: step.insights }); steps++ }
+      if (!moving) { emit({ sourceId: `${step.stage}.${step.number}`, kind: 'step', targetId: step.stage, level: step.number, insights: step.insights }); steps++; deed('steps'); if (step.number === 1) deed('stages') }
     }
     if (moving && to > from) { const top = all[to - 1]!; emit({ sourceId: `${top.stage}.${top.number}`, kind: 'steps', targetId: top.stage, level: to, insights: s.insights - banked }) }
     // ECO-MATE-001 and -002.
     const lessons = c.companions ? average(s) : 0, known = all.slice(0, s.steps).map(x => `${x.stage}.${x.number}`)
     for (const k of c.companions?.kinds ?? []) if (known.includes(k.from) && !s.companions!.some(o => o.item === k.item)) {
       s.companions!.push({ item: k.item, lessons }); s.companions!.sort((a, b) => place(a.item) - place(b.item))
-      emit({ sourceId: k.from, kind: 'companionArrived', targetId: k.item, lessons })
+      emit({ sourceId: k.from, kind: 'companionArrived', targetId: k.item, lessons }); if (!moving) deed('companions')
     }
   }
   const goalOf = (feature: string) => ({ feature, operations: threshold(c, feature) })
@@ -788,6 +809,11 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   if (s.stateVersion < 11 && c.daily) s.daily = NONE()
   const entersSeasons = s.stateVersion < 12 && c.pass
   if (entersSeasons) { if (s.pass) fail('invalidState'); s.pass = FIRST_SEASON(c) }
+  else if (s.stateVersion === 12 && c.pass?.gains) {
+    const { goals, ...kept } = s.pass ?? fail('invalidState'), track = trackOf(c, kept.item)
+    if (goals === undefined || kept.xp !== undefined || kept.counts || !track || track.extra.goals === undefined) return fail('invalidState')
+    s.pass = { ...kept, xp: inXp(track, goals), counts: [] }
+  }
   const days = s.daily
   if (!days !== !c.daily || days && (days.goals.some((g, i) => big(g.done) > big(g.need) || g.need === '0' || !c.daily!.kinds.some(k => k.item === g.item) || days.goals.findIndex(o => o.item === g.item) < i) || days.next >= c.daily!.kinds.length || days.shift !== undefined && days.shift >= 7 * DAY
     || days.shift === undefined && (days.goals.length > 0 || days.done > 0) || days.prizes.some((x, i) => !x.at || x.at > days.done || !x.cycles === (x.insights === undefined) || i > 0 && days.prizes[i - 1]!.at >= x.at))) fail('invalidState')
@@ -798,10 +824,16 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   if (pass) {
     const track = trackOf(c, pass.item), numbers = pass.medals.map(m => m.number)
     if (!track || [...pass.played, ...pass.medals.map(m => m.item)].some(x => !trackOf(c, x)) || pass.played.includes(pass.item) || new Set(pass.played).size < pass.played.length || pass.played.length >= pass.number) return fail('invalidState')
-    const { level, more } = climbedTo(track, pass.goals), begun = days!.shift !== undefined, rising = (l: number[]) => l.every((n, i) => !i || n > l[i - 1]!)
-    if (!pass.number || begun !== (pass.weeks !== undefined) || begun && !(pass.weeks! > 0 && pass.weeks! <= track.weeks + 1) || !begun && (pass.goals > 0 || pass.rewards.length > 0)) fail('invalidState')
+    // ECO-XP-013.
+    const earns = !!c.pass!.gains, order = DEEDS.filter(k => pass.counts?.some(x => x.item === k))
+    if ([pass.xp !== undefined, !!pass.counts, pass.goals === undefined].some(x => x !== earns) || pass.counts?.some((x, i) => !x.done || x.item !== order[i])) fail('invalidState')
+    const badge = track.levels.findIndex(l => l.free.medal) + 1
+    if (earns && pass.medals.some(m => m.number === pass.number) && !(badge && standing(s, c).level >= badge)) fail('invalidState')
+    const { level, more } = standing(s, c), begun = days!.shift !== undefined, rising = (l: number[]) => l.every((n, i) => !i || n > l[i - 1]!)
+    if (!pass.number || begun !== (pass.weeks !== undefined) || begun && !(pass.weeks! > 0 && pass.weeks! <= track.weeks + 1) || !begun && !earns && (pass.goals! > 0 || pass.rewards.length > 0)) fail('invalidState')
     if (!rising(pass.rewards.map(x => x.at)) || pass.rewards.some(x => !x.at || track.levels[x.at - 1]?.free.medal || x.at > level + more || !x.cycles === (x.insights === undefined)) || !rising(numbers) || pass.medals.some(m => !m.number || m.number > pass.number || m.number === pass.number && m.item !== pass.item)) fail('invalidState')
   }
+  if (s.pass) stood = standing(s, c)
   s.stateVersion = c.stateVersion
   const by = settles ? 1 : moveGoal(s, c, fail)
   if (by > 1) emit({ sourceId: s.goal.feature, kind: 'goal', targetId: s.goal.feature, level: by })
@@ -817,13 +849,32 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     const goal = s.daily?.goals.find(g => g.item === kind)
     if (goal && goal.done !== goal.need) { const all = big(goal.done) + by; goal.done = all < big(goal.need) ? String(all) : goal.need; if (goal.done === goal.need) filled.push(goal) }
   }
-  /** ECO-PASS-004 to -007. */
-  const rise = (p: NonNullable<S['pass']>) => {
-    const track = trackOf(c, p.item)!, was = climbedTo(track, p.goals), is = climbedTo(track, ++p.goals)
-    if (is.level === was.level && is.more === was.more) return
-    const { seconds, steps } = is.level > was.level ? track.levels[is.level - 1]!.free : track.extra.free
-    if (seconds || steps) p.rewards.push(worth(s, c, { at: is.level + is.more, seconds, steps })); else p.medals.push({ item: p.item, number: p.number })
-    if (is.level > was.level) emit({ sourceId: `daily.${s.tick}`, kind: 'passLevel', targetId: p.item, level: is.level })
+  /** ECO-PASS-004 to -007, ECO-XP-004 and -008. */
+  const rise = (p: NonNullable<S['pass']>, by: number) => {
+    const track = trackOf(c, p.item)!
+    if (p.xp === undefined) p.goals! += by; else p.xp += by
+    const is = standing(s, c), rose = is.level + is.more - stood.level - stood.more
+    if (rose > 1) seen('several levels at once'); if (rose > 0 && !by) seen('levels that waited for their step')
+    for (let at = stood.level + stood.more + 1; at <= is.level + is.more; at++) {
+      const own = at <= track.levels.length, { seconds, steps } = (own ? track.levels[at - 1]! : track.extra).free
+      if (seconds || steps) {
+        // ECO-XP-011.
+        const more = worth(s, c, { at, seconds, steps }), last = p.rewards.at(-1), joins = p.xp !== undefined && last && last.at > track.levels.length && !last.cycles === !more.cycles
+        if (!joins) p.rewards.push(more)
+        else p.rewards[p.rewards.length - 1] = more.cycles ? { at, cycles: String(capped(c, big(last.cycles!) + big(more.cycles))) } : { at, insights: last.insights! + more.insights! }
+      } else p.medals.push({ item: p.item, number: p.number })
+      if (own) emit({ sourceId: `daily.${s.tick}`, kind: 'passLevel', targetId: p.item, level: at })
+    }
+    stood = is
+  }
+  /** ECO-XP-003, -005 and -006. */
+  const deed = (kind: PassKind, times = 1) => {
+    const gain = c.pass?.gains?.find(g => g.item === kind), amount = gain?.amounts.findLast(a => climbedPast(s, c, a.from))
+    if (!gain || !amount || times < 1) return
+    const counts = s.pass!.counts!, all = (counts.find(x => x.item === kind)?.done ?? 0) + times, rest = all % amount.count
+    gained += gain.xp * (all - rest) / amount.count
+    if (all > rest) { seen(`XP for ${kind}`); if (amount.count > 1) seen('a batch of several') }
+    s.pass!.counts = DEEDS.flatMap(k => { const done = k === kind ? rest : counts.find(x => x.item === k)?.done ?? 0; return done ? [{ item: k, done }] : [] })
   }
   /** ECO-PASS-008. */
   const gather = (sourceId: string) => { for (const x of s.pass!.rewards.splice(0)) payOut(x, sourceId, 'passReward', s.pass!.item) }
@@ -831,12 +882,13 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   const endWeek = (p: NonNullable<S['pass']>) => {
     gather(`daily.${s.tick}`)
     if (--p.weeks!) return
-    emit({ sourceId: `daily.${s.tick}`, kind: 'passEnded', targetId: p.item, level: climbedTo(trackOf(c, p.item)!, p.goals).level })
+    emit({ sourceId: `daily.${s.tick}`, kind: 'passEnded', targetId: p.item, level: standing(s, c).level })
     const had = [...p.played, p.item]; p.item = upcoming(c, had); p.played = had.filter(x => x !== p.item)
-    p.number++; p.goals = 0; p.weeks = trackOf(c, p.item)!.weeks
+    p.number++; p.weeks = trackOf(c, p.item)!.weeks; stood = { level: 0, more: 0 }
+    if (p.xp === undefined) p.goals = 0; else p.xp = 0
   }
   /** ECO-PASS-003. */
-  const openSeason = () => { if (s.pass && s.daily!.shift !== undefined) s.pass.weeks = trackOf(c, s.pass.item = upcoming(c, s.pass.played))!.weeks + Number((s.tick + s.daily!.shift) % (7 * DAY) > 0) }
+  const openSeason = () => { if (s.pass && s.daily!.shift !== undefined) s.pass.weeks = trackOf(c, s.pass.item = s.pass.xp ? s.pass.item : upcoming(c, s.pass.played))!.weeks + Number((s.tick + s.daily!.shift) % (7 * DAY) > 0) }
   /** ECO-DAY-012 and -013. */
   const reward = () => {
     for (const goal of s.daily?.goals.filter(g => filled.includes(g)) ?? []) {
@@ -846,9 +898,11 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       emit({ sourceId: `daily.${s.tick}`, kind: 'goalFinished', targetId: goal.item, cyclesMilli: String(pay), level: d.done })
       const prize = c.daily!.prizes.find(p => p.at === d.done)
       if (prize) d.prizes.push(worth(s, c, prize))
-      if (s.pass) rise(s.pass)
+      if (s.pass?.goals !== undefined) rise(s.pass, 1)
+      deed('goals')
     }
     filled = []
+    if (s.pass?.xp !== undefined) { const by = gained; gained = 0; rise(s.pass, by) }
   }
   const payOut = ({ at, cycles, insights }: DailyPrize, sourceId: string, kind: 'prize' | 'passReward' = 'prize', targetId = 'daily') => {
     if (cycles) balance('cycles', 'cyclesRemainder', big(s.cycles) * 1000n + big(s.cyclesRemainder) + big(cycles))
@@ -881,6 +935,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     const { lines, doublings } = ordered(s, c)
     for (const { item, levels, paid } of lines) { achieve(item in FIELD ? 'parts' : 'upgrades', levels * 1000n); achieve('spend', paid * 1000n) }
     for (const { item, levels, paid, again, free } of lines) emit({ sourceId, kind: 'purchase', targetId: item, cyclesDelta: `-${paid}`, owned: String(level(s, c, item)), bought: String(levels), ...(again ? { cyclesBack: String(again) } : {}), ...(free ? { free: String(free) } : {}) })
+    deed('doublings', doublings); deed('designs', lines.filter(x => c.designs.some(d => d.item === x.item)).length)
     bring('partyPay', sourceId, doublings)
   }
   /** ECO-GIFT-002: so many gifts of a skill, if it is there. */
@@ -899,7 +954,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
   /** One climb, with everything that comes with it. */
   const climb = (o: Post, need: number, sourceId: string) => {
     change(s, c, () => { o.worked -= need; o.climbed++ })
-    emit({ sourceId, kind: 'outpostStage', targetId: o.item, level: o.climbed + 1 }); achieve('climbs', 1000n)
+    emit({ sourceId, kind: 'outpostStage', targetId: o.item, level: o.climbed + 1 }); achieve('climbs', 1000n); deed('climbs')
     if (due(s, c, o) === undefined) { s.spareSeconds! += o.worked; o.worked = 0 }
     bring('climbPay', sourceId, 1)
   }
@@ -946,7 +1001,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       if (big(t.done) < big(t.size)) continue
       const kind = c.tasks.kinds.find(k => k.item === t.item)!, every = sumOf(s, c, 'stampPay'), number = 1 + s.tasks.finished.filter(f => !c.tasks.kinds.find(k => k.item === f.item)!.by).reduce((n, f) => n + f.count, 0)
       const pay = paid(s, c, kind, big(t.pay), t.chosen) * (every && !kind.by && number % every === 0 ? 2n : 1n), mine = s.tasks.finished.find(f => f.item === t.item)
-      s.tasks.running.splice(s.tasks.running.indexOf(t), 1); achieve('tasks', 1000n)
+      s.tasks.running.splice(s.tasks.running.indexOf(t), 1); achieve('tasks', 1000n); deed('tasks')
       if (kind.pays === 'cycles') balance('cycles', 'cyclesRemainder', big(s.cycles) * 1000n + big(s.cyclesRemainder) + pay)
       else s.tasks.labSeconds = lab(c, big(s.tasks.labSeconds) + big(lab(c, pay / 1000n, fail)), fail)
       const to = t.push === undefined ? undefined : pushTo(s, c, t.companion)
@@ -971,7 +1026,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     if (!s.challenge || big(s.challenge.done) < big(s.challenge.goal)) return false
     const { item } = s.challenge
     delete s.challenge; s.challengesDone.push(item)
-    emit({ sourceId: item, kind: 'challengeFinished', targetId: item })
+    emit({ sourceId: item, kind: 'challengeFinished', targetId: item }); deed('challenges')
     return true
   }
   /** ECO-UNI-012 to -015. */
@@ -989,9 +1044,9 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       mark(sumOf(s, c, 'weakLaw'))
       const full = star.lit.length === 15
       if (full) { u.stars.splice(u.stars.indexOf(star), 1); u.full++; s.speed = String(capped(c, big(s.speed) * big(gains.full))); s.rebuild = s.exchange = s.leaderChange = true }
-      emit({ sourceId: `universe.${w.number}`, kind: 'universeFinished', targetId: 'universe', laws: w.laws, level: star.lit.length })
+      emit({ sourceId: `universe.${w.number}`, kind: 'universeFinished', targetId: 'universe', laws: w.laws, level: star.lit.length }); deed('universes')
       for (const law of closed) emit({ sourceId: `star.${w.star}`, kind: 'lawFilled', targetId: law })
-      if (full) emit({ sourceId: `star.${w.star}`, kind: 'starFilled', targetId: 'star', level: w.star })
+      if (full) { emit({ sourceId: `star.${w.star}`, kind: 'starFilled', targetId: 'star', level: w.star }); deed('stars') }
       // ECO-PAY-002.
       const pays = c.universes!.insights, earn = (sourceId: string, targetId: string, insights: number) => { s.insights += insights; s.paidInsights!.universes += insights; emit({ sourceId, kind: 'insights', targetId, insights }) }
       if (pays) { earn(`universe.${w.number}`, 'universe', pays.each); if (full) earn(`star.${w.star}`, 'star', pays.full) }
@@ -1046,7 +1101,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       if (i < 0) break
       const [{ feature, level, bonusBps, startId }] = s.jobs.splice(i, 1) as [S['jobs'][number]]
       change(s, c, () => study(s, c, feature, level, bonusBps))
-      emit({ sourceId: startId, kind: 'jobFinished', targetId: feature, level }); achieve('projects', 1000n)
+      emit({ sourceId: startId, kind: 'jobFinished', targetId: feature, level }); achieve('projects', 1000n); deed('projects')
     }
     const ended = settle(); steps = 0
     if (paid && solo && s.outposts) {
@@ -1102,14 +1157,15 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
       s.cycles = String(big(s.cycles) - paid + again); achieve(a.item in FIELD ? 'parts' : 'upgrades', big(a.levels) * 1000n); achieve('spend', paid * 1000n)
       change(s, c, () => install(s, c, a.item, big(a.levels) + free))
       emit({ sourceId: e.eventId, kind: 'purchase', targetId: a.item, cyclesDelta: `-${paid}`, owned: String(level(s, c, a.item)), ...(again ? { cyclesBack: String(again) } : {}), ...(free ? { free: String(free) } : {}) })
+      deed('doublings', doubled() - had); if (c.designs.some(d => d.item === a.item)) deed('designs')
       bring('partyPay', e.eventId, doubled() - had)
-    } else if (a.kind === 'overclock') hurry(e.eventId)
+    } else if (a.kind === 'overclock') { hurry(e.eventId); deed('overclocks') }
     else if (a.kind === 'startResearch') begin(a.item, e.eventId)
     else if (a.kind === 'learn') {
       const before = c.ruleVersion > 9 ? s.companions!.map(o => rank(s, c, o.lessons)) : []
       change(s, c, () => grow(s, c, a.item))
       emit({ sourceId: e.eventId, kind: 'learned', targetId: a.item, level: learnt(s, a.item)!.level ?? 1 })
-      change(s, c, () => greet(a.item, e.eventId, before))
+      change(s, c, () => greet(a.item, e.eventId, before)); deed('skills')
     } else if (a.kind === 'placeOrder') order(e.eventId)
     else if (a.kind === 'rebuild') {
       const drops = s.skills.some(k => !a.skills.includes(k.item)), planned = () => c.planSkill !== undefined && !!learnt(s, c.planSkill), had = planned()
@@ -1132,6 +1188,7 @@ export function evaluate({ catalog: c, events, context, state }: Run, fail: Fail
     else if (a.kind === 'openOutpost' || a.kind === 'leadOutpost') {
       change(s, c, () => a.kind === 'openOutpost' ? settleAt(s, c, a.item, a.companion) : handOver(s, a.item, a.companion))
       emit({ sourceId: e.eventId, kind: a.kind === 'openOutpost' ? 'outpostOpened' : 'leaderChanged', targetId: a.item, companion: a.companion })
+      if (a.kind === 'openOutpost') deed('outposts')
       if (a.kind === 'openOutpost') lift(s.outposts!.find(o => o.item === a.item)!, e.eventId)
     }
     else if (a.kind === 'startDaily') { s.daily!.shift = (7 * DAY - (s.tick + a.number) % (7 * DAY)) % (7 * DAY); openSeason(); deal(s, c) }
