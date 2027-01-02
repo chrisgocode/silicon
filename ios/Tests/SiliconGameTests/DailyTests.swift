@@ -68,6 +68,14 @@ private func tile(_ h: Hub) throws -> HubTile { try #require(h.tiles.first { $0.
         // The clocks go back on 7 November, so that week has an hour more than the engine takes.
         #expect(untilMonday(at("2027-11-01T04:00:00Z"), york) == 604_800 && untilMonday(at("2027-03-08T05:00:01Z"), york) == 7 * 86_400 - 3601)
     }
+    // Pins: the app asks for no notifications at all, so Daily cannot send one.
+    // @spec CLI-DAILY-018
+    @Test func nothingInTheAppCanNotify() throws {
+        for folder in ["ios/Sources", "ios/App"] {
+            let files = try #require(FileManager.default.enumerator(at: repository.appendingPathComponent(folder), includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { ["swift", "plist", "entitlements", "pbxproj"].contains($0.pathExtension) }
+            #expect(!files.isEmpty); for file in files { let text = try String(contentsOf: file, encoding: .utf8); #expect(!text.contains("UserNotifications") && !text.contains("aps-environment"), "\(file.lastPathComponent)") }
+        }
+    }
 }
 @MainActor @Suite(.timeLimit(.minutes(1))) struct PlayingDaily {
     // @spec CLI-DAILY-001
