@@ -44,6 +44,8 @@ struct Desk {
     let posts: [Rules.Quote.Extra.Outpost]
     /// What the laws give, and the universes that run and come next.
     let sky: Rules.Quote.Extra.Universes?
+    /// What a goal and every prize is worth now.
+    let worth: Rules.Quote.Extra.Daily?
     /// Companions whose card was open on this device.
     let met: Set<String>
 
@@ -52,7 +54,7 @@ struct Desk {
         var calm = s; calm.boost = nil; calm.cooldownUntil = 0
         let now = try rules.present(calm)
         self.s = s; self.c = c; self.rules = rules; self.n = n; machine = try rules.asking(s)
-        self.met = met; points = now.extra?.companions ?? []; sky = now.extra?.universes
+        self.met = met; points = now.extra?.companions ?? []; sky = now.extra?.universes; worth = now.extra?.daily
         // The times count with the Overclock that runs now.
         posts = s.outposts.isEmpty ? [] : s.boost == nil ? now.extra?.outposts ?? [] : try rules.present(s).extra?.outposts ?? []
         normal = now.output.rates.operationsMilli; tasks = now.extra?.tasks ?? .init(slots: 1, pay: 1_000_000, work: 1_000_000)
@@ -240,8 +242,8 @@ struct Desk {
         var hub = Hub(); hub.jobs = try jobs(); hub.challenge = challenge(); hub.breakthroughs = try breakthroughs()
         hub.companions = try companions()
         hub.tiles = [tile(hub.jobs), tile(hub.challenge), tile(hub.breakthroughs)]
-        hub.outposts = outposts(); hub.universes = try universes()
-        return (hub, c.companions == nil ? [] : [tile(hub.companions)] + (c.outposts == nil ? [] : [tile(hub.outposts)]) + (c.universes == nil ? [] : [tile(hub.universes)]))
+        hub.outposts = outposts(); hub.universes = try universes(); hub.daily = try daily()
+        return (hub, c.companions == nil ? [] : [tile(hub.companions)] + (c.outposts == nil ? [] : [tile(hub.outposts)]) + (c.universes == nil ? [] : [tile(hub.universes)]) + (c.daily == nil ? [] : [tile(hub.daily)]))
     }
 }
 extension CompanionsPage {
@@ -271,7 +273,8 @@ extension Hub {
         if last.isEmpty { companions.closed = "Companions live in the machine, always help and learn from jobs. They \(way)." }
         if last.count < 2 { outposts.closed = "Outposts are small copies of your machine that grow by themselves. They \(way)." }
         if last.count < 3 { universes.closed = "Universes are small worlds that grow with your Operations. They \(way)." }
-        tiles += last + [HubSystem.companions, .outposts, .universes].dropFirst(last.count).map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
+        if last.count < 4 { daily.closed = "Daily has five goals for every day and prizes for the week. They \(way)." }
+        tiles += last + [HubSystem.companions, .outposts, .universes, .daily].dropFirst(last.count).map { HubTile(system: $0, name: $0.name, line: later, closed: true, spoken: "\($0.name), closed. \(later).") }
         if let c = rules.catalog.networks { meet = companions.new.first.map { "Meet " + (c.companion($0.rawValue)?.name ?? "") }; join = companions.pair(c) }
         goal = HubGoal(s, rules.catalog, universes)
     }
@@ -333,6 +336,7 @@ extension Rulebook {
             if n.tasks.from == stage { return "Opens Jobs" }
             if n.challenges.contains(where: { $0.from == stage }) { return "Opens a Challenge" }
             if let first = n.universes?.places.first, first == stage + ".1" { return "Opens Universes" }
+            if n.daily?.from == stage + ".1" { return "Opens Daily" }
             if let all = n.outposts?.places, let i = all.firstIndex(where: { $0.stage == stage }) { return i == 0 ? "Opens Outposts" : "Opens \(Words.called(all[i].name))" }
         }
         if let part = goods?.parts.first(where: { $0.from == stage }) { return part.item == Item.link.rawValue ? "Opens links" : "Opens \(Words.part(Item(part.item)))" }

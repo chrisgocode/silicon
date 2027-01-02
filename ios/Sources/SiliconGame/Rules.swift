@@ -80,6 +80,9 @@ struct Rules: Sendable {
             var universes: Universes?
             /// The points by which the running Overclock has grown, with the skill for it. From rule 10 on.
             var burn: Int?
+            /// What a goal of today pays and what every prize of the week is worth, in thousandths. From rule 11 on.
+            struct Daily: Decodable, Equatable { var pays: String, prizes: [MachineState.Networks.Daily.Prize] }
+            var daily: Daily?
             func bonus(_ design: Item) -> Int { growing.first { $0.item == design.rawValue }?.bonuses.max() ?? 0 }
         }
         var reason: String? = nil, price: String? = nil, rates: Rates? = nil, limiting: [Item]? = nil, present: Output? = nil, most: String? = nil, seconds: Int? = nil, insights: Int? = nil

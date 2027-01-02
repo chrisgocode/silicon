@@ -19,7 +19,7 @@ enum Art {
         "partPrices": "hammer", "researchTime": "flask", "levels": "plus"
     ]
     // @spec CLI-LAY-023, CLI-JOB-007, CLI-TREE-022
-    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop", .companions: "mates", .outposts: "orbit", .universes: "universe"]
+    private static let hub: [HubSystem: String] = [.jobs: "stack", .challenge: "star", .breakthroughs: "crystal", .automation: "loop", .companions: "mates", .outposts: "orbit", .universes: "universe", .daily: "calendar"]
     private static let learned = [
         "dense": "chip", "wide": "grid", "planes": "ram", "masks": "up", "twin": "twin", "scaling": "wave", "longBurst": "clock", "hotBurst": "fire", "nightMode": "moon", "recovery": "battery", "deepSleep": "night", "redline": "bolt",
         "labs": "flask", "notes": "book", "refinement": "lab", "secondLab": "tune", "quick": "fast", "thorough": "crystal", "orders": "bot", "autoclock": "loop", "tuning": "link", "rhythm": "gear", "autopilot": "target", "teamwork": "star",
@@ -39,6 +39,9 @@ enum Art {
     static func system(_ s: HubSystem) -> String { hub[s]! }
     static func skill(_ id: String) -> String { learned[id] ?? "grid" }
     private static let perks = ["perkOperations": "wave", "perkCycles": "coin", "perkParts": "layers", "perkOverclock": "bolt", "perkAway": "moon", "perkResearch": "flask", "perkJobs": "stack", "perkCompanions": "mates", "perkOutposts": "orbit", "perkUniverses": "universe"]
+    private static let asked = ["parts": "chip", "overclocks": "bolt", "projects": "flask", "steps": "chart", "spend": "coin", "tasks": "stack", "upgrades": "up", "operations": "wave", "companions": "mates", "climbs": "orbit"]
+    // @spec CLI-DAILY-004, CLI-DAILY-017
+    static func goal(_ kind: String) -> String { asked[kind] ?? "target" }
     /// Nil for a perk that this app has never heard of.
     // @spec CLI-PERK-012
     static func perk(_ id: String) -> String? { perks[id] }

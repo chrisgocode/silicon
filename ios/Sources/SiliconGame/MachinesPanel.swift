@@ -141,6 +141,7 @@ private struct News {
         next = at.flatMap { $0 > 0 && (from < 5 || c.companions != nil && from < 7 || c.outposts != nil && from < 8 || c.universes != nil) ? "\(Words.name(first)) comes next, after \(Words.name(c.stages[$0 - 1].feature))." : nil }
         if c.parts.contains(where: { $0.item == "link" && $0.from.map(new) == true }) { lines.append("Links are a new part. They raise production too.") }
         if new(c.tasks.from) { links.append(.jobs); lines.append("Jobs are open in the Hub.") }
+        if let from = c.daily?.from, from.hasSuffix(".1"), new(String(from.dropLast(2))) { links.append(.daily); lines.append("Daily is open in the Hub.") }
         for one in c.challenges where new(one.from) { links.append(.challenge); lines.append("The Challenge \(one.name) has started.") }
         let grown = c.tree.filter { told.branches?.contains($0.branch) == true }
         branches = grown.map(\.branch); lines += grown.map { "The skill branch \($0.name) is open." }

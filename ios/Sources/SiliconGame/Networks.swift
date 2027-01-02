@@ -73,6 +73,14 @@ public struct NetworksCatalog: Codable, Sendable, Equatable {
     /// Skills with levels beside the tree. Each stage opens `each` levels more, until the step `free` opens them all.
     public struct Perks: Codable, Sendable, Equatable { public var each: Int, free: String, kinds: [SkillsCatalog.Skill] }
     public var perks: Perks?
+    /// Goals for each day and prizes for each week, from rule 11 on. An amount is a count, or the seconds of what the machine makes.
+    public struct Daily: Codable, Sendable, Equatable {
+        public struct Amount: Codable, Sendable, Equatable { public var from: String, count: Int?, seconds: Int? }
+        public struct Kind: Codable, Sendable, Equatable { public var item: String, name: String, until: String?, amounts: [Amount] }
+        public struct Prize: Codable, Sendable, Equatable { public var at: Int, seconds: Int?, steps: Int? }
+        public var from: String, goals: Int, pays: Int, kinds: [Kind], prizes: [Prize]
+    }
+    public var daily: Daily?
     /// One of the six laws. `from` names the step that opens it, unless it is there from the first universe on, and `heart` is in basis points.
     public struct Law: Codable, Sendable, Equatable { public var item: String, name: String, raises: String, bonus: Int, heart: Int, from: String? }
     /// What a finished universe pays, and what a full star adds, from rule 10 on.
@@ -130,6 +138,14 @@ extension MachineState {
         /// What steps, and what universes and stars, have paid so far. From version 10 on.
         public struct PaidInsights: Codable, Sendable, Equatable { public var steps: Int, universes: Int; public init(steps: Int, universes: Int) { self.steps = steps; self.universes = universes } }
         public var paidInsights: PaidInsights?
+        /// The goals of today and the prizes of the week that wait, from version 11 on. Amounts are in thousandths. `shift` is there once Daily has started and moves the weeks to their Monday.
+        public struct Daily: Codable, Sendable, Equatable {
+            public struct Goal: Codable, Sendable, Equatable { public var item: String, need: String, done: String; public init(item: String, need: String, done: String) { self.item = item; self.need = need; self.done = done } }
+            public struct Prize: Codable, Sendable, Equatable { public var at: Int, cycles: String?, insights: Int?; public init(at: Int, cycles: String? = nil, insights: Int? = nil) { self.at = at; self.cycles = cycles; self.insights = insights } }
+            public var done = 0, goals: [Goal] = [], next = 0, prizes: [Prize] = [], shift: Int?
+            public init() {}
+        }
+        public var daily: Daily?
         public init() {}
     }
 }

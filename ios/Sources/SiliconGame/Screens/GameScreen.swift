@@ -551,6 +551,9 @@ private struct Console: View {
         if let worlds = a.universes { returnKey("universe", worlds, .lime, "return.universes") { open(.universes); summaryClosed = a } }
         if let jobs = a.jobs { returnKey("stack", jobs, .sea, "return.jobs") { open(.jobs); summaryClosed = a } }
         if let challenge = a.challenge { returnKey("star", challenge, .gold, "return.challenge") { open(.breakthroughs); summaryClosed = a } }
+        // @spec CLI-DAILY-015
+        if let goals = a.goals { returnKey("calendar", goals, .sea, "return.goals") { open(.daily); summaryClosed = a } }
+        if let prizes = a.prizes { returnKey("calendar", prizes, .gold, "return.prizes") { open(.daily); summaryClosed = a } }
         if let steps = a.steps { returnKey("gem", steps, .violet, "return.skills") { go(.skills); summaryClosed = a } }
         ForEach(a.designs.prefix(3),id:\.self) { id in
             returnKey("bot", missing.contains(id) ? "No longer available" : "Built " + (game.rules?.catalog.name(id) ?? Words.name(id)), .sea, missing.contains(id) ? "target.changed" : "return."+id) {

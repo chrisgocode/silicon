@@ -339,7 +339,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-DAILY-002**: The page of tiles shall show in the row of Daily its name, one square for each goal of today, bright if it is finished, and how many are finished, such as 2 of 5 today.
 - [ ] **CLI-DAILY-003**: While Daily is closed, its row shall be gray and name the stage that opens it.
 - [ ] **CLI-DAILY-004**: The page Daily shall show every goal of today in the order of the save, with its picture, what to do in words, how much is done of how much, and what a goal pays now.
-- [ ] **CLI-DAILY-005**: While a goal is finished, its row shall say Done and have no key.
+- [ ] **CLI-DAILY-005**: While a goal is finished, its row shall show a check mark in place of the key, and VoiceOver shall say Done.
 - [ ] **CLI-DAILY-006**: When a player taps the key to swap a goal, the app shall submit swapGoal once without a question, and the new goal shall stand at the same place.
 - [ ] **CLI-DAILY-007**: While no other kind is on offer, the keys to swap shall be gone without moving anything.
 - [ ] **CLI-DAILY-008**: The page shall show the week as six rows of five squares, one filled for each goal finished this week, with each prize at the square that brings it.
@@ -348,7 +348,7 @@ Requirements for the [client design](client-design.md). “The app” means the 
 - [ ] **CLI-DAILY-011**: The page shall say how long it is until new goals and until a new week.
 - [ ] **CLI-DAILY-012**: While a phone of 375 by 667 points or larger is held upright at the default text size, the page Daily shall show all goals and the whole week without scrolling, and at accessibility sizes it shall scroll.
 - [ ] **CLI-DAILY-013**: When a goal, a prize or the day changes, every row and square of the page shall keep its size and place.
-- [ ] **CLI-DAILY-014**: When a goal is finished while the app is open, the app shall say so once in the line for messages with what it paid.
+- [ ] **CLI-DAILY-014**: When a goal is finished while the app is open, the app shall say so once in the line for messages with what it paid, and likewise when a new week pays the prizes that were not opened.
 - [ ] **CLI-DAILY-015**: When a return summary covers an absence in which goals were finished or a week paid prizes, the app shall say in one line how many goals and what they paid, and in one line what the prizes of the week paid.
 - [ ] **CLI-DAILY-016**: VoiceOver shall read each goal as one element with what to do, how far it is and what it pays, and swap it as its action, and shall read the week as one element with the number of goals and one element for each prize.
 - [ ] **CLI-DAILY-017**: If the catalog has a kind of goal that the app has no words for, then the page shall show it with the name that the catalog gives it and a plain picture.

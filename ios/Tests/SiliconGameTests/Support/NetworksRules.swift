@@ -108,6 +108,7 @@ func networked(_ stage: String, _ step: Int = 1, _ c: NetworksCatalog = networks
         }
     }
     if c.ruleVersion > 9 { s.networks!.paidInsights = .init(steps: s.insights, universes: 0) }
+    if c.ruleVersion > 10 { s.networks!.daily = .init() }
     change(&s)
     return s
 }

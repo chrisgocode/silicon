@@ -692,7 +692,7 @@ For rules with [Daily](../economy/economy-design.md#daily). The [drawing](../../
 
 **The page has two halves and no scrolling.**
 
-- **Above, today's goals.** Each is one row: picture, a short sentence such as “Buy 100 parts”, a bar with “62 / 100”, and a small key with two arrows that swaps it. A finished goal says “Done” where the key was. One line above them names what every goal pays now and when new ones come.
+- **Above, today's goals.** Each is one row: picture, a short sentence such as “Buy 100 parts”, “62 / 100”, what it pays now, a bar along its lower edge, and a small key with two arrows that swaps it. A finished goal has a check mark where the key was and the color of finished things. The head of the page says when new goals come and when a new week begins.
 - **Below, the week.** Six rows of five squares, filled from the top left. At the end of each row stands the prize that its last square brings, and the first square holds the first prize. A prize that waits shines and is a key. A taken one has a check mark. Goals beyond the thirtieth still pay and fill no square.
 
 | Kind | Sentence |
@@ -708,7 +708,7 @@ For rules with [Daily](../economy/economy-design.md#daily). The [drawing](../../
 | Companions | Gain 2 companion levels |
 | Outposts | Climb 10 outpost stages |
 
-**A goal finished elsewhere** is one line on Machine: “Goal done · +3.1 Qa Cycles”. The return summary has one line for the goals of the absence and one for prizes that a new week paid.
+**A goal finished elsewhere** is one line on Machine: “Goal done · +3.1 Qa Cycles”. A new week that begins while the app is open says what its prizes paid in the same place. The return summary has one line for the goals of the absence and one for prizes that a new week paid.
 
 ### What the new skills add elsewhere
 

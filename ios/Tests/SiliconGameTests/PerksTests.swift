@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import SiliconGame
 
-/// The newest list, perks.2, as the app ships it, and the same without perks.
+/// The newest list, daily.1, as the app ships it, and the same without perks.
 private let list: NetworksCatalog = { var c = try! JSONDecoder().decode(NetworksCatalog.self, from: Catalog.bundled().last!); c.minimumBuild = rising.minimumBuild; return c }()
 private let bare: NetworksCatalog = { var c = list; c.perks = nil; c.catalogId = "tree.2"; return c }()
 private func edited(_ change: (inout NetworksCatalog) -> Void) -> NetworksCatalog { var c = list; change(&c); return c }
@@ -21,9 +21,11 @@ private func card(_ t: SkillTree, _ name: String) throws -> PerkCard { try #requ
 
 @Suite(.timeLimit(.minutes(1))) struct PerkCards {
     // Pins: perks open with Neural Network (economy, Perks).
-    // @spec CLI-PERK-001, CLI-PERK-003
-    @Test func thePageComesWithTheFirstPerk() throws {
-        #expect(try tree(machine("quantumComputer", 5)).perks.isEmpty && tree(networked("neuralNetwork", 1, bare), bare).perks.isEmpty)
+    // @spec CLI-PERK-001, CLI-PERK-003, CLI-PERK-014
+    @Test func thePageNamesItsStageUntilTheFirstPerk() throws {
+        let early = try tree(machine("quantumComputer", 5)); #expect(early.perksWait == "Neural Network" && early.payable == 0 && early.perks.count == 10)
+        #expect(early.perks.allSatisfy { if case .waits("Opens with", _) = $0.standing { $0.closed } else { false } }, "\(early.perks.map(\.standing))")
+        #expect(try tree(machine()).perksWait == nil); let none = try tree(networked("neuralNetwork", 1, bare), bare); #expect(none.perks.isEmpty && none.perksWait == nil)
         #expect(try tree(machine()).perks.map(\.name) == ["Operations", "Cycles", "Parts", "Overclock", "Away", "Research", "Jobs", "Companions", "Outposts", "Universes"])
     }
     // Pins: prices 4, 5, 7 and two levels for each stage (economy, Prices and How far a perk goes).

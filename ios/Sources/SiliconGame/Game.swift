@@ -272,6 +272,8 @@ import Observation
         case .heart(let law, _): Move(kind: "chooseHeart", item: law.rawValue) // @spec CLI-UNI-015
         case .order: Move(kind: "placeOrder") // @spec CLI-NEW-005
         case .nextJob(let on): Move(kind: "setAutoTasks", on: on) // @spec CLI-AUTO-006
+        case .swapGoal(let kind): Move(kind: "swapGoal", item: kind.rawValue) // @spec CLI-DAILY-006
+        case .openPrize(let at): Move(kind: "openPrize", number: at) // @spec CLI-DAILY-010
         case .breakthrough(let item, _): Move(kind: "chooseBreakthrough", item: item.rawValue)
         case .orders: Move(kind: "setOrders")
         }
