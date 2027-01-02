@@ -348,7 +348,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 
 ### Season pass
 
-*Proposed on 2 January 2027 and revised the same day, see the [review](season-pass-phase-1-review.md). The owner decided on an end date, at least 50 levels and $4.99. Length, number of goals and the sixth look wait for approval.*
+*Approved on 2 January 2027, see the [review](season-pass-phase-1-review.md). The free lane comes first. The pass has its own review before it is built.*
 
 **A season has 50 levels and lasts five weeks. Every finished goal of [Daily](#daily) moves the player along it.** There are no points to learn and no second list of tasks. The first ten levels take two goals each and the others three, so a season needs 140 goals. That is four full weeks of Daily out of five. A player can miss a whole week or do four of five goals a day and still finish. In this document "ranked season" means the competition and "season" alone means this path.
 
@@ -362,7 +362,7 @@ Each full star also allows one free swap in the skill tree, among the pairs of c
 | 10 | Title | Below the name |
 | 20 | Frame | Around the portrait, in the ranking too |
 | 30 | Glow | The glow of Overclock |
-| 40 | App icon | The icon on the Home Screen |
+| 40 | Name | The name in the color of the season, in the ranking too |
 | 50 | Room | The picture of every stage in that material |
 
 All six come from recoloring pictures that exist, so a new season needs a palette and a name and no new artwork.

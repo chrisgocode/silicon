@@ -1,6 +1,6 @@
 # Season pass · Phase 1 review
 
-**Status: revised on 2 January 2027, waits for approval.** The first proposal had 30 levels and no end date. The owner wanted an end date after 30 to 40 days and at least 50 levels, agreed with the rest and allowed the page and the Hub to scroll. This phase changes the [high-level design](high-level-design.md#season-pass) only. No requirement, rule, server or app code has changed, and nothing was created in the App Store or at RevenueCat. The [drawing](ideas/season-pass.html) can be tapped, and the [study](ideas/season-pass-study.md) has the research and the measurements.
+**Status: approved on 2 January 2027.** The first proposal had 30 levels, no end date and a winding path. The owner wanted an end date after 30 to 40 days, at least 50 levels and one clear direction, and did not want the app icon as a look. Level 40 colors the name instead. The remaining phases of the free half follow in one go with one review at the end. This phase changes the [high-level design](high-level-design.md#season-pass) only. No requirement, rule, server or app code has changed, and nothing was created in the App Store or at RevenueCat. The [drawing](ideas/season-pass.html) can be tapped, and the [study](ideas/season-pass-study.md) has the research and the measurements.
 
 ## The idea
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | Most levels | 1 hour of Cycles | Insights of 1 step |
 | Every fifth level | Insights of 1 step | the same |
-| 1, 10, 20, 30, 40 and 50 | as above | a look: portrait, title, frame, glow, app icon, room |
+| 1, 10, 20, 30, 40 and 50 | as above | a look: portrait, title, frame, glow, name color, room |
 | Level 50 | a medal | the room look |
 | After level 50, every 3 goals | 1 hour of Cycles | 2 hours of Cycles |
 
@@ -61,11 +61,7 @@ The drawing was checked at widths of 320, 375 and 402 points, in both heights an
 
 Agreed on 2 January: an end date, at least 50 levels, $4.99, Insights in the paid lane, one ranking, guests may buy, and the free half in one go with one review at its end.
 
-Open:
-
-1. **50 levels in five weeks?** Recommended: yes.
-2. **Own five weeks for each player?** Recommended: yes.
-3. **The app icon as the sixth look?** Recommended: yes. Others can see it on your phone, and iOS supports it.
+Also agreed: 50 levels in five weeks, and own five weeks for each player. Not wanted: the app icon as a look.
 
 ## Not known yet
 
