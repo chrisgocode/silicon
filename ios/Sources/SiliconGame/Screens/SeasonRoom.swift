@@ -98,7 +98,8 @@ struct SeasonRoom: View {
         let waits = l.standing == .waits, taken = l.standing == .taken, medal = l.reward == .medal
         return HStack(spacing: 8) {
             if medal { Sprite("medal", 48, tint: taken ? light : .dull) } else { Sprite(l.reward == .insights ? "gem" : "coin", 21).opacity(l.standing == .ahead || waits ? 1 : 0.6) }
-            Text(medal ? "\(page.name) medal" : l.text.isEmpty ? l.reward == .insights ? "Insights" : "Cycles" : "+\(l.text) \(l.reward == .insights ? l.text == "1" ? "Insight" : "Insights" : "Cycles")").font(.pixel(medal ? 24 : 22))
+            // The largest text leaves no room for the kind beside Collect. The picture shows it, and VoiceOver says it.
+            Text(medal ? "\(page.name) medal" : large && waits ? "+" + l.text : l.text.isEmpty ? l.reward == .insights ? "Insights" : "Cycles" : "+\(l.text) \(l.reward == .insights ? l.text == "1" ? "Insight" : "Insights" : "Cycles")").font(.pixel(medal ? 24 : 22))
             Spacer(minLength: 0)
             if waits { Text("Collect").font(.pixel(22)) } else if taken { Sprite("check", 21, tint: .sea) }
         }.lineLimit(large ? 2 : 1).minimumScaleFactor(0.6).padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())

@@ -723,7 +723,7 @@ For rules with a [season pass](../economy/economy-design.md#season-pass). The [d
 - **The head stays in place:** the name of the season in its own color, one square for each goal of the present level, the level, and “1 goal to level 23”. After the last level it says how many goals bring the next reward.
 - **Each level is a row:** its number on a line that is filled up to the present level, and its reward, such as “+2.5 Qid Cycles”. A reward ahead shows what it would pay now. One that waits stands out, has its fixed amount and the word Collect, and a tap collects everything that waits. A taken one has a check mark and no amount, because the save does not keep it.
 - **Level 50** shows the medal of the season. Rewards after it stand in rows below it, as far as they wait, and one more for the next.
-- **The list opens** at the first reward that waits, or else at the present level, with a part of the row before it in view. It keeps its place when something is collected.
+- **The list opens** at the first reward that waits, or else at the present level, with a part of the row before it in view. It keeps its place when something is collected. At the largest text a row that waits shows only its picture, the amount and Collect, because the kind no longer fits beside them.
 
 **When something happens elsewhere.** The line for a finished goal also names a level that it completed: “Goal done · +3.1 Qa Cycles · Season level 23”. While the app is open, the same place says once what a new week paid and that a season ended. The return summary has one line for the levels of the absence and one for rewards that a new week paid.
 
