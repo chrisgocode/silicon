@@ -1,7 +1,7 @@
 // Puts a new season into the newest list and writes the result as the next one, ready for a release.
 //   node scripts/add-season.mjs frost.json
 // The file holds the season: { "item": "frost", "name": "Frost", "color": "9fe8ff", "light": "e4f9ff", "track": "standard" }
-// `track` names one of the list, or is a whole one of its own: { "item": "short", "weeks": 2, "levels": [{ "goals": 2, "free": { "steps": 1 } }, …], "extra": … }
+// `track` names one of the list, or is a whole one of its own: { "item": "short", "weeks": 2, "levels": [{ "xp": 200, "free": { "steps": 1 } }, …], "extra": … }
 // `place` is its place in the order, counted from 1. Without it the season comes after all others.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'

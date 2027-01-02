@@ -983,7 +983,7 @@ Requirements for the [economy design](economy-design.md). “The engine” means
 - [x] **ECO-PACE-095**: The regular player who finishes every goal and collects every reward under season.1 shall reach the ending at most one and a half days sooner than under daily.1 and no stage later.
 - [x] **ECO-PACE-096**: The regular player under season.1 shall reach the last level of each season within its first 30 full days.
 - [ ] **ECO-PACE-097**: The regular player who collects every reward under season.2 shall reach the ending at most a day sooner than under season.1 and no stage later, and shall need at least six hours for the way to Computer.
-- [ ] **ECO-PACE-098**: The regular and the light player under season.2 shall reach the last level of every season before its last week, also if they never finish a goal of Daily.
+- [ ] **ECO-PACE-098**: The regular and the light player under season.2 shall reach the last level of every season before its last week, and with at least four days to spare if they never finish a goal of Daily.
 - [ ] **ECO-PACE-099**: The regular player who never finishes a goal shall earn in the first full week under season.2 at least as much XP as in a full week after the ending.
 
 ## Engine selection

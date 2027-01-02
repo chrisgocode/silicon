@@ -1,6 +1,6 @@
 # SILICON · Season XP study
 
-Research and measurements behind a proposal, 2 January 2027: everything a player does fills the [season](../high-level-design.md#season-pass), not only the goals of Daily. **Nothing of it is approved or built.** The [drawing](season-xp.html) shows the page.
+Research and measurements behind a proposal, 2 January 2027: everything a player does fills the [season](../high-level-design.md#season-pass), not only the goals of Daily. **Approved on 2 January 2027 and built as rule 13.** The [review](../season-pass-review.md) has the result. The [drawing](season-xp.html) shows the page.
 
 ## What the owner asked for
 
@@ -100,6 +100,15 @@ The first season of a new player is the fastest, because stages and steps come q
 - **A level of the player that never resets.** Possible later, as a use for XP after level 50. Two levels side by side would confuse now.
 - **A limit per day.** Overclock needs two minutes to cool, and everything else takes progress or time.
 
-## Not measured
+## Measured afterwards
 
-The XP was added to recorded games afterwards. What the earlier and more frequent rewards do to the pace has to be measured with the real rules. Most of all the first levels, since an hour of income at Processor could skip much of the way to Computer. So could the rewards after level 50, which come often in a first season.
+Simulated games with the finished rules, every reward collected.
+
+| Player | Way to Computer | Ending | Level 50 |
+|---|---:|---:|---:|
+| Light | 14.3 h, before 18.0 h | day 18.0, before 19.0 | day 13.0 |
+| Regular | 8.1 h, before 10.0 h | day 16.3, before 16.6 | day 11.8 |
+| Regular, never a goal of Daily | not compared | day 17.3 | day 13.5 |
+| Keen | not compared | day 13.8, before 14.7 | day 9.7 |
+
+No stage comes later than before. The values stayed as proposed.
