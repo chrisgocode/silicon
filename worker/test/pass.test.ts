@@ -70,7 +70,7 @@ describe('a season in a save', () => {
     await staff.publish(c); const moved = (await migrate(d, 'season.1')).state; expect(s.daily!.done).toBe(1); expect(moved).toEqual({ ...s, stateVersion: 12, pass: { ...FIRST, weeks: 6 } })
     expect((moved as NetworksState).daily!.goals.map(g => g.item)).toContain('overclocks')
     const own = (await d.play(...tell(moved as NetworksState, ...Array.from({ length: 6 }, (_, i): Step => [i ? 200 : 5, { kind: 'overclock' }]), [5]).events)).state as NetworksState
-    expect(own.pass).toMatchObject({ number: 1, weeks: 6, medals: [] }); expect(own.pass!.goals).toBeGreaterThan(0); expect(own.pass!.rewards.map(x => x.at)).toEqual(Array.from({ length: own.pass!.goals }, (_, i) => i + 1))
+    expect(own.pass).toMatchObject({ number: 1, weeks: 6, medals: [] }); expect(own.pass!.goals).toBeGreaterThan(0); expect(own.pass!.rewards.map(x => x.at)).toEqual(Array.from({ length: own.pass!.goals! }, (_, i) => i + 1))
     await staff.publish(quick(x => { rules(x).seasons.unshift(frost()); track(x).levels[0]!.free = { seconds: 7200 } }, 'season.2')); expect((await migrate(d, 'season.2')).state).toEqual(own)
   })
   const both = async (shared: Step[], phone: Step[], ipad: Step[]) => {

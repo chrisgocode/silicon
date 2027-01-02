@@ -136,6 +136,8 @@ Between activation and the update an older app asks for the update and keeps pla
 
 The checks turn down a season whose last level is out of reach, whose colors cannot be read, or whose levels pay nothing. They also turn down every change to the length, the goals or the kinds of rewards of a season that is already in a list, because somebody may be in the middle of it. Seasons may move, be renamed and recolored, and pay more.
 
+**What gives XP is data too.** From rule 13 on the list names each deed with its XP, its amounts and its steps, and the page draws its list from that. A new list may add deeds, give more XP or ask for less. It may never give less, because players count on it in the middle of a season. Only a new kind of deed needs a new engine, because the engine has to notice it. A level keeps its XP, and also the goals it took under rule 12, which say how a save of rule 12 moves.
+
 **What still needs a new app:** a new kind of reward, such as a look for the robot, and new pictures.
 
 ## Migration and rollback

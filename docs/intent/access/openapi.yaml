@@ -5641,20 +5641,86 @@ components:
         required:
         - medal
     PassLevel:
+      description: Under rule 12 a level takes goals, and from rule 13 on XP. Beside the XP the goals say how a save of rule 12 moves.
       type: object
       additionalProperties: false
       properties:
         goals:
-          description: The goals that it takes. The page shows a square for each.
+          description: The goals that it takes. The page of rule 12 shows a square for each.
           type: integer
           minimum: 1
           maximum: 6
+        xp:
+          description: The XP that it takes. Only from rule 13 on, and required there.
+          type: integer
+          minimum: 1
+          maximum: 100000
         free:
           description: The reward for everybody.
           $ref: '#/components/schemas/PassReward'
       required:
-      - goals
       - free
+    PassKind:
+      description: What gives XP.
+      type: string
+      enum:
+      - stages
+      - steps
+      - goals
+      - designs
+      - skills
+      - projects
+      - tasks
+      - doublings
+      - overclocks
+      - challenges
+      - companions
+      - outposts
+      - climbs
+      - universes
+      - stars
+    PassGain:
+      description: Something that gives XP each time it happened so often.
+      type: object
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/PassKind'
+        name:
+          description: What the page calls it. With a count above one it follows that number.
+          type: string
+          minLength: 1
+          maxLength: 24
+        xp:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        amounts:
+          description: The last one whose step is reached counts. Before the first one it gives nothing.
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              count:
+                type: integer
+                minimum: 1
+                maximum: 100000
+              from:
+                $ref: '#/components/schemas/Id'
+            required:
+            - count
+            - from
+        until:
+          description: The step from which on it cannot happen any more.
+          $ref: '#/components/schemas/Id'
+      required:
+      - item
+      - name
+      - xp
+      - amounts
     PassTrack:
       description: The length and the levels that several seasons can share.
       type: object
@@ -5709,10 +5775,20 @@ components:
       - light
       - track
     PassRules:
-      description: The seasons, whose levels finished goals of Daily fill. Only from rule 12 on, and required there.
+      description: The seasons, whose levels finished goals of Daily fill, and from rule 13 on everything that gives XP. Only from rule 12 on, and required there.
       type: object
       additionalProperties: false
       properties:
+        from:
+          description: The step from which on XP fills levels. Only from rule 13 on, and required there.
+          $ref: '#/components/schemas/Id'
+        gains:
+          description: What gives XP, in the order in which the page lists it. Only from rule 13 on, and required there.
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/PassGain'
         seasons:
           description: In the order in which a player meets them.
           type: array
@@ -7007,8 +7083,26 @@ components:
           minimum: 1
           maximum: 9007199254740991
         goals:
-          description: How many goals were finished in this season. The level follows from it.
+          description: How many goals were finished in this season. The level follows from it. Only in state 12, and required there.
           $ref: '#/components/schemas/Count'
+        xp:
+          description: The XP of this season. The level follows from it. Only from state 13 on, and required there.
+          $ref: '#/components/schemas/Count'
+        counts:
+          description: What was done toward the next XP of a deed that counts several at once. Only from state 13 on, and required there.
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              item:
+                $ref: '#/components/schemas/PassKind'
+              done:
+                $ref: '#/components/schemas/Count'
+            required:
+            - item
+            - done
         weeks:
           description: How many beginnings of a week are left until the season ends. Missing until Daily started.
           type: integer
@@ -7017,7 +7111,7 @@ components:
         rewards:
           description: Those that wait, in the order of their levels. Levels after the last one count on.
           type: array
-          maxItems: 128
+          maxItems: 1024
           items:
             oneOf:
             - type: object
@@ -7065,7 +7159,6 @@ components:
       required:
       - item
       - number
-      - goals
       - rewards
       - medals
       - played
