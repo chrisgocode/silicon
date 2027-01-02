@@ -8,6 +8,8 @@
 
 **The big skill tree is built:** 90 skills on one page that can be moved and enlarged, crowns with levels without an end, and Insights that never stop. See the [review](docs/big-tree-review.md).
 
+**Daily is built and waits for its review:** five goals a day and seven prizes a week. See the [review](docs/daily-review.md).
+
 **Perks stand beside the tree:** see the [review](docs/perks-review.md).
 
 **Infinite, the last era, is live on staging** with universes that grow with your Operations, an ending and no last star: see the [review](docs/infinite-review.md). The [research plan](docs/research-plan-review.md) then lost its price limit and holds every project from the start.
